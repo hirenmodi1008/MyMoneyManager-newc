@@ -2,6 +2,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:path/path.dart' as p;
 
 import 'restore_compensation_preserved_recovery_readiness_reconciler.dart';
+import 'restore_compensation_generation_decision_planner.dart';
 import 'restore_compensation_selected_generation_installation_protocol.dart';
 import 'restore_compensation_selected_generation_final_integrity_verifier.dart';
 import 'restore_compensation_selected_generation_staging_adapter.dart';
