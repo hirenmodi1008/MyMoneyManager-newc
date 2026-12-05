@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+
+import 'exclusive_file_writer.dart';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -264,7 +266,7 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     }
 
     final stageFile = File(p.join(destinationDirectory.path, stageName));
-    final output = await stageFile.open(mode: FileMode.writeOnlyExclusive);
+    final output = openExclusiveFileForWrite(stageFile);
     try {
       await output.writeFrom(utf8.encode('MMMRCPT1'));
       final count = ByteData(4)..setUint32(0, files.length, Endian.big);
