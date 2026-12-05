@@ -22,7 +22,7 @@ void main() {
 
     test('requires canonical UUID and exact database path', () {
       expect(source, contains('canonical UUIDv4'));
-      expect(source, contains("p_${profileId.value}.db"));
+      expect(source, contains("p_\${profileId.value}.db"));
       expect(source, contains('databasePath != expectedDatabasePath'));
     });
 
