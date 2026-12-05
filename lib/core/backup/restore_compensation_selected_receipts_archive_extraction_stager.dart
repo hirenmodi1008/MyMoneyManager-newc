@@ -270,7 +270,7 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
   }
 
   File _safeTarget(Directory root, String relative) {
-    final target = File(p.join(root.path, ...relative.split('/')));
+    final target = File(p.joinAll([root.path, ...relative.split('/')]));
     final normalizedRoot = p.normalize(p.absolute(root.path));
     final normalizedTarget = p.normalize(p.absolute(target.path));
     if (!p.isWithin(normalizedRoot, normalizedTarget)) {
