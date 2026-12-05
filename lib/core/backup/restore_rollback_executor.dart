@@ -374,7 +374,7 @@ class RestoreRollbackExecutor {
     );
     if (actual != expected) {
       throw StateError(
-        '$description must be a real ${expected.name} filesystem entry.',
+        '$description must be a real ${expected.toString().split('.').last} filesystem entry.',
       );
     }
   }
