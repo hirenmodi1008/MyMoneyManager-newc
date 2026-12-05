@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'exclusive_file_writer.dart';
+
 /// Writes JSON to a sibling temporary file and renames it into place.
 ///
 /// Callers must hold the relevant profile maintenance lock. Rename
@@ -21,7 +23,7 @@ class AtomicJsonFileWriter {
     }
 
     try {
-      final handle = await temporary.open(mode: FileMode.writeOnlyExclusive);
+      final handle = await openExclusiveFileForWrite(temporary);
       try {
         await handle.writeString(jsonEncode(value));
         await handle.flush();
