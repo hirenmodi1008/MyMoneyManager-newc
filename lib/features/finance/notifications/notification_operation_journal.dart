@@ -1,5 +1,5 @@
-import '../../core/database/profile_database.dart';
-import '../../core/profiles/profile_id.dart';
+import '../../../core/database/profile_database.dart';
+import '../../../core/profiles/profile_id.dart';
 
 /// Stores operational outcomes only, never financial or notification payload data.
 abstract interface class NotificationOperationJournal {
