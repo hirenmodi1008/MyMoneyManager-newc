@@ -258,7 +258,7 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
       sink.add(chunk);
     }
     sink.close();
-    final actual = _hex((await sink.hash).bytes);
+    final actual = _hex((await sink.hash()).bytes);
     if (actual != expectedSha256) {
       throw StateError(
           'Staged artifact SHA-256 changed before journal commit.');
