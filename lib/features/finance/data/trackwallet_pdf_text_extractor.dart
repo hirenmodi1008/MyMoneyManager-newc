@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:pdf_text_extract/pdf_text.dart';
+import 'package:pdf_text_extract/pdf_text_extract.dart';
 
 /// Extracts selectable PDF text locally. It intentionally does not infer
 /// transaction fields until a real TrackWallet export layout is validated.
