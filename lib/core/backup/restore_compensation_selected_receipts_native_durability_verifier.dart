@@ -223,14 +223,14 @@ class RestoreCompensationSelectedReceiptsNativeDurabilityVerifier {
         fileHash.add(chunk);
       }
       fileHash.close();
-      final digest = await fileHash.hash;
+      final digest = await fileHash.hash();
       final hex = digest.bytes
           .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
           .join();
       sink.add(utf8.encode('$relative\u0000$length\u0000$hex\n'));
     }
     sink.close();
-    final manifest = await sink.hash;
+    final manifest = await sink.hash();
     return (
       files.length,
       total,
