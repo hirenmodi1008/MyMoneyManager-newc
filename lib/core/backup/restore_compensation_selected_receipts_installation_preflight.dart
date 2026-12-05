@@ -409,7 +409,7 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
       sink.add(chunk);
     }
     sink.close();
-    final hash = await sink.hash;
+    final hash = await sink.hash();
     return (
       length,
       hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join(),
