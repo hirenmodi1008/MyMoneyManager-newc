@@ -368,7 +368,7 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
       sink.add(utf8.encode('$relative\u0000$length\u0000$digest\n'));
     }
     sink.close();
-    final hash = await sink.hash;
+    final hash = await sink.hash();
     return (_hex(hash.bytes), total);
   }
 
@@ -396,7 +396,7 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
       sink.add(chunk);
     }
     sink.close();
-    return _hex((await sink.hash).bytes);
+    return _hex((await sink.hash()).bytes);
   }
 
   String _hex(List<int> bytes) =>
