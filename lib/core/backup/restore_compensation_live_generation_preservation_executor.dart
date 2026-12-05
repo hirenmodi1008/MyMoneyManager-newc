@@ -266,7 +266,7 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     }
 
     final stageFile = File(p.join(destinationDirectory.path, stageName));
-    final output = openExclusiveFileForWrite(stageFile);
+    final output = await openExclusiveFileForWrite(stageFile);
     try {
       await output.writeFrom(utf8.encode('MMMRCPT1'));
       final count = ByteData(4)..setUint32(0, files.length, Endian.big);
