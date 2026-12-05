@@ -29,7 +29,7 @@ void main() {
       'lib/features/finance/presentation/recurring_screen.dart',
     ).readAsStringSync();
 
-    expect(source, contains('await _repo!.updateNextDueAt(rule[\\'id\\'] as String, picked)'));
+    expect(source, contains('await _repo!.updateNextDueAt(rule[\'id\'] as String, picked)'));
     expect(source, contains('pickerContext: context'));
   });
 
@@ -49,6 +49,6 @@ void main() {
       'lib/features/finance/data/recurring_repository.dart',
     ).readAsStringSync();
 
-    expect(source, contains(\"'next_due_at': nextDueAt.toUtc().toIso8601String()\"));
+    expect(source, contains("'next_due_at': nextDueAt.toUtc().toIso8601String()"));
   });
 }
