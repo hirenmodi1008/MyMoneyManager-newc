@@ -354,7 +354,6 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
       };
       final transactions = <MoneyTransactionRecord>[];
       for (final item in selected) {
-        final candidate = item.candidate;
         final account = accountById[item.accountId]!;
         final noteParts = <String>[
           if (item.merchant?.trim().isNotEmpty == true) item.merchant!.trim(),

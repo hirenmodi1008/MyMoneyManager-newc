@@ -4,7 +4,6 @@ import 'package:path/path.dart' as p;
 
 import '../profiles/profile_id.dart';
 import 'restore_compensation_fresh_reauthentication_gate.dart';
-import 'restore_compensation_generation_authenticator.dart';
 import 'restore_compensation_generation_decision_planner.dart';
 
 enum CompensationTransactionPhase {

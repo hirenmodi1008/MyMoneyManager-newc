@@ -26,7 +26,6 @@ class MasterPasswordRotationService {
         _random = random ?? Random.secure();
 
   static const _iterations = 310000;
-  static const _version = 1;
   final MasterCredentialStore _credentials;
   final ProfileKeyEnvelopeStore _envelopes;
   final MasterPasswordRotationJournalStore _journal;

@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../lib/core/backup/restore_compensation_fresh_reauthentication_gate.dart';
 import '../../../lib/core/backup/restore_compensation_generation_authenticator.dart';
 import '../../../lib/core/backup/restore_compensation_generation_decision_planner.dart';
 import '../../../lib/core/backup/restore_compensation_native_journal_preparation.dart';

@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_money_manager/core/backup/restore_compensation_live_generation_preservation_executor.dart';
 
 void main() {
   test('receipt archive format starts with the versioned magic header', () {

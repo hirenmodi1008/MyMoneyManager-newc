@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/animations/animated_value.dart';
 import '../../../core/localization/app_strings.dart';
 import '../../../core/preferences/date_format_preferences.dart';
 import 'package:intl/intl.dart';

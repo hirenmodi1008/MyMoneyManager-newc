@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
-import '../profiles/profile_id.dart';
 import 'restore_generated_name_validator.dart';
 import 'restore_compensation_transaction_protocol.dart';
 

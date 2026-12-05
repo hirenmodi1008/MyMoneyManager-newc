@@ -1017,7 +1017,6 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
 
   Future<void> _bulkMoveToBin() async {
     if (_selectedIds.isEmpty) return;
-    final count = _selectedIds.length;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(

@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../profiles/profile_id.dart';
-import 'restore_rollback_crypto_authenticator.dart';
 
 enum RecoveryMarkerStatus {
   verifiedRollbackAwaitingCleanup,

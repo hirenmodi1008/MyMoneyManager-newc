@@ -164,8 +164,6 @@ class ReportExportService {
     _addArchiveFile(archive, 'xl/worksheets/sheet1.xml', worksheet);
 
     final encoded = ZipEncoder().encode(archive);
-    if (encoded == null)
-      throw StateError('Could not encode the Excel workbook.');
     return Uint8List.fromList(encoded);
   }
 

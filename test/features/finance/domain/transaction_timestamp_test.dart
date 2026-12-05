@@ -102,11 +102,11 @@ void main() {
         expect(
           () => TransactionTimestamp.combineLocalDateAndClock(
             date: DateTime(2026, 12, 3),
-            hour: components['hour']! as int,
-            minute: components['minute']! as int,
-            second: components['second'] as int? ?? 0,
-            millisecond: components['millisecond'] as int? ?? 0,
-            microsecond: components['microsecond'] as int? ?? 0,
+            hour: components['hour'] as int,
+            minute: components['minute'] as int,
+            second: components['second'] ?? 0,
+            millisecond: components['millisecond'] ?? 0,
+            microsecond: components['microsecond'] ?? 0,
           ),
           throwsArgumentError,
           reason: 'Should reject $components',

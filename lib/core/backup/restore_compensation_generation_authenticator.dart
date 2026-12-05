@@ -191,7 +191,7 @@ class RestoreCompensationGenerationAuthenticator {
     }
     if (rawPreservedReceipts != null &&
         (!p.isAbsolute(rawPreservedReceipts as String) ||
-            p.normalize(rawPreservedReceipts as String) !=
+            p.normalize(rawPreservedReceipts) !=
                 p.normalize(expectedPreservedReceipts))) {
       throw const FormatException('Preserved receipt path is unexpected.');
     }

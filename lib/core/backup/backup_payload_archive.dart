@@ -25,14 +25,12 @@ class BackupPayloadArchive {
     }
     final names = entries.keys.toList()..sort();
     final manifestEntries = <Map<String, Object>>[];
-    var totalDataLength = 0;
     for (final name in names) {
       _validateName(name);
       final bytes = entries[name]!;
       if (bytes.isEmpty) {
         throw ArgumentError('Backup entry "$name" is empty.');
       }
-      totalDataLength += bytes.length;
       manifestEntries.add({
         'name': name,
         'length': bytes.length,

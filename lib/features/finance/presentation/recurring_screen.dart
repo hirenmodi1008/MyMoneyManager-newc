@@ -86,12 +86,6 @@ class _RecurringScreenState extends State<RecurringScreen> {
     }
   }
 
-  String _money(Object? value, Object? currency) {
-    final minor = (value as num?)?.toInt() ?? 0;
-    final code = currency?.toString() ?? 'INR';
-    return '$code ${(minor ~/ 100)}.${(minor % 100).abs().toString().padLeft(2, '0')}';
-  }
-
   String _currencyForAccount(String accountId) {
     final account = _accounts.firstWhere((a) => a['id'] == accountId);
     return account['currency_code'] as String? ?? 'INR';
@@ -317,8 +311,6 @@ class _RecurringScreenState extends State<RecurringScreen> {
       try {
         final minor =
             (double.parse(amount.text.replaceAll(',', '')) * 100).round();
-        final selectedAccount =
-            _accounts.firstWhere((a) => a['id'] == accountId);
         await _repo!.create(
           id: ProfileId.generate().value,
           title: title.text,

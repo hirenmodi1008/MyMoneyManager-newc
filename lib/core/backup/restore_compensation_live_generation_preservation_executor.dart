@@ -107,7 +107,7 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
 
     final stagingPath = _stagingDirectoryResolver == null
         ? await _nativeProbe.getStagingDirectoryPath()
-        : await _stagingDirectoryResolver!();
+        : await _stagingDirectoryResolver();
     if (stagingPath == null || stagingPath.trim().isEmpty) {
       throw StateError('Native private staging directory is unavailable.');
     }
@@ -140,14 +140,13 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     final receiptsStageName = '${base}_live_receipts.stage';
     final receiptsReadyName = '${base}_live_receipts.ready';
 
-    late VerifiedStagedFile databaseStaged;
     var journal = snapshots.single;
     journal = await _stepRunner.executeNext(
       journal: journal,
       operation: CompensationTransactionOperation.preserveLiveDatabase,
       store: journalStore,
       performOperation: (_) async {
-        databaseStaged = await _fileStager.stage(
+        await _fileStager.stage(
           source: File(plan.liveFingerprint.databasePath),
           destinationDirectory: stagingDirectory,
           stagingFileName: databaseStageName,
