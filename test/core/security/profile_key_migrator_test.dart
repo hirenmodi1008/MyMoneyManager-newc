@@ -7,7 +7,8 @@ import 'package:my_money_manager/core/security/profile_key_migrator.dart';
 import 'package:my_money_manager/core/security/profile_key_store.dart';
 
 void main() {
-  test('migrates key and deletes legacy copy only after envelope verification', () async {
+  test('migrates key and deletes legacy copy only after envelope verification',
+      () async {
     final credentialStore = _CredentialStore();
     final credentials = MasterCredentialService(store: credentialStore);
     await credentials.setMasterPassword('correct horse battery');
@@ -29,10 +30,12 @@ void main() {
 
     expect(result, ProfileKeyMigrationResult.migrated);
     expect(legacy.values.containsKey(id.value), isFalse);
-    expect(await envelopes.unwrapDatabaseKey(
-      profileId: id,
-      verifiedMasterPassword: 'correct horse battery',
-    ), originalKey);
+    expect(
+        await envelopes.unwrapDatabaseKey(
+          profileId: id,
+          verifiedMasterPassword: 'correct horse battery',
+        ),
+        originalKey);
   });
 
   test('wrong password leaves legacy key untouched', () async {
@@ -58,7 +61,8 @@ void main() {
     expect(legacy.values.containsKey(id.value), isTrue);
   });
 
-  test('retry completes legacy deletion when envelope already exists', () async {
+  test('retry completes legacy deletion when envelope already exists',
+      () async {
     final credentialStore = _CredentialStore();
     final credentials = MasterCredentialService(store: credentialStore);
     await credentials.setMasterPassword('correct horse battery');
@@ -107,17 +111,21 @@ class _EnvelopeStore implements ProfileKeyEnvelopeStore {
   @override
   Future<String?> read(ProfileId id) async => values[id.value];
   @override
-  Future<void> write(ProfileId id, String envelope) async => values[id.value] = envelope;
+  Future<void> write(ProfileId id, String envelope) async =>
+      values[id.value] = envelope;
 }
 
 class _LegacyKeyStore implements ProfileKeyStore {
   final Map<String, List<int>> values = {};
   @override
-  Future<bool> containsWrappedKey(ProfileId id) async => values.containsKey(id.value);
+  Future<bool> containsWrappedKey(ProfileId id) async =>
+      values.containsKey(id.value);
   @override
-  Future<void> createWrappedKey(ProfileId id) async => throw UnimplementedError();
+  Future<void> createWrappedKey(ProfileId id) async =>
+      throw UnimplementedError();
   @override
   Future<void> deleteWrappedKey(ProfileId id) async => values.remove(id.value);
   @override
-  Future<List<int>> unwrapDatabaseKey(ProfileId id) async => List.unmodifiable(values[id.value]!);
+  Future<List<int>> unwrapDatabaseKey(ProfileId id) async =>
+      List.unmodifiable(values[id.value]!);
 }

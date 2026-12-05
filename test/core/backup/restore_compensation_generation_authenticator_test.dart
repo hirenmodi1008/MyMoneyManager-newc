@@ -90,18 +90,19 @@ void main() {
     });
 
     RecoveryMarkerItem item() => RecoveryMarkerItem(
-      profileId: const ProfileId('profile-1'),
-      status: RecoveryMarkerStatus.compensationNeedsManualReview,
-      markerPath: marker.path,
-      originalJournalPath: originalJournal.path,
-      preservedCurrentDatabasePath: null,
-      preservedCurrentReceiptsPath: null,
-      verifiedAttachmentCount: null,
-      verifiedTableCounts: const {},
-      explanation: 'manual review',
-    );
+          profileId: const ProfileId('profile-1'),
+          status: RecoveryMarkerStatus.compensationNeedsManualReview,
+          markerPath: marker.path,
+          originalJournalPath: originalJournal.path,
+          preservedCurrentDatabasePath: null,
+          preservedCurrentReceiptsPath: null,
+          verifiedAttachmentCount: null,
+          verifiedTableCounts: const {},
+          explanation: 'manual review',
+        );
 
-    test('authenticates live and preserved current pairs independently', () async {
+    test('authenticates live and preserved current pairs independently',
+        () async {
       final planner = RestoreCompensationGenerationAuthenticator(
         databasePathResolver: (_) async => liveDatabase.path,
         authenticator: fakeAuthenticator,
@@ -125,7 +126,8 @@ void main() {
       expect(results.last.authenticatedReceiptCount, 2);
     });
 
-    test('does not attempt preserved pair when journal lacks either path', () async {
+    test('does not attempt preserved pair when journal lacks either path',
+        () async {
       await marker.writeAsString('''{
         "v": 1,
         "profile_id": "profile-1",
@@ -151,8 +153,8 @@ void main() {
       expect(fakeAuthenticator.calls, 1);
     });
 
-
-    test('rejects rollback report when attachment and receipt counts differ', () async {
+    test('rejects rollback report when attachment and receipt counts differ',
+        () async {
       fakeAuthenticator.attachmentCount = 3;
       fakeAuthenticator.authenticatedReceiptCount = 2;
       final planner = RestoreCompensationGenerationAuthenticator(
@@ -168,7 +170,8 @@ void main() {
         receiptKey: List<int>.filled(32, 2),
       );
 
-      expect(results.first.status, CompensationGenerationStatus.authenticationFailed);
+      expect(results.first.status,
+          CompensationGenerationStatus.authenticationFailed);
       expect(results.first.attachmentCount, isNull);
       expect(results.first.authenticatedReceiptCount, isNull);
     });

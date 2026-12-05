@@ -29,7 +29,8 @@ void main() {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
 
-  test('round trips profile metadata through authenticated encryption', () async {
+  test('round trips profile metadata through authenticated encryption',
+      () async {
     final profile = FinanceProfile(
       id: 'opaque-id-1',
       name: 'Personal Gujarati',
@@ -43,16 +44,19 @@ void main() {
     expect(restored.single.id, profile.id);
     expect(restored.single.name, profile.name);
     expect(restored.single.createdAt, profile.createdAt);
-    final bytes = await File('${directory.path}/profile_registry.mmr').readAsBytes();
+    final bytes =
+        await File('${directory.path}/profile_registry.mmr').readAsBytes();
     expect(String.fromCharCodes(bytes), isNot(contains('Personal Gujarati')));
   });
 
   test('rejects a modified encrypted registry', () async {
-    await store.writeAll([FinanceProfile(
-      id: 'opaque-id-2',
-      name: 'Shop',
-      createdAt: DateTime.utc(2026, 12, 3),
-    )]);
+    await store.writeAll([
+      FinanceProfile(
+        id: 'opaque-id-2',
+        name: 'Shop',
+        createdAt: DateTime.utc(2026, 12, 3),
+      )
+    ]);
     final file = File('${directory.path}/profile_registry.mmr');
     final bytes = await file.readAsBytes();
     bytes[bytes.length - 1] ^= 0x01;
@@ -67,10 +71,16 @@ void main() {
     await expectLater(store.readAll(), throwsA(isA<FormatException>()));
   });
 
-  test('serializes consecutive writes and retains latest complete value', () async {
-    final first = FinanceProfile(id: 'id-a', name: 'A', createdAt: DateTime.utc(2026));
-    final second = FinanceProfile(id: 'id-b', name: 'B', createdAt: DateTime.utc(2026));
-    await Future.wait([store.writeAll([first]), store.writeAll([second])]);
+  test('serializes consecutive writes and retains latest complete value',
+      () async {
+    final first =
+        FinanceProfile(id: 'id-a', name: 'A', createdAt: DateTime.utc(2026));
+    final second =
+        FinanceProfile(id: 'id-b', name: 'B', createdAt: DateTime.utc(2026));
+    await Future.wait([
+      store.writeAll([first]),
+      store.writeAll([second])
+    ]);
     expect((await store.readAll()).single.id, 'id-b');
   });
 }

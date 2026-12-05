@@ -43,8 +43,7 @@ class ProfileRegistrySnapshotInstallationService {
       );
     }
 
-    final recoveredRegistryKey =
-        await _recoveryManager.decryptRecoveryEnvelope(
+    final recoveredRegistryKey = await _recoveryManager.decryptRecoveryEnvelope(
       envelopeBytes: recoveryEnvelopeBytes,
       recoveryKey: recoveryKey,
     );

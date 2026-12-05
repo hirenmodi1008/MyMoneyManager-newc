@@ -56,7 +56,8 @@ void main() {
     }
   });
 
-  test('installs and authenticates recovery envelope on a clean device', () async {
+  test('installs and authenticates recovery envelope on a clean device',
+      () async {
     final sourceStore = MemoryRegistryKeyStore();
     final source = RegistryRecoveryManager(
       keyStore: sourceStore,
@@ -88,7 +89,9 @@ void main() {
     );
   });
 
-  test('wrong recovery key removes imported envelope and stores no registry key', () async {
+  test(
+      'wrong recovery key removes imported envelope and stores no registry key',
+      () async {
     final source = RegistryRecoveryManager(
       keyStore: MemoryRegistryKeyStore(),
       directory: sourceDirectory,
@@ -132,7 +135,8 @@ void main() {
     final recoveryKey = await source.createRecoveryKey();
     final envelope = await source.exportRecoveryEnvelope();
 
-    final existingStore = MemoryRegistryKeyStore()..value = List<int>.filled(32, 88);
+    final existingStore = MemoryRegistryKeyStore()
+      ..value = List<int>.filled(32, 88);
     final existingDestination = RegistryRecoveryManager(
       keyStore: existingStore,
       directory: destinationDirectory,

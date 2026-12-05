@@ -12,15 +12,18 @@ void main() {
       ).readAsString();
     });
 
-    test('re-reads native journal and checks the exact preservation boundary', () {
+    test('re-reads native journal and checks the exact preservation boundary',
+        () {
       expect(source, contains('journalStore.readSnapshots()'));
-      expect(source, contains('snapshots.length != binding.journalSnapshotCount'));
+      expect(
+          source, contains('snapshots.length != binding.journalSnapshotCount'));
       expect(source, contains('liveReceiptsPreserved'));
       expect(source, contains('preserveLiveDatabase'));
       expect(source, contains('preserveLiveReceipts'));
     });
 
-    test('recomputes the evidence binding and checks previous snapshot digest', () {
+    test('recomputes the evidence binding and checks previous snapshot digest',
+        () {
       expect(source, contains('bindingCanonical'));
       expect(source, contains('binding.bindingDigest'));
       expect(source, contains('binding.latestJournalDigest'));

@@ -52,7 +52,8 @@ class RestoreCompensationSelectedGenerationStagingAdapter {
         plan.sourceFingerprint.databaseLength < 0 ||
         !RegExp(r'^[0-9a-f]{64}$')
             .hasMatch(plan.sourceFingerprint.databaseSha256)) {
-      throw ArgumentError('Staging identity or authenticated fingerprints are invalid.');
+      throw ArgumentError(
+          'Staging identity or authenticated fingerprints are invalid.');
     }
 
     final capabilities = await _nativeProbe.inspect();
@@ -93,14 +94,16 @@ class RestoreCompensationSelectedGenerationStagingAdapter {
 
     if (!await _nativeProbe.syncStagedFile(dbName) ||
         !await _nativeProbe.syncStagedFile(receiptName)) {
-      throw StateError('Native file and directory fsync failed. Preserve staged files for manual review.');
+      throw StateError(
+          'Native file and directory fsync failed. Preserve staged files for manual review.');
     }
 
     final root = p.normalize(directory.absolute.path);
     for (final artifact in [stagedDatabase, stagedReceipts]) {
       final normalized = p.normalize(p.absolute(artifact.path));
       if (p.dirname(normalized) != root) {
-        throw StateError('Staged artifact escaped the native private staging directory.');
+        throw StateError(
+            'Staged artifact escaped the native private staging directory.');
       }
     }
 

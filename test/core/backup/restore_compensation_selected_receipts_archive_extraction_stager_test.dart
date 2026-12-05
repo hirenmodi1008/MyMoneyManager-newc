@@ -9,10 +9,13 @@ void main() {
       extractionDirectoryPath: '/private/staging/token_receipts_extracted',
       receiptFileCount: 2,
       receiptTotalBytes: 64,
-      receiptManifestSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      sourceArchiveSha256: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      receiptManifestSha256:
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      sourceArchiveSha256:
+          'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
       sourceArchiveLength: 128,
-      extractionDigest: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+      extractionDigest:
+          'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
       verified: true,
     );
 

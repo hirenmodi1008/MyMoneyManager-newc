@@ -39,8 +39,8 @@ class FileCompensationTransactionJournalStore
   File get _journalFile =>
       File(p.join(_journalDirectory.absolute.path, _transactionFileName));
 
-  File get _lockFile =>
-      File(p.join(_journalDirectory.absolute.path, '$_transactionFileName.lock'));
+  File get _lockFile => File(
+      p.join(_journalDirectory.absolute.path, '$_transactionFileName.lock'));
 
   Future<T> _withLock<T>(Future<T> Function() action) async {
     final rootType = await FileSystemEntity.type(
@@ -64,7 +64,8 @@ class FileCompensationTransactionJournalStore
     );
     if (lockType != FileSystemEntityType.notFound &&
         lockType != FileSystemEntityType.file) {
-      throw FileSystemException('Journal lock must be a regular file.', _lockFile.path);
+      throw FileSystemException(
+          'Journal lock must be a regular file.', _lockFile.path);
     }
     final handle = await _lockFile.open(mode: FileMode.append);
     try {
@@ -91,7 +92,8 @@ class FileCompensationTransactionJournalStore
             'Transaction journal already exists or is an unexpected filesystem entry.',
           );
         }
-        final handle = await _journalFile.open(mode: FileMode.writeOnlyExclusive);
+        final handle =
+            await _journalFile.open(mode: FileMode.writeOnlyExclusive);
         try {
           await handle.writeString('${journal.encode()}\n');
           await handle.flush();
@@ -115,14 +117,16 @@ class FileCompensationTransactionJournalStore
         }
         final existing = await _readSnapshotsUnlocked();
         if (existing.isEmpty) {
-          throw StateError('Transaction journal has no valid initial snapshot.');
+          throw StateError(
+              'Transaction journal has no valid initial snapshot.');
         }
         final previous = existing.last;
         if (previous.profileId != journal.profileId ||
             previous.markerPath != journal.markerPath ||
             previous.markerDigest != journal.markerDigest ||
             previous.choice != journal.choice) {
-          throw StateError('Transaction journal identity cannot change between snapshots.');
+          throw StateError(
+              'Transaction journal identity cannot change between snapshots.');
         }
         final handle = await _journalFile.open(mode: FileMode.append);
         try {
@@ -143,7 +147,8 @@ class FileCompensationTransactionJournalStore
     );
     if (type == FileSystemEntityType.notFound) return const [];
     if (type != FileSystemEntityType.file) {
-      throw FileSystemException('Transaction journal is not a regular file.', _journalFile.path);
+      throw FileSystemException(
+          'Transaction journal is not a regular file.', _journalFile.path);
     }
     final handle = await _journalFile.open(mode: FileMode.read);
     late final List<int> bytes;
@@ -164,7 +169,8 @@ class FileCompensationTransactionJournalStore
     final lines = contents.split('\n');
     lines.removeLast();
     if (lines.isEmpty || lines.length > 256) {
-      throw const FormatException('Transaction journal record count is invalid.');
+      throw const FormatException(
+          'Transaction journal record count is invalid.');
     }
     final snapshots = lines
         .map(CompensationTransactionJournal.decode)
@@ -179,7 +185,8 @@ class FileCompensationTransactionJournalStore
           current.choice != first.choice ||
           current.completedOperations.length <
               previous.completedOperations.length) {
-        throw const FormatException('Transaction journal snapshots are inconsistent.');
+        throw const FormatException(
+            'Transaction journal snapshots are inconsistent.');
       }
     }
     return List.unmodifiable(snapshots);
@@ -301,7 +308,8 @@ class VerifiedFileStagingAdapter {
         ) ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(expectedSha256) ||
         expectedLength < 0) {
-      throw ArgumentError('Invalid staged-file identity or expected integrity values.');
+      throw ArgumentError(
+          'Invalid staged-file identity or expected integrity values.');
     }
     final sourceType = await FileSystemEntity.type(
       source.path,
@@ -317,13 +325,15 @@ class VerifiedFileStagingAdapter {
         'Source must be a regular file and destination must be a real directory.',
       );
     }
-    final destination = File(p.join(destinationDirectory.absolute.path, stagingFileName));
+    final destination =
+        File(p.join(destinationDirectory.absolute.path, stagingFileName));
     final destinationType = await FileSystemEntity.type(
       destination.path,
       followLinks: false,
     );
     if (destinationType != FileSystemEntityType.notFound) {
-      throw StateError('Staging destination already exists. Preserve it and rescan.');
+      throw StateError(
+          'Staging destination already exists. Preserve it and rescan.');
     }
 
     // Open the source once and hash the exact byte stream copied into staging.
@@ -486,7 +496,8 @@ class VerifiedFileStagingAdapter {
         if (chunk.isEmpty) break;
         length += chunk.length;
         if (length > staged.length || length > maximumBytes) {
-          throw StateError('Staged file exceeds its verified receipt or read bound.');
+          throw StateError(
+              'Staged file exceeds its verified receipt or read bound.');
         }
         builder.add(chunk);
         sink.add(chunk);

@@ -26,13 +26,14 @@ class NotificationProfileSnapshot {
 
   final List<Map<String, Object?>> rules;
   final Map<String, Object?> preferences;
+
   /// Persist only alerts that the OS confirms are still pending after reconcile.
   final Future<void> Function(List<Map<String, String>> alerts)?
       acknowledgeBudgetAlerts;
 }
 
-typedef NotificationSnapshotLoader =
-    Future<NotificationProfileSnapshot> Function(String profileId);
+typedef NotificationSnapshotLoader = Future<NotificationProfileSnapshot>
+    Function(String profileId);
 
 /// Serializes notification work across profile changes and app lifecycle events.
 ///

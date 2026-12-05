@@ -48,8 +48,7 @@ class LocalAuthBiometricAuthenticator implements BiometricAuthenticator {
 
 class BiometricAuthService {
   BiometricAuthService({BiometricAuthenticator? authenticator})
-      : _authenticator =
-            authenticator ?? LocalAuthBiometricAuthenticator();
+      : _authenticator = authenticator ?? LocalAuthBiometricAuthenticator();
 
   final BiometricAuthenticator _authenticator;
 
@@ -86,8 +85,11 @@ class BiometricAuthService {
       return switch (error.code) {
         'NotAvailable' || 'notAvailable' => BiometricStatus.notAvailable,
         'NotEnrolled' || 'notEnrolled' => BiometricStatus.notEnrolled,
-        'UserCanceled' || 'userCanceled' || 'SystemCanceled' ||
-        'systemCanceled' => BiometricStatus.cancelled,
+        'UserCanceled' ||
+        'userCanceled' ||
+        'SystemCanceled' ||
+        'systemCanceled' =>
+          BiometricStatus.cancelled,
         _ => BiometricStatus.failed,
       };
     } catch (_) {

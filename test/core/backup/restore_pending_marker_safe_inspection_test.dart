@@ -76,7 +76,8 @@ void main() {
     expect(items.single.explanation, contains('64 KiB'));
   });
 
-  test('treats malformed pending JSON as untrusted manual-review data', () async {
+  test('treats malformed pending JSON as untrusted manual-review data',
+      () async {
     final pending = File(
       '${root.path}/restore_recovery_profile-abc_token.json.pending',
     );
@@ -239,7 +240,9 @@ void main() {
     expect(items.single.explanation, contains('authenticity'));
   });
 
-  test('matches the embedded profile ID rather than a literal interpolation token', () async {
+  test(
+      'matches the embedded profile ID rather than a literal interpolation token',
+      () async {
     final pending = File(
       '${root.path}/restore_recovery_profile-abc_token-123.json.pending',
     );
@@ -335,7 +338,8 @@ void main() {
     try {
       await link.create(target.path);
     } on FileSystemException {
-      markTestSkipped('Symbolic links are not available in this test environment.');
+      markTestSkipped(
+          'Symbolic links are not available in this test environment.');
     }
 
     final items = await RestoreRecoveryMarkerReconciler().inspect(
@@ -366,7 +370,8 @@ void main() {
     try {
       await durableLink.create(realTarget.path);
     } on FileSystemException {
-      markTestSkipped('Symbolic links are not available in this test environment.');
+      markTestSkipped(
+          'Symbolic links are not available in this test environment.');
     }
 
     final items = await RestoreRecoveryMarkerReconciler().inspect(
@@ -377,7 +382,8 @@ void main() {
     expect(items.single.status,
         RecoveryMarkerStatus.pendingMarkerNeedsManualReview);
     expect(items.single.durableCounterpartExists, isFalse);
-    expect(items.single.explanation, contains('without its durable JSON counterpart'));
+    expect(items.single.explanation,
+        contains('without its durable JSON counterpart'));
   });
 
   test('returns recovery markers in deterministic path order', () async {
@@ -433,7 +439,8 @@ void main() {
         RecoveryMarkerStatus.pendingMarkerNeedsManualReview);
   });
 
-  test('keeps valid marker inspection independent from invalid marker data', () async {
+  test('keeps valid marker inspection independent from invalid marker data',
+      () async {
     final validPending = File(
       '${root.path}/restore_recovery_profile-abc_valid.json.pending',
     );
@@ -465,5 +472,4 @@ void main() {
     expect(durableItem.status, RecoveryMarkerStatus.markerInvalid);
     expect(durableItem.originalJournalPath, isNull);
   });
-
 }

@@ -81,7 +81,8 @@ class MasterCredentialService {
 
   void _validatePassword(String password) {
     if (password.runes.length < 10) {
-      throw ArgumentError('Master password must contain at least 10 characters.');
+      throw ArgumentError(
+          'Master password must contain at least 10 characters.');
     }
     if (password.trim().isEmpty) {
       throw ArgumentError('Master password cannot be empty.');

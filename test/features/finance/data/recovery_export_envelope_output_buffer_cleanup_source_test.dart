@@ -21,7 +21,8 @@ void main() {
     expect(finallyBlock, isNonNegative);
     final cleanup = method.substring(finallyBlock);
     expect(cleanup, contains('nonce?.fillRange(0, nonce.length, 0);'));
-    expect(cleanup, contains('cipherText?.fillRange(0, cipherText.length, 0);'));
+    expect(
+        cleanup, contains('cipherText?.fillRange(0, cipherText.length, 0);'));
     expect(cleanup, contains('macBytes?.fillRange(0, macBytes.length, 0);'));
     expect(method, contains("'ciphertext': base64Url.encode(cipherText),"));
     expect(method, contains("'mac': base64Url.encode(macBytes),"));

@@ -20,8 +20,8 @@ class GoogleDriveBackupService {
         _client = client ?? http.Client(),
         _serverClientId = serverClientId ??
             const String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID'),
-        _clientId = clientId ??
-            const String.fromEnvironment('GOOGLE_CLIENT_ID');
+        _clientId =
+            clientId ?? const String.fromEnvironment('GOOGLE_CLIENT_ID');
 
   static const driveFileScope = 'https://www.googleapis.com/auth/drive.file';
   static const _apiBase = 'https://www.googleapis.com/upload/drive/v3/files';
@@ -50,7 +50,8 @@ class GoogleDriveBackupService {
     );
     final token = authorization.accessToken;
     if (token.isEmpty) {
-      throw StateError('Google Drive authorization did not return an access token.');
+      throw StateError(
+          'Google Drive authorization did not return an access token.');
     }
     return token;
   }
@@ -87,7 +88,11 @@ class GoogleDriveBackupService {
     final suffix = utf8.encode('\r\n--$boundary--');
 
     final body = Uint8List(
-      prefix.length + metadata.length + middle.length + bytes.length + suffix.length,
+      prefix.length +
+          metadata.length +
+          middle.length +
+          bytes.length +
+          suffix.length,
     );
     var offset = 0;
     for (final part in [prefix, metadata, middle, bytes, suffix]) {
@@ -97,7 +102,8 @@ class GoogleDriveBackupService {
 
     final request = http.Request(
       'POST',
-      Uri.parse('$_apiBase?uploadType=multipart&fields=id,name,size,createdTime'),
+      Uri.parse(
+          '$_apiBase?uploadType=multipart&fields=id,name,size,createdTime'),
     )
       ..headers.addAll({
         'Authorization': 'Bearer $token',
@@ -119,22 +125,24 @@ class GoogleDriveBackupService {
     if (decoded is! Map<String, dynamic> ||
         decoded['id'] is! String ||
         (decoded['id'] as String).isEmpty) {
-      throw const FormatException('Google Drive returned an invalid upload receipt.');
+      throw const FormatException(
+          'Google Drive returned an invalid upload receipt.');
     }
     return GoogleDriveUploadReceipt(
       fileId: decoded['id'] as String,
       fileName: decoded['name'] as String? ?? fileName,
-      sizeBytes: int.tryParse(decoded['size']?.toString() ?? '') ?? bytes.length,
+      sizeBytes:
+          int.tryParse(decoded['size']?.toString() ?? '') ?? bytes.length,
       createdTime: DateTime.tryParse(decoded['createdTime'] as String? ?? ''),
     );
   }
-
 
   Future<List<GoogleDriveBackupFile>> listEncryptedBackups({
     int pageSize = 50,
   }) async {
     if (pageSize < 1 || pageSize > 100) {
-      throw ArgumentError.value(pageSize, 'pageSize', 'Must be between 1 and 100.');
+      throw ArgumentError.value(
+          pageSize, 'pageSize', 'Must be between 1 and 100.');
     }
     final token = await _accessToken();
     final files = <GoogleDriveBackupFile>[];
@@ -164,7 +172,8 @@ class GoogleDriveBackupService {
       }
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic> || decoded['files'] is! List) {
-        throw const FormatException('Google Drive returned an invalid file list.');
+        throw const FormatException(
+            'Google Drive returned an invalid file list.');
       }
       for (final item in decoded['files'] as List) {
         if (item is! Map<String, dynamic>) continue;
@@ -252,7 +261,6 @@ class GoogleDriveUploadReceipt {
   final int sizeBytes;
   final DateTime? createdTime;
 }
-
 
 class GoogleDriveBackupFile {
   const GoogleDriveBackupFile({

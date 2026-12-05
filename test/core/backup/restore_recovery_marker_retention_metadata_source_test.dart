@@ -9,7 +9,10 @@ void main() {
     ).readAsStringSync();
 
     expect(source, contains('final DateTime? cleanupCompletedAtUtc;'));
-    expect(source, contains("DateTime.parse(decoded['cleanup_completed_utc'] as String).toUtc()"));
+    expect(
+        source,
+        contains(
+            "DateTime.parse(decoded['cleanup_completed_utc'] as String).toUtc()"));
   });
 
   test('screen displays cleanup timestamp and elapsed retention age', () {
@@ -22,7 +25,8 @@ void main() {
     expect(source, contains('String _elapsedSince('));
   });
 
-  test('retention inventory does not invent an expiry period or add deletion', () {
+  test('retention inventory does not invent an expiry period or add deletion',
+      () {
     final source = File(
       'lib/features/profiles/presentation/profile_restore_recovery_screen.dart',
     ).readAsStringSync();

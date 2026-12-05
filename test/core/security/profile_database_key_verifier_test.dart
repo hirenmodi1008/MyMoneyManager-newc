@@ -11,7 +11,8 @@ import 'package:my_money_manager/features/profiles/domain/profile.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('verifies envelope key by opening and checking its profile database', () async {
+  test('verifies envelope key by opening and checking its profile database',
+      () async {
     final profile = FinanceProfile(
       id: ProfileId.generate().value,
       name: 'Personal',
@@ -48,7 +49,8 @@ void main() {
     expect(result.failed, 0);
     expect(factory.openCount, 1);
     expect(factory.lastHandle.closed, isTrue);
-    expect(factory.openedKeyBuffer, everyElement(0), reason: 'Verifier must clear its temporary key buffer.');
+    expect(factory.openedKeyBuffer, everyElement(0),
+        reason: 'Verifier must clear its temporary key buffer.');
   });
 
   test('reports envelope keys that have no registry profile record', () async {
@@ -85,7 +87,8 @@ void main() {
 
     expect(result.orphanedEnvelope, 1);
     final orphanItem = result.items.singleWhere(
-      (item) => item.status == ProfileDatabaseVerificationStatus.orphanedEnvelope,
+      (item) =>
+          item.status == ProfileDatabaseVerificationStatus.orphanedEnvelope,
     );
     expect(orphanItem.profileId, orphanId.value);
     expect(orphanItem.error, contains('not opened, changed, or deleted'));
@@ -117,7 +120,8 @@ void main() {
 
     expect(result.missingEnvelope, 1);
     expect(result.failed, 0);
-    expect(result.items.single.status, ProfileDatabaseVerificationStatus.missingEnvelope);
+    expect(result.items.single.status,
+        ProfileDatabaseVerificationStatus.missingEnvelope);
     expect(factory.openCount, 0);
   });
 
@@ -148,7 +152,8 @@ void main() {
     );
 
     expect(result.failed, 1);
-    expect(result.items.single.status, ProfileDatabaseVerificationStatus.failed);
+    expect(
+        result.items.single.status, ProfileDatabaseVerificationStatus.failed);
     expect(factory.openCount, 0);
   });
 
@@ -172,7 +177,8 @@ void main() {
       databaseKey: List<int>.filled(32, 9),
       verifiedMasterPassword: 'correct horse battery staple',
     );
-    envelopeStore.values[profile.id] = envelopeStore.values.remove(originalId.value)!;
+    envelopeStore.values[profile.id] =
+        envelopeStore.values.remove(originalId.value)!;
     final factory = _FakeDatabaseFactory(List<int>.filled(32, 9));
     final verifier = ProfileDatabaseKeyVerifier(
       registry: ProfileRegistry(_RegistryStore([profile])),
@@ -189,7 +195,8 @@ void main() {
     expect(factory.openCount, 0);
   });
 
-  test('reports SQLCipher open failure and clears the temporary key buffer', () async {
+  test('reports SQLCipher open failure and clears the temporary key buffer',
+      () async {
     final profile = FinanceProfile(
       id: ProfileId.generate().value,
       name: 'Personal',
@@ -208,7 +215,8 @@ void main() {
       databaseKey: List<int>.filled(32, 3),
       verifiedMasterPassword: 'correct horse battery staple',
     );
-    final factory = _FakeDatabaseFactory(List<int>.filled(32, 3))..failOpen = true;
+    final factory = _FakeDatabaseFactory(List<int>.filled(32, 3))
+      ..failOpen = true;
     final verifier = ProfileDatabaseKeyVerifier(
       registry: ProfileRegistry(_RegistryStore([profile])),
       credentials: credentials,
@@ -244,7 +252,8 @@ void main() {
       databaseKey: List<int>.filled(32, 4),
       verifiedMasterPassword: 'correct horse battery staple',
     );
-    final factory = _FakeDatabaseFactory(List<int>.filled(32, 4))..failIntegrity = true;
+    final factory = _FakeDatabaseFactory(List<int>.filled(32, 4))
+      ..failIntegrity = true;
     final verifier = ProfileDatabaseKeyVerifier(
       registry: ProfileRegistry(_RegistryStore([profile])),
       credentials: credentials,
@@ -315,7 +324,8 @@ void main() {
       databaseKey: List<int>.filled(32, 6),
       verifiedMasterPassword: 'correct horse battery staple',
     );
-    final factory = _FakeDatabaseFactory(List<int>.filled(32, 6))..failClose = true;
+    final factory = _FakeDatabaseFactory(List<int>.filled(32, 6))
+      ..failClose = true;
     final verifier = ProfileDatabaseKeyVerifier(
       registry: ProfileRegistry(_RegistryStore([profile])),
       credentials: credentials,
@@ -376,7 +386,8 @@ void main() {
     expect(factory.openCount, 1);
   });
 
-  test('continues verifying remaining profiles after one profile fails', () async {
+  test('continues verifying remaining profiles after one profile fails',
+      () async {
     final first = FinanceProfile(
       id: ProfileId.generate().value,
       name: 'First',
@@ -468,21 +479,33 @@ class _MemoryCredentialStore implements MasterCredentialStore {
   @override
   Future<String?> readRecord() async => record;
   @override
-  Future<void> writeRecord(String value) async { record = value; }
+  Future<void> writeRecord(String value) async {
+    record = value;
+  }
+
   @override
-  Future<void> deleteRecord() async { record = null; }
+  Future<void> deleteRecord() async {
+    record = null;
+  }
 }
 
-class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore, ProfileKeyEnvelopeInventory {
+class _MemoryEnvelopeStore
+    implements ProfileKeyEnvelopeStore, ProfileKeyEnvelopeInventory {
   final Map<String, String> values = {};
   @override
   Future<bool> contains(ProfileId id) async => values.containsKey(id.value);
   @override
-  Future<void> delete(ProfileId id) async { values.remove(id.value); }
+  Future<void> delete(ProfileId id) async {
+    values.remove(id.value);
+  }
+
   @override
   Future<String?> read(ProfileId id) async => values[id.value];
   @override
-  Future<void> write(ProfileId id, String envelope) async { values[id.value] = envelope; }
+  Future<void> write(ProfileId id, String envelope) async {
+    values[id.value] = envelope;
+  }
+
   @override
   Future<Set<ProfileId>> listProfileIdsWithEnvelopes() async =>
       values.keys.map(ProfileId.new).toSet();
@@ -520,7 +543,8 @@ class _FakeDatabaseFactory implements ProfileDatabaseFactory {
   Future<void> delete(ProfileId id) async {}
 
   bool _same(List<int> a, List<int> b) =>
-      a.length == b.length && List.generate(a.length, (i) => a[i] == b[i]).every((v) => v);
+      a.length == b.length &&
+      List.generate(a.length, (i) => a[i] == b[i]).every((v) => v);
 }
 
 class _FakeHandle implements ProfileDatabaseHandle {
@@ -539,6 +563,7 @@ class _FakeHandle implements ProfileDatabaseHandle {
     closed = true;
     if (failClose) throw StateError('Injected database close failure');
   }
+
   @override
   Future<void> verifyIntegrity() async {
     if (failIntegrity) throw StateError('Injected SQLCipher integrity failure');

@@ -8,8 +8,14 @@ void main() {
       'lib/features/finance/data/finance_repositories.dart',
     ).readAsStringSync();
 
-    expect(source, contains('Pause or delete active recurring reminders using this account before archiving it.'));
-    expect(source, contains('is_active = 1 AND (account_id = ? OR destination_account_id = ?)'));
+    expect(
+        source,
+        contains(
+            'Pause or delete active recurring reminders using this account before archiving it.'));
+    expect(
+        source,
+        contains(
+            'is_active = 1 AND (account_id = ? OR destination_account_id = ?)'));
   });
 
   test('category archive is blocked while active recurring rules use it', () {
@@ -17,11 +23,15 @@ void main() {
       'lib/features/finance/data/finance_repositories.dart',
     ).readAsStringSync();
 
-    expect(source, contains('Pause or delete active recurring reminders using this category before archiving it.'));
+    expect(
+        source,
+        contains(
+            'Pause or delete active recurring reminders using this category before archiving it.'));
     expect(source, contains("where: 'category_id = ? AND is_active = 1'"));
   });
 
-  test('resuming a reminder revalidates its account, currency, and category', () {
+  test('resuming a reminder revalidates its account, currency, and category',
+      () {
     final source = File(
       'lib/features/finance/data/recurring_repository.dart',
     ).readAsStringSync();
@@ -30,7 +40,8 @@ void main() {
     expect(source, contains('source.is_archived AS source_archived'));
     expect(source, contains('destination.is_archived AS destination_archived'));
     expect(source, contains("rule['category_kind'] != rule['kind']"));
-    expect(source, contains("rule['source_currency'] != rule['currency_code']"));
+    expect(
+        source, contains("rule['source_currency'] != rule['currency_code']"));
   });
 
   test('notification snapshot excludes broken recurring dependencies', () {
@@ -43,7 +54,8 @@ void main() {
     expect(source, contains('c.kind = r.kind'));
   });
 
-  test('recurring screen refresh reconciles notifications after rule changes', () {
+  test('recurring screen refresh reconciles notifications after rule changes',
+      () {
     final source = File(
       'lib/features/finance/presentation/recurring_screen.dart',
     ).readAsStringSync();

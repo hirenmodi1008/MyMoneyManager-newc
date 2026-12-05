@@ -32,7 +32,8 @@ class ProfileBackupRestoreScreen extends StatefulWidget {
       _ProfileBackupRestoreScreenState();
 }
 
-class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen> {
+class _ProfileBackupRestoreScreenState
+    extends State<ProfileBackupRestoreScreen> {
   bool _working = false;
   String? _error;
   String? _status;
@@ -41,7 +42,9 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
   Directory? _verifiedStage;
   ProfileId? _verifiedProfileId;
 
-  Future<String?> _askBackupPassword({String title = 'Enter backup password', String label = 'Backup password'}) async {
+  Future<String?> _askBackupPassword(
+      {String title = 'Enter backup password',
+      String label = 'Backup password'}) async {
     final controller = TextEditingController();
     var obscure = true;
     final result = await showDialog<String>(
@@ -59,14 +62,22 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
               labelText: label,
               suffixIcon: IconButton(
                 onPressed: () => setDialogState(() => obscure = !obscure),
-                icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                icon: Icon(obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined),
               ),
             ),
-            onSubmitted: (_) => Navigator.of(dialogContext).pop(controller.text),
+            onSubmitted: (_) =>
+                Navigator.of(dialogContext).pop(controller.text),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.of(dialogContext).pop(controller.text), child: const Text('Verify')),
+            TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () =>
+                    Navigator.of(dialogContext).pop(controller.text),
+                child: const Text('Verify')),
           ],
         ),
       ),
@@ -75,11 +86,13 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
     return result == null || result.isEmpty ? null : result;
   }
 
-  Future<void> _inspectBackup({Uint8List? remoteBytes, String? remoteFileName}) async {
+  Future<void> _inspectBackup(
+      {Uint8List? remoteBytes, String? remoteFileName}) async {
     final scope = ProfileAccessScope.of(context);
     final profileIdValue = scope.databaseSession.activeProfileId?.value;
     if (profileIdValue == null) {
-      setState(() => _error = 'Open the profile that this backup belongs to first.');
+      setState(
+          () => _error = 'Open the profile that this backup belongs to first.');
       return;
     }
 
@@ -94,7 +107,9 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
         documentsDirectory: await getApplicationDocumentsDirectory(),
       );
     } catch (error) {
-      if (mounted) setState(() => _error = 'Resolve the previous restore recovery before starting another restore: $error');
+      if (mounted)
+        setState(() => _error =
+            'Resolve the previous restore recovery before starting another restore: $error');
       return;
     }
 
@@ -156,16 +171,20 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
         password: password,
       );
       final archiveEntries = BackupPayloadArchive().decode(payload);
-      final manifestBytes = archiveEntries[BackupRestoreStager.profileManifestName];
-      if (manifestBytes == null || !archiveEntries.containsKey(BackupRestoreStager.databaseName)) {
-        throw const FormatException('Backup is missing its profile manifest or database.');
+      final manifestBytes =
+          archiveEntries[BackupRestoreStager.profileManifestName];
+      if (manifestBytes == null ||
+          !archiveEntries.containsKey(BackupRestoreStager.databaseName)) {
+        throw const FormatException(
+            'Backup is missing its profile manifest or database.');
       }
       final dynamic manifest = jsonDecode(utf8.decode(manifestBytes));
       if (manifest is! Map<String, dynamic> ||
           manifest['v'] != 1 ||
           manifest['profile_id'] != profileId.value ||
           manifest['database_entry'] != BackupRestoreStager.databaseName) {
-        throw StateError('Backup manifest does not match the currently open profile.');
+        throw StateError(
+            'Backup manifest does not match the currently open profile.');
       }
       for (final requiredEntry in [
         'keys/database-key.envelope',
@@ -174,7 +193,8 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
         'registry/profile.snapshot',
       ]) {
         if (!archiveEntries.containsKey(requiredEntry)) {
-          throw FormatException('Backup is missing required entry: $requiredEntry');
+          throw FormatException(
+              'Backup is missing required entry: $requiredEntry');
         }
       }
 
@@ -194,13 +214,14 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
       final archivedDatabaseEnvelope = utf8.decode(
         archiveEntries['keys/database-key.envelope']!,
       );
-      databaseKey = await scope.databaseKeyEnvelopes
-          .unwrapPortableDatabaseKeyEnvelope(
+      databaseKey =
+          await scope.databaseKeyEnvelopes.unwrapPortableDatabaseKeyEnvelope(
         profileId: profileId,
         envelope: archivedDatabaseEnvelope,
         verifiedMasterPassword: masterPassword,
       );
-      final receiptEnvelopeBytes = archiveEntries['keys/receipt-key.portable-envelope']!;
+      final receiptEnvelopeBytes =
+          archiveEntries['keys/receipt-key.portable-envelope']!;
       receiptKey = await decryptPortableReceiptKeyEnvelope(
         profileId: profileId,
         envelope: utf8.decode(receiptEnvelopeBytes),
@@ -224,7 +245,8 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
         _working = false;
         _fileName = selectedFileName;
         _entries = entrySummary;
-        _status = 'Backup verification passed: portable keys, encrypted registry snapshot, SQLCipher integrity, foreign-key checks, profile ownership, ${report.tableCounts.length} table counts, and ${report.verifiedAttachmentCount} encrypted receipt files authenticated. Staged data is ready. Live data has not changed yet.';
+        _status =
+            'Backup verification passed: portable keys, encrypted registry snapshot, SQLCipher integrity, foreign-key checks, profile ownership, ${report.tableCounts.length} table counts, and ${report.verifiedAttachmentCount} encrypted receipt files authenticated. Staged data is ready. Live data has not changed yet.';
       });
     } catch (error) {
       if (!mounted) return;
@@ -316,7 +338,8 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
     final stage = _verifiedStage;
     final profileId = _verifiedProfileId;
     if (stage == null || profileId == null || !await stage.exists()) {
-      setState(() => _error = 'Verify the backup again. The staged backup is no longer available.');
+      setState(() => _error =
+          'Verify the backup again. The staged backup is no longer available.');
       return;
     }
 
@@ -353,7 +376,9 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
         documentsDirectory: await getApplicationDocumentsDirectory(),
       );
     } catch (error) {
-      if (mounted) setState(() => _error = 'Restore blocked because a previous recovery item needs review: $error');
+      if (mounted)
+        setState(() => _error =
+            'Restore blocked because a previous recovery item needs review: $error');
       return;
     }
 
@@ -378,16 +403,19 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
       final attachmentKeys = EncryptedAttachmentService(profileId: profileId);
       final readiness = ProfileRestoreCommitReadinessCoordinator(
         profileLookup: ProfileRegistryRestoreLookup(scope.registry),
-        databaseKeyLookup: ProfileDatabaseRestoreKeyLookup(scope.databaseKeyEnvelopes),
+        databaseKeyLookup:
+            ProfileDatabaseRestoreKeyLookup(scope.databaseKeyEnvelopes),
         receiptKeyLookup: ProfileReceiptRestoreKeyLookup(attachmentKeys),
         stagedDataVerifier: BackupRestoreStagedDataVerifier(
           BackupRestoreIntegrityVerifier(),
         ),
         commitExecutor: ProfileRestoreExecutionCommitExecutor(
           ProfileRestoreExecutionCoordinator(
-            sessionLifecycle: DatabaseSessionRestoreLifecycle(scope.databaseSession),
+            sessionLifecycle:
+                DatabaseSessionRestoreLifecycle(scope.databaseSession),
             committer: BackupRestoreCommitterAdapter(
-              BackupRestoreCommitCoordinator(databaseFactory: scope.databaseFactory),
+              BackupRestoreCommitCoordinator(
+                  databaseFactory: scope.databaseFactory),
             ),
           ),
         ),
@@ -413,7 +441,8 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
       if (!mounted) return;
       setState(() {
         _working = false;
-        _status = 'Restore committed and the profile database reopened successfully.';
+        _status =
+            'Restore committed and the profile database reopened successfully.';
         _entries = const [];
       });
     } catch (error) {
@@ -441,7 +470,8 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
 
   @override
   Widget build(BuildContext context) {
-    final activeProfile = ProfileAccessScope.of(context).databaseSession.activeProfileId?.value;
+    final activeProfile =
+        ProfileAccessScope.of(context).databaseSession.activeProfileId?.value;
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Restore profile backup')),
@@ -450,23 +480,58 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
         children: [
           const Icon(Icons.restore_outlined, size: 52),
           const SizedBox(height: 12),
-          Text('Verify encrypted backup', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800), textAlign: TextAlign.center),
+          Text('Verify encrypted backup',
+              style: theme.textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+              textAlign: TextAlign.center),
           const SizedBox(height: 8),
-          const Text('Select a .mmbak file and enter its backup password. This step authenticates and inspects the backup only. It does not replace your current database or receipts.', textAlign: TextAlign.center),
+          const Text(
+              'Select a .mmbak file and enter its backup password. This step authenticates and inspects the backup only. It does not replace your current database or receipts.',
+              textAlign: TextAlign.center),
           const SizedBox(height: 16),
-          Card(child: ListTile(leading: const Icon(Icons.account_balance_wallet_outlined), title: const Text('Target profile'), subtitle: Text(activeProfile ?? 'No profile is currently open'))),
-          if (_fileName != null) Card(child: ListTile(leading: const Icon(Icons.insert_drive_file_outlined), title: const Text('Selected backup'), subtitle: Text(_fileName!))),
-          if (_error != null) Card(color: theme.colorScheme.errorContainer, child: Padding(padding: const EdgeInsets.all(14), child: Text(_error!))),
-          if (_status != null) Card(child: Padding(padding: const EdgeInsets.all(14), child: Text(_status!))),
+          Card(
+              child: ListTile(
+                  leading: const Icon(Icons.account_balance_wallet_outlined),
+                  title: const Text('Target profile'),
+                  subtitle:
+                      Text(activeProfile ?? 'No profile is currently open'))),
+          if (_fileName != null)
+            Card(
+                child: ListTile(
+                    leading: const Icon(Icons.insert_drive_file_outlined),
+                    title: const Text('Selected backup'),
+                    subtitle: Text(_fileName!))),
+          if (_error != null)
+            Card(
+                color: theme.colorScheme.errorContainer,
+                child: Padding(
+                    padding: const EdgeInsets.all(14), child: Text(_error!))),
+          if (_status != null)
+            Card(
+                child: Padding(
+                    padding: const EdgeInsets.all(14), child: Text(_status!))),
           if (_entries.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text('Backup contents', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            Text('Backup contents',
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
             for (final entry in _entries)
-              ListTile(dense: true, leading: const Icon(Icons.description_outlined), title: Text(entry.key), trailing: Text(_formatBytes(entry.value))),
+              ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(entry.key),
+                  trailing: Text(_formatBytes(entry.value))),
           ],
-          if (_working) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: LinearProgressIndicator()),
+          if (_working)
+            const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: LinearProgressIndicator()),
           const SizedBox(height: 16),
-          FilledButton.icon(onPressed: _working || activeProfile == null ? null : _inspectBackup, icon: const Icon(Icons.verified_user_outlined), label: const Text('Select and verify backup')),
+          FilledButton.icon(
+              onPressed:
+                  _working || activeProfile == null ? null : _inspectBackup,
+              icon: const Icon(Icons.verified_user_outlined),
+              label: const Text('Select and verify backup')),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _working || activeProfile == null
@@ -482,7 +547,9 @@ class _ProfileBackupRestoreScreenState extends State<ProfileBackupRestoreScreen>
               icon: const Icon(Icons.restore),
               label: const Text('Restore verified backup'),
             ),
-          const Text('Restore requires a second master-password check and explicit confirmation. Pending or invalid restore journals block a new restore until reviewed. Registry and secure-storage key envelopes are not replaced by this action.', style: TextStyle(fontWeight: FontWeight.w600)),
+          const Text(
+              'Restore requires a second master-password check and explicit confirmation. Pending or invalid restore journals block a new restore until reviewed. Registry and secure-storage key envelopes are not replaced by this action.',
+              style: TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     );

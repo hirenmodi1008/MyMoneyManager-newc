@@ -42,9 +42,12 @@ class _AppLockScreenState extends State<AppLockScreen> {
     if (result != BiometricStatus.authenticated) {
       setState(() {
         _message = switch (result) {
-          BiometricStatus.notAvailable => 'Biometric authentication is unavailable on this device.',
-          BiometricStatus.notEnrolled => 'Set up fingerprint or face unlock in device settings, or use your master password.',
-          BiometricStatus.cancelled => 'Biometric authentication was cancelled.',
+          BiometricStatus.notAvailable =>
+            'Biometric authentication is unavailable on this device.',
+          BiometricStatus.notEnrolled =>
+            'Set up fingerprint or face unlock in device settings, or use your master password.',
+          BiometricStatus.cancelled =>
+            'Biometric authentication was cancelled.',
           _ => 'Biometric authentication failed. Use your master password.',
         };
         _showPasswordFallback = true;
@@ -58,7 +61,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
     final reason = widget.session.lockReason;
     final reasonText = switch (reason) {
       AppLockReason.initial => 'Unlock to open your financial workspace.',
-      AppLockReason.background => 'The app was locked after going to the background.',
+      AppLockReason.background =>
+        'The app was locked after going to the background.',
       AppLockReason.inactivity => 'The app was locked after inactivity.',
       AppLockReason.manual => 'Your app session is locked.',
     };
@@ -71,12 +75,14 @@ class _AppLockScreenState extends State<AppLockScreen> {
               shrinkWrap: true,
               padding: const EdgeInsets.all(24),
               children: [
-                Icon(Icons.lock_rounded, size: 56, color: theme.colorScheme.primary),
+                Icon(Icons.lock_rounded,
+                    size: 56, color: theme.colorScheme.primary),
                 const SizedBox(height: 20),
                 Text(
                   'My Money Manager',
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                  style: theme.textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 8),
                 Text(reasonText, textAlign: TextAlign.center),
@@ -99,14 +105,19 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 ],
                 if (!_showPasswordFallback)
                   FilledButton.icon(
-                    onPressed: widget.session.isAuthenticating ? null : _unlockBiometric,
+                    onPressed: widget.session.isAuthenticating
+                        ? null
+                        : _unlockBiometric,
                     icon: const Icon(Icons.fingerprint),
                     label: const Text('Unlock with biometrics'),
                   ),
                 const SizedBox(height: 12),
                 OutlinedButton(
-                  onPressed: () => setState(() => _showPasswordFallback = !_showPasswordFallback),
-                  child: Text(_showPasswordFallback ? 'Hide password option' : 'Use master password'),
+                  onPressed: () => setState(
+                      () => _showPasswordFallback = !_showPasswordFallback),
+                  child: Text(_showPasswordFallback
+                      ? 'Hide password option'
+                      : 'Use master password'),
                 ),
                 if (_showPasswordFallback) ...[
                   const SizedBox(height: 12),
@@ -120,13 +131,16 @@ class _AppLockScreenState extends State<AppLockScreen> {
                       labelText: 'Master password',
                       suffixIcon: IconButton(
                         onPressed: () => setState(() => _obscure = !_obscure),
-                        icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        icon: Icon(_obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined),
                       ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: widget.session.isAuthenticating || _password.text.isEmpty
+                    onPressed: widget.session.isAuthenticating ||
+                            _password.text.isEmpty
                         ? null
                         : _unlockPassword,
                     child: widget.session.isAuthenticating

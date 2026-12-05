@@ -72,7 +72,8 @@ class RestoreCompensationPreservationPlanBuilder {
 
   Map<String, Object?> _fingerprintJson(
     CompensationArtifactFingerprint value,
-  ) => {
+  ) =>
+      {
         'database_path': value.databasePath,
         'database_length': value.databaseLength,
         'database_sha256': value.databaseSha256,
@@ -117,29 +118,33 @@ class RestoreCompensationTwoPhasePreservationGate {
     required String typedConfirmation,
     required bool acknowledgeIrreversibleRisk,
     required Future<bool> Function() isDatabaseSessionClosed,
-    required Future<RestoreCompensationTransactionPreflightReport>
-        Function() revalidatePreflight,
+    required Future<RestoreCompensationTransactionPreflightReport> Function()
+        revalidatePreflight,
     required Future<String> Function() readCurrentMarkerDigest,
   }) async {
     if (typedConfirmation != requiredPhrase(plan) ||
         !acknowledgeIrreversibleRisk) {
-      return _blocked(plan, 'Exact confirmation and risk acknowledgement are required.');
+      return _blocked(
+          plan, 'Exact confirmation and risk acknowledgement are required.');
     }
     try {
       if (!await isDatabaseSessionClosed()) {
         return _blocked(plan, 'The profile database session is still open.');
       }
       if (await readCurrentMarkerDigest() != plan.markerDigest) {
-        return _blocked(plan, 'The recovery marker changed after plan creation.');
+        return _blocked(
+            plan, 'The recovery marker changed after plan creation.');
       }
       final current = await revalidatePreflight();
       if (!_matches(plan, current)) {
-        return _blocked(plan, 'Fresh preflight no longer matches the immutable preservation plan.');
+        return _blocked(plan,
+            'Fresh preflight no longer matches the immutable preservation plan.');
       }
       return PreservationPhaseTwoAuthorization(
         status: PreservationPhaseTwoStatus.authorizedForPreservationReview,
         planSha256: plan.planSha256,
-        summary: 'Phase two passed. This receipt authorizes a separately implemented preservation step only. No file was copied, replaced, deleted, or unlocked.',
+        summary:
+            'Phase two passed. This receipt authorizes a separately implemented preservation step only. No file was copied, replaced, deleted, or unlocked.',
       );
     } catch (_) {
       return _blocked(plan, 'Fresh preservation checks failed closed.');
@@ -179,6 +184,7 @@ class RestoreCompensationTwoPhasePreservationGate {
       PreservationPhaseTwoAuthorization(
         status: PreservationPhaseTwoStatus.blocked,
         planSha256: plan.planSha256,
-        summary: '$reason No preservation or installation operation was authorized.',
+        summary:
+            '$reason No preservation or installation operation was authorized.',
       );
 }

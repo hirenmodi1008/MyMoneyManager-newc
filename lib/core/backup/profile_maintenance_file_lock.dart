@@ -31,14 +31,17 @@ class ProfileMaintenanceFileLock {
         profileId.value.contains(r'\') ||
         profileId.value == '.' ||
         profileId.value == '..') {
-      throw ArgumentError.value(profileId.value, 'profileId', 'Invalid profile ID.');
+      throw ArgumentError.value(
+          profileId.value, 'profileId', 'Invalid profile ID.');
     }
 
     await lockDirectory.create(recursive: true);
     final root = p.normalize(lockDirectory.absolute.path);
-    final lockFile = File(p.join(root, 'profile_${profileId.value}.maintenance.lock'));
+    final lockFile =
+        File(p.join(root, 'profile_${profileId.value}.maintenance.lock'));
     if (p.dirname(p.normalize(lockFile.path)) != root) {
-      throw StateError('Maintenance lock path escaped its configured directory.');
+      throw StateError(
+          'Maintenance lock path escaped its configured directory.');
     }
 
     final handle = await lockFile.open(mode: FileMode.append);

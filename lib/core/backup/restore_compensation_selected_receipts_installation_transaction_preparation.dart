@@ -96,23 +96,29 @@ class RestoreCompensationSelectedReceiptsInstallationTransactionPreparer {
         report.profileId != plan.profileId.value ||
         report.transactionFileName != plan.transactionFileName ||
         report.journalIntentSha256 != authorization.journalIntentSha256 ||
-        report.stagedReceiptArchiveSha256 != authorization.stagedReceiptArchiveSha256 ||
-        report.stagedReceiptArchiveLength != authorization.stagedReceiptArchiveLength ||
+        report.stagedReceiptArchiveSha256 !=
+            authorization.stagedReceiptArchiveSha256 ||
+        report.stagedReceiptArchiveLength !=
+            authorization.stagedReceiptArchiveLength ||
         report.stagedDatabaseSha256 != authorization.stagedDatabaseSha256 ||
         report.stagedDatabaseLength != authorization.stagedDatabaseLength ||
         !report.stagingDirectoryVerified ||
         !report.receiptArchiveStructureVerified) {
-      throw StateError('A verified receipts preflight report is required for transaction preparation.');
+      throw StateError(
+          'A verified receipts preflight report is required for transaction preparation.');
     }
 
-    final stageRoot = p.normalize(p.absolute(integrity.nativeStagingDirectoryPath));
-    final archivePath = p.normalize(p.absolute(reportArchivePath(authorization)));
+    final stageRoot =
+        p.normalize(p.absolute(integrity.nativeStagingDirectoryPath));
+    final archivePath =
+        p.normalize(p.absolute(reportArchivePath(authorization)));
     final canonicalReceipts =
         p.normalize(p.absolute(integrity.canonicalReceiptDirectoryPath));
     if (p.dirname(archivePath) != stageRoot ||
         _overlaps(stageRoot, canonicalReceipts) ||
         _overlaps(archivePath, canonicalReceipts)) {
-      throw StateError('Receipt archive and canonical receipt destination are not isolated.');
+      throw StateError(
+          'Receipt archive and canonical receipt destination are not isolated.');
     }
 
     final preflightCanonical = [

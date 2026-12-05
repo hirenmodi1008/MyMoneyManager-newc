@@ -21,7 +21,8 @@ class AppLanguagePreferences {
 
   static Future<void> save(String languageCode) async {
     if (!supportedLanguageCodes.contains(languageCode)) {
-      throw ArgumentError.value(languageCode, 'languageCode', 'Unsupported language');
+      throw ArgumentError.value(
+          languageCode, 'languageCode', 'Unsupported language');
     }
     await _storage.write(key: storageKey, value: languageCode);
     localeNotifier.value = Locale(languageCode);

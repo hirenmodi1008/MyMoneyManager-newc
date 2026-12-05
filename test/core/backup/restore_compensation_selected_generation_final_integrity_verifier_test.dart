@@ -19,18 +19,22 @@ void main() {
       expect(source, contains('receiptManifestSha256'));
     });
 
-    test('rechecks both staged artifacts against authenticated fingerprints', () {
+    test('rechecks both staged artifacts against authenticated fingerprints',
+        () {
       expect(source, contains('authenticatedReceiptArchiveSha256'));
       expect(source, contains('authenticatedReceiptArchiveLength'));
       expect(source, contains('stagedDatabaseVerified'));
       expect(source, contains('stagedReceiptArchiveVerified'));
     });
 
-    test('requires database and receipt archive to be distinct staged files', () {
+    test('requires database and receipt archive to be distinct staged files',
+        () {
       expect(source, contains('dbStagePath != receiptStagePath'));
     });
 
-    test('binds all verification outcomes and authenticated archive expectation into evidence digest', () {
+    test(
+        'binds all verification outcomes and authenticated archive expectation into evidence digest',
+        () {
       expect(source, contains('authenticatedReceiptArchiveLength.toString(),'));
       expect(source, contains('authenticatedReceiptArchiveSha256,'));
       expect(source, contains('canonicalPathsResolved.toString(),'));
@@ -39,25 +43,40 @@ void main() {
       expect(source, contains('stagedDatabaseVerified.toString(),'));
       expect(source, contains('stagedReceiptArchiveVerified.toString(),'));
       expect(source, contains('stagingRootIsDirectory.toString(),'));
-      expect(source, contains('stagingRootOutsideCanonicalDirectories.toString(),'));
+      expect(source,
+          contains('stagingRootOutsideCanonicalDirectories.toString(),'));
       expect(source, contains('stagedArtifactsIsolated.toString(),'));
     });
 
-    test('binds canonical parent directories used by staging isolation into evidence', () {
+    test(
+        'binds canonical parent directories used by staging isolation into evidence',
+        () {
       expect(source, contains('canonical.databaseDirectoryPath,'));
       expect(source, contains('canonical.receiptDirectoryPath,'));
-      expect(source, contains('_isSameOrDescendant(stagingRoot, canonical.databaseDirectoryPath)'));
-      expect(source, contains('_isSameOrDescendant(stagingRoot, canonical.receiptDirectoryPath)'));
+      expect(
+          source,
+          contains(
+              '_isSameOrDescendant(stagingRoot, canonical.databaseDirectoryPath)'));
+      expect(
+          source,
+          contains(
+              '_isSameOrDescendant(stagingRoot, canonical.receiptDirectoryPath)'));
     });
 
-    test('exposes the canonical database parent path in the read-only report', () {
+    test('exposes the canonical database parent path in the read-only report',
+        () {
       expect(source, contains('required this.canonicalDatabaseDirectoryPath,'));
       expect(source, contains('final String canonicalDatabaseDirectoryPath;'));
-      expect(source, contains('canonicalDatabaseDirectoryPath: canonical.databaseDirectoryPath,'));
+      expect(
+          source,
+          contains(
+              'canonicalDatabaseDirectoryPath: canonical.databaseDirectoryPath,'));
       expect(source, contains('bool get canInstall => false;'));
     });
 
-    test('uses a unique canonical path set and advances the evidence schema version', () {
+    test(
+        'uses a unique canonical path set and advances the evidence schema version',
+        () {
       final evidenceStart = source.indexOf('final canonicalEvidenceFields = [');
       final evidenceEnd = source.indexOf('];', evidenceStart);
       final evidenceFields = source.substring(evidenceStart, evidenceEnd);
@@ -71,43 +90,72 @@ void main() {
       );
       expect(
         evidenceFields,
-        contains("'MyMoneyManager.SelectedGenerationFinalIntegrityEvidence.v2',"),
+        contains(
+            "'MyMoneyManager.SelectedGenerationFinalIntegrityEvidence.v2',"),
       );
     });
 
     test('prefixes the evidence stream with an explicit field count', () {
-      expect(source, contains('final fieldCountBytes = utf8.encode(canonicalEvidenceFields.length.toString());'));
-      expect(source, contains("canonicalEvidence.add(utf8.encode('\${fieldCountBytes.length}:'));"));
+      expect(
+          source,
+          contains(
+              'final fieldCountBytes = utf8.encode(canonicalEvidenceFields.length.toString());'));
+      expect(
+          source,
+          contains(
+              "canonicalEvidence.add(utf8.encode('\${fieldCountBytes.length}:'));"));
       expect(source, contains('canonicalEvidence.add(fieldCountBytes);'));
       expect(source, contains('for (final field in canonicalEvidenceFields)'));
     });
 
-    test('domain-separates and versions the canonical evidence digest schema', () {
-      expect(source, contains("'MyMoneyManager.SelectedGenerationFinalIntegrityEvidence.v2',"));
+    test('domain-separates and versions the canonical evidence digest schema',
+        () {
+      expect(
+          source,
+          contains(
+              "'MyMoneyManager.SelectedGenerationFinalIntegrityEvidence.v2',"));
       expect(source, contains('final canonicalEvidenceFields = ['));
     });
 
-    test('frames evidence fields by UTF-8 byte length instead of ambiguous delimiters', () {
+    test(
+        'frames evidence fields by UTF-8 byte length instead of ambiguous delimiters',
+        () {
       expect(source, contains('final canonicalEvidenceFields = ['));
-      expect(source, contains('final canonicalEvidence = BytesBuilder(copy: false);'));
+      expect(source,
+          contains('final canonicalEvidence = BytesBuilder(copy: false);'));
       expect(source, contains("final encodedField = utf8.encode(field);"));
-      expect(source, contains("canonicalEvidence.add(utf8.encode('\${encodedField.length}:'));"));
+      expect(
+          source,
+          contains(
+              "canonicalEvidence.add(utf8.encode('\${encodedField.length}:'));"));
       expect(source, contains('canonicalEvidence.add(encodedField);'));
       expect(source, contains('_sha256.hash(canonicalEvidence.takeBytes())'));
       expect(source, isNot(contains("].join('\\n');")));
     });
 
-    test('requires a real non-symlink staging directory before isolation passes', () {
-      expect(source, contains('FileSystemEntity.type(stagingRoot, followLinks: false)'));
+    test(
+        'requires a real non-symlink staging directory before isolation passes',
+        () {
+      expect(source,
+          contains('FileSystemEntity.type(stagingRoot, followLinks: false)'));
       expect(source, contains('FileSystemEntityType.directory'));
       expect(source, contains('stagingRootIsDirectory &&'));
     });
 
-    test('keeps staging root outside canonical database and receipt directories', () {
+    test(
+        'keeps staging root outside canonical database and receipt directories',
+        () {
       expect(source, contains('stagingRootOutsideCanonicalDirectories'));
-      expect(source, contains('_isSameOrDescendant(stagingRoot, canonical.databaseDirectoryPath)'));
-      expect(source, contains('_isSameOrDescendant(stagingRoot, canonical.receiptDirectoryPath)'));
-      expect(source, contains('p.isWithin(normalizedDirectory, normalizedPath)'));
+      expect(
+          source,
+          contains(
+              '_isSameOrDescendant(stagingRoot, canonical.databaseDirectoryPath)'));
+      expect(
+          source,
+          contains(
+              '_isSameOrDescendant(stagingRoot, canonical.receiptDirectoryPath)'));
+      expect(
+          source, contains('p.isWithin(normalizedDirectory, normalizedPath)'));
     });
 
     test('reads file length and content through the same open handle', () {
@@ -122,8 +170,10 @@ void main() {
     test('checks byte count and file length stability while hashing', () {
       expect(source, contains('var bytesRead = 0;'));
       expect(source, contains('bytesRead += chunk.length;'));
-      expect(source, contains('if (bytesRead != length || lengthAfterRead != length)'));
-      expect(source, contains('Integrity input changed size while being hashed.'));
+      expect(source,
+          contains('if (bytesRead != length || lengthAfterRead != length)'));
+      expect(
+          source, contains('Integrity input changed size while being hashed.'));
     });
 
     test('checks canonical path isolation and remains read-only', () {

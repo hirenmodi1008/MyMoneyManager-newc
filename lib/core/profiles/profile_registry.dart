@@ -17,9 +17,12 @@ class ProfileRegistry {
 
   String? get activeProfileId => _activeProfileId;
 
-  Future<List<FinanceProfile>> listProfiles({bool includeArchived = false}) async {
+  Future<List<FinanceProfile>> listProfiles(
+      {bool includeArchived = false}) async {
     final profiles = await _store.readAll();
-    return profiles.where((p) => includeArchived || !p.isArchived).toList(growable: false);
+    return profiles
+        .where((p) => includeArchived || !p.isArchived)
+        .toList(growable: false);
   }
 
   Future<FinanceProfile> create({
@@ -29,9 +32,11 @@ class ProfileRegistry {
     DateTime? now,
   }) async {
     final normalized = name.trim();
-    if (normalized.isEmpty) throw ArgumentError.value(name, 'name', 'Name cannot be empty');
+    if (normalized.isEmpty)
+      throw ArgumentError.value(name, 'name', 'Name cannot be empty');
     final profiles = await _store.readAll();
-    if (profiles.any((p) => !p.isArchived && p.name.toLowerCase() == normalized.toLowerCase())) {
+    if (profiles.any((p) =>
+        !p.isArchived && p.name.toLowerCase() == normalized.toLowerCase())) {
       throw DuplicateProfileNameException(normalized);
     }
     final profile = FinanceProfile(
@@ -55,9 +60,13 @@ class ProfileRegistry {
 
   Future<void> rename(String profileId, String newName) async {
     final normalized = newName.trim();
-    if (normalized.isEmpty) throw ArgumentError.value(newName, 'newName', 'Name cannot be empty');
+    if (normalized.isEmpty)
+      throw ArgumentError.value(newName, 'newName', 'Name cannot be empty');
     final profiles = await _store.readAll();
-    if (profiles.any((p) => p.id != profileId && !p.isArchived && p.name.toLowerCase() == normalized.toLowerCase())) {
+    if (profiles.any((p) =>
+        p.id != profileId &&
+        !p.isArchived &&
+        p.name.toLowerCase() == normalized.toLowerCase())) {
       throw DuplicateProfileNameException(normalized);
     }
     var found = false;
@@ -78,9 +87,14 @@ class ProfileRegistry {
     if (!target.isArchived && activeCount <= 1) {
       throw StateError('At least one active profile must remain.');
     }
-    await _store.writeAll(profiles.map((p) => p.id == profileId ? p.copyWith(isArchived: true) : p).toList(growable: false));
+    await _store.writeAll(profiles
+        .map((p) => p.id == profileId ? p.copyWith(isArchived: true) : p)
+        .toList(growable: false));
     if (_activeProfileId == profileId) {
-      _activeProfileId = profiles.where((p) => p.id != profileId && !p.isArchived).firstOrNull?.id;
+      _activeProfileId = profiles
+          .where((p) => p.id != profileId && !p.isArchived)
+          .firstOrNull
+          ?.id;
     }
   }
 }

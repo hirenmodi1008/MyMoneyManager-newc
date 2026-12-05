@@ -16,8 +16,10 @@ void main() {
     });
 
     test('hashes receipts and produces a stable sorted inventory', () async {
-      await File('${root.path}/z.receipt').writeAsBytes(List<int>.filled(28, 7));
-      await File('${root.path}/a.receipt').writeAsBytes(List<int>.filled(32, 9));
+      await File('${root.path}/z.receipt')
+          .writeAsBytes(List<int>.filled(28, 7));
+      await File('${root.path}/a.receipt')
+          .writeAsBytes(List<int>.filled(32, 9));
       final builder = RestoreRollbackReceiptInventoryBuilder();
 
       final first = await builder.build(root);
@@ -25,7 +27,8 @@ void main() {
 
       expect(first.fileCount, 2);
       expect(first.totalBytes, 60);
-      expect(first.records.map((record) => record.relativePath), ['a.receipt', 'z.receipt']);
+      expect(first.records.map((record) => record.relativePath),
+          ['a.receipt', 'z.receipt']);
       expect(await builder.matches(root, first), isTrue);
       expect(second.records.map((record) => record.sha256),
           first.records.map((record) => record.sha256));
@@ -34,7 +37,8 @@ void main() {
     test('rejects file count beyond configured limit', () async {
       await File('${root.path}/one').writeAsBytes(List<int>.filled(28, 1));
       await File('${root.path}/two').writeAsBytes(List<int>.filled(28, 2));
-      final builder = RestoreRollbackReceiptInventoryBuilder(maximumFileCount: 1);
+      final builder =
+          RestoreRollbackReceiptInventoryBuilder(maximumFileCount: 1);
 
       await expectLater(builder.build(root), throwsStateError);
     });
@@ -52,7 +56,8 @@ void main() {
 
     test('rejects per-file size beyond configured limit', () async {
       await File('${root.path}/large').writeAsBytes(List<int>.filled(40, 3));
-      final builder = RestoreRollbackReceiptInventoryBuilder(maximumFileBytes: 32);
+      final builder =
+          RestoreRollbackReceiptInventoryBuilder(maximumFileBytes: 32);
 
       await expectLater(builder.build(root), throwsStateError);
     });
@@ -78,7 +83,9 @@ void main() {
       await expectLater(builder.build(root), throwsStateError);
     });
 
-    test('snapshots caller-owned expected records before asynchronous comparison', () async {
+    test(
+        'snapshots caller-owned expected records before asynchronous comparison',
+        () async {
       final receipt = File('${root.path}/receipt');
       await receipt.writeAsBytes(List<int>.filled(28, 6));
       final builder = RestoreRollbackReceiptInventoryBuilder();
@@ -96,7 +103,8 @@ void main() {
       expect(await comparison, isTrue);
     });
 
-    test('rejects expected inventory with inconsistent aggregate metadata', () async {
+    test('rejects expected inventory with inconsistent aggregate metadata',
+        () async {
       await File('${root.path}/receipt').writeAsBytes(List<int>.filled(28, 5));
       final builder = RestoreRollbackReceiptInventoryBuilder();
       final malformed = RestoreReceiptInventory(
@@ -132,7 +140,8 @@ void main() {
       expect(await builder.matches(root, malformed), isFalse);
     });
 
-    test('rejects expected inventory with duplicate or unsorted paths', () async {
+    test('rejects expected inventory with duplicate or unsorted paths',
+        () async {
       final builder = RestoreRollbackReceiptInventoryBuilder();
       final duplicate = RestoreReceiptInventory(
         fileCount: 2,
@@ -171,7 +180,8 @@ void main() {
       expect(await builder.matches(root, malformed), isFalse);
     });
 
-    test('rejects expected file path that is parent of another file path', () async {
+    test('rejects expected file path that is parent of another file path',
+        () async {
       final builder = RestoreRollbackReceiptInventoryBuilder();
       final impossibleTree = RestoreReceiptInventory(
         fileCount: 2,

@@ -38,7 +38,8 @@ class ProfileAccessScope extends InheritedWidget {
   final NotificationRuntime notificationRuntime;
 
   static ProfileAccessScope of(BuildContext context) {
-    final scope = context.dependOnInheritedWidgetOfExactType<ProfileAccessScope>();
+    final scope =
+        context.dependOnInheritedWidgetOfExactType<ProfileAccessScope>();
     assert(scope != null, 'ProfileAccessScope is missing above this context.');
     return scope!;
   }

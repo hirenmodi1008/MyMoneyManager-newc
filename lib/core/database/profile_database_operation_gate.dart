@@ -22,7 +22,9 @@ class ProfileDatabaseOperationGate {
       return await operation();
     } finally {
       _activeOperations--;
-      if (_activeOperations == 0 && _drained != null && !_drained!.isCompleted) {
+      if (_activeOperations == 0 &&
+          _drained != null &&
+          !_drained!.isCompleted) {
         _drained!.complete();
       }
     }

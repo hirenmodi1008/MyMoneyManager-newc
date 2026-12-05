@@ -11,7 +11,10 @@ class _RuntimeGateway implements NotificationPlatformGateway {
   final List<PlannedNotification> scheduled = [];
 
   @override
-  Future<void> initialize() async { initializeCalls++; }
+  Future<void> initialize() async {
+    initializeCalls++;
+  }
+
   @override
   Future<bool> hasPermission() async => permission;
   @override
@@ -19,6 +22,7 @@ class _RuntimeGateway implements NotificationPlatformGateway {
     permissionRequests++;
     return permission;
   }
+
   @override
   Future<Set<int>> pendingIdsForProfile(String profileId) async =>
       pendingProfiles.entries
@@ -30,6 +34,7 @@ class _RuntimeGateway implements NotificationPlatformGateway {
     scheduled.add(notification);
     pendingProfiles[notification.id] = notification.payload['profile_id']!;
   }
+
   @override
   Future<void> cancel(int notificationId) async {
     cancelled.add(notificationId);
@@ -39,7 +44,8 @@ class _RuntimeGateway implements NotificationPlatformGateway {
 
 void main() {
   group('NotificationRuntime', () {
-    test('activation initializes and reconciles without prompting permission', () async {
+    test('activation initializes and reconciles without prompting permission',
+        () async {
       final gateway = _RuntimeGateway();
       final runtime = NotificationRuntime(
         gateway: gateway,
@@ -48,10 +54,17 @@ void main() {
             {
               'id': 'rent',
               'is_active': 1,
-              'next_due_at': DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String(),
+              'next_due_at': DateTime.now()
+                  .add(const Duration(days: 2))
+                  .toUtc()
+                  .toIso8601String(),
             },
           ],
-          preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+          preferences: {
+            'enabled': 1,
+            'lead_minutes': 15,
+            'daily_summary_enabled': 0
+          },
         ),
       );
 
@@ -63,7 +76,8 @@ void main() {
       expect(gateway.scheduled, hasLength(1));
     });
 
-    test('budget alert is acknowledged only after OS pending state confirms it', () async {
+    test('budget alert is acknowledged only after OS pending state confirms it',
+        () async {
       final gateway = _RuntimeGateway();
       final acknowledged = <Map<String, String>>[];
       final due = DateTime.now().add(const Duration(minutes: 1));
@@ -86,7 +100,8 @@ void main() {
             'lead_minutes': 15,
             'daily_summary_enabled': 0,
           },
-          acknowledgeBudgetAlerts: (alerts) async => acknowledged.addAll(alerts),
+          acknowledgeBudgetAlerts: (alerts) async =>
+              acknowledged.addAll(alerts),
         ),
       );
 
@@ -101,7 +116,8 @@ void main() {
       ]);
     });
 
-    test('pending inspection reports only OS-listed state, not delivery', () async {
+    test('pending inspection reports only OS-listed state, not delivery',
+        () async {
       final gateway = _RuntimeGateway();
       final due = DateTime.now().add(const Duration(days: 2));
       final runtime = NotificationRuntime(
@@ -161,7 +177,9 @@ void main() {
       expect(statuses.single.scheduledAt, isNotNull);
     });
 
-    test('queued budget alert appears in pending inspection without rescheduling', () async {
+    test(
+        'queued budget alert appears in pending inspection without rescheduling',
+        () async {
       final gateway = _RuntimeGateway();
       final runtime = NotificationRuntime(
         gateway: gateway,
@@ -195,7 +213,8 @@ void main() {
       expect(gateway.scheduled, isEmpty);
     });
 
-    test('denied notification permission does not acknowledge budget alerts', () async {
+    test('denied notification permission does not acknowledge budget alerts',
+        () async {
       final gateway = _RuntimeGateway()..permission = false;
       var acknowledged = false;
       final due = DateTime.now().add(const Duration(minutes: 1));
@@ -228,7 +247,8 @@ void main() {
       expect(gateway.scheduled, isEmpty);
     });
 
-    test('profile switch cancels only the previous profile notifications', () async {
+    test('profile switch cancels only the previous profile notifications',
+        () async {
       final gateway = _RuntimeGateway();
       final runtime = NotificationRuntime(
         gateway: gateway,
@@ -254,7 +274,6 @@ void main() {
       expect(runtime.activeProfileId, 'profile-b');
     });
 
-
     test('suspending a locked profile preserves scheduled reminders', () async {
       final gateway = _RuntimeGateway();
       final runtime = NotificationRuntime(
@@ -264,10 +283,17 @@ void main() {
             {
               'id': 'rent',
               'is_active': 1,
-              'next_due_at': DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String(),
+              'next_due_at': DateTime.now()
+                  .add(const Duration(days: 2))
+                  .toUtc()
+                  .toIso8601String(),
             },
           ],
-          preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+          preferences: {
+            'enabled': 1,
+            'lead_minutes': 15,
+            'daily_summary_enabled': 0
+          },
         ),
       );
 
@@ -280,7 +306,8 @@ void main() {
       expect(gateway.cancelled, isEmpty);
     });
 
-    test('switching from a suspended profile cancels only its reminders', () async {
+    test('switching from a suspended profile cancels only its reminders',
+        () async {
       final gateway = _RuntimeGateway();
       final runtime = NotificationRuntime(
         gateway: gateway,
@@ -289,10 +316,17 @@ void main() {
             {
               'id': 'rent',
               'is_active': 1,
-              'next_due_at': DateTime.now().add(const Duration(days: 2)).toUtc().toIso8601String(),
+              'next_due_at': DateTime.now()
+                  .add(const Duration(days: 2))
+                  .toUtc()
+                  .toIso8601String(),
             },
           ],
-          preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+          preferences: {
+            'enabled': 1,
+            'lead_minutes': 15,
+            'daily_summary_enabled': 0
+          },
         ),
       );
       final profileAId = NotificationSchedulePlanner.stableNotificationId(
@@ -312,8 +346,8 @@ void main() {
       expect(runtime.activeProfileId, 'profile-b');
     });
 
-
-    test('app resume reloads active profile and reconciles its schedule', () async {
+    test('app resume reloads active profile and reconciles its schedule',
+        () async {
       var snapshotLoads = 0;
       final gateway = _RuntimeGateway();
       final runtime = NotificationRuntime(

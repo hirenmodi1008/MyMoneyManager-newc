@@ -30,8 +30,8 @@ void main() {
       documentsDirectory: documents,
     );
     final pendingItem = items.singleWhere(
-      (item) => item.status ==
-          RecoveryMarkerStatus.pendingMarkerNeedsManualReview,
+      (item) =>
+          item.status == RecoveryMarkerStatus.pendingMarkerNeedsManualReview,
     );
 
     expect(pendingItem.durableCounterpartExists, isTrue);
@@ -39,7 +39,8 @@ void main() {
     expect(await pending.exists(), isTrue);
   });
 
-  test('reports no durable counterpart when only pending file exists', () async {
+  test('reports no durable counterpart when only pending file exists',
+      () async {
     final pending = File(
       '${root.path}/restore_recovery_profile-abc_token.json.pending',
     );

@@ -5,7 +5,8 @@ void main() {
   group('RestoreGeneratedNameValidator', () {
     test('accepts generated names within the configured boundaries', () {
       expect(RestoreGeneratedNameValidator.isStageFileName('a.stage'), isTrue);
-      expect(RestoreGeneratedNameValidator.isReadyFileName('txn_01.ready'), isTrue);
+      expect(RestoreGeneratedNameValidator.isReadyFileName('txn_01.ready'),
+          isTrue);
       expect(
         RestoreGeneratedNameValidator.isTransactionJournalFileName(
           'txn_01.txn.jsonl',
@@ -36,8 +37,10 @@ void main() {
         expect(
           RestoreGeneratedNameValidator.isStageFileName(value) ||
               RestoreGeneratedNameValidator.isReadyFileName(value) ||
-              RestoreGeneratedNameValidator.isTransactionJournalFileName(value) ||
-              RestoreGeneratedNameValidator.isExtractedReceiptsDirectoryName(value),
+              RestoreGeneratedNameValidator.isTransactionJournalFileName(
+                  value) ||
+              RestoreGeneratedNameValidator.isExtractedReceiptsDirectoryName(
+                  value),
           isFalse,
           reason: 'Should reject: $value',
         );

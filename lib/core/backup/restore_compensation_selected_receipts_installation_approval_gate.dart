@@ -83,10 +83,12 @@ class RestoreCompensationSelectedReceiptsInstallationApprovalGate {
         !_isSha256(readiness.readinessDigest) ||
         journalStore.transactionFileName != plan.transactionFileName ||
         plan.journalSnapshotCount != 5) {
-      throw StateError('Explicit receipts installation approval requirements are not satisfied.');
+      throw StateError(
+          'Explicit receipts installation approval requirements are not satisfied.');
     }
 
-    final extracted = p.normalize(p.absolute(readiness.extractionDirectoryPath));
+    final extracted =
+        p.normalize(p.absolute(readiness.extractionDirectoryPath));
     final readinessCanonical = [
       profileId,
       plan.transactionFileName,
@@ -107,18 +109,21 @@ class RestoreCompensationSelectedReceiptsInstallationApprovalGate {
 
     if (await FileSystemEntity.type(extracted, followLinks: false) !=
         FileSystemEntityType.directory) {
-      throw StateError('Approved extracted receipts directory is missing or unsafe.');
+      throw StateError(
+          'Approved extracted receipts directory is missing or unsafe.');
     }
     final manifest = await _manifest(Directory(extracted));
     if (manifest.$1 != readiness.receiptFileCount ||
         manifest.$2 != readiness.receiptTotalBytes ||
         manifest.$3 != readiness.receiptManifestSha256) {
-      throw StateError('Extracted receipts changed after readiness verification.');
+      throw StateError(
+          'Extracted receipts changed after readiness verification.');
     }
 
     final snapshots = await journalStore.readSnapshots();
     if (snapshots.length != 6) {
-      throw StateError('Native journal is not at the exact six-snapshot receipts-intent boundary.');
+      throw StateError(
+          'Native journal is not at the exact six-snapshot receipts-intent boundary.');
     }
     final latest = snapshots.last;
     final latestEncoded = latest.encode();
@@ -136,7 +141,8 @@ class RestoreCompensationSelectedReceiptsInstallationApprovalGate {
             CompensationTransactionOperation.preserveLiveDatabase ||
         latest.completedOperations[1] !=
             CompensationTransactionOperation.preserveLiveReceipts) {
-      throw StateError('Native journal head changed or no longer matches the approved receipts intent.');
+      throw StateError(
+          'Native journal head changed or no longer matches the approved receipts intent.');
     }
 
     final canonical = [
@@ -168,17 +174,20 @@ class RestoreCompensationSelectedReceiptsInstallationApprovalGate {
     while (pending.isNotEmpty) {
       final current = pending.removeLast();
       await for (final entity in current.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
           files.add(File(entity.path));
         } else {
-          throw StateError('Extracted receipts contain a symlink or special entry.');
+          throw StateError(
+              'Extracted receipts contain a symlink or special entry.');
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
     if (files.length > 10000) {
       throw StateError('Extracted receipts exceed the file-count limit.');
@@ -209,6 +218,5 @@ class RestoreCompensationSelectedReceiptsInstallationApprovalGate {
   String _hex(List<int> bytes) =>
       bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
-  bool _isSha256(String value) =>
-      RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
+  bool _isSha256(String value) => RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
 }

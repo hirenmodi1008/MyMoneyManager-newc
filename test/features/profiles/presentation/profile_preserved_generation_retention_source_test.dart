@@ -21,7 +21,10 @@ void main() {
       'lib/features/profiles/presentation/profile_restore_recovery_screen.dart',
     ).readAsStringSync();
 
-    expect(source, contains('final freshMarkers = await RestoreRecoveryMarkerReconciler().inspect('));
+    expect(
+        source,
+        contains(
+            'final freshMarkers = await RestoreRecoveryMarkerReconciler().inspect('));
     expect(source, contains('followLinks: false'));
     expect(source, contains('FileSystemEntityType.file'));
     expect(source, contains('FileSystemEntityType.directory'));
@@ -32,7 +35,8 @@ void main() {
       'lib/features/profiles/presentation/profile_restore_recovery_screen.dart',
     ).readAsStringSync();
 
-    final start = source.indexOf('Future<void> _authenticatePreservedGeneration(');
+    final start =
+        source.indexOf('Future<void> _authenticatePreservedGeneration(');
     final end = source.indexOf('Future<void> _cleanupVerifiedRollback(', start);
     final method = source.substring(start, end);
 
@@ -42,7 +46,9 @@ void main() {
     expect(method, contains('receiptKey?.fillRange'));
   });
 
-  test('marker card exposes retention verification and displays authenticated counts', () {
+  test(
+      'marker card exposes retention verification and displays authenticated counts',
+      () {
     final source = File(
       'lib/features/profiles/presentation/profile_restore_recovery_screen.dart',
     ).readAsStringSync();

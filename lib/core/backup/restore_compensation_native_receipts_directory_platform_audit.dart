@@ -49,7 +49,8 @@ class ReceiptsDirectoryPlatformReview {
 class RestoreCompensationNativeReceiptsDirectoryPlatformAudit {
   const RestoreCompensationNativeReceiptsDirectoryPlatformAudit();
 
-  ReceiptsDirectoryPlatformReview get android => const ReceiptsDirectoryPlatformReview(
+  ReceiptsDirectoryPlatformReview get android =>
+      const ReceiptsDirectoryPlatformReview(
         platform: ReceiptsDirectoryPlatform.android,
         hasNativeBridge: true,
         hasDurableFileSync: true,
@@ -64,7 +65,8 @@ class RestoreCompensationNativeReceiptsDirectoryPlatformAudit {
         hasInterruptedDirectoryTransactionInspection: false,
       );
 
-  ReceiptsDirectoryPlatformReview get ios => const ReceiptsDirectoryPlatformReview(
+  ReceiptsDirectoryPlatformReview get ios =>
+      const ReceiptsDirectoryPlatformReview(
         platform: ReceiptsDirectoryPlatform.ios,
         hasNativeBridge: true,
         hasDurableFileSync: true,

@@ -97,7 +97,8 @@ class RestoreCompensationSelectedGenerationEvidenceBinder {
         readiness.journalPhase !=
             CompensationTransactionPhase.liveReceiptsPreserved ||
         readiness.journalSnapshotCount != 5) {
-      throw StateError('Preserved recovery readiness does not match the installation plan.');
+      throw StateError(
+          'Preserved recovery readiness does not match the installation plan.');
     }
 
     if (integrity.status != SelectedGenerationIntegrityStatus.verified ||
@@ -110,22 +111,26 @@ class RestoreCompensationSelectedGenerationEvidenceBinder {
         !integrity.stagedReceiptArchiveVerified ||
         !integrity.stagedArtifactsIsolated ||
         !_isDigest(integrity.evidenceDigest)) {
-      throw StateError('Final selected-generation integrity evidence is incomplete or mismatched.');
+      throw StateError(
+          'Final selected-generation integrity evidence is incomplete or mismatched.');
     }
 
     final stagingRoot = p.normalize(p.absolute(nativeStagingDirectoryPath));
     if (integrity.nativeStagingDirectoryPath != stagingRoot ||
         stagedDatabase.kind != 'selected_database' ||
         stagedReceiptArchive.kind != 'selected_receipt_archive' ||
-        p.normalize(p.absolute(stagedDatabase.path)) != integrity.stagedDatabasePath ||
-        p.normalize(p.absolute(stagedReceiptArchive.path)) != integrity.stagedReceiptArchivePath ||
+        p.normalize(p.absolute(stagedDatabase.path)) !=
+            integrity.stagedDatabasePath ||
+        p.normalize(p.absolute(stagedReceiptArchive.path)) !=
+            integrity.stagedReceiptArchivePath ||
         stagedDatabase.length != integrity.stagedDatabaseLength ||
         stagedDatabase.sha256 != integrity.stagedDatabaseSha256 ||
         stagedReceiptArchive.length != integrity.stagedReceiptArchiveLength ||
         stagedReceiptArchive.sha256 != integrity.stagedReceiptArchiveSha256 ||
         p.dirname(integrity.stagedDatabasePath) != stagingRoot ||
         p.dirname(integrity.stagedReceiptArchivePath) != stagingRoot) {
-      throw StateError('Staged artifacts do not match the independently verified staging evidence.');
+      throw StateError(
+          'Staged artifacts do not match the independently verified staging evidence.');
     }
 
     if (integrity.canonicalDatabasePath !=
@@ -138,7 +143,8 @@ class RestoreCompensationSelectedGenerationEvidenceBinder {
             p.normalize(p.absolute(plan.sourceDatabasePath)) ||
         integrity.selectedSourceReceiptDirectoryPath !=
             p.normalize(p.absolute(plan.sourceReceiptDirectoryPath))) {
-      throw StateError('Canonical, source, and staging path identities are not safely separated.');
+      throw StateError(
+          'Canonical, source, and staging path identities are not safely separated.');
     }
 
     _validateJournal(plan, journalSnapshots);
@@ -189,7 +195,8 @@ class RestoreCompensationSelectedGenerationEvidenceBinder {
       canonicalDatabasePath: integrity.canonicalDatabasePath,
       canonicalReceiptDirectoryPath: integrity.canonicalReceiptDirectoryPath,
       selectedSourceDatabasePath: integrity.selectedSourceDatabasePath,
-      selectedSourceReceiptDirectoryPath: integrity.selectedSourceReceiptDirectoryPath,
+      selectedSourceReceiptDirectoryPath:
+          integrity.selectedSourceReceiptDirectoryPath,
       stagingDirectoryPath: stagingRoot,
       stagedDatabasePath: integrity.stagedDatabasePath,
       stagedDatabaseLength: integrity.stagedDatabaseLength,
@@ -215,7 +222,8 @@ class RestoreCompensationSelectedGenerationEvidenceBinder {
         plan.steps.isEmpty ||
         plan.steps.first.operation !=
             CompensationTransactionOperation.installSelectedReceipts) {
-      throw StateError('The exact five-snapshot preservation journal and first install step are required.');
+      throw StateError(
+          'The exact five-snapshot preservation journal and first install step are required.');
     }
     const phases = [
       CompensationTransactionPhase.prepared,
@@ -250,7 +258,8 @@ class RestoreCompensationSelectedGenerationEvidenceBinder {
           item.phase != phases[i] ||
           item.inFlightOperation != inFlight[i] ||
           !_sameOperations(item.completedOperations, operations[i])) {
-        throw StateError('Journal snapshots do not match the exact preservation transaction history.');
+        throw StateError(
+            'Journal snapshots do not match the exact preservation transaction history.');
       }
     }
   }

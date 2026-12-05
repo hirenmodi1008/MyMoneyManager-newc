@@ -8,12 +8,15 @@ void main() {
       profileId: 'profile_123',
       transactionFileName: 'profile_123.txn.jsonl',
       journalSnapshotCount: 6,
-      journalIntentSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-      stagedReceiptArchiveSha256: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      journalIntentSha256:
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      stagedReceiptArchiveSha256:
+          'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
       stagedReceiptArchiveLength: 128,
       archiveEntryCount: 1,
       archiveTotalBytes: 12,
-      stagedDatabaseSha256: 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+      stagedDatabaseSha256:
+          'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
       stagedDatabaseLength: 256,
       stagingDirectoryVerified: true,
       receiptArchiveStructureVerified: true,

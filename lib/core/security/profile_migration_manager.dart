@@ -78,8 +78,10 @@ class ProfileMigrationManager {
   final ProfileKeyEnvelopeService _envelopes;
   final ProfileKeyMigrator _migrator;
 
-  Future<List<ProfileMigrationItem>> inspect({bool includeArchived = true}) async {
-    final profiles = await _registry.listProfiles(includeArchived: includeArchived);
+  Future<List<ProfileMigrationItem>> inspect(
+      {bool includeArchived = true}) async {
+    final profiles =
+        await _registry.listProfiles(includeArchived: includeArchived);
     final items = <ProfileMigrationItem>[];
     for (final profile in profiles) {
       final id = ProfileId(profile.id);

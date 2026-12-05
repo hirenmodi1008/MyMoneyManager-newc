@@ -39,7 +39,9 @@ void main() {
     if (await temp.exists()) await temp.delete(recursive: true);
   });
 
-  test('password-protected export restores every supplied archive entry byte-for-byte', () async {
+  test(
+      'password-protected export restores every supplied archive entry byte-for-byte',
+      () async {
     final encodedArchive = archive.encode(sourceEntries);
     final protectedBackup = await backupService.seal(
       profileId: profile,
@@ -76,7 +78,8 @@ void main() {
         .cast<File>()
         .toList();
     final actualRelativeNames = actualFiles
-        .map((file) => p.relative(file.path, from: stage.path).replaceAll(r'\\', '/'))
+        .map((file) =>
+            p.relative(file.path, from: stage.path).replaceAll(r'\\', '/'))
         .toSet();
 
     expect(actualRelativeNames, restoredNames);
@@ -105,7 +108,8 @@ void main() {
     );
   });
 
-  test('profile-bound backup cannot be restored into another profile stage', () async {
+  test('profile-bound backup cannot be restored into another profile stage',
+      () async {
     final protectedBackup = await backupService.seal(
       profileId: profile,
       password: password,
@@ -127,7 +131,9 @@ void main() {
     );
   });
 
-  test('authenticated payload with a damaged archive is rejected before staging', () async {
+  test(
+      'authenticated payload with a damaged archive is rejected before staging',
+      () async {
     final malformedArchive = archive.encode(sourceEntries).sublist(0, 20);
     final protectedBackup = await backupService.seal(
       profileId: profile,

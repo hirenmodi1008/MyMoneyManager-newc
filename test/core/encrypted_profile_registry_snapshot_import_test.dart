@@ -81,7 +81,8 @@ void main() {
     expect(actual.last.isArchived, isTrue);
   });
 
-  test('rejects a snapshot authenticated by a different registry key', () async {
+  test('rejects a snapshot authenticated by a different registry key',
+      () async {
     final source = EncryptedFileProfileRegistryStore(
       keyProvider: _ImportTestKeyProvider(key),
       directory: sourceDirectory,

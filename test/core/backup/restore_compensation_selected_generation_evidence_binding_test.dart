@@ -16,7 +16,8 @@ void main() {
       ).readAsString();
     });
 
-    test('binds plan, integrity evidence, staged files and journal identity', () {
+    test('binds plan, integrity evidence, staged files and journal identity',
+        () {
       for (final token in [
         'transactionPlanSha256',
         'finalIntegrityEvidenceDigest',

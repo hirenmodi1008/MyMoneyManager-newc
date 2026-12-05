@@ -101,7 +101,8 @@ class _NotificationDiagnosticsScreenState
       if (!mounted) return;
       setState(() {
         _persistentEvents = const [];
-        _historyError = 'Unlock a profile to view its saved notification history.';
+        _historyError =
+            'Unlock a profile to view its saved notification history.';
         _historyLoading = false;
       });
       return;
@@ -124,7 +125,8 @@ class _NotificationDiagnosticsScreenState
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _historyError = 'Saved notification history is not available for this profile.';
+        _historyError =
+            'Saved notification history is not available for this profile.';
         _historyLoading = false;
       });
     }
@@ -147,7 +149,8 @@ class _NotificationDiagnosticsScreenState
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not request notification permission.')),
+        const SnackBar(
+            content: Text('Could not request notification permission.')),
       );
     }
   }
@@ -285,7 +288,8 @@ class _NotificationDiagnosticsScreenState
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('No intended notifications are currently listed for this profile.'),
+                child: Text(
+                    'No intended notifications are currently listed for this profile.'),
               ),
             )
           else
@@ -305,7 +309,9 @@ class _NotificationDiagnosticsScreenState
                           : '${item.isPending ? 'Pending with operating system' : 'Not in operating-system pending list'} • ${_time(item.scheduledAt!)}',
                     ),
                     trailing: Icon(
-                      item.isPending ? Icons.check_circle_outline : Icons.info_outline,
+                      item.isPending
+                          ? Icons.check_circle_outline
+                          : Icons.info_outline,
                     ),
                   ),
                 )),
@@ -321,9 +327,8 @@ class _NotificationDiagnosticsScreenState
                     style: Theme.of(context).textTheme.titleLarge),
               ),
               TextButton.icon(
-                onPressed: events.isEmpty
-                    ? null
-                    : () => setState(_diagnostics.clear),
+                onPressed:
+                    events.isEmpty ? null : () => setState(_diagnostics.clear),
                 icon: const Icon(Icons.delete_outline),
                 label: const Text('Clear'),
               ),
@@ -351,9 +356,8 @@ class _NotificationDiagnosticsScreenState
                   subtitle: Text(
                     '${_outcomeLabel(event.operation, event.outcome)} • ${_time(event.occurredAt)}',
                   ),
-                  trailing: event.itemCount > 0
-                      ? Text('${event.itemCount}')
-                      : null,
+                  trailing:
+                      event.itemCount > 0 ? Text('${event.itemCount}') : null,
                 ),
               ),
             ),
@@ -384,7 +388,8 @@ class _NotificationDiagnosticsScreenState
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('No saved notification operations for this profile yet.'),
+                child: Text(
+                    'No saved notification operations for this profile yet.'),
               ),
             )
           else

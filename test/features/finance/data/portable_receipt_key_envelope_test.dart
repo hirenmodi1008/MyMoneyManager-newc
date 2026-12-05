@@ -6,15 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/profiles/profile_id.dart';
 import 'package:my_money_manager/features/finance/data/encrypted_attachment_service.dart';
 
-Future<String> _makeEnvelope(ProfileId profileId, String password, List<int> key) async {
+Future<String> _makeEnvelope(
+    ProfileId profileId, String password, List<int> key) async {
   final random = Random(7);
   final salt = List<int>.generate(32, (_) => random.nextInt(256));
   final nonce = List<int>.generate(12, (_) => random.nextInt(256));
   final base = await Pbkdf2(
-    macAlgorithm: Hmac.sha256(), iterations: 310000, bits: 256,
+    macAlgorithm: Hmac.sha256(),
+    iterations: 310000,
+    bits: 256,
   ).deriveKey(secretKey: SecretKey(utf8.encode(password)), nonce: salt);
   final wrapping = await Hkdf(
-    hmac: Hmac.sha256(), outputLength: 32,
+    hmac: Hmac.sha256(),
+    outputLength: 32,
   ).deriveKey(
     secretKey: base,
     nonce: const [],
@@ -54,7 +58,9 @@ void main() {
 
   test('rejects a portable receipt envelope for another profile', () async {
     final envelope = await _makeEnvelope(
-      ProfileId('profile-x'), 'correct horse battery', List<int>.filled(32, 9),
+      ProfileId('profile-x'),
+      'correct horse battery',
+      List<int>.filled(32, 9),
     );
     await expectLater(
       decryptPortableReceiptKeyEnvelope(

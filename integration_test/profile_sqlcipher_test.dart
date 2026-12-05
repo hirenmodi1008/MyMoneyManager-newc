@@ -40,8 +40,9 @@ void main() {
     final dbPath = '${await cipher.getDatabasesPath()}/p_${profileId.value}.db';
     final file = File(dbPath);
     expect(await file.exists(), isTrue);
-    final header = await file.openRead(0, 16).fold<List<int>>(
-      <int>[], (all, chunk) => all..addAll(chunk));
+    final header = await file
+        .openRead(0, 16)
+        .fold<List<int>>(<int>[], (all, chunk) => all..addAll(chunk));
     expect(String.fromCharCodes(header), isNot('SQLite format 3\u0000'));
 
     final reopened = await provisioner.open(profileId);
@@ -68,7 +69,8 @@ void main() {
     await keyStore.deleteWrappedKey(second);
   });
 
-  testWidgets('persists transaction edit, Bin, restore and audit events in SQLCipher',
+  testWidgets(
+      'persists transaction edit, Bin, restore and audit events in SQLCipher',
       (tester) async {
     final profileId = ProfileId.generate();
     final handle = await provisioner.create(profileId);
@@ -76,16 +78,24 @@ void main() {
       final accounts = AccountRepository(profileId, handle);
       final transactions = TransactionRepository(profileId, handle);
       await accounts.create(const AccountRecord(
-        id: 'cash-main', name: 'Cash', type: 'cash', openingBalanceMinor: 100000,
+        id: 'cash-main',
+        name: 'Cash',
+        type: 'cash',
+        openingBalanceMinor: 100000,
       ));
       await transactions.create(const MoneyTransactionRecord(
-        id: 'txn-real-db-1', kind: 'expense', amountMinor: 12500,
-        occurredAt: '2026-12-03T10:00:00.000Z', accountId: 'cash-main',
+        id: 'txn-real-db-1',
+        kind: 'expense',
+        amountMinor: 12500,
+        occurredAt: '2026-12-03T10:00:00.000Z',
+        accountId: 'cash-main',
         note: 'Original note',
       ));
       await transactions.updateDetails(
-        id: 'txn-real-db-1', amountMinor: 15000,
-        occurredAt: '2026-12-02T10:30:00.000Z', note: 'Updated note',
+        id: 'txn-real-db-1',
+        amountMinor: 15000,
+        occurredAt: '2026-12-02T10:30:00.000Z',
+        note: 'Updated note',
       );
       var active = await transactions.list(limit: 20);
       expect(active, hasLength(1));
@@ -103,22 +113,30 @@ void main() {
       expect(await transactions.listDeleted(), isEmpty);
 
       final audit = await handle.query(
-        'audit_events', columns: ['action'],
+        'audit_events',
+        columns: ['action'],
         where: 'entity_type = ? AND entity_id = ?',
         whereArgs: ['transaction', 'txn-real-db-1'],
       );
-      expect(audit.map((row) => row['action']).toSet(),
-          containsAll(['created', 'details_updated', 'soft_deleted', 'restored']));
-      expect(audit.where((row) => row['action'] == 'soft_deleted'), hasLength(1));
+      expect(
+          audit.map((row) => row['action']).toSet(),
+          containsAll(
+              ['created', 'details_updated', 'soft_deleted', 'restored']));
+      expect(
+          audit.where((row) => row['action'] == 'soft_deleted'), hasLength(1));
 
       await handle.close();
       final reopened = await provisioner.open(profileId);
       final persistedTransaction = await reopened.query(
-        'money_transactions', where: 'id = ?',
-        whereArgs: ['txn-real-db-1'], limit: 1,
+        'money_transactions',
+        where: 'id = ?',
+        whereArgs: ['txn-real-db-1'],
+        limit: 1,
       );
       final persistedAudit = await reopened.query(
-        'audit_events', where: 'entity_id = ?', whereArgs: ['txn-real-db-1'],
+        'audit_events',
+        where: 'entity_id = ?',
+        whereArgs: ['txn-real-db-1'],
       );
       expect(persistedTransaction.single['is_deleted'], 0);
       expect(persistedTransaction.single['amount_minor'], 15000);
@@ -138,11 +156,17 @@ void main() {
       final accounts = AccountRepository(profileId, handle);
       final transactions = TransactionRepository(profileId, handle);
       await accounts.create(const AccountRecord(
-        id: 'cash-rollback', name: 'Cash', type: 'cash', openingBalanceMinor: 0,
+        id: 'cash-rollback',
+        name: 'Cash',
+        type: 'cash',
+        openingBalanceMinor: 0,
       ));
       await transactions.create(const MoneyTransactionRecord(
-        id: 'txn-rollback-1', kind: 'expense', amountMinor: 500,
-        occurredAt: '2026-12-03T11:00:00.000Z', accountId: 'cash-rollback',
+        id: 'txn-rollback-1',
+        kind: 'expense',
+        amountMinor: 500,
+        occurredAt: '2026-12-03T11:00:00.000Z',
+        accountId: 'cash-rollback',
       ));
       await handle.execute("""
         CREATE TRIGGER reject_soft_delete_audit
@@ -154,15 +178,20 @@ void main() {
       """);
 
       await expectLater(
-        transactions.softDelete('txn-rollback-1'), throwsA(anything),
+        transactions.softDelete('txn-rollback-1'),
+        throwsA(anything),
       );
       final row = await handle.query(
-        'money_transactions', columns: ['is_deleted'],
-        where: 'id = ?', whereArgs: ['txn-rollback-1'], limit: 1,
+        'money_transactions',
+        columns: ['is_deleted'],
+        where: 'id = ?',
+        whereArgs: ['txn-rollback-1'],
+        limit: 1,
       );
       expect(row.single['is_deleted'], 0);
       final audit = await handle.query(
-        'audit_events', columns: ['action'],
+        'audit_events',
+        columns: ['action'],
         where: 'entity_id = ? AND action = ?',
         whereArgs: ['txn-rollback-1', 'soft_deleted'],
       );
@@ -214,10 +243,12 @@ void main() {
       );
 
       final firstRows = await TransactionRepository(
-        firstProfile, firstHandle,
+        firstProfile,
+        firstHandle,
       ).list(limit: 10);
       final secondRows = await TransactionRepository(
-        secondProfile, secondHandle,
+        secondProfile,
+        secondHandle,
       ).list(limit: 10);
 
       expect(firstRows, hasLength(1));
@@ -238,8 +269,8 @@ void main() {
     }
   });
 
-
-  testWidgets('rejects an unrelated 256-bit key for an existing profile database',
+  testWidgets(
+      'rejects an unrelated 256-bit key for an existing profile database',
       (tester) async {
     final profileId = ProfileId.generate();
     final handle = await provisioner.create(profileId);
@@ -279,7 +310,8 @@ void main() {
     }
   });
 
-  testWidgets('serializes concurrent transaction writes without losing rows or audit events',
+  testWidgets(
+      'serializes concurrent transaction writes without losing rows or audit events',
       (tester) async {
     final profileId = ProfileId.generate();
     final handle = await provisioner.create(profileId);
@@ -323,7 +355,6 @@ void main() {
       await provisioner.delete(profileId);
     }
   });
-
 
   testWidgets('upgrades a real encrypted version 6 database to version 7',
       (tester) async {
@@ -376,10 +407,10 @@ void main() {
         ''');
         expect(
           indexes.any((row) =>
-            row['name'] == 'idx_txn_history_stable_order' &&
-            (row['sql'] as String).contains(
-              'occurred_at DESC, created_at DESC, id DESC',
-            )),
+              row['name'] == 'idx_txn_history_stable_order' &&
+              (row['sql'] as String).contains(
+                'occurred_at DESC, created_at DESC, id DESC',
+              )),
           isTrue,
         );
         expect(
@@ -407,7 +438,6 @@ void main() {
       await keyStore.deleteWrappedKey(profileId);
     }
   });
-
 
   testWidgets('closeAll waits for and invalidates live profile handles',
       (tester) async {
@@ -453,8 +483,8 @@ void main() {
     }
   });
 
-
-  testWidgets('delete cancels an in-flight open before removing the profile file',
+  testWidgets(
+      'delete cancels an in-flight open before removing the profile file',
       (tester) async {
     final profileId = ProfileId.generate();
     final created = await provisioner.create(profileId);
@@ -468,7 +498,6 @@ void main() {
     expect(databaseFactory.openHandlesCount, 0);
     await keyStore.deleteWrappedKey(profileId);
   });
-
 
   testWidgets('app lock during a pending open leaves no live SQLCipher handle',
       (tester) async {
@@ -500,5 +529,4 @@ void main() {
     await reopened.close();
     await provisioner.delete(profileId);
   });
-
 }

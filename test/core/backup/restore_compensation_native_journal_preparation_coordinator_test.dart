@@ -12,7 +12,8 @@ void main() {
 
   CompensationGenerationAuthentication report(
     CompensationGenerationKind kind, {
-    CompensationGenerationStatus status = CompensationGenerationStatus.authenticated,
+    CompensationGenerationStatus status =
+        CompensationGenerationStatus.authenticated,
   }) =>
       CompensationGenerationAuthentication(
         kind: kind,
@@ -61,7 +62,9 @@ void main() {
     expect(authenticationCalls, 0);
   });
 
-  test('unreviewed choice is rejected before marker read or candidate authentication', () async {
+  test(
+      'unreviewed choice is rejected before marker read or candidate authentication',
+      () async {
     var markerReads = 0;
     var authenticationCalls = 0;
     final comparison = RestoreCompensationGenerationDecisionPlanner().compare(
@@ -101,7 +104,8 @@ void main() {
     expect(authenticationCalls, 0);
   });
 
-  test('freshly unauthenticated selected candidate blocks journal preparation', () async {
+  test('freshly unauthenticated selected candidate blocks journal preparation',
+      () async {
     var authenticationCalls = 0;
     final coordinator = FreshAuthorizedNativeJournalPreparationCoordinator(
       readCurrentMarkerDigest: (_) async => digest,
@@ -128,7 +132,9 @@ void main() {
     expect(authenticationCalls, 1);
   });
 
-  test('fresh selected candidate is not substituted with another valid candidate', () async {
+  test(
+      'fresh selected candidate is not substituted with another valid candidate',
+      () async {
     final coordinator = FreshAuthorizedNativeJournalPreparationCoordinator(
       readCurrentMarkerDigest: (_) async => digest,
       authenticateCandidates: () async => [
@@ -149,7 +155,6 @@ void main() {
       throwsStateError,
     );
   });
-
 
   test('marker read failure aborts before candidate authentication', () async {
     var markerReads = 0;
@@ -180,7 +185,8 @@ void main() {
     expect(authenticationCalls, 0);
   });
 
-  test('candidate authentication exception aborts journal preparation', () async {
+  test('candidate authentication exception aborts journal preparation',
+      () async {
     var authenticationCalls = 0;
     final coordinator = FreshAuthorizedNativeJournalPreparationCoordinator(
       readCurrentMarkerDigest: (_) async => digest,
@@ -201,7 +207,8 @@ void main() {
     expect(authenticationCalls, 1);
   });
 
-  test('choice absent from reviewed comparison is rejected before callbacks', () async {
+  test('choice absent from reviewed comparison is rejected before callbacks',
+      () async {
     var markerReads = 0;
     var authenticationCalls = 0;
     final comparison = RestoreCompensationGenerationDecisionPlanner().compare(
@@ -243,5 +250,4 @@ void main() {
     expect(markerReads, 0);
     expect(authenticationCalls, 0);
   });
-
 }

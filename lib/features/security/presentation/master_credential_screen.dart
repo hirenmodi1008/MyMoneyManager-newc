@@ -66,7 +66,10 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
-    setState(() { _busy = true; _message = null; });
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
     try {
       if (_configured) {
         final valid = await _credentials.verify(_password.text);
@@ -85,7 +88,8 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
           _configured = true;
           _password.clear();
           _confirmation.clear();
-          _message = 'Master password created. Keep your offline recovery key safe.';
+          _message =
+              'Master password created. Keep your offline recovery key safe.';
         });
       }
     } on ArgumentError catch (error) {
@@ -96,7 +100,8 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
       setState(() => _message = error.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _message = 'Security operation failed. No password was displayed or logged.');
+      setState(() => _message =
+          'Security operation failed. No password was displayed or logged.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -123,7 +128,8 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _rotationMessage = 'Master password changed. Use the new password for every profile.';
+        _rotationMessage =
+            'Master password changed. Use the new password for every profile.';
         _currentRotationPassword.clear();
         _newRotationPassword.clear();
         _confirmRotationPassword.clear();
@@ -176,7 +182,10 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
   }
 
   Future<void> _tryBiometric() async {
-    setState(() { _busy = true; _message = null; });
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
     final result = await _biometrics.authenticate();
     if (!mounted) return;
     setState(() {
@@ -211,8 +220,11 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                   const Icon(Icons.shield_outlined, size: 48),
                   const SizedBox(height: 14),
                   Text(
-                    _configured ? 'Verify your master password' : 'Create your master password',
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                    _configured
+                        ? 'Verify your master password'
+                        : 'Create your master password',
+                    style: theme.textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 8),
                   Text(_configured
@@ -228,8 +240,11 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                       labelText: 'Master password',
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
-                        onPressed: () => setState(() => _showPassword = !_showPassword),
-                        icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
+                        onPressed: () =>
+                            setState(() => _showPassword = !_showPassword),
+                        icon: Icon(_showPassword
+                            ? Icons.visibility_off
+                            : Icons.visibility),
                       ),
                     ),
                   ),
@@ -244,8 +259,11 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                         labelText: 'Confirm master password',
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
-                          onPressed: () => setState(() => _showConfirmation = !_showConfirmation),
-                          icon: Icon(_showConfirmation ? Icons.visibility_off : Icons.visibility),
+                          onPressed: () => setState(
+                              () => _showConfirmation = !_showConfirmation),
+                          icon: Icon(_showConfirmation
+                              ? Icons.visibility_off
+                              : Icons.visibility),
                         ),
                       ),
                     ),
@@ -253,15 +271,19 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                   const SizedBox(height: 18),
                   FilledButton.icon(
                     onPressed: _busy ? null : _submit,
-                    icon: Icon(_configured ? Icons.lock_open : Icons.lock_outline),
-                    label: Text(_configured ? 'Verify master password' : 'Create master password'),
+                    icon: Icon(
+                        _configured ? Icons.lock_open : Icons.lock_outline),
+                    label: Text(_configured
+                        ? 'Verify master password'
+                        : 'Create master password'),
                   ),
                   if (_configured) ...[
                     const SizedBox(height: 24),
                     const Divider(),
                     Text(
                       'Change master password',
-                      style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 8),
                     const Text(
@@ -285,7 +307,8 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                       autocorrect: false,
                       enableSuggestions: false,
                       decoration: const InputDecoration(
-                        labelText: 'New master password (at least 10 characters)',
+                        labelText:
+                            'New master password (at least 10 characters)',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -302,7 +325,8 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                     ),
                     const SizedBox(height: 14),
                     FilledButton.icon(
-                      onPressed: _busy || _rotationBusy ? null : _rotateMasterPassword,
+                      onPressed:
+                          _busy || _rotationBusy ? null : _rotateMasterPassword,
                       icon: const Icon(Icons.password),
                       label: const Text('Change master password'),
                     ),
@@ -310,15 +334,19 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                       const SizedBox(height: 10),
                       const LinearProgressIndicator(),
                       const SizedBox(height: 6),
-                      const Text('Re-wrapping profile keys securely…', textAlign: TextAlign.center),
+                      const Text('Re-wrapping profile keys securely…',
+                          textAlign: TextAlign.center),
                     ],
                     if (_rotationMessage != null) ...[
                       const SizedBox(height: 12),
-                      Semantics(liveRegion: true, child: Text(_rotationMessage!)),
+                      Semantics(
+                          liveRegion: true, child: Text(_rotationMessage!)),
                     ],
                     const SizedBox(height: 18),
                     OutlinedButton.icon(
-                      onPressed: _auditBusy || _rotationBusy ? null : _auditProfileKeys,
+                      onPressed: _auditBusy || _rotationBusy
+                          ? null
+                          : _auditProfileKeys,
                       icon: const Icon(Icons.fact_check_outlined),
                       label: const Text('Audit profile key inventory'),
                     ),

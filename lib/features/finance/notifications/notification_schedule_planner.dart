@@ -28,8 +28,10 @@ class NotificationSchedulePlan {
   /// All IDs owned by this profile, including disabled or expired reminders.
   /// A platform adapter can cancel managed IDs not present in [schedules].
   final Set<int> managedIds;
+
   /// IDs persisted by the platform adapter from its previous reconciliation.
   final Set<int> previouslyScheduledIds;
+
   /// Already-pending one-shot alerts retained without rescheduling them.
   final Set<int> retainedIds;
 
@@ -57,7 +59,8 @@ class NotificationSchedulePlanner {
     final enabled = _asBool(preferences['enabled']);
     final leadMinutes = (preferences['lead_minutes'] as num?)?.toInt() ?? 15;
     if (!const [0, 5, 10, 15, 30, 60, 1440].contains(leadMinutes)) {
-      throw ArgumentError.value(leadMinutes, 'leadMinutes', 'Unsupported lead time.');
+      throw ArgumentError.value(
+          leadMinutes, 'leadMinutes', 'Unsupported lead time.');
     }
 
     final schedules = <PlannedNotification>[];
@@ -143,7 +146,8 @@ class NotificationSchedulePlanner {
       final time = preferences['daily_summary_time']?.toString() ?? '09:00';
       final match = RegExp(r'^([01]\d|2[0-3]):([0-5]\d)$').firstMatch(time);
       if (match == null) {
-        throw ArgumentError.value(time, 'daily_summary_time', 'Expected HH:mm.');
+        throw ArgumentError.value(
+            time, 'daily_summary_time', 'Expected HH:mm.');
       }
       final hour = int.parse(match.group(1)!);
       final minute = int.parse(match.group(2)!);

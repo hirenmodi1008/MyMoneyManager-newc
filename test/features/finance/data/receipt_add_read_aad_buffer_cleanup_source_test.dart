@@ -14,7 +14,8 @@ void main() {
     expect(end, greaterThan(start));
     final method = source.substring(start, end);
     expect(method, contains('List<int>? aad;'));
-    expect(method, contains(r"aad = utf8Bytes('${profileId.value}|$transactionId');"));
+    expect(method,
+        contains(r"aad = utf8Bytes('${profileId.value}|$transactionId');"));
     expect(method, contains('aad: aad,'));
     expect(method, contains('aad?.fillRange(0, aad.length, 0);'));
   });
@@ -26,7 +27,8 @@ void main() {
     expect(end, greaterThan(start));
     final method = source.substring(start, end);
     expect(method, contains('List<int>? aad;'));
-    expect(method, contains(r"aad = utf8Bytes('${profileId.value}|$transactionId');"));
+    expect(method,
+        contains(r"aad = utf8Bytes('${profileId.value}|$transactionId');"));
     expect(method, contains('aad: aad,'));
     expect(method, contains('aad?.fillRange(0, aad.length, 0);'));
   });

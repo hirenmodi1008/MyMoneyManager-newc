@@ -143,10 +143,10 @@ class RestoreCompensationFreshReauthenticationGate {
       );
     }
 
-    final selectedKind = explicitChoice ==
-            CompensationRecoveryGenerationChoice.liveGeneration
-        ? CompensationGenerationKind.liveGeneration
-        : CompensationGenerationKind.preservedCurrentGeneration;
+    final selectedKind =
+        explicitChoice == CompensationRecoveryGenerationChoice.liveGeneration
+            ? CompensationGenerationKind.liveGeneration
+            : CompensationGenerationKind.preservedCurrentGeneration;
     final selected = freshCandidates.singleWhere(
       (candidate) => candidate.kind == selectedKind,
     );
@@ -157,7 +157,8 @@ class RestoreCompensationFreshReauthenticationGate {
       markerDigest: reviewedComparison.markerDigest,
       choice: explicitChoice,
       selectedGeneration: selected,
-      summary: 'The explicit choice passed fresh authentication against the unchanged compensation journal. This result is review-only. A separate transactional execution stage must recheck paths and preserve rollback data before making any changes.',
+      summary:
+          'The explicit choice passed fresh authentication against the unchanged compensation journal. This result is review-only. A separate transactional execution stage must recheck paths and preserve rollback data before making any changes.',
     );
   }
 

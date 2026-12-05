@@ -91,10 +91,12 @@ class RestoreRollbackCryptoAuthenticator {
       followLinks: false,
     );
     if (databaseType != FileSystemEntityType.file) {
-      throw StateError('Previous-generation SQLCipher database must be a regular file.');
+      throw StateError(
+          'Previous-generation SQLCipher database must be a regular file.');
     }
     if (receiptDirectoryType != FileSystemEntityType.directory) {
-      throw StateError('Previous-generation receipt directory must be a real directory.');
+      throw StateError(
+          'Previous-generation receipt directory must be a real directory.');
     }
     if (await databaseFile.length() == 0) {
       throw StateError('Previous-generation SQLCipher database is empty.');
@@ -108,11 +110,13 @@ class RestoreRollbackCryptoAuthenticator {
     try {
       final integrity = await db.rawQuery('PRAGMA integrity_check');
       if (integrity.length != 1 || integrity.first.values.first != 'ok') {
-        throw StateError('Previous-generation SQLCipher integrity check failed.');
+        throw StateError(
+            'Previous-generation SQLCipher integrity check failed.');
       }
       final foreignKeys = await db.rawQuery('PRAGMA foreign_key_check');
       if (foreignKeys.isNotEmpty) {
-        throw StateError('Previous-generation database has foreign-key violations.');
+        throw StateError(
+            'Previous-generation database has foreign-key violations.');
       }
 
       final metadata = await db.query(
@@ -122,12 +126,14 @@ class RestoreRollbackCryptoAuthenticator {
       );
       if (metadata.length != 1 ||
           metadata.first['profile_id'] != expectedProfileId.value) {
-        throw StateError('Previous-generation database belongs to another profile.');
+        throw StateError(
+            'Previous-generation database belongs to another profile.');
       }
 
       final counts = <String, int>{};
       for (final table in _countedTables) {
-        final rows = await db.rawQuery('SELECT COUNT(*) AS count FROM "$table"');
+        final rows =
+            await db.rawQuery('SELECT COUNT(*) AS count FROM "$table"');
         if (rows.isEmpty || rows.first['count'] is! num) {
           throw StateError('Could not count rows in $table.');
         }
@@ -155,13 +161,15 @@ class RestoreRollbackCryptoAuthenticator {
       for (final row in attachments) {
         final transactionId = row['transaction_id'];
         final relativePath = row['encrypted_relative_path'];
-        if (transactionId is! String || transactionId.isEmpty ||
+        if (transactionId is! String ||
+            transactionId.isEmpty ||
             relativePath is! String) {
           throw StateError('Attachment metadata is malformed.');
         }
         _validateRelativePath(relativePath);
         if (!seenPaths.add(relativePath)) {
-          throw StateError('Duplicate receipt path is referenced by multiple attachment rows.');
+          throw StateError(
+              'Duplicate receipt path is referenced by multiple attachment rows.');
         }
 
         final receiptFile = File(p.join(receiptDirectory.path, relativePath));
@@ -212,7 +220,8 @@ class RestoreRollbackCryptoAuthenticator {
           );
           authenticated++;
         } on SecretBoxAuthenticationError {
-          throw StateError('A previous-generation receipt failed AES-GCM authentication.');
+          throw StateError(
+              'A previous-generation receipt failed AES-GCM authentication.');
         } finally {
           if (clear != null) {
             clear.fillRange(0, clear.length, 0);
@@ -234,7 +243,6 @@ class RestoreRollbackCryptoAuthenticator {
     }
   }
 
-
   /// Walk every path component without following symbolic links. Checking
   /// only the leaf file is insufficient when an intermediate transaction
   /// directory could itself be a link to data outside the receipt root.
@@ -251,9 +259,8 @@ class RestoreRollbackCryptoAuthenticator {
         followLinks: false,
       );
       final isLast = index == parts.length - 1;
-      final expected = isLast
-          ? FileSystemEntityType.file
-          : FileSystemEntityType.directory;
+      final expected =
+          isLast ? FileSystemEntityType.file : FileSystemEntityType.directory;
       if (type != expected) {
         throw StateError(
           isLast
@@ -269,8 +276,8 @@ class RestoreRollbackCryptoAuthenticator {
         p.isAbsolute(value) ||
         value.contains(r'\') ||
         value.split(p.separator).any(
-          (part) => part.isEmpty || part == '.' || part == '..',
-        )) {
+              (part) => part.isEmpty || part == '.' || part == '..',
+            )) {
       throw StateError('Unsafe relative receipt path in rollback database.');
     }
   }

@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_selected_generation_journal_append_executor.dart';
 
 void main() {
-  test('verified append result never grants follow-on filesystem capabilities', () {
+  test('verified append result never grants follow-on filesystem capabilities',
+      () {
     const result = SelectedGenerationJournalAppendResult(
       status: SelectedGenerationJournalAppendStatus.appendedAndReadBackVerified,
       snapshotCount: 6,

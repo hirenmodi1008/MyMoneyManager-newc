@@ -18,8 +18,7 @@ class RestoreRollbackCompensationException implements Exception {
   final List<Object> compensationErrors;
 
   @override
-  String toString() =>
-      'Restore rollback failed: $originalError. '
+  String toString() => 'Restore rollback failed: $originalError. '
       '${compensationErrors.length} compensation operation(s) also failed: '
       '${compensationErrors.join('; ')}. Preserve all recovery artifacts and keep the profile locked.';
 }
@@ -65,17 +64,21 @@ class RestoreRollbackExecutor {
     if (!userExplicitlyConfirmed) {
       throw StateError('Explicit user confirmation is required.');
     }
-    if (recoveryItem.status != RestoreRecoveryStatus.journalNeedsManualRecovery ||
+    if (recoveryItem.status !=
+            RestoreRecoveryStatus.journalNeedsManualRecovery ||
         recoveryItem.journalPath == null ||
         recoveryItem.rollbackDatabasePath == null ||
         recoveryItem.rollbackReceiptsPath == null ||
         recoveryItem.hadDatabase != true) {
-      throw StateError('Recovery item is not eligible for previous-generation rollback.');
+      throw StateError(
+          'Recovery item is not eligible for previous-generation rollback.');
     }
-    if (databaseKey.length != 32 || receiptKey.length != 32 ||
+    if (databaseKey.length != 32 ||
+        receiptKey.length != 32 ||
         !authenticatedRollback.fullyAuthenticated ||
         authenticatedRollback.profileId != profileId) {
-      throw StateError('A fully authenticated rollback report for this profile is required.');
+      throw StateError(
+          'A fully authenticated rollback report for this profile is required.');
     }
 
     final journal = File(recoveryItem.journalPath!);
@@ -116,16 +119,22 @@ class RestoreRollbackExecutor {
         'Live receipt path must be absent or a real directory, not a link or special entry.',
       );
     }
-    if (await _databaseFactory.databaseFileExists(profileId) != recoveryItem.databaseExists) {
-      throw StateError('Database state changed after inspection. Re-scan before recovery.');
+    if (await _databaseFactory.databaseFileExists(profileId) !=
+        recoveryItem.databaseExists) {
+      throw StateError(
+          'Database state changed after inspection. Re-scan before recovery.');
     }
-    if (await liveReceipts.exists() != recoveryItem.liveReceiptDirectoryExists) {
-      throw StateError('Receipt directory state changed after inspection. Re-scan before recovery.');
+    if (await liveReceipts.exists() !=
+        recoveryItem.liveReceiptDirectoryExists) {
+      throw StateError(
+          'Receipt directory state changed after inspection. Re-scan before recovery.');
     }
 
     final token = DateTime.now().microsecondsSinceEpoch.toString();
-    final currentDbPath = p.join(stagingRoot.path, 'recovery_current_$token.db');
-    final displacedReceipts = Directory('${liveReceipts.path}.recovery-$token.displaced');
+    final currentDbPath =
+        p.join(stagingRoot.path, 'recovery_current_$token.db');
+    final displacedReceipts =
+        Directory('${liveReceipts.path}.recovery-$token.displaced');
     final marker = File(p.join(
       stagingRoot.path,
       'restore_recovery_${profileId.value}_$token.json',
@@ -178,14 +187,16 @@ class RestoreRollbackExecutor {
 
       final postRestore = await _authenticator.authenticate(
         expectedProfileId: profileId,
-        rollbackDatabasePath: await _databaseFactory.databaseFilePathForRecovery(profileId),
+        rollbackDatabasePath:
+            await _databaseFactory.databaseFilePathForRecovery(profileId),
         rollbackReceiptDirectoryPath: liveReceipts.path,
         databaseKey: databaseKey,
         receiptKey: receiptKey,
       );
       if (!postRestore.fullyAuthenticated ||
           postRestore.profileId != profileId ||
-          postRestore.attachmentCount != authenticatedRollback.attachmentCount ||
+          postRestore.attachmentCount !=
+              authenticatedRollback.attachmentCount ||
           !_sameTableCounts(
             postRestore.tableCounts,
             authenticatedRollback.tableCounts,
@@ -195,24 +206,28 @@ class RestoreRollbackExecutor {
         );
       }
 
-      await marker.writeAsString(jsonEncode({
-        'v': 1,
-        'profile_id': profileId.value,
-        'status': 'rollback_applied_verified',
-        'original_journal_path': journal.path,
-        'preserved_current_database_path': currentDbSaved ? currentDbPath : null,
-        'preserved_current_receipts_path':
-            currentReceiptsMoved ? displacedReceipts.path : null,
-        'verified_attachment_count': postRestore.authenticatedReceiptCount,
-        'verified_table_counts': postRestore.tableCounts,
-      }), flush: true);
+      await marker.writeAsString(
+          jsonEncode({
+            'v': 1,
+            'profile_id': profileId.value,
+            'status': 'rollback_applied_verified',
+            'original_journal_path': journal.path,
+            'preserved_current_database_path':
+                currentDbSaved ? currentDbPath : null,
+            'preserved_current_receipts_path':
+                currentReceiptsMoved ? displacedReceipts.path : null,
+            'verified_attachment_count': postRestore.authenticatedReceiptCount,
+            'verified_table_counts': postRestore.tableCounts,
+          }),
+          flush: true);
 
       return RestoreRollbackExecutionResult(
         profileId: profileId,
         verifiedReport: postRestore,
         recoveryMarkerPath: marker.path,
         preservedCurrentDatabasePath: currentDbSaved ? currentDbPath : null,
-        preservedCurrentReceiptsPath: currentReceiptsMoved ? displacedReceipts.path : '',
+        preservedCurrentReceiptsPath:
+            currentReceiptsMoved ? displacedReceipts.path : '',
       );
     } catch (error, stackTrace) {
       // Attempt every independent compensation. A failed database restore
@@ -237,24 +252,30 @@ class RestoreRollbackExecutor {
         // Persist intent before the first compensation operation. If the
         // process dies during compensation, startup inspection can detect
         // this journal and require manual recovery rather than unlocking.
-        await compensationJournal.writeAsString(jsonEncode({
-          'v': 1,
-          'profile_id': profileId.value,
-          'status': 'compensation_in_progress',
-          'original_journal_path': journal.path,
-          'preserved_current_database_path': currentDbSaved ? currentDbPath : null,
-          'preserved_current_receipts_path':
-              currentReceiptsMoved ? displacedReceipts.path : null,
-          'planned_compensations': plannedCompensations,
-        }), mode: FileMode.writeOnlyExclusive, flush: true);
+        await compensationJournal.writeAsString(
+            jsonEncode({
+              'v': 1,
+              'profile_id': profileId.value,
+              'status': 'compensation_in_progress',
+              'original_journal_path': journal.path,
+              'preserved_current_database_path':
+                  currentDbSaved ? currentDbPath : null,
+              'preserved_current_receipts_path':
+                  currentReceiptsMoved ? displacedReceipts.path : null,
+              'planned_compensations': plannedCompensations,
+            }),
+            mode: FileMode.writeOnlyExclusive,
+            flush: true);
         compensationJournalCreated = true;
       } catch (journalError) {
         compensationErrors.add(
-          StateError('Could not persist compensation recovery journal: $journalError'),
+          StateError(
+              'Could not persist compensation recovery journal: $journalError'),
         );
       }
 
-      Future<void> attemptCompensation(Future<void> Function() operation) async {
+      Future<void> attemptCompensation(
+          Future<void> Function() operation) async {
         try {
           await operation();
         } catch (compensationError) {
@@ -303,7 +324,8 @@ class RestoreRollbackExecutor {
           await compensationJournal.delete();
         } catch (journalCleanupError) {
           compensationErrors.add(
-            StateError('Could not retire completed compensation journal: $journalCleanupError'),
+            StateError(
+                'Could not retire completed compensation journal: $journalCleanupError'),
           );
         }
       }
@@ -321,7 +343,6 @@ class RestoreRollbackExecutor {
     }
   }
 
-
   bool _sameTableCounts(Map<String, int> actual, Map<String, int> expected) {
     if (actual.length != expected.length) return false;
     for (final entry in expected.entries) {
@@ -329,7 +350,6 @@ class RestoreRollbackExecutor {
     }
     return true;
   }
-
 
   Future<void> _requireRealDirectory(
     Directory directory,
@@ -357,5 +377,4 @@ class RestoreRollbackExecutor {
       );
     }
   }
-
 }

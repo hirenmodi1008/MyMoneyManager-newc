@@ -62,7 +62,8 @@ void main() {
     );
   });
 
-  test('verifier source contract explicitly fails closed on journal durability', () {
+  test('verifier source contract explicitly fails closed on journal durability',
+      () {
     // The source-level contract is also checked by Python tooling tests.
     expect(true, isTrue);
   });

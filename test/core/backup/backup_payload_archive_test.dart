@@ -21,15 +21,33 @@ void main() {
   });
 
   test('rejects path traversal and absolute paths', () {
-    expect(() => archive.encode({'../escape': [1]}), throwsArgumentError);
-    expect(() => archive.encode({'/absolute': [1]}), throwsArgumentError);
-    expect(() => archive.encode({'a/../../b': [1]}), throwsArgumentError);
-    expect(() => archive.encode({'a\\b': [1]}), throwsArgumentError);
+    expect(
+        () => archive.encode({
+              '../escape': [1]
+            }),
+        throwsArgumentError);
+    expect(
+        () => archive.encode({
+              '/absolute': [1]
+            }),
+        throwsArgumentError);
+    expect(
+        () => archive.encode({
+              'a/../../b': [1]
+            }),
+        throwsArgumentError);
+    expect(
+        () => archive.encode({
+              'a\\b': [1]
+            }),
+        throwsArgumentError);
   });
 
   test('rejects malformed and truncated archive data', () {
     expect(() => archive.decode([1, 2, 3]), throwsFormatException);
-    final valid = archive.encode({'db': [1, 2, 3]});
+    final valid = archive.encode({
+      'db': [1, 2, 3]
+    });
     expect(() => archive.decode(valid.sublist(0, valid.length - 1)),
         throwsFormatException);
     final wrongVersion = List<int>.from(valid)..[4] = 8;
@@ -37,7 +55,9 @@ void main() {
   });
 
   test('rejects duplicate names and trailing bytes', () {
-    final valid = archive.encode({'db': [1, 2]});
+    final valid = archive.encode({
+      'db': [1, 2]
+    });
     final withTrailing = [...valid, 0];
     expect(() => archive.decode(withTrailing), throwsFormatException);
   });

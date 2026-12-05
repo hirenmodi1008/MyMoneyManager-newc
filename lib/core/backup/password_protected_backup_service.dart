@@ -20,7 +20,10 @@ class PasswordProtectedBackupService {
     Random? random,
   })  : _container = container ?? EncryptedBackupContainer(),
         _derivation = derivation ??
-            Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: _iterations, bits: 256),
+            Pbkdf2(
+                macAlgorithm: Hmac.sha256(),
+                iterations: _iterations,
+                bits: 256),
         _random = random ?? Random.secure();
 
   final EncryptedBackupContainer _container;
@@ -42,7 +45,8 @@ class PasswordProtectedBackupService {
   }) async {
     _validatePassword(password);
     if (payload.isEmpty) {
-      throw ArgumentError.value(payload.length, 'payload', 'Backup payload cannot be empty.');
+      throw ArgumentError.value(
+          payload.length, 'payload', 'Backup payload cannot be empty.');
     }
 
     final salt = List<int>.generate(_saltLength, (_) => _random.nextInt(256));
@@ -81,18 +85,19 @@ class PasswordProtectedBackupService {
     }
     for (var i = 0; i < _magic.length; i++) {
       if (backup[i] != _magic[i]) {
-        throw const FormatException('Password-protected backup header is invalid.');
+        throw const FormatException(
+            'Password-protected backup header is invalid.');
       }
     }
     if (backup[4] != _version) {
-      throw const FormatException('Password-protected backup version is unsupported.');
+      throw const FormatException(
+          'Password-protected backup version is unsupported.');
     }
-    final iterations = (backup[5] << 24) |
-        (backup[6] << 16) |
-        (backup[7] << 8) |
-        backup[8];
+    final iterations =
+        (backup[5] << 24) | (backup[6] << 16) | (backup[7] << 8) | backup[8];
     if (iterations != _iterations) {
-      throw const FormatException('Password-protected backup KDF parameters are unsupported.');
+      throw const FormatException(
+          'Password-protected backup KDF parameters are unsupported.');
     }
 
     final salt = backup.sublist(9, _headerLength);
@@ -126,7 +131,8 @@ class PasswordProtectedBackupService {
 
   void _validatePassword(String password) {
     if (password.trim().isEmpty || password.runes.length < 12) {
-      throw ArgumentError('Backup password must contain at least 12 characters.');
+      throw ArgumentError(
+          'Backup password must contain at least 12 characters.');
     }
   }
 }

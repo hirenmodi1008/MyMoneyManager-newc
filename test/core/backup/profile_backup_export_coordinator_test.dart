@@ -46,8 +46,7 @@ void main() {
     await receiptRoot.create(recursive: true);
     await File('${receiptRoot.path}/receipt-a.enc')
         .writeAsBytes([1, 2, 3, 4, 5]);
-    await File('${receiptRoot.path}/receipt-b.enc')
-        .writeAsBytes([9, 8, 7, 6]);
+    await File('${receiptRoot.path}/receipt-b.enc').writeAsBytes([9, 8, 7, 6]);
 
     coordinator = ProfileBackupExportCoordinator(
       exportClosedDatabase: ({
@@ -60,7 +59,8 @@ void main() {
       databaseKeyEnvelopeStore: _MemoryEnvelopeStore('database-envelope-v1'),
       listReferencedReceiptPaths: ({
         required ProfileId profileId,
-      }) async => [
+      }) async =>
+          [
         'private_receipts/${profile.value}/transaction-1/receipt-a.enc',
         'private_receipts/${profile.value}/transaction-1/receipt-b.enc',
       ],
@@ -84,7 +84,8 @@ void main() {
     if (await temp.exists()) await temp.delete(recursive: true);
   });
 
-  test('collects database, receipt files, key envelopes and recovery envelope', () async {
+  test('collects database, receipt files, key envelopes and recovery envelope',
+      () async {
     final backup = await coordinator.createBackup(
       profileId: profile,
       password: password,
@@ -141,13 +142,16 @@ void main() {
       databaseKeyEnvelopeStore: _MemoryEnvelopeStore(null),
       listReferencedReceiptPaths: ({
         required ProfileId profileId,
-      }) async => [],
+      }) async =>
+          [],
       exportPortableReceiptKeyEnvelope: ({
         required ProfileId profileId,
         required String verifiedMasterPassword,
-      }) async => 'receipt-envelope',
+      }) async =>
+          'receipt-envelope',
       exportRegistryRecoveryEnvelope: () async => [1, 2, 3],
-      exportProfileRegistrySnapshot: ({required ProfileId profileId}) async => [4, 5, 6],
+      exportProfileRegistrySnapshot: ({required ProfileId profileId}) async =>
+          [4, 5, 6],
     );
 
     await expectLater(
@@ -175,9 +179,11 @@ void main() {
       exportPortableReceiptKeyEnvelope: ({
         required ProfileId profileId,
         required String verifiedMasterPassword,
-      }) async => 'receipt-envelope',
+      }) async =>
+          'receipt-envelope',
       exportRegistryRecoveryEnvelope: () async => [1, 2, 3],
-      exportProfileRegistrySnapshot: ({required ProfileId profileId}) async => [],
+      exportProfileRegistrySnapshot: ({required ProfileId profileId}) async =>
+          [],
     );
 
     await expectLater(
@@ -192,7 +198,8 @@ void main() {
     );
   });
 
-  test('rejects empty receipt files rather than silently omitting them', () async {
+  test('rejects empty receipt files rather than silently omitting them',
+      () async {
     final empty = File(
       '${documents.path}/private_receipts/${profile.value}/transaction-1/empty.enc',
     );
@@ -209,7 +216,8 @@ void main() {
     );
   });
 
-  test('rejects a database-referenced receipt that was not collected', () async {
+  test('rejects a database-referenced receipt that was not collected',
+      () async {
     final missingReferenceCoordinator = ProfileBackupExportCoordinator(
       exportClosedDatabase: ({
         required ProfileId profileId,
@@ -220,13 +228,15 @@ void main() {
       databaseKeyEnvelopeStore: _MemoryEnvelopeStore('database-envelope-v1'),
       listReferencedReceiptPaths: ({
         required ProfileId profileId,
-      }) async => [
+      }) async =>
+          [
         'private_receipts/${profile.value}/transaction-missing/absent.enc',
       ],
       exportPortableReceiptKeyEnvelope: ({
         required ProfileId profileId,
         required String verifiedMasterPassword,
-      }) async => 'portable-receipt-envelope-v1',
+      }) async =>
+          'portable-receipt-envelope-v1',
       exportRegistryRecoveryEnvelope: () async => [31, 32, 33, 34],
       exportProfileRegistrySnapshot: ({required ProfileId profileId}) async {
         expect(profileId, profile);

@@ -32,13 +32,15 @@ class RestoreCompensationRollbackReadinessVerifier {
     required List<int> databaseKey,
     required List<int> receiptKey,
   }) async {
-    if (databaseKey.length != 32 || receiptKey.length != 32 ||
+    if (databaseKey.length != 32 ||
+        receiptKey.length != 32 ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(expectedMarkerDigest)) {
       throw ArgumentError('Invalid key length or marker digest.');
     }
 
     final marker = File(markerPath);
-    final markerType = await FileSystemEntity.type(markerPath, followLinks: false);
+    final markerType =
+        await FileSystemEntity.type(markerPath, followLinks: false);
     if (markerType != FileSystemEntityType.file) {
       throw StateError('Recovery marker must be a regular non-symlink file.');
     }
@@ -52,15 +54,21 @@ class RestoreCompensationRollbackReadinessVerifier {
 
     final database = File(databasePath);
     final receiptRoot = Directory(receiptDirectoryPath);
-    final databaseType = await FileSystemEntity.type(databasePath, followLinks: false);
-    final receiptType = await FileSystemEntity.type(receiptDirectoryPath, followLinks: false);
-    final stagingType = await FileSystemEntity.type(stagingRoot.path, followLinks: false);
-    final documentsType = await FileSystemEntity.type(receiptRoot.parent.parent.path, followLinks: false);
+    final databaseType =
+        await FileSystemEntity.type(databasePath, followLinks: false);
+    final receiptType =
+        await FileSystemEntity.type(receiptDirectoryPath, followLinks: false);
+    final stagingType =
+        await FileSystemEntity.type(stagingRoot.path, followLinks: false);
+    final documentsType = await FileSystemEntity.type(
+        receiptRoot.parent.parent.path,
+        followLinks: false);
     if (databaseType != FileSystemEntityType.file ||
         receiptType != FileSystemEntityType.directory ||
         stagingType != FileSystemEntityType.directory ||
         documentsType != FileSystemEntityType.directory) {
-      throw StateError('Rollback roots contain missing or unsafe filesystem entries.');
+      throw StateError(
+          'Rollback roots contain missing or unsafe filesystem entries.');
     }
 
     final databaseLength = await database.length();
@@ -77,23 +85,28 @@ class RestoreCompensationRollbackReadinessVerifier {
       databaseKey: databaseKey,
       receiptKey: receiptKey,
     );
-    if (!cryptoReport.fullyAuthenticated || cryptoReport.profileId != profileId) {
-      throw StateError('Live database and receipt generation failed cryptographic authentication.');
+    if (!cryptoReport.fullyAuthenticated ||
+        cryptoReport.profileId != profileId) {
+      throw StateError(
+          'Live database and receipt generation failed cryptographic authentication.');
     }
 
     // Recheck every fingerprint after cryptographic inspection to detect
     // ordinary concurrent changes during the verification window.
     if (await database.length() != databaseLength ||
         await _sha256File(database) != databaseDigest) {
-      throw StateError('Live database changed during rollback readiness verification.');
+      throw StateError(
+          'Live database changed during rollback readiness verification.');
     }
     final receiptManifestAfter = await _receiptManifest(receiptRoot);
     if (receiptManifestAfter.digest != receiptManifest.digest ||
         receiptManifestAfter.fileCount != receiptManifest.fileCount) {
-      throw StateError('Receipt tree changed during rollback readiness verification.');
+      throw StateError(
+          'Receipt tree changed during rollback readiness verification.');
     }
     if (await _sha256File(marker) != markerActualDigest) {
-      throw StateError('Recovery marker changed during rollback readiness verification.');
+      throw StateError(
+          'Recovery marker changed during rollback readiness verification.');
     }
 
     // The roots must not be the same and staging must be outside the live
@@ -103,7 +116,8 @@ class RestoreCompensationRollbackReadinessVerifier {
     if (normalizedStage == normalizedReceipt ||
         p.isWithin(normalizedReceipt, normalizedStage) ||
         p.isWithin(normalizedStage, normalizedReceipt)) {
-      throw StateError('Restore staging and live receipt roots are not isolated.');
+      throw StateError(
+          'Restore staging and live receipt roots are not isolated.');
     }
 
     return RollbackReadinessEvidence(
@@ -112,8 +126,8 @@ class RestoreCompensationRollbackReadinessVerifier {
       markerDigest: markerActualDigest,
       databaseAuthenticated: cryptoReport.databaseIntegrityPassed &&
           cryptoReport.foreignKeyCheckPassed,
-      receiptsAuthenticated:
-          cryptoReport.attachmentCount == cryptoReport.authenticatedReceiptCount,
+      receiptsAuthenticated: cryptoReport.attachmentCount ==
+          cryptoReport.authenticatedReceiptCount,
       databaseSha256: databaseDigest,
       databaseLength: databaseLength,
       receiptManifestSha256: receiptManifest.digest,
@@ -122,7 +136,8 @@ class RestoreCompensationRollbackReadinessVerifier {
       // platform adapter that guarantees file fsync and directory fsync.
       journalDurablyPersisted: false,
       stagingIsolated: true,
-      summary: 'Live SQLCipher database and all referenced receipts authenticated. Database and receipt manifest fingerprints were computed. Durable transaction-journal fsync is not yet available, so execution approval remains blocked.',
+      summary:
+          'Live SQLCipher database and all referenced receipts authenticated. Database and receipt manifest fingerprints were computed. Durable transaction-journal fsync is not yet available, so execution approval remains blocked.',
     );
   }
 
@@ -133,24 +148,29 @@ class RestoreCompensationRollbackReadinessVerifier {
     while (pending.isNotEmpty) {
       final directory = pending.removeLast();
       await for (final entity in directory.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
           files.add(File(entity.path));
           if (files.length > maximumReceiptFiles) {
-            throw StateError('Receipt tree exceeds the file-count safety limit.');
+            throw StateError(
+                'Receipt tree exceeds the file-count safety limit.');
           }
           totalBytes += await File(entity.path).length();
           if (totalBytes > maximumTotalReceiptBytes) {
-            throw StateError('Receipt tree exceeds the total-size safety limit.');
+            throw StateError(
+                'Receipt tree exceeds the total-size safety limit.');
           }
         } else {
-          throw StateError('Receipt tree contains a symlink or special filesystem entry.');
+          throw StateError(
+              'Receipt tree contains a symlink or special filesystem entry.');
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
     final sink = Sha256().newHashSink();
     for (final file in files) {

@@ -11,7 +11,8 @@ void main() {
   final profile = ProfileId('profile-receipt-test');
   final transactionId = 'transaction-123';
   final key = List<int>.generate(32, (index) => index + 7);
-  const relativePath = 'private_receipts/profile-receipt-test/transaction-123/receipt.enc';
+  const relativePath =
+      'private_receipts/profile-receipt-test/transaction-123/receipt.enc';
   final cipher = AesGcm.with256bits();
 
   setUp(() async {
@@ -55,7 +56,8 @@ void main() {
     );
   }
 
-  test('accepts an existing receipt with valid AES-GCM authentication', () async {
+  test('accepts an existing receipt with valid AES-GCM authentication',
+      () async {
     await writeReceipt(await encryptedReceipt());
     await expectLater(verify(), completes);
   });
@@ -83,7 +85,8 @@ void main() {
   });
 
   test('rejects a receipt authenticated for a different transaction', () async {
-    await writeReceipt(await encryptedReceipt(aadTransaction: 'another-transaction'));
+    await writeReceipt(
+        await encryptedReceipt(aadTransaction: 'another-transaction'));
     await expectLater(verify(), throwsA(isA<StateError>()));
   });
 

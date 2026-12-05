@@ -29,13 +29,16 @@ class TrackWalletPdfTextExtractor {
       );
     }
     if (extracted.length > maxExtractedCharacters) {
-      throw const FormatException('Extracted PDF text exceeds the 2 MB preview limit.');
+      throw const FormatException(
+          'Extracted PDF text exceeds the 2 MB preview limit.');
     }
     return TrackWalletPdfTextResult(
       pageCount: document.length,
       characterCount: extracted.length,
       text: extracted,
-      title: document.info.title.trim().isEmpty ? null : document.info.title.trim(),
+      title: document.info.title.trim().isEmpty
+          ? null
+          : document.info.title.trim(),
     );
   }
 }

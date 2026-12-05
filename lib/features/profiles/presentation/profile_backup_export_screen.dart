@@ -46,17 +46,19 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
             enableSuggestions: false,
             decoration: InputDecoration(
               labelText: label,
-              helperText: requireTwelveCharacters
-                  ? 'At least 12 characters'
-                  : null,
+              helperText:
+                  requireTwelveCharacters ? 'At least 12 characters' : null,
               suffixIcon: IconButton(
                 onPressed: () => setDialogState(() => obscure = !obscure),
                 icon: Icon(
-                  obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
                 ),
               ),
             ),
-            onSubmitted: (_) => Navigator.of(dialogContext).pop(controller.text),
+            onSubmitted: (_) =>
+                Navigator.of(dialogContext).pop(controller.text),
           ),
           actions: [
             TextButton(
@@ -89,8 +91,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
   }
 
   Future<void> _configureBackupReminder() async {
-    final profileId = ProfileAccessScope.of(context)
-        .databaseSession.activeProfileId?.value;
+    final profileId =
+        ProfileAccessScope.of(context).databaseSession.activeProfileId?.value;
     if (profileId == null) {
       _showError('Open a profile before setting a backup reminder.');
       return;
@@ -124,7 +126,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Choose when the app should remind you to create an encrypted backup.'),
+              const Text(
+                  'Choose when the app should remind you to create an encrypted backup.'),
               const SizedBox(height: 16),
               DropdownButtonFormField<BackupReminderCadence>(
                 value: cadence,
@@ -155,7 +158,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
                   }
                 },
                 icon: const Icon(Icons.schedule),
-                label: Text('Reminder time: ${selectedTime.format(dialogContext)}'),
+                label: Text(
+                    'Reminder time: ${selectedTime.format(dialogContext)}'),
               ),
             ],
           ),
@@ -193,7 +197,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
       if (!mounted) return;
       setState(() {
         _working = false;
-        _status = 'Backup reminder saved. The app will remind you to create a backup. It will not upload automatically.';
+        _status =
+            'Backup reminder saved. The app will remind you to create a backup. It will not upload automatically.';
       });
     } catch (error) {
       if (!mounted) return;
@@ -206,8 +211,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
   }
 
   Future<void> _cancelBackupReminder() async {
-    final profileId = ProfileAccessScope.of(context)
-        .databaseSession.activeProfileId?.value;
+    final profileId =
+        ProfileAccessScope.of(context).databaseSession.activeProfileId?.value;
     if (profileId == null) return;
     setState(() {
       _working = true;
@@ -261,7 +266,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
     );
     if (confirmedBackupPassword == null || !mounted) return;
     if (backupPassword != confirmedBackupPassword) {
-      _showError('Backup passwords do not match. Start again and enter them carefully.');
+      _showError(
+          'Backup passwords do not match. Start again and enter them carefully.');
       return;
     }
 
@@ -317,7 +323,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
         },
         listReferencedReceiptPaths: ({
           required ProfileId profileId,
-        }) async => referencedPaths,
+        }) async =>
+            referencedPaths,
         exportPortableReceiptKeyEnvelope: ({
           required ProfileId profileId,
           required String verifiedMasterPassword,
@@ -329,7 +336,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
             verifiedMasterPassword: verifiedMasterPassword,
           );
         },
-        exportRegistryRecoveryEnvelope: scope.registryRecoveryManager.exportRecoveryEnvelope,
+        exportRegistryRecoveryEnvelope:
+            scope.registryRecoveryManager.exportRecoveryEnvelope,
         exportProfileRegistrySnapshot: ({
           required ProfileId profileId,
         }) async {
@@ -364,14 +372,16 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
       }
 
       if (!mounted) return;
-      final stamp = DateTime.now().toUtc().toIso8601String()
+      final stamp = DateTime.now()
+          .toUtc()
+          .toIso8601String()
           .replaceAll(':', '-')
           .replaceAll('.', '-');
-      final fileName =
-          'my_money_manager_${profileId.value}_$stamp.mmbak';
+      final fileName = 'my_money_manager_${profileId.value}_$stamp.mmbak';
 
       if (uploadToGoogleDrive) {
-        setState(() => _status = 'Connecting to Google Drive and uploading encrypted backup…');
+        setState(() => _status =
+            'Connecting to Google Drive and uploading encrypted backup…');
         final receipt = await GoogleDriveBackupService().uploadEncryptedBackup(
           bytes: backupBytes,
           fileName: fileName,
@@ -380,7 +390,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
         setState(() {
           _working = false;
           _error = null;
-          _status = 'Encrypted backup uploaded to Google Drive. File: ${receipt.fileName} (${receipt.sizeBytes} bytes).';
+          _status =
+              'Encrypted backup uploaded to Google Drive. File: ${receipt.fileName} (${receipt.sizeBytes} bytes).';
         });
       } else {
         setState(() => _status = 'Choose where to save the encrypted backup…');
@@ -395,7 +406,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
         if (savedPath == null) {
           setState(() {
             _working = false;
-            _status = 'Backup was created, but saving was cancelled. No file was saved.';
+            _status =
+                'Backup was created, but saving was cancelled. No file was saved.';
           });
           return;
         }
@@ -413,7 +425,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
             masterPassword: masterPassword,
           );
         } catch (reopenError) {
-          error = StateError('$error. Profile database could not be reopened: $reopenError');
+          error = StateError(
+              '$error. Profile database could not be reopened: $reopenError');
         }
       }
       if (!mounted) return;

@@ -65,8 +65,8 @@ class RestoreCompensationTransactionPreflight {
     Future<String> Function()? stagingDirectoryResolver,
     Future<List<CompensationTransactionJournal>> Function(String fileName)?
         journalReader,
-  })  : _stagingDirectoryResolver = stagingDirectoryResolver ??
-            _defaultStagingDirectoryResolver,
+  })  : _stagingDirectoryResolver =
+            stagingDirectoryResolver ?? _defaultStagingDirectoryResolver,
         _journalReader = journalReader ?? _defaultJournalReader;
 
   final Future<String> Function() _stagingDirectoryResolver;
@@ -110,14 +110,17 @@ class RestoreCompensationTransactionPreflight {
         preparation.markerDigest != expectedMarkerDigest ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(expectedMarkerDigest) ||
         candidates.length != 2) {
-      throw StateError('Journal preparation or candidate identity is incomplete.');
+      throw StateError(
+          'Journal preparation or candidate identity is incomplete.');
     }
 
-    final byKind = <CompensationGenerationKind, CompensationGenerationAuthentication>{
+    final byKind =
+        <CompensationGenerationKind, CompensationGenerationAuthentication>{
       for (final candidate in candidates) candidate.kind: candidate,
     };
     final live = byKind[CompensationGenerationKind.liveGeneration];
-    final preserved = byKind[CompensationGenerationKind.preservedCurrentGeneration];
+    final preserved =
+        byKind[CompensationGenerationKind.preservedCurrentGeneration];
     if (live == null ||
         preserved == null ||
         !live.fullyAuthenticated ||
@@ -130,7 +133,8 @@ class RestoreCompensationTransactionPreflight {
           CompensationRecoveryGenerationChoice.liveGeneration,
           CompensationRecoveryGenerationChoice.preservedCurrentGeneration,
         }.contains(explicitChoice)) {
-      throw StateError('Both complete authenticated generation pairs are required for preservation preflight.');
+      throw StateError(
+          'Both complete authenticated generation pairs are required for preservation preflight.');
     }
     if (live.databasePath == null ||
         live.receiptDirectoryPath == null ||
@@ -139,22 +143,26 @@ class RestoreCompensationTransactionPreflight {
       throw StateError('A candidate database or receipt path is missing.');
     }
 
-    final stagingPath = p.normalize(p.absolute(await _stagingDirectoryResolver()));
+    final stagingPath =
+        p.normalize(p.absolute(await _stagingDirectoryResolver()));
     final markerType = await FileSystemEntity.type(
       preparation.markerPath,
       followLinks: false,
     );
     if (markerType != FileSystemEntityType.file) {
-      throw StateError('Compensation marker is missing or is not a regular file.');
+      throw StateError(
+          'Compensation marker is missing or is not a regular file.');
     }
     final markerDigest = await _sha256File(File(preparation.markerPath));
     if (markerDigest != expectedMarkerDigest) {
-      throw StateError('Compensation marker changed after journal preparation.');
+      throw StateError(
+          'Compensation marker changed after journal preparation.');
     }
 
     final snapshots = await _journalReader(preparation.transactionFileName);
     if (snapshots.length != 1) {
-      throw StateError('Expected exactly one initial durable transaction journal snapshot.');
+      throw StateError(
+          'Expected exactly one initial durable transaction journal snapshot.');
     }
     final journal = snapshots.single;
     if (journal.phase != CompensationTransactionPhase.prepared ||
@@ -164,7 +172,8 @@ class RestoreCompensationTransactionPreflight {
         journal.markerPath != preparation.markerPath ||
         journal.markerDigest != expectedMarkerDigest ||
         journal.choice != explicitChoice) {
-      throw StateError('Durable journal snapshot does not match the explicit reviewed choice.');
+      throw StateError(
+          'Durable journal snapshot does not match the explicit reviewed choice.');
     }
 
     final liveFingerprint = await _fingerprint(
@@ -180,7 +189,8 @@ class RestoreCompensationTransactionPreflight {
         _overlaps(stagingPath, live.receiptDirectoryPath!) ||
         _overlaps(stagingPath, preserved.databasePath!) ||
         _overlaps(stagingPath, preserved.receiptDirectoryPath!)) {
-      throw StateError('Native staging directory overlaps a generation artifact path.');
+      throw StateError(
+          'Native staging directory overlaps a generation artifact path.');
     }
 
     // Re-read fingerprints after both complete scans to catch ordinary
@@ -195,7 +205,8 @@ class RestoreCompensationTransactionPreflight {
     );
     if (!_same(liveFingerprint, liveAfter) ||
         !_same(preservedFingerprint, preservedAfter)) {
-      throw StateError('A database or receipt artifact changed during preservation preflight.');
+      throw StateError(
+          'A database or receipt artifact changed during preservation preflight.');
     }
 
     return RestoreCompensationTransactionPreflightReport(
@@ -208,7 +219,8 @@ class RestoreCompensationTransactionPreflight {
       journalSnapshotCount: snapshots.length,
       liveFingerprint: liveFingerprint,
       preservedFingerprint: preservedFingerprint,
-      summary: 'The initial durable journal snapshot matches the explicit choice. Both authenticated database/receipt generations were fingerprinted twice and remained unchanged. No transaction operation was executed.',
+      summary:
+          'The initial durable journal snapshot matches the explicit choice. Both authenticated database/receipt generations were fingerprinted twice and remained unchanged. No transaction operation was executed.',
     );
   }
 
@@ -235,14 +247,16 @@ class RestoreCompensationTransactionPreflight {
     String databasePath,
     String receiptDirectoryPath,
   ) async {
-    final dbType = await FileSystemEntity.type(databasePath, followLinks: false);
+    final dbType =
+        await FileSystemEntity.type(databasePath, followLinks: false);
     final receiptsType = await FileSystemEntity.type(
       receiptDirectoryPath,
       followLinks: false,
     );
     if (dbType != FileSystemEntityType.file ||
         receiptsType != FileSystemEntityType.directory) {
-      throw StateError('Generation contains a missing, linked, or special artifact.');
+      throw StateError(
+          'Generation contains a missing, linked, or special artifact.');
     }
     final database = File(databasePath);
     final dbLength = await database.length();
@@ -256,7 +270,8 @@ class RestoreCompensationTransactionPreflight {
     while (pending.isNotEmpty) {
       final directory = pending.removeLast();
       await for (final entity in directory.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
@@ -270,7 +285,8 @@ class RestoreCompensationTransactionPreflight {
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
     final sink = Sha256().newHashSink();
     for (final file in files) {

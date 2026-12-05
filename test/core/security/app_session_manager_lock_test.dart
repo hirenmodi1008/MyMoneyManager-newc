@@ -32,7 +32,9 @@ void main() {
     expect(cleanupCalls, 1);
   });
 
-  test('background lifecycle transition locks and waits for cleanup before unlock', () async {
+  test(
+      'background lifecycle transition locks and waits for cleanup before unlock',
+      () async {
     final cleanup = Completer<void>();
     var cleanupCalls = 0;
     final manager = AppSessionManager(
@@ -60,7 +62,8 @@ void main() {
     expect(manager.isLocked, isFalse);
   });
 
-  test('coalesces repeated lifecycle lock notifications into one cleanup', () async {
+  test('coalesces repeated lifecycle lock notifications into one cleanup',
+      () async {
     final cleanup = Completer<void>();
     var cleanupCalls = 0;
     final manager = AppSessionManager(

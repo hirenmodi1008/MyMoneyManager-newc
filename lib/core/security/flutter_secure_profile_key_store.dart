@@ -29,8 +29,8 @@ class FlutterSecureProfileKeyStore implements ProfileKeyStore {
       throw StateError('A database key already exists for this profile.');
     }
     final random = Random.secure();
-    final bytes = List<int>.generate(32, (_) => random.nextInt(256),
-        growable: false);
+    final bytes =
+        List<int>.generate(32, (_) => random.nextInt(256), growable: false);
     await _storage.write(
       key: _storageKey(profileId),
       value: base64UrlEncode(bytes),

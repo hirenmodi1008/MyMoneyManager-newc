@@ -20,7 +20,8 @@ class BackupPayloadArchive {
   /// them from the app-private backup staging area.
   Uint8List encode(Map<String, List<int>> entries) {
     if (entries.isEmpty || entries.length > _maxEntries) {
-      throw ArgumentError('Backup must contain between 1 and $_maxEntries entries.');
+      throw ArgumentError(
+          'Backup must contain between 1 and $_maxEntries entries.');
     }
     final names = entries.keys.toList()..sort();
     final manifestEntries = <Map<String, Object>>[];
@@ -82,11 +83,13 @@ class BackupPayloadArchive {
         (payload[6] << 16) |
         (payload[7] << 8) |
         payload[8];
-    if (manifestLength <= 0 || manifestLength > _maxManifestBytes ||
+    if (manifestLength <= 0 ||
+        manifestLength > _maxManifestBytes ||
         payload.length < headerLength + manifestLength) {
       throw const FormatException('Backup payload manifest length is invalid.');
     }
-    final manifestBytes = payload.sublist(headerLength, headerLength + manifestLength);
+    final manifestBytes =
+        payload.sublist(headerLength, headerLength + manifestLength);
     final dynamic decoded;
     try {
       decoded = jsonDecode(utf8.decode(manifestBytes));
@@ -109,36 +112,47 @@ class BackupPayloadArchive {
       if (raw is! Map<String, dynamic> ||
           raw['name'] is! String ||
           raw['length'] is! int) {
-        throw const FormatException('Backup payload entry metadata is invalid.');
+        throw const FormatException(
+            'Backup payload entry metadata is invalid.');
       }
       final name = raw['name'] as String;
       final length = raw['length'] as int;
       try {
         _validateName(name);
       } on ArgumentError {
-        throw const FormatException('Backup payload contains an unsafe entry name.');
+        throw const FormatException(
+            'Backup payload contains an unsafe entry name.');
       }
-      if (result.containsKey(name) || length <= 0 ||
+      if (result.containsKey(name) ||
+          length <= 0 ||
           cursor + length > payload.length) {
-        throw const FormatException('Backup payload entry length or name is invalid.');
+        throw const FormatException(
+            'Backup payload entry length or name is invalid.');
       }
-      result[name] = Uint8List.fromList(payload.sublist(cursor, cursor + length));
+      result[name] =
+          Uint8List.fromList(payload.sublist(cursor, cursor + length));
       cursor += length;
     }
     if (cursor != payload.length) {
-      throw const FormatException('Backup payload has unexpected trailing bytes.');
+      throw const FormatException(
+          'Backup payload has unexpected trailing bytes.');
     }
     return result;
   }
 
   void _validateName(String name) {
     final bytes = utf8.encode(name);
-    if (name.isEmpty || bytes.length > _maxNameBytes ||
-        name.startsWith('/') || name.startsWith(r'\') ||
+    if (name.isEmpty ||
+        bytes.length > _maxNameBytes ||
+        name.startsWith('/') ||
+        name.startsWith(r'\') ||
         name.contains(r'\') ||
-        name.split('/').any((part) => part.isEmpty || part == '.' || part == '..') ||
+        name
+            .split('/')
+            .any((part) => part.isEmpty || part == '.' || part == '..') ||
         name.contains(':')) {
-      throw ArgumentError.value(name, 'entryName', 'Backup entry name is unsafe.');
+      throw ArgumentError.value(
+          name, 'entryName', 'Backup entry name is unsafe.');
     }
   }
 }

@@ -9,7 +9,8 @@ import 'package:my_money_manager/core/profiles/profile_id.dart';
 void main() {
   const profile = ProfileId('profile-1');
   const marker = '/private/staging/restore_compensation_profile-1_123.json';
-  const digest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const digest =
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
   CompensationTransactionJournal snapshot({
     String phase = 'prepared',
@@ -33,7 +34,8 @@ void main() {
 
   CompensationGenerationAuthentication candidate(
     CompensationGenerationKind kind, {
-    CompensationGenerationStatus status = CompensationGenerationStatus.authenticated,
+    CompensationGenerationStatus status =
+        CompensationGenerationStatus.authenticated,
     String markerDigest = digest,
   }) =>
       CompensationGenerationAuthentication(
@@ -75,7 +77,9 @@ void main() {
     expect(report.requiresManualReview, isTrue);
   });
 
-  test('in-flight operation forces manual review even when candidates authenticate', () {
+  test(
+      'in-flight operation forces manual review even when candidates authenticate',
+      () {
     final report = reconciler.reconcile(
       expectedProfileId: profile,
       expectedMarkerPath: marker,
@@ -91,7 +95,8 @@ void main() {
       ],
       stagingReport: sourceOnly,
     );
-    expect(report.status, CrashRecoveryReconciliationStatus.manualReviewRequired);
+    expect(
+        report.status, CrashRecoveryReconciliationStatus.manualReviewRequired);
     expect(report.inFlightOperation,
         CompensationTransactionOperation.preserveLiveDatabase);
   });
@@ -102,7 +107,8 @@ void main() {
       expectedMarkerPath: marker,
       expectedMarkerDigest: digest,
       journalSnapshots: [
-        snapshot().toJson().letDecodeWithDigest('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),
+        snapshot().toJson().letDecodeWithDigest(
+            'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),
       ],
       candidates: [
         candidate(CompensationGenerationKind.liveGeneration),
@@ -110,7 +116,8 @@ void main() {
       ],
       stagingReport: sourceOnly,
     );
-    expect(report.status, CrashRecoveryReconciliationStatus.manualReviewRequired);
+    expect(
+        report.status, CrashRecoveryReconciliationStatus.manualReviewRequired);
   });
 
   test('ambiguous native staging state forces manual review', () {
@@ -127,7 +134,8 @@ void main() {
         StagedPromotionRecoveryState.sourceAndDestination,
       ),
     );
-    expect(report.status, CrashRecoveryReconciliationStatus.manualReviewRequired);
+    expect(
+        report.status, CrashRecoveryReconciliationStatus.manualReviewRequired);
   });
 
   test('authentication reports from a different marker cannot qualify', () {
@@ -138,12 +146,14 @@ void main() {
       journalSnapshots: [snapshot()],
       candidates: [
         candidate(CompensationGenerationKind.liveGeneration,
-            markerDigest: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),
+            markerDigest:
+                'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'),
         candidate(CompensationGenerationKind.preservedCurrentGeneration),
       ],
       stagingReport: sourceOnly,
     );
-    expect(report.status, CrashRecoveryReconciliationStatus.manualReviewRequired);
+    expect(
+        report.status, CrashRecoveryReconciliationStatus.manualReviewRequired);
     expect(report.authenticatedChoices, hasLength(1));
   });
 }

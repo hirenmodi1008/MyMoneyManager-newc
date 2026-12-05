@@ -14,7 +14,8 @@ void main() {
     expect(source, contains("context.tr('Transfer out')"));
   });
 
-  test('transfer history shows counterparty and correct balance direction sign', () {
+  test('transfer history shows counterparty and correct balance direction sign',
+      () {
     final source = File(
       'lib/features/finance/presentation/accounts_screen.dart',
     ).readAsStringSync();
@@ -40,13 +41,16 @@ void main() {
       'lib/features/finance/data/finance_repositories.dart',
     ).readAsStringSync();
 
-    expect(repository, contains("t.kind = 'transfer' AND t.destination_account_id = a.id"));
+    expect(repository,
+        contains("t.kind = 'transfer' AND t.destination_account_id = a.id"));
     expect(repository, contains("t.kind = 'transfer' AND t.account_id = a.id"));
     expect(repository, contains('transferInMinor -'));
     expect(repository, contains('transferOutMinor;'));
   });
 
-  test('incoming and outgoing transfer labels are localized in Gujarati and Hindi', () {
+  test(
+      'incoming and outgoing transfer labels are localized in Gujarati and Hindi',
+      () {
     final source = File(
       'lib/core/localization/app_strings.dart',
     ).readAsStringSync();

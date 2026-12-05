@@ -26,7 +26,8 @@ void main() {
     if (await directory.exists()) await directory.delete(recursive: true);
   });
 
-  test('creates an offline key and restores registry key into secure store', () async {
+  test('creates an offline key and restores registry key into secure store',
+      () async {
     final original = await keyStore.getOrCreateKey();
     final recoveryKey = await manager.createRecoveryKey();
     expect(recoveryKey.length, 43);
@@ -36,7 +37,8 @@ void main() {
     expect(await keyStore.getOrCreateKey(), original);
   });
 
-  test('keeps an unacknowledged key available after manager recreation', () async {
+  test('keeps an unacknowledged key available after manager recreation',
+      () async {
     final key = await manager.createRecoveryKey();
     expect(await manager.pendingRecoveryKey(), key);
 
@@ -71,12 +73,14 @@ void main() {
     await expectLater(manager.recoverWithKey('A' * 43), throwsA(anything));
   });
 
-  test('exports and imports an encrypted envelope for device migration', () async {
+  test('exports and imports an encrypted envelope for device migration',
+      () async {
     final original = await keyStore.getOrCreateKey();
     final recoveryKey = await manager.createRecoveryKey();
     final envelope = await manager.exportRecoveryEnvelope();
 
-    final secondDirectory = await Directory.systemTemp.createTemp('mmm-recovery-import-');
+    final secondDirectory =
+        await Directory.systemTemp.createTemp('mmm-recovery-import-');
     addTearDown(() async {
       if (await secondDirectory.exists()) {
         await secondDirectory.delete(recursive: true);
@@ -93,7 +97,8 @@ void main() {
     expect(await secondStore.getOrCreateKey(), original);
   });
 
-  test('rejects malformed imported envelope and preserves destination', () async {
+  test('rejects malformed imported envelope and preserves destination',
+      () async {
     await expectLater(
       manager.importRecoveryEnvelope(List<int>.filled(10, 0)),
       throwsA(isA<FormatException>()),

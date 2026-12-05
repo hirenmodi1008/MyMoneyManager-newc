@@ -53,24 +53,54 @@ class TrackWalletCsvImporter {
     if (clean.isEmpty) throw const FormatException('CSV file is empty.');
     final table = _decodeCsv(clean);
     if (table.length < 2) {
-      throw const FormatException('CSV must contain a header and at least one data row.');
+      throw const FormatException(
+          'CSV must contain a header and at least one data row.');
     }
     if (table.length - 1 > maxRows) {
-      throw ArgumentError('CSV contains more than $maxRows transaction rows. Split the file into smaller imports.');
+      throw ArgumentError(
+          'CSV contains more than $maxRows transaction rows. Split the file into smaller imports.');
     }
     final headers = table.first.map(_normalize).toList(growable: false);
-    final dateIndex = _find(headers, const ['date', 'transaction date', 'occurred at', 'datetime', 'time']);
-    final amountIndex = _find(headers, const ['amount', 'transaction amount', 'value', 'sum']);
-    final typeIndex = _find(headers, const ['type', 'transaction type', 'kind', 'income/expense', 'transaction']);
-    final descriptionIndex = _find(headers, const ['description', 'note', 'notes', 'merchant', 'payee', 'title', 'name']);
-    final accountIndex = _find(headers, const ['account', 'account name', 'wallet', 'payment account']);
-    final sourceAccountIndex = _find(headers, const ['from account', 'source account', 'transfer from', 'from wallet']);
-    final destinationAccountIndex = _find(headers, const ['to account', 'destination account', 'transfer to', 'to wallet']);
+    final dateIndex = _find(headers,
+        const ['date', 'transaction date', 'occurred at', 'datetime', 'time']);
+    final amountIndex =
+        _find(headers, const ['amount', 'transaction amount', 'value', 'sum']);
+    final typeIndex = _find(headers, const [
+      'type',
+      'transaction type',
+      'kind',
+      'income/expense',
+      'transaction'
+    ]);
+    final descriptionIndex = _find(headers, const [
+      'description',
+      'note',
+      'notes',
+      'merchant',
+      'payee',
+      'title',
+      'name'
+    ]);
+    final accountIndex = _find(headers,
+        const ['account', 'account name', 'wallet', 'payment account']);
+    final sourceAccountIndex = _find(headers, const [
+      'from account',
+      'source account',
+      'transfer from',
+      'from wallet'
+    ]);
+    final destinationAccountIndex = _find(headers, const [
+      'to account',
+      'destination account',
+      'transfer to',
+      'to wallet'
+    ]);
     final categoryIndex = _find(headers, const ['category', 'category name']);
     final currencyIndex = _find(headers, const ['currency', 'currency code']);
 
     if (dateIndex == null || amountIndex == null) {
-      throw const FormatException('CSV needs recognizable Date and Amount columns.');
+      throw const FormatException(
+          'CSV needs recognizable Date and Amount columns.');
     }
 
     final rows = <ImportedFinanceRow>[];
@@ -80,25 +110,31 @@ class TrackWalletCsvImporter {
       if (fields.every((field) => field.trim().isEmpty)) continue;
       final rowNumber = index + 1;
       try {
-        String field(int? column) =>
-            column == null || column >= fields.length ? '' : fields[column].trim();
+        String field(int? column) => column == null || column >= fields.length
+            ? ''
+            : fields[column].trim();
         final date = _parseDate(field(dateIndex));
         final amount = _parseAmount(field(amountIndex));
-        if (amount == 0) throw const FormatException('Amount is zero or invalid.');
+        if (amount == 0)
+          throw const FormatException('Amount is zero or invalid.');
         final explicitType = field(typeIndex).toLowerCase();
         final negative = amount < 0;
         final kind = _kind(explicitType, negative);
         final accountName = _nullable(field(accountIndex));
         final sourceAccountName = _nullable(field(sourceAccountIndex)) ??
             (kind == 'transfer' ? accountName : null);
-        final destinationAccountName = _nullable(field(destinationAccountIndex));
+        final destinationAccountName =
+            _nullable(field(destinationAccountIndex));
         if (kind == 'transfer' &&
             (sourceAccountName == null || destinationAccountName == null)) {
-          throw const FormatException('Transfer rows require explicit From Account and To Account columns.');
+          throw const FormatException(
+              'Transfer rows require explicit From Account and To Account columns.');
         }
         if (kind == 'transfer' &&
-            sourceAccountName.toLowerCase() == destinationAccountName!.toLowerCase()) {
-          throw const FormatException('Transfer source and destination accounts must be different.');
+            sourceAccountName.toLowerCase() ==
+                destinationAccountName!.toLowerCase()) {
+          throw const FormatException(
+              'Transfer source and destination accounts must be different.');
         }
         final currency = field(currencyIndex).toUpperCase();
         final description = field(descriptionIndex);
@@ -122,7 +158,9 @@ class TrackWalletCsvImporter {
     }
     if (rows.isEmpty) {
       throw FormatException(
-        errors.isEmpty ? 'No transaction rows found.' : errors.take(3).join('\n'),
+        errors.isEmpty
+            ? 'No transaction rows found.'
+            : errors.take(3).join('\n'),
       );
     }
     return CsvImportResult(
@@ -165,20 +203,25 @@ class TrackWalletCsvImporter {
         field.write(char);
       }
     }
-    if (quoted) throw const FormatException('CSV contains an unclosed quoted field.');
+    if (quoted)
+      throw const FormatException('CSV contains an unclosed quoted field.');
     row.add(field.toString());
     if (row.any((value) => value.trim().isNotEmpty)) rows.add(row);
     final width = rows.first.length;
     for (var i = 1; i < rows.length; i++) {
       if (rows[i].length != width) {
-        throw FormatException('CSV row ${i + 1} has a different number of columns.');
+        throw FormatException(
+            'CSV row ${i + 1} has a different number of columns.');
       }
     }
     return rows;
   }
 
-  String _normalize(String value) =>
-      value.toLowerCase().trim().replaceAll(RegExp(r'[_-]+'), ' ').replaceAll(RegExp(r'\s+'), ' ');
+  String _normalize(String value) => value
+      .toLowerCase()
+      .trim()
+      .replaceAll(RegExp(r'[_-]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ');
 
   int? _find(List<String> headers, List<String> names) {
     for (var i = 0; i < headers.length; i++) {
@@ -191,7 +234,8 @@ class TrackWalletCsvImporter {
     final clean = value.trim();
     final iso = DateTime.tryParse(clean);
     if (iso != null) return DateTime(iso.year, iso.month, iso.day);
-    final match = RegExp(r'^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$').firstMatch(clean);
+    final match =
+        RegExp(r'^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$').firstMatch(clean);
     if (match == null) throw const FormatException('Date is not recognized.');
     final first = int.parse(match.group(1)!);
     final second = int.parse(match.group(2)!);
@@ -206,10 +250,12 @@ class TrackWalletCsvImporter {
 
   int _parseAmount(String value) {
     var clean = value.trim().replaceAll('₹', '').trim();
-    clean = clean.replaceFirst(
-      RegExp(r'^(?:INR|Rs\\.?)\\s*', caseSensitive: false),
-      '',
-    ).trim();
+    clean = clean
+        .replaceFirst(
+          RegExp(r'^(?:INR|Rs\\.?)\\s*', caseSensitive: false),
+          '',
+        )
+        .trim();
     var negative = false;
     if (clean.startsWith('(') && clean.endsWith(')')) {
       negative = true;
@@ -221,7 +267,9 @@ class TrackWalletCsvImporter {
     } else if (clean.startsWith('+')) {
       clean = clean.substring(1);
     }
-    clean = clean.replaceFirst(RegExp(r'^(?:INR|Rs\.?)\s*', caseSensitive: false), '').trim();
+    clean = clean
+        .replaceFirst(RegExp(r'^(?:INR|Rs\.?)\s*', caseSensitive: false), '')
+        .trim();
     // Accept ungrouped, Western (1,234,567) and Indian (12,34,567)
     // digit grouping. Reject malformed grouping instead of silently deleting
     // commas and changing the imported financial amount.
@@ -244,9 +292,12 @@ class TrackWalletCsvImporter {
   }
 
   String _kind(String explicit, bool negative) {
-    if (RegExp(r'\b(transfer|transferred|account transfer)\b').hasMatch(explicit)) return 'transfer';
-    if (RegExp(r'\b(income|credit|credited|deposit|received)\b').hasMatch(explicit)) return 'income';
-    if (RegExp(r'\b(expense|debit|debited|withdrawal|spent|payment)\b').hasMatch(explicit)) return 'expense';
+    if (RegExp(r'\b(transfer|transferred|account transfer)\b')
+        .hasMatch(explicit)) return 'transfer';
+    if (RegExp(r'\b(income|credit|credited|deposit|received)\b')
+        .hasMatch(explicit)) return 'income';
+    if (RegExp(r'\b(expense|debit|debited|withdrawal|spent|payment)\b')
+        .hasMatch(explicit)) return 'expense';
     if (explicit.isNotEmpty && explicit != 'transaction') {
       throw const FormatException('Transaction type is not recognized.');
     }

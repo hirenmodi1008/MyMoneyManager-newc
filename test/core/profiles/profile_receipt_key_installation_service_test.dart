@@ -27,7 +27,8 @@ class _EnvelopeStore implements ProfileKeyEnvelopeStore {
   @override
   Future<String?> read(ProfileId id) async => values[id.value];
   @override
-  Future<void> write(ProfileId id, String value) async => values[id.value] = value;
+  Future<void> write(ProfileId id, String value) async =>
+      values[id.value] = value;
   @override
   Future<void> delete(ProfileId id) async => values.remove(id.value);
   @override
@@ -100,7 +101,8 @@ void main() {
 
   setUp(() async {
     final credentials = _CredentialStore();
-    await MasterCredentialService(store: credentials).setMasterPassword(password);
+    await MasterCredentialService(store: credentials)
+        .setMasterPassword(password);
     dbEnvelopeStore = _EnvelopeStore();
     dbKeyEnvelopes = ProfileKeyEnvelopeService(
       credentialStore: credentials,
@@ -121,7 +123,8 @@ void main() {
     );
   });
 
-  test('installs and reads back receipt key after database key setup', () async {
+  test('installs and reads back receipt key after database key setup',
+      () async {
     await dbKeyEnvelopes.wrapDatabaseKey(
       profileId: id,
       databaseKey: List<int>.filled(32, 44),
@@ -157,7 +160,8 @@ void main() {
     expect(receiptStorage.values, isEmpty);
   });
 
-  test('requires database key envelope before receipt key installation', () async {
+  test('requires database key envelope before receipt key installation',
+      () async {
     await expectLater(
       installer.installPortableKey(
         profileId: id,

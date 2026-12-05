@@ -10,9 +10,11 @@ void main() {
     final start = source.indexOf('Future<void> add({');
     final end = source.indexOf('Future<Uint8List> read(', start);
     final method = source.substring(start, end);
-    final write = method.indexOf('await destination.writeAsBytes(payload, flush: true);');
+    final write =
+        method.indexOf('await destination.writeAsBytes(payload, flush: true);');
     final catchBlock = method.indexOf('} catch (_) {', write);
-    final cleanup = method.indexOf('await _bestEffortDeleteReceiptFile(destination);', catchBlock);
+    final cleanup = method.indexOf(
+        'await _bestEffortDeleteReceiptFile(destination);', catchBlock);
     final rethrowIndex = method.indexOf('rethrow;', cleanup);
     expect(write, isNonNegative);
     expect(catchBlock, greaterThan(write));
@@ -25,9 +27,11 @@ void main() {
       'lib/features/finance/data/encrypted_attachment_service.dart',
     ).readAsStringSync();
     final start = source.indexOf('Future<void> _bestEffortDeleteReceiptFile(');
-    final end = source.indexOf('Future<void> _ensureRealReceiptDirectory(', start);
+    final end =
+        source.indexOf('Future<void> _ensureRealReceiptDirectory(', start);
     final helper = source.substring(start, end);
-    expect(helper, contains('FileSystemEntity.type(validated.path, followLinks: false)'));
+    expect(helper,
+        contains('FileSystemEntity.type(validated.path, followLinks: false)'));
     expect(helper, contains('FileSystemEntityType.file'));
     expect(helper, contains('await validated.delete();'));
   });

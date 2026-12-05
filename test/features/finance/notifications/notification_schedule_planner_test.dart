@@ -9,7 +9,11 @@ void main() {
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
           {
             'id': 'rent',
@@ -22,17 +26,30 @@ void main() {
       expect(plan.schedules, hasLength(1));
       expect(plan.schedules.single.scheduledAt, DateTime(2026, 12, 3, 9, 45));
       expect(plan.schedules.single.kind, 'recurring_reminder');
-      expect(plan.schedules.single.payload, {'profile_id': 'profile-a', 'rule_id': 'rent'});
+      expect(plan.schedules.single.payload,
+          {'profile_id': 'profile-a', 'rule_id': 'rent'});
     });
 
     test('disabled notifications and inactive rules are not scheduled', () {
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 0, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 0,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
-          {'id': 'disabled', 'is_active': 1, 'next_due_at': DateTime(2026, 12, 3, 10).toIso8601String()},
-          {'id': 'paused', 'is_active': 0, 'next_due_at': DateTime(2026, 12, 3, 10).toIso8601String()},
+          {
+            'id': 'disabled',
+            'is_active': 1,
+            'next_due_at': DateTime(2026, 12, 3, 10).toIso8601String()
+          },
+          {
+            'id': 'paused',
+            'is_active': 0,
+            'next_due_at': DateTime(2026, 12, 3, 10).toIso8601String()
+          },
         ],
       );
       expect(plan.schedules, isEmpty);
@@ -44,9 +61,17 @@ void main() {
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 60, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 60,
+          'daily_summary_enabled': 0
+        },
         rules: [
-          {'id': 'already-due', 'is_active': 1, 'next_due_at': DateTime(2026, 12, 3, 8, 30).toIso8601String()},
+          {
+            'id': 'already-due',
+            'is_active': 1,
+            'next_due_at': DateTime(2026, 12, 3, 8, 30).toIso8601String()
+          },
         ],
       );
       expect(plan.schedules, isEmpty);
@@ -71,8 +96,8 @@ void main() {
       expect(plan.schedules.map((item) => item.id).toSet(), hasLength(30));
     });
 
-
-    test('daily summary uses a distinct stable ID for each local calendar day', () {
+    test('daily summary uses a distinct stable ID for each local calendar day',
+        () {
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
         now: now,
@@ -113,22 +138,27 @@ void main() {
       expect(plan.cancellationIds, contains(oldId));
     });
 
-    test('previously scheduled IDs allow cancellation after a rule was deleted', () {
+    test('previously scheduled IDs allow cancellation after a rule was deleted',
+        () {
       final deletedRuleId = NotificationSchedulePlanner.stableNotificationId(
         'reminder:profile-a:deleted-rule',
       );
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: const [],
         previouslyScheduledIds: {deletedRuleId},
       );
       expect(plan.cancellationIds, contains(deletedRuleId));
     });
 
-
-    test('UTC due instants remain the same instant when planned in local time', () {
+    test('UTC due instants remain the same instant when planned in local time',
+        () {
       final dueUtc = DateTime.utc(2027, 3, 14, 7, 0);
       final nowUtc = DateTime.utc(2027, 3, 14, 5, 0);
       final plan = NotificationSchedulePlanner.build(
@@ -155,7 +185,9 @@ void main() {
       );
     });
 
-    test('daily summaries use calendar dates and retain configured local wall time', () {
+    test(
+        'daily summaries use calendar dates and retain configured local wall time',
+        () {
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-timezone',
         now: DateTime(2027, 3, 1, 8, 0),
@@ -203,7 +235,8 @@ void main() {
 
       expect(plan.schedules, hasLength(1));
       expect(plan.schedules.single.kind, 'ledger_due');
-      expect(plan.schedules.single.scheduledAt, due.subtract(const Duration(minutes: 30)));
+      expect(plan.schedules.single.scheduledAt,
+          due.subtract(const Duration(minutes: 30)));
       expect(plan.schedules.single.payload, {
         'profile_id': 'profile-a',
         'rule_id': 'ledger:entry-42',
@@ -232,7 +265,9 @@ void main() {
       expect(plan.schedules, isEmpty);
     });
 
-    test('budget threshold alert schedules at its instant without reminder lead time', () {
+    test(
+        'budget threshold alert schedules at its instant without reminder lead time',
+        () {
       final due = now.add(const Duration(minutes: 1));
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
@@ -266,12 +301,16 @@ void main() {
       expect(plan.schedules.single.payload['budget_id'], 'food');
       expect(plan.schedules.single.payload, isNot(contains('currency_code')));
       expect(plan.schedules.single.payload, isNot(contains('spent_minor')));
-      expect(plan.schedules.single.id, NotificationSchedulePlanner.stableNotificationId(
-        'reminder:profile-a:budget:food:2026-12-01T00:00:00.000Z:80',
-      ));
+      expect(
+          plan.schedules.single.id,
+          NotificationSchedulePlanner.stableNotificationId(
+            'reminder:profile-a:budget:food:2026-12-01T00:00:00.000Z:80',
+          ));
     });
 
-    test('queued budget alert is retained without rescheduling while OS still has it', () {
+    test(
+        'queued budget alert is retained without rescheduling while OS still has it',
+        () {
       const ruleId = 'budget:food:2026-12-01:80';
       final notificationId = NotificationSchedulePlanner.stableNotificationId(
         'reminder:profile-a:$ruleId',
@@ -331,9 +370,12 @@ void main() {
     });
 
     test('notification IDs are stable and differ by profile namespace', () {
-      final first = NotificationSchedulePlanner.stableNotificationId('reminder:profile-a:rent');
-      final repeated = NotificationSchedulePlanner.stableNotificationId('reminder:profile-a:rent');
-      final otherProfile = NotificationSchedulePlanner.stableNotificationId('reminder:profile-b:rent');
+      final first = NotificationSchedulePlanner.stableNotificationId(
+          'reminder:profile-a:rent');
+      final repeated = NotificationSchedulePlanner.stableNotificationId(
+          'reminder:profile-a:rent');
+      final otherProfile = NotificationSchedulePlanner.stableNotificationId(
+          'reminder:profile-b:rent');
       expect(first, repeated);
       expect(first, isNot(otherProfile));
       expect(first, inInclusiveRange(0, 0x7fffffff));

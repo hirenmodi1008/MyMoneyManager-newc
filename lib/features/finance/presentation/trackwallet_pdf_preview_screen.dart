@@ -11,10 +11,12 @@ import '../data/trackwallet_pdf_candidate_analyzer.dart';
 class TrackWalletPdfPreviewScreen extends StatefulWidget {
   const TrackWalletPdfPreviewScreen({super.key});
   @override
-  State<TrackWalletPdfPreviewScreen> createState() => _TrackWalletPdfPreviewScreenState();
+  State<TrackWalletPdfPreviewScreen> createState() =>
+      _TrackWalletPdfPreviewScreenState();
 }
 
-class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScreen> {
+class _TrackWalletPdfPreviewScreenState
+    extends State<TrackWalletPdfPreviewScreen> {
   TrackWalletPdfTextResult? _result;
   String? _fileName;
   String? _error;
@@ -51,21 +53,27 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
       final file = selection.files.single;
       final path = file.path;
       if (path == null || path.isEmpty) {
-        throw StateError('The selected PDF path is unavailable on this device.');
+        throw StateError(
+            'The selected PDF path is unavailable on this device.');
       }
       final selectedFile = File(path);
       final fileSize = await selectedFile.length();
-      if (fileSize <= 0 || fileSize > TrackWalletPdfTextExtractor.maxFileBytes) {
+      if (fileSize <= 0 ||
+          fileSize > TrackWalletPdfTextExtractor.maxFileBytes) {
         throw const FormatException('PDF must be between 1 byte and 20 MB.');
       }
       final pdfBytes = await selectedFile.readAsBytes();
-      if (pdfBytes.length != fileSize || pdfBytes.length > TrackWalletPdfTextExtractor.maxFileBytes) {
-        throw const FormatException('PDF changed while being read or exceeds the 20 MB limit.');
+      if (pdfBytes.length != fileSize ||
+          pdfBytes.length > TrackWalletPdfTextExtractor.maxFileBytes) {
+        throw const FormatException(
+            'PDF changed while being read or exceeds the 20 MB limit.');
       }
       final fingerprint = await _reviewStore.fingerprint(pdfBytes);
       final savedReview = await _reviewStore.load(fingerprint);
-      final result = await const TrackWalletPdfTextExtractor().extractPath(path);
-      final candidateReport = const TrackWalletPdfCandidateAnalyzer().analyze(result.text);
+      final result =
+          await const TrackWalletPdfTextExtractor().extractPath(path);
+      final candidateReport =
+          const TrackWalletPdfCandidateAnalyzer().analyze(result.text);
       if (!mounted) return;
       setState(() {
         _result = result;
@@ -99,7 +107,8 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
     );
   }
 
-  Future<void> _persistReviewDecision(int lineNumber, {required bool exclude}) async {
+  Future<void> _persistReviewDecision(int lineNumber,
+      {required bool exclude}) async {
     final fingerprint = _reviewFingerprint;
     if (fingerprint == null || _savingReview) return;
     final reviewed = Set<int>.from(_reviewedLineNumbers);
@@ -135,7 +144,6 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
     }
   }
 
-
   Future<void> _showReviewHistory(BuildContext context) async {
     await showDialog<void>(
       context: context,
@@ -170,7 +178,8 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Choose a PDF report to extract selectable text locally on this device. The PDF is not uploaded.'),
+          const Text(
+              'Choose a PDF report to extract selectable text locally on this device. The PDF is not uploaded.'),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _loading ? null : _selectPdf,
@@ -183,24 +192,30 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
           ],
           if (_error != null) ...[
             const SizedBox(height: 16),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            Text(_error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
           ],
           if (result != null) ...[
             if (_candidateReport != null) ...[
               const SizedBox(height: 16),
-              Text('Possible transaction lines', style: Theme.of(context).textTheme.titleMedium),
+              Text('Possible transaction lines',
+                  style: Theme.of(context).textTheme.titleMedium),
               Text(
                 '${_candidateReport!.candidates.length} possible rows • '
                 '${_reviewedLineNumbers.length} reviewed • '
                 '${_excludedLineNumbers.length} excluded',
               ),
-              const Text('Review status is saved securely on this device for this exact PDF. It is not imported or cloud-synced.'),
+              const Text(
+                  'Review status is saved securely on this device for this exact PDF. It is not imported or cloud-synced.'),
               if (_savingReview) const LinearProgressIndicator(),
               if (_candidateReport!.candidates.isEmpty)
-                const Text('No same-line date and amount candidates were detected. The PDF may use a different layout or wrapped rows.'),
+                const Text(
+                    'No same-line date and amount candidates were detected. The PDF may use a different layout or wrapped rows.'),
               ..._candidateReport!.candidates.map((candidate) {
-                final reviewed = _reviewedLineNumbers.contains(candidate.lineNumber);
-                final excluded = _excludedLineNumbers.contains(candidate.lineNumber);
+                final reviewed =
+                    _reviewedLineNumbers.contains(candidate.lineNumber);
+                final excluded =
+                    _excludedLineNumbers.contains(candidate.lineNumber);
                 final ambiguous = candidate.amounts.length > 1;
                 return Card(
                   child: Padding(
@@ -210,7 +225,9 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
                       children: [
                         Row(
                           children: [
-                            Expanded(child: Text('Line ${candidate.lineNumber} • Date: ${candidate.dateText}')),
+                            Expanded(
+                                child: Text(
+                                    'Line ${candidate.lineNumber} • Date: ${candidate.dateText}')),
                             if (reviewed)
                               const Chip(label: Text('Reviewed'))
                             else if (excluded)
@@ -224,7 +241,8 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
                             'Ambiguous: multiple possible amounts on this line. Do not choose one automatically.',
                             style: TextStyle(fontWeight: FontWeight.w600),
                           ),
-                        Text('Possible amount(s): ${candidate.amounts.map((amount) => '${amount.raw} (${amount.normalizedValue})').join(', ')}'),
+                        Text(
+                            'Possible amount(s): ${candidate.amounts.map((amount) => '${amount.raw} (${amount.normalizedValue})').join(', ')}'),
                         const SizedBox(height: 6),
                         SelectableText(candidate.text),
                         const SizedBox(height: 8),
@@ -232,12 +250,22 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
                           spacing: 8,
                           children: [
                             OutlinedButton(
-                              onPressed: _savingReview ? null : () => _persistReviewDecision(candidate.lineNumber, exclude: false),
-                              child: Text(reviewed ? 'Undo reviewed' : 'Mark reviewed'),
+                              onPressed: _savingReview
+                                  ? null
+                                  : () => _persistReviewDecision(
+                                      candidate.lineNumber,
+                                      exclude: false),
+                              child: Text(
+                                  reviewed ? 'Undo reviewed' : 'Mark reviewed'),
                             ),
                             TextButton(
-                              onPressed: _savingReview ? null : () => _persistReviewDecision(candidate.lineNumber, exclude: true),
-                              child: Text(excluded ? 'Undo exclude' : 'Exclude line'),
+                              onPressed: _savingReview
+                                  ? null
+                                  : () => _persistReviewDecision(
+                                      candidate.lineNumber,
+                                      exclude: true),
+                              child: Text(
+                                  excluded ? 'Undo exclude' : 'Exclude line'),
                             ),
                           ],
                         ),
@@ -249,19 +277,26 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
               }),
               if (_candidateReport!.unmatched.isNotEmpty)
                 ExpansionTile(
-                  title: Text('Unmatched lines (${_candidateReport!.unmatched.length})'),
-                  subtitle: const Text('Lines that did not meet the date and amount checks'),
-                  children: _candidateReport!.unmatched.map((line) => ListTile(
-                    dense: true,
-                    title: Text('Line ${line.lineNumber}: ${line.reason}'),
-                    subtitle: SelectableText(line.text),
-                  )).toList(),
+                  title: Text(
+                      'Unmatched lines (${_candidateReport!.unmatched.length})'),
+                  subtitle: const Text(
+                      'Lines that did not meet the date and amount checks'),
+                  children: _candidateReport!.unmatched
+                      .map((line) => ListTile(
+                            dense: true,
+                            title:
+                                Text('Line ${line.lineNumber}: ${line.reason}'),
+                            subtitle: SelectableText(line.text),
+                          ))
+                      .toList(),
                 ),
             ],
             const SizedBox(height: 12),
-            Text(_fileName ?? 'Selected PDF', style: Theme.of(context).textTheme.titleMedium),
+            Text(_fileName ?? 'Selected PDF',
+                style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
-            Text('${result.pageCount} pages • ${result.characterCount} characters${result.title == null ? '' : ' • ${result.title}'}'),
+            Text(
+                '${result.pageCount} pages • ${result.characterCount} characters${result.title == null ? '' : ' • ${result.title}'}'),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _copyText,
@@ -285,7 +320,6 @@ class _TrackWalletPdfPreviewScreenState extends State<TrackWalletPdfPreviewScree
     );
   }
 }
-
 
 class TrackWalletPdfReviewHistoryDialog extends StatefulWidget {
   const TrackWalletPdfReviewHistoryDialog({
@@ -333,8 +367,8 @@ class _TrackWalletPdfReviewHistoryDialogState
   ) {
     final query = _searchQuery.trim().toLowerCase();
     final filtered = source.where((entry) {
-      final matchesQuery = query.isEmpty ||
-          entry.fingerprint.toLowerCase().contains(query);
+      final matchesQuery =
+          query.isEmpty || entry.fingerprint.toLowerCase().contains(query);
       final matchesStatus = switch (_statusFilter) {
         'reviewed' => entry.reviewedCount > 0,
         'excluded' => entry.excludedCount > 0,
@@ -365,7 +399,10 @@ class _TrackWalletPdfReviewHistoryDialogState
     return ChoiceChip(
       label: Text(label),
       selected: _statusFilter == value,
-      onSelected: (_) => setState(() { _statusFilter = value; _currentPage = 0; }),
+      onSelected: (_) => setState(() {
+        _statusFilter = value;
+        _currentPage = 0;
+      }),
     );
   }
 
@@ -425,15 +462,15 @@ class _TrackWalletPdfReviewHistoryDialogState
             if (snapshot.hasError) {
               return Text('Could not load review history: ${snapshot.error}');
             }
-            final entries = snapshot.data ?? const <TrackWalletPdfReviewHistoryEntry>[];
+            final entries =
+                snapshot.data ?? const <TrackWalletPdfReviewHistoryEntry>[];
             if (entries.isEmpty) {
               return const Text('No saved PDF review history yet.');
             }
             final visibleEntries = _visibleEntries(entries);
             final pageCount = (visibleEntries.length / _pageSize).ceil();
-            final safePage = pageCount == 0
-                ? 0
-                : _currentPage.clamp(0, pageCount - 1);
+            final safePage =
+                pageCount == 0 ? 0 : _currentPage.clamp(0, pageCount - 1);
             final startIndex = safePage * _pageSize;
             final pageEntries = visibleEntries
                 .skip(startIndex)
@@ -458,11 +495,17 @@ class _TrackWalletPdfReviewHistoryDialogState
                               icon: const Icon(Icons.clear),
                               onPressed: () {
                                 _searchController.clear();
-                                setState(() { _searchQuery = ''; _currentPage = 0; });
+                                setState(() {
+                                  _searchQuery = '';
+                                  _currentPage = 0;
+                                });
                               },
                             ),
                     ),
-                    onChanged: (value) => setState(() { _searchQuery = value; _currentPage = 0; }),
+                    onChanged: (value) => setState(() {
+                      _searchQuery = value;
+                      _currentPage = 0;
+                    }),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
@@ -485,13 +528,23 @@ class _TrackWalletPdfReviewHistoryDialogState
                           isExpanded: true,
                           value: _sortOrder,
                           items: const [
-                            DropdownMenuItem(value: 'newest', child: Text('Newest first')),
-                            DropdownMenuItem(value: 'oldest', child: Text('Oldest first')),
-                            DropdownMenuItem(value: 'reviewed', child: Text('Most reviewed')),
-                            DropdownMenuItem(value: 'excluded', child: Text('Most excluded')),
+                            DropdownMenuItem(
+                                value: 'newest', child: Text('Newest first')),
+                            DropdownMenuItem(
+                                value: 'oldest', child: Text('Oldest first')),
+                            DropdownMenuItem(
+                                value: 'reviewed',
+                                child: Text('Most reviewed')),
+                            DropdownMenuItem(
+                                value: 'excluded',
+                                child: Text('Most excluded')),
                           ],
                           onChanged: (value) {
-                            if (value != null) setState(() { _sortOrder = value; _currentPage = 0; });
+                            if (value != null)
+                              setState(() {
+                                _sortOrder = value;
+                                _currentPage = 0;
+                              });
                           },
                         ),
                       ),
@@ -501,19 +554,25 @@ class _TrackWalletPdfReviewHistoryDialogState
                   const Divider(),
                   Expanded(
                     child: visibleEntries.isEmpty
-                        ? const Center(child: Text('No records match these filters.'))
+                        ? const Center(
+                            child: Text('No records match these filters.'))
                         : ListView.separated(
                             shrinkWrap: true,
                             itemCount: pageEntries.length,
-                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            separatorBuilder: (_, __) =>
+                                const Divider(height: 1),
                             itemBuilder: (context, index) {
                               final entry = pageEntries[index];
                               final dateLabel = entry.updatedAt == null
                                   ? 'Saved date unavailable'
-                                  : entry.updatedAt!.toLocal().toString().substring(0, 16);
+                                  : entry.updatedAt!
+                                      .toLocal()
+                                      .toString()
+                                      .substring(0, 16);
                               return ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                title: Text('PDF ${entry.fingerprint.substring(0, 12)}…'),
+                                title: Text(
+                                    'PDF ${entry.fingerprint.substring(0, 12)}…'),
                                 subtitle: Text(
                                   '$dateLabel\\n'
                                   '${entry.reviewedCount} reviewed • ${entry.excludedCount} excluded',
@@ -541,14 +600,16 @@ class _TrackWalletPdfReviewHistoryDialogState
                               tooltip: 'Previous page',
                               onPressed: safePage == 0
                                   ? null
-                                  : () => setState(() => _currentPage = safePage - 1),
+                                  : () => setState(
+                                      () => _currentPage = safePage - 1),
                               icon: const Icon(Icons.chevron_left),
                             ),
                             IconButton(
                               tooltip: 'Next page',
                               onPressed: safePage >= pageCount - 1
                                   ? null
-                                  : () => setState(() => _currentPage = safePage + 1),
+                                  : () => setState(
+                                      () => _currentPage = safePage + 1),
                               icon: const Icon(Icons.chevron_right),
                             ),
                           ],

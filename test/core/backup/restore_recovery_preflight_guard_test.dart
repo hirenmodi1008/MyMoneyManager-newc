@@ -21,8 +21,10 @@ class _Lookup implements RestorePendingJournalLookup {
 }
 
 RestoreRecoveryItem _item({
-  RestoreRecoveryStatus status = RestoreRecoveryStatus.journalNeedsManualRecovery,
-}) => RestoreRecoveryItem(
+  RestoreRecoveryStatus status =
+      RestoreRecoveryStatus.journalNeedsManualRecovery,
+}) =>
+    RestoreRecoveryItem(
       profileId: const ProfileId('pending-profile'),
       status: status,
       phase: 'database_installed',

@@ -112,8 +112,7 @@ void main() {
     );
   });
 
-  test('rejects unknown profile before writing a local database key',
-      () async {
+  test('rejects unknown profile before writing a local database key', () async {
     final portable = await source.exportPortableDatabaseKeyEnvelope(
       profileId: ProfileId(profileId),
       verifiedMasterPassword: password,

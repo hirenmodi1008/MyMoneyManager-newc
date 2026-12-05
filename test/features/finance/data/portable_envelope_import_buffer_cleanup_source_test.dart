@@ -17,13 +17,17 @@ void main() {
     expect(end, greaterThan(start));
     final method = source.substring(start, end);
     expect(method, contains('decryptPortableKeyEnvelope('));
-    expect(method, contains('await _storage.write(key: _keyName, value: _encode(clear));'));
+    expect(
+        method,
+        contains(
+            'await _storage.write(key: _keyName, value: _encode(clear));'));
     expect(method, contains('clear.fillRange(0, clear.length, 0);'));
     expect(method, contains('} finally {'));
   });
 
   test('read-only decrypt owns and clears temporary crypto buffers', () {
-    final start = source.indexOf('Future<List<int>> decryptPortableKeyEnvelope(');
+    final start =
+        source.indexOf('Future<List<int>> decryptPortableKeyEnvelope(');
     final end = source.indexOf(
       '/// Restores a receipt key only when no key exists',
       start,

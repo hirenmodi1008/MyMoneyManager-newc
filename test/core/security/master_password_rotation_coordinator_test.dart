@@ -13,7 +13,9 @@ class _RegistryStore implements ProfileRegistryStore {
   @override
   Future<List<FinanceProfile>> readAll() async => profiles;
   @override
-  Future<void> writeAll(List<FinanceProfile> value) async { profiles = value; }
+  Future<void> writeAll(List<FinanceProfile> value) async {
+    profiles = value;
+  }
 }
 
 class _CredentialStore implements MasterCredentialStore {
@@ -21,19 +23,31 @@ class _CredentialStore implements MasterCredentialStore {
   @override
   Future<String?> readRecord() async => value;
   @override
-  Future<void> writeRecord(String record) async { value = record; }
+  Future<void> writeRecord(String record) async {
+    value = record;
+  }
+
   @override
-  Future<void> deleteRecord() async { value = null; }
+  Future<void> deleteRecord() async {
+    value = null;
+  }
 }
 
-class _EnvelopeStore implements ProfileKeyEnvelopeStore, ProfileKeyEnvelopeInventory {
+class _EnvelopeStore
+    implements ProfileKeyEnvelopeStore, ProfileKeyEnvelopeInventory {
   final Map<String, String> values = {};
   @override
   Future<String?> read(ProfileId id) async => values[id.value];
   @override
-  Future<void> write(ProfileId id, String envelope) async { values[id.value] = envelope; }
+  Future<void> write(ProfileId id, String envelope) async {
+    values[id.value] = envelope;
+  }
+
   @override
-  Future<void> delete(ProfileId id) async { values.remove(id.value); }
+  Future<void> delete(ProfileId id) async {
+    values.remove(id.value);
+  }
+
   @override
   Future<bool> contains(ProfileId id) async => values.containsKey(id.value);
   @override
@@ -46,18 +60,30 @@ class _JournalStore implements MasterPasswordRotationJournalStore {
   @override
   Future<String?> read() async => value;
   @override
-  Future<void> write(String encoded) async { value = encoded; }
+  Future<void> write(String encoded) async {
+    value = encoded;
+  }
+
   @override
-  Future<void> delete() async { value = null; }
+  Future<void> delete() async {
+    value = null;
+  }
 }
 
 void main() {
-  test('rotation inventory includes active and archived profiles with envelopes only', () async {
+  test(
+      'rotation inventory includes active and archived profiles with envelopes only',
+      () async {
     final now = DateTime.utc(2026);
     final registry = ProfileRegistry(_RegistryStore([
       FinanceProfile(id: 'active-with-key', name: 'Active', createdAt: now),
-      FinanceProfile(id: 'archived-with-key', name: 'Archived', createdAt: now, isArchived: true),
-      FinanceProfile(id: 'profile-without-key', name: 'Incomplete', createdAt: now),
+      FinanceProfile(
+          id: 'archived-with-key',
+          name: 'Archived',
+          createdAt: now,
+          isArchived: true),
+      FinanceProfile(
+          id: 'profile-without-key', name: 'Incomplete', createdAt: now),
     ]));
     final credentials = _CredentialStore();
     final envelopeStore = _EnvelopeStore();
@@ -85,12 +111,18 @@ void main() {
     expect(ids, hasLength(2));
   });
 
-  test('security inventory audit identifies missing and orphaned envelopes', () async {
+  test('security inventory audit identifies missing and orphaned envelopes',
+      () async {
     final now = DateTime.utc(2026);
     final registry = ProfileRegistry(_RegistryStore([
       FinanceProfile(id: 'registered-key', name: 'Has key', createdAt: now),
-      FinanceProfile(id: 'registered-missing', name: 'Missing key', createdAt: now),
-      FinanceProfile(id: 'archived-key', name: 'Archived key', createdAt: now, isArchived: true),
+      FinanceProfile(
+          id: 'registered-missing', name: 'Missing key', createdAt: now),
+      FinanceProfile(
+          id: 'archived-key',
+          name: 'Archived key',
+          createdAt: now,
+          isArchived: true),
     ]));
     final credentials = _CredentialStore();
     final envelopeStore = _EnvelopeStore();
@@ -114,13 +146,15 @@ void main() {
 
     final audit = await coordinator.auditKeyInventory();
     expect(audit.isConsistent, isFalse);
-    expect(audit.profilesMissingEnvelopes.map((id) => id.value), {'registered-missing'});
+    expect(audit.profilesMissingEnvelopes.map((id) => id.value),
+        {'registered-missing'});
     expect(audit.orphanedEnvelopes.map((id) => id.value), {'orphan-envelope'});
     expect(audit.registryProfileIds, hasLength(3));
     expect(audit.envelopeProfileIds, hasLength(3));
   });
 
-  test('master password rotation is blocked when orphaned envelopes exist', () async {
+  test('master password rotation is blocked when orphaned envelopes exist',
+      () async {
     final now = DateTime.utc(2026);
     final registry = ProfileRegistry(_RegistryStore([
       FinanceProfile(id: 'known-profile', name: 'Known', createdAt: now),

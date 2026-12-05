@@ -108,11 +108,14 @@ class _ProfileDatabaseVerificationScreenState
               suffixIcon: IconButton(
                 onPressed: () => setDialogState(() => obscure = !obscure),
                 icon: Icon(
-                  obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
                 ),
               ),
             ),
-            onSubmitted: (_) => Navigator.of(dialogContext).pop(controller.text),
+            onSubmitted: (_) =>
+                Navigator.of(dialogContext).pop(controller.text),
           ),
           actions: [
             TextButton(
@@ -164,7 +167,8 @@ class _ProfileDatabaseVerificationScreenState
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.fact_check_outlined),
-            label: Text(_running ? 'Verification running' : 'Verify all profiles'),
+            label:
+                Text(_running ? 'Verification running' : 'Verify all profiles'),
           ),
           if (_running) ...[
             const SizedBox(height: 12),
@@ -249,26 +253,37 @@ class _ProfileDatabaseVerificationScreenState
     );
   }
 
-  IconData _statusIcon(ProfileDatabaseVerificationStatus status) => switch (status) {
+  IconData _statusIcon(ProfileDatabaseVerificationStatus status) =>
+      switch (status) {
         ProfileDatabaseVerificationStatus.verified => Icons.verified_outlined,
-        ProfileDatabaseVerificationStatus.missingEnvelope => Icons.key_off_outlined,
-        ProfileDatabaseVerificationStatus.orphanedEnvelope => Icons.link_off_outlined,
+        ProfileDatabaseVerificationStatus.missingEnvelope =>
+          Icons.key_off_outlined,
+        ProfileDatabaseVerificationStatus.orphanedEnvelope =>
+          Icons.link_off_outlined,
         ProfileDatabaseVerificationStatus.failed => Icons.error_outline,
       };
 
-  Color _statusColor(ThemeData theme, ProfileDatabaseVerificationStatus status) =>
+  Color _statusColor(
+          ThemeData theme, ProfileDatabaseVerificationStatus status) =>
       switch (status) {
         ProfileDatabaseVerificationStatus.verified => theme.colorScheme.primary,
-        ProfileDatabaseVerificationStatus.missingEnvelope => theme.colorScheme.tertiary,
-        ProfileDatabaseVerificationStatus.orphanedEnvelope => theme.colorScheme.secondary,
+        ProfileDatabaseVerificationStatus.missingEnvelope =>
+          theme.colorScheme.tertiary,
+        ProfileDatabaseVerificationStatus.orphanedEnvelope =>
+          theme.colorScheme.secondary,
         ProfileDatabaseVerificationStatus.failed => theme.colorScheme.error,
       };
 
-  String _statusLabel(ProfileDatabaseVerificationStatus status) => switch (status) {
-        ProfileDatabaseVerificationStatus.verified => 'Database opened and integrity verified',
-        ProfileDatabaseVerificationStatus.missingEnvelope => 'Encrypted key envelope is missing',
-        ProfileDatabaseVerificationStatus.orphanedEnvelope => 'Key envelope has no registry profile',
-        ProfileDatabaseVerificationStatus.failed => 'Database verification failed',
+  String _statusLabel(ProfileDatabaseVerificationStatus status) =>
+      switch (status) {
+        ProfileDatabaseVerificationStatus.verified =>
+          'Database opened and integrity verified',
+        ProfileDatabaseVerificationStatus.missingEnvelope =>
+          'Encrypted key envelope is missing',
+        ProfileDatabaseVerificationStatus.orphanedEnvelope =>
+          'Key envelope has no registry profile',
+        ProfileDatabaseVerificationStatus.failed =>
+          'Database verification failed',
       };
 }
 

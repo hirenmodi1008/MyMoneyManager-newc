@@ -163,9 +163,7 @@ void main() {
     );
   });
 
-
-  test(
-      'existing registry snapshot blocks installation before key persistence',
+  test('existing registry snapshot blocks installation before key persistence',
       () async {
     final existingRegistry = File(
       '${destinationDirectory.path}/profile_registry.mmr',
@@ -215,7 +213,8 @@ void main() {
     ]);
     final recoveryKey = await sourceRecovery.createRecoveryKey();
     final recoveryEnvelope = await sourceRecovery.exportRecoveryEnvelope();
-    final snapshot = await sourceStore.exportProfileEncryptedSnapshot('profile-one');
+    final snapshot =
+        await sourceStore.exportProfileEncryptedSnapshot('profile-one');
 
     final destinationRecovery = RegistryRecoveryManager(
       keyStore: destinationKeys,

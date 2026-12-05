@@ -27,20 +27,23 @@ abstract interface class ProfileDatabaseHandle {
     required List<Object?> whereArgs,
   });
   Future<void> execute(String sql, [List<Object?>? arguments]);
-  Future<List<Map<String, Object?>>> rawQuery(
-    String sql, [List<Object?>? arguments]
-  );
-  Future<T> transaction<T>(Future<T> Function(ProfileDatabaseHandle txn) action);
+  Future<List<Map<String, Object?>>> rawQuery(String sql,
+      [List<Object?>? arguments]);
+  Future<T> transaction<T>(
+      Future<T> Function(ProfileDatabaseHandle txn) action);
 }
 
 abstract interface class ProfileDatabaseFactory {
-  Future<ProfileDatabaseHandle> open(ProfileId profileId, List<int> databaseKey);
+  Future<ProfileDatabaseHandle> open(
+      ProfileId profileId, List<int> databaseKey);
   Future<void> createEmpty(ProfileId profileId, List<int> databaseKey);
   Future<void> delete(ProfileId profileId);
 }
 
-void assertProfileOwnership({required ProfileId requested, required ProfileDatabaseHandle handle}) {
+void assertProfileOwnership(
+    {required ProfileId requested, required ProfileDatabaseHandle handle}) {
   if (requested != handle.ownerProfileId) {
-    throw StateError('Database/profile mismatch. Refusing cross-profile access.');
+    throw StateError(
+        'Database/profile mismatch. Refusing cross-profile access.');
   }
 }

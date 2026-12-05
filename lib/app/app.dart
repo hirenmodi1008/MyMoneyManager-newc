@@ -37,7 +37,8 @@ class MyMoneyManagerApp extends StatefulWidget {
   State<MyMoneyManagerApp> createState() => _MyMoneyManagerAppState();
 }
 
-class _MyMoneyManagerAppState extends State<MyMoneyManagerApp> with WidgetsBindingObserver {
+class _MyMoneyManagerAppState extends State<MyMoneyManagerApp>
+    with WidgetsBindingObserver {
   static const MethodChannel _quickEntryChannel =
       MethodChannel('com.hirenmodi1008/money_manager/quick_entry');
 
@@ -56,8 +57,10 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp> with WidgetsBindi
   @override
   void initState() {
     super.initState();
-    unawaited(AppLanguagePreferences.load().catchError((Object _) => const Locale('en')));
-    unawaited(AppThemePreferences.load().catchError((Object _) => ThemeMode.system));
+    unawaited(AppLanguagePreferences.load()
+        .catchError((Object _) => const Locale('en')));
+    unawaited(
+        AppThemePreferences.load().catchError((Object _) => ThemeMode.system));
     final credentialStore = FlutterSecureMasterCredentialStore();
     final credentials = MasterCredentialService(store: credentialStore);
     _credentials = credentials;
@@ -155,9 +158,13 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp> with WidgetsBindi
         }
         final notificationPreferences = preferencesRows.first;
         final warningThreshold =
-            (notificationPreferences['budget_warning_percent'] as num?)?.toInt() ?? 80;
+            (notificationPreferences['budget_warning_percent'] as num?)
+                    ?.toInt() ??
+                80;
         final limitThreshold =
-            (notificationPreferences['budget_limit_percent'] as num?)?.toInt() ?? 100;
+            (notificationPreferences['budget_limit_percent'] as num?)
+                    ?.toInt() ??
+                100;
         final nowUtc = DateTime.now().toUtc();
         final nowIso = nowUtc.toIso8601String();
         final budgets = await database.query(
@@ -224,8 +231,7 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp> with WidgetsBindi
         final budgetAlertRules = <Map<String, Object?>>[];
         for (final budget in budgets) {
           final categoryId = budget['category_id'] as String?;
-          final currencyCode =
-              (budget['currency_code'] as String?) ?? 'INR';
+          final currencyCode = (budget['currency_code'] as String?) ?? 'INR';
           final spendRows = await database.rawQuery('''
             SELECT COALESCE(SUM(amount_minor), 0) AS spent_minor
             FROM money_transactions
@@ -255,8 +261,7 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp> with WidgetsBindi
           ];
           for (final threshold in reached) {
             final periodStart = budget['period_start'].toString();
-            final stateKey =
-                '${budget['id']}|$periodStart|$threshold';
+            final stateKey = '${budget['id']}|$periodStart|$threshold';
             if (alreadyQueued.contains(stateKey)) continue;
             budgetAlertRules.add({
               'id': 'budget:${budget['id']}:$periodStart:$threshold',
@@ -381,7 +386,9 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp> with WidgetsBindi
     // Keep already scheduled generic reminders alive when the process exits.
     final activeProfileId = _databaseSession.activeProfileId?.value;
     if (activeProfileId != null) {
-      unawaited(_notificationRuntime.suspendProfile(activeProfileId).catchError((Object _) {}));
+      unawaited(_notificationRuntime
+          .suspendProfile(activeProfileId)
+          .catchError((Object _) {}));
     }
     // Widget disposal is another lifecycle boundary (for example, test host
     // teardown or app-root replacement). Do not rely only on background lock
@@ -397,36 +404,36 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp> with WidgetsBindi
       builder: (context, locale, _) => ValueListenableBuilder<ThemeMode>(
         valueListenable: AppThemePreferences.themeModeNotifier,
         builder: (context, themeMode, _) => MaterialApp.router(
-      title: 'My Money Manager',
-      debugShowCheckedModeBanner: false,
-      locale: locale,
-      supportedLocales: const [Locale('en'), Locale('gu'), Locale('hi')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: themeMode,
-      routerConfig: appRouter,
-      builder: (context, child) => ProfileAccessScope(
-        registry: _profileRegistry,
-        databaseSession: _databaseSession,
-        provisioner: _provisioner,
-        passwordRotation: _passwordRotation,
-        credentials: _credentials,
-        databaseFactory: _databaseFactory,
-        databaseKeyEnvelopeStore: _databaseKeyEnvelopeStore,
-        databaseKeyEnvelopes: _databaseSessionEnvelopes,
-        registryRecoveryManager: _registryRecoveryManager,
-        notificationRuntime: _notificationRuntime,
-        child: AppSessionGate(
-          session: _session,
-          child: child ?? const SizedBox.shrink(),
+          title: 'My Money Manager',
+          debugShowCheckedModeBanner: false,
+          locale: locale,
+          supportedLocales: const [Locale('en'), Locale('gu'), Locale('hi')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          routerConfig: appRouter,
+          builder: (context, child) => ProfileAccessScope(
+            registry: _profileRegistry,
+            databaseSession: _databaseSession,
+            provisioner: _provisioner,
+            passwordRotation: _passwordRotation,
+            credentials: _credentials,
+            databaseFactory: _databaseFactory,
+            databaseKeyEnvelopeStore: _databaseKeyEnvelopeStore,
+            databaseKeyEnvelopes: _databaseSessionEnvelopes,
+            registryRecoveryManager: _registryRecoveryManager,
+            notificationRuntime: _notificationRuntime,
+            child: AppSessionGate(
+              session: _session,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
-      ),
-      ),
       ),
     );
   }

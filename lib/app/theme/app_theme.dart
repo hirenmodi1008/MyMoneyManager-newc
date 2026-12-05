@@ -21,7 +21,9 @@ abstract final class AppTheme {
       brightness: brightness,
       primary: AppColors.indigo,
       secondary: AppColors.gold,
-      surface: brightness == Brightness.light ? AppColors.ivory : const Color(0xFF171720),
+      surface: brightness == Brightness.light
+          ? AppColors.ivory
+          : const Color(0xFF171720),
     );
     return ThemeData(
       useMaterial3: true,
@@ -36,7 +38,9 @@ abstract final class AppTheme {
       ),
       cardTheme: CardTheme(
         elevation: 0,
-        color: brightness == Brightness.light ? Colors.white : const Color(0xFF242431),
+        color: brightness == Brightness.light
+            ? Colors.white
+            : const Color(0xFF242431),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         margin: EdgeInsets.zero,
       ),

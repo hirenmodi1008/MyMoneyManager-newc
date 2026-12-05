@@ -34,7 +34,8 @@ class _FinancialIntegrityScreenState extends State<FinancialIntegrityScreen> {
       final profileId = scope.databaseSession.activeProfileId;
       final db = scope.databaseSession.activeDatabaseHandle;
       if (profileId == null || db == null) {
-        throw StateError('Select and unlock a profile to audit financial data.');
+        throw StateError(
+            'Select and unlock a profile to audit financial data.');
       }
       final findings =
           await FinancialIntegrityAuditRepository(profileId, db).run();

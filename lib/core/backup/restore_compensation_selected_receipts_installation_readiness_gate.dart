@@ -79,8 +79,10 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     final profileId = plan.profileId.value;
     final root = p.normalize(p.absolute(preparation.stagingDirectoryPath));
     final archive = p.normalize(p.absolute(preparation.stagedArchivePath));
-    final canonical = p.normalize(p.absolute(preparation.canonicalReceiptDirectoryPath));
-    final extracted = p.normalize(p.absolute(extraction.extractionDirectoryPath));
+    final canonical =
+        p.normalize(p.absolute(preparation.canonicalReceiptDirectoryPath));
+    final extracted =
+        p.normalize(p.absolute(extraction.extractionDirectoryPath));
 
     if (journalStore.transactionFileName != plan.transactionFileName ||
         plan.journalSnapshotCount != 5 ||
@@ -112,27 +114,38 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
         preparation.transactionPlanSha256 != plan.transactionPlanSha256 ||
         preparation.authorizationSha256 != authorization.authorizationDigest ||
         preparation.journalIntentSha256 != authorization.journalIntentSha256 ||
-        preparation.stagedArchiveSha256 != authorization.stagedReceiptArchiveSha256 ||
-        preparation.stagedArchiveLength != authorization.stagedReceiptArchiveLength ||
-        preparation.stagedArchivePath != authorization.stagedReceiptArchivePath ||
+        preparation.stagedArchiveSha256 !=
+            authorization.stagedReceiptArchiveSha256 ||
+        preparation.stagedArchiveLength !=
+            authorization.stagedReceiptArchiveLength ||
+        preparation.stagedArchivePath !=
+            authorization.stagedReceiptArchivePath ||
         preparation.expectedArchiveFormat != 'MMMRCPT1' ||
         preparation.expectedArchiveEntryCount < 0 ||
         preparation.expectedArchiveTotalBytes < 0 ||
-        preparation.canonicalReceiptDirectoryPath != integrity.canonicalReceiptDirectoryPath ||
+        preparation.canonicalReceiptDirectoryPath !=
+            integrity.canonicalReceiptDirectoryPath ||
         binding.journalSnapshotCount != 5 ||
-        binding.journalPhase != CompensationTransactionPhase.liveReceiptsPreserved ||
-        binding.canonicalReceiptDirectoryPath != integrity.canonicalReceiptDirectoryPath ||
+        binding.journalPhase !=
+            CompensationTransactionPhase.liveReceiptsPreserved ||
+        binding.canonicalReceiptDirectoryPath !=
+            integrity.canonicalReceiptDirectoryPath ||
         binding.stagingDirectoryPath != root ||
         binding.stagedReceiptArchivePath != archive ||
         binding.stagedReceiptArchiveLength != preparation.stagedArchiveLength ||
         binding.stagedReceiptArchiveSha256 != preparation.stagedArchiveSha256 ||
-        preparation.stagingDirectoryPath != integrity.nativeStagingDirectoryPath ||
-        p.normalize(p.absolute(authorization.stagedReceiptArchivePath)) != archive ||
+        preparation.stagingDirectoryPath !=
+            integrity.nativeStagingDirectoryPath ||
+        p.normalize(p.absolute(authorization.stagedReceiptArchivePath)) !=
+            archive ||
         p.normalize(p.absolute(authorization.stagedDatabasePath)) !=
-            p.normalize(p.absolute(integrity.stagedDatabasePath) ) ||
-        p.normalize(p.absolute(integrity.stagedReceiptArchivePath)) != archive ||
-        integrity.stagedReceiptArchiveLength != preparation.stagedArchiveLength ||
-        integrity.stagedReceiptArchiveSha256 != preparation.stagedArchiveSha256 ||
+            p.normalize(p.absolute(integrity.stagedDatabasePath)) ||
+        p.normalize(p.absolute(integrity.stagedReceiptArchivePath)) !=
+            archive ||
+        integrity.stagedReceiptArchiveLength !=
+            preparation.stagedArchiveLength ||
+        integrity.stagedReceiptArchiveSha256 !=
+            preparation.stagedArchiveSha256 ||
         p.normalize(p.absolute(integrity.stagedDatabasePath)) !=
             p.normalize(p.absolute(authorization.stagedDatabasePath)) ||
         extraction.profileId != profileId ||
@@ -157,22 +170,31 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
         _overlaps(root, canonical) ||
         _overlaps(extracted, canonical) ||
         _overlaps(archive, canonical)) {
-      throw StateError('Receipts readiness evidence is incomplete or no longer bound to this transaction.');
+      throw StateError(
+          'Receipts readiness evidence is incomplete or no longer bound to this transaction.');
     }
 
     await _verifyPreparationDigest(preparation);
     await _verifyBindingDigest(binding);
     await _verifyJournalAuthorizationDigest(
-      journalAuthorization, appendPreparation, binding, plan,
+      journalAuthorization,
+      appendPreparation,
+      binding,
+      plan,
     );
-    await _verifyReceiptsAuthorizationDigest(authorization, binding, integrity, plan);
+    await _verifyReceiptsAuthorizationDigest(
+        authorization, binding, integrity, plan);
     await _verifyExtractionDigest(extraction, preparation);
     await _verifyDurabilityDigest(durability, preparation, extraction);
 
-    if (await FileSystemEntity.type(root, followLinks: false) != FileSystemEntityType.directory ||
-        await FileSystemEntity.type(archive, followLinks: false) != FileSystemEntityType.file ||
-        await FileSystemEntity.type(extracted, followLinks: false) != FileSystemEntityType.directory) {
-      throw StateError('Private receipts staging entries are missing or have unsafe types.');
+    if (await FileSystemEntity.type(root, followLinks: false) !=
+            FileSystemEntityType.directory ||
+        await FileSystemEntity.type(archive, followLinks: false) !=
+            FileSystemEntityType.file ||
+        await FileSystemEntity.type(extracted, followLinks: false) !=
+            FileSystemEntityType.directory) {
+      throw StateError(
+          'Private receipts staging entries are missing or have unsafe types.');
     }
     final archiveFacts = await _fileFacts(File(archive));
     if (archiveFacts.$1 != preparation.stagedArchiveLength ||
@@ -183,12 +205,14 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     if (manifest.$1 != extraction.receiptFileCount ||
         manifest.$2 != extraction.receiptTotalBytes ||
         manifest.$3 != extraction.receiptManifestSha256) {
-      throw StateError('Extracted receipt tree changed after native durability verification.');
+      throw StateError(
+          'Extracted receipt tree changed after native durability verification.');
     }
 
     final snapshots = await journalStore.readSnapshots();
     if (snapshots.length != 6) {
-      throw StateError('Native journal is not at the exact six-snapshot receipts-intent boundary.');
+      throw StateError(
+          'Native journal is not at the exact six-snapshot receipts-intent boundary.');
     }
     final previous = snapshots[4];
     final latest = snapshots[5];
@@ -209,12 +233,16 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
         latest.markerDigest != plan.markerDigest ||
         latest.choice != plan.choice ||
         latest.phase != CompensationTransactionPhase.liveReceiptsPreserved ||
-        latest.inFlightOperation != CompensationTransactionOperation.installSelectedReceipts ||
+        latest.inFlightOperation !=
+            CompensationTransactionOperation.installSelectedReceipts ||
         latest.completedOperations.length != 2 ||
-        latest.completedOperations[0] != CompensationTransactionOperation.preserveLiveDatabase ||
-        latest.completedOperations[1] != CompensationTransactionOperation.preserveLiveReceipts ||
+        latest.completedOperations[0] !=
+            CompensationTransactionOperation.preserveLiveDatabase ||
+        latest.completedOperations[1] !=
+            CompensationTransactionOperation.preserveLiveReceipts ||
         proposed.encode() != latest.encode()) {
-      throw StateError('Native journal head no longer matches the authorized receipts installation intent.');
+      throw StateError(
+          'Native journal head no longer matches the authorized receipts installation intent.');
     }
 
     final readinessCanonical = [
@@ -252,11 +280,17 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     SelectedReceiptsInstallationTransactionPreparation value,
   ) async {
     final canonical = [
-      value.profileId, value.transactionFileName, value.transactionPlanSha256,
-      value.authorizationSha256, value.preflightEvidenceSha256,
-      value.journalIntentSha256, p.normalize(p.absolute(value.stagedArchivePath)),
-      value.stagedArchiveLength.toString(), value.stagedArchiveSha256,
-      value.expectedArchiveFormat, value.expectedArchiveEntryCount.toString(),
+      value.profileId,
+      value.transactionFileName,
+      value.transactionPlanSha256,
+      value.authorizationSha256,
+      value.preflightEvidenceSha256,
+      value.journalIntentSha256,
+      p.normalize(p.absolute(value.stagedArchivePath)),
+      value.stagedArchiveLength.toString(),
+      value.stagedArchiveSha256,
+      value.expectedArchiveFormat,
+      value.expectedArchiveEntryCount.toString(),
       value.expectedArchiveTotalBytes.toString(),
       p.normalize(p.absolute(value.canonicalReceiptDirectoryPath)),
       p.normalize(p.absolute(value.stagingDirectoryPath)),
@@ -266,20 +300,36 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     }
   }
 
-  Future<void> _verifyBindingDigest(SelectedGenerationInstallationEvidenceBinding b) async {
+  Future<void> _verifyBindingDigest(
+      SelectedGenerationInstallationEvidenceBinding b) async {
     final canonical = [
-      b.profileId, b.markerPath, b.markerDigest, b.transactionFileName,
-      b.explicitChoice.name, b.preservationPlanSha256, b.transactionPlanSha256,
-      b.finalIntegrityEvidenceDigest, b.canonicalDatabasePath,
-      b.canonicalReceiptDirectoryPath, b.selectedSourceDatabasePath,
-      b.selectedSourceReceiptDirectoryPath, b.stagingDirectoryPath,
-      b.stagedDatabasePath, '${b.stagedDatabaseLength}', b.stagedDatabaseSha256,
-      b.stagedReceiptArchivePath, '${b.stagedReceiptArchiveLength}',
-      b.stagedReceiptArchiveSha256, '${b.journalSnapshotCount}',
-      b.journalPhase.name, b.latestJournalDigest, b.nextJournalIntentDigest,
+      b.profileId,
+      b.markerPath,
+      b.markerDigest,
+      b.transactionFileName,
+      b.explicitChoice.name,
+      b.preservationPlanSha256,
+      b.transactionPlanSha256,
+      b.finalIntegrityEvidenceDigest,
+      b.canonicalDatabasePath,
+      b.canonicalReceiptDirectoryPath,
+      b.selectedSourceDatabasePath,
+      b.selectedSourceReceiptDirectoryPath,
+      b.stagingDirectoryPath,
+      b.stagedDatabasePath,
+      '${b.stagedDatabaseLength}',
+      b.stagedDatabaseSha256,
+      b.stagedReceiptArchivePath,
+      '${b.stagedReceiptArchiveLength}',
+      b.stagedReceiptArchiveSha256,
+      '${b.journalSnapshotCount}',
+      b.journalPhase.name,
+      b.latestJournalDigest,
+      b.nextJournalIntentDigest,
     ].join('\n');
     if (await _digest(canonical) != b.bindingDigest) {
-      throw StateError('Selected-generation evidence binding digest is invalid.');
+      throw StateError(
+          'Selected-generation evidence binding digest is invalid.');
     }
   }
 
@@ -290,10 +340,13 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     SelectedGenerationInstallationTransactionPlan plan,
   ) async {
     final canonical = [
-      plan.profileId.value, plan.transactionFileName,
+      plan.profileId.value,
+      plan.transactionFileName,
       'COMMIT INSTALLATION JOURNAL ${plan.profileId.value}',
-      p0.expectedSnapshotCount.toString(), p0.expectedPreviousSnapshotSha256,
-      p0.proposedInFlightSnapshotSha256, b.bindingDigest,
+      p0.expectedSnapshotCount.toString(),
+      p0.expectedPreviousSnapshotSha256,
+      p0.proposedInFlightSnapshotSha256,
+      b.bindingDigest,
     ].join('\n');
     if (a.profileId != plan.profileId.value ||
         a.transactionFileName != plan.transactionFileName ||
@@ -311,12 +364,19 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     SelectedGenerationInstallationTransactionPlan plan,
   ) async {
     final canonical = [
-      plan.profileId.value, plan.transactionFileName,
-      'AUTHORIZE SELECTED RECEIPTS STEP ${plan.profileId.value}', '6',
-      a.journalIntentSha256, b.bindingDigest, i.evidenceDigest,
-      i.stagedReceiptArchivePath, i.stagedReceiptArchiveLength.toString(),
-      i.stagedReceiptArchiveSha256, i.stagedDatabasePath,
-      i.stagedDatabaseLength.toString(), i.stagedDatabaseSha256,
+      plan.profileId.value,
+      plan.transactionFileName,
+      'AUTHORIZE SELECTED RECEIPTS STEP ${plan.profileId.value}',
+      '6',
+      a.journalIntentSha256,
+      b.bindingDigest,
+      i.evidenceDigest,
+      i.stagedReceiptArchivePath,
+      i.stagedReceiptArchiveLength.toString(),
+      i.stagedReceiptArchiveSha256,
+      i.stagedDatabasePath,
+      i.stagedDatabaseLength.toString(),
+      i.stagedDatabaseSha256,
     ].join('\n');
     if (a.evidenceBindingSha256 != b.bindingDigest ||
         a.finalIntegrityEvidenceSha256 != i.evidenceDigest ||
@@ -326,7 +386,8 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
         a.stagedDatabaseLength != i.stagedDatabaseLength ||
         a.stagedDatabaseSha256 != i.stagedDatabaseSha256 ||
         await _digest(canonical) != a.authorizationDigest) {
-      throw StateError('Selected receipts execution authorization digest is invalid.');
+      throw StateError(
+          'Selected receipts execution authorization digest is invalid.');
     }
   }
 
@@ -335,11 +396,15 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     SelectedReceiptsInstallationTransactionPreparation p0,
   ) async {
     final canonical = [
-      e.profileId, e.transactionFileName,
+      e.profileId,
+      e.transactionFileName,
       p.normalize(p.absolute(e.extractionDirectoryPath)),
-      e.receiptFileCount.toString(), e.receiptTotalBytes.toString(),
-      e.receiptManifestSha256, e.sourceArchiveSha256,
-      e.sourceArchiveLength.toString(), p0.preparationDigest,
+      e.receiptFileCount.toString(),
+      e.receiptTotalBytes.toString(),
+      e.receiptManifestSha256,
+      e.sourceArchiveSha256,
+      e.sourceArchiveLength.toString(),
+      p0.preparationDigest,
     ].join('\n');
     if (await _digest(canonical) != e.extractionDigest) {
       throw StateError('Receipt extraction evidence digest is invalid.');
@@ -352,24 +417,33 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     SelectedReceiptsArchiveExtractionReport e,
   ) async {
     final canonical = [
-      p0.profileId, p0.transactionFileName,
+      p0.profileId,
+      p0.transactionFileName,
       p.normalize(p.absolute(e.extractionDirectoryPath)),
-      d.receiptFileCount.toString(), d.receiptDirectoryCount.toString(),
-      d.receiptTotalBytes.toString(), d.receiptManifestSha256,
-      'native_files_synced=true', 'native_directories_synced=true',
-      'staging_parent_synced=true', p0.stagedArchiveSha256,
-      p0.preparationDigest, e.extractionDigest,
+      d.receiptFileCount.toString(),
+      d.receiptDirectoryCount.toString(),
+      d.receiptTotalBytes.toString(),
+      d.receiptManifestSha256,
+      'native_files_synced=true',
+      'native_directories_synced=true',
+      'staging_parent_synced=true',
+      p0.stagedArchiveSha256,
+      p0.preparationDigest,
+      e.extractionDigest,
     ].join('\n');
     if (d.receiptDirectoryCount < 1 ||
         await _digest(canonical) != d.durabilityEvidenceDigest) {
-      throw StateError('Native receipts durability evidence digest is invalid.');
+      throw StateError(
+          'Native receipts durability evidence digest is invalid.');
     }
   }
 
   Future<(int, String)> _fileFacts(File file) async {
     final length = await file.length();
     final sink = _sha256.newHashSink();
-    await for (final chunk in file.openRead()) { sink.add(chunk); }
+    await for (final chunk in file.openRead()) {
+      sink.add(chunk);
+    }
     sink.close();
     return (length, _hex((await sink.hash).bytes));
   }
@@ -381,25 +455,30 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
     while (pending.isNotEmpty) {
       final current = pending.removeLast();
       await for (final entity in current.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
           files.add(File(entity.path));
         } else {
-          throw StateError('Extracted receipt tree contains a symlink or special entry.');
+          throw StateError(
+              'Extracted receipt tree contains a symlink or special entry.');
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
-    if (files.length > 10000) throw StateError('Extracted receipt tree exceeds file limit.');
+    if (files.length > 10000)
+      throw StateError('Extracted receipt tree exceeds file limit.');
     final sink = _sha256.newHashSink();
     for (final file in files) {
       final relative = p.relative(file.path, from: root.path);
       final length = await file.length();
       total += length;
-      if (total > 2 * 1024 * 1024 * 1024) throw StateError('Extracted receipt tree exceeds byte limit.');
+      if (total > 2 * 1024 * 1024 * 1024)
+        throw StateError('Extracted receipt tree exceeds byte limit.');
       final fileFacts = await _fileFacts(file);
       sink.add(utf8.encode('$relative\u0000$length\u0000${fileFacts.$2}\n'));
     }

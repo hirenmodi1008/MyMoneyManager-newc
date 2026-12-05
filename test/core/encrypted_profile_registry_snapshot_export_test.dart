@@ -5,7 +5,8 @@ import 'package:my_money_manager/core/profiles/encrypted_file_profile_registry_s
 import 'package:my_money_manager/core/security/registry_encryption_key_provider.dart';
 import 'package:my_money_manager/features/profiles/domain/profile.dart';
 
-class SnapshotTestRegistryKeyProvider implements WritableRegistryEncryptionKeyProvider {
+class SnapshotTestRegistryKeyProvider
+    implements WritableRegistryEncryptionKeyProvider {
   SnapshotTestRegistryKeyProvider(this.key);
   final List<int> key;
 
@@ -40,7 +41,9 @@ void main() {
     }
   });
 
-  test('exports complete encrypted registry snapshot for cross-device migration', () async {
+  test(
+      'exports complete encrypted registry snapshot for cross-device migration',
+      () async {
     final source = EncryptedFileProfileRegistryStore(
       keyProvider: SnapshotTestRegistryKeyProvider(key),
       directory: sourceDirectory,
@@ -76,10 +79,12 @@ void main() {
     expect(restored, hasLength(2));
     expect(restored.map((profile) => profile.id).toSet(),
         {'snapshot-active', 'snapshot-archived'});
-    expect(restored.singleWhere((profile) => profile.id == 'snapshot-archived').isArchived,
+    expect(
+        restored
+            .singleWhere((profile) => profile.id == 'snapshot-archived')
+            .isArchived,
         isTrue);
   });
-
 
   test('exports and authenticates a profile-only encrypted snapshot', () async {
     final source = EncryptedFileProfileRegistryStore(
@@ -116,7 +121,8 @@ void main() {
     );
   });
 
-  test('does not export metadata for a profile absent from the registry', () async {
+  test('does not export metadata for a profile absent from the registry',
+      () async {
     final source = EncryptedFileProfileRegistryStore(
       keyProvider: SnapshotTestRegistryKeyProvider(key),
       directory: sourceDirectory,

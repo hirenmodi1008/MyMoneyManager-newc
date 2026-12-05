@@ -50,13 +50,15 @@ class FlutterLocalNotificationsGateway implements NotificationPlatformGateway {
     _requireInitialized();
     if (defaultTargetPlatform == TargetPlatform.android) {
       final enabled = await _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
           ?.areNotificationsEnabled();
       return enabled ?? false;
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       final status = await _plugin
-          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>()
           ?.checkPermissions();
       return status?.isEnabled ?? false;
     }
@@ -68,13 +70,15 @@ class FlutterLocalNotificationsGateway implements NotificationPlatformGateway {
     _requireInitialized();
     if (defaultTargetPlatform == TargetPlatform.android) {
       final granted = await _plugin
-          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
           ?.requestNotificationsPermission();
       return granted ?? false;
     }
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       final granted = await _plugin
-          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>()
           ?.requestPermissions(alert: true, badge: false, sound: true);
       return granted ?? false;
     }

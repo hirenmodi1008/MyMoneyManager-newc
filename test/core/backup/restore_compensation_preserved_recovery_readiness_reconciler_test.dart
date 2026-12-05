@@ -6,7 +6,8 @@ void main() {
     // Guard the fail-closed public capability surface.
     expect(
       PreservedRecoveryReadinessStatus.values,
-      contains(PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated),
+      contains(
+          PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated),
     );
   });
 }

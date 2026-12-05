@@ -44,7 +44,8 @@ class SelectedReceiptsNativeDurabilityReport {
       nativeDirectoriesSynced &&
       stagingParentSynced &&
       SelectedReceiptsNativeDurabilityReport._isSha256(receiptManifestSha256) &&
-      SelectedReceiptsNativeDurabilityReport._isSha256(durabilityEvidenceDigest);
+      SelectedReceiptsNativeDurabilityReport._isSha256(
+          durabilityEvidenceDigest);
 
   bool get canInstallCanonicalReceipts => false;
   bool get canReplaceCanonicalReceiptDirectory => false;
@@ -84,7 +85,8 @@ class RestoreCompensationSelectedReceiptsNativeDurabilityVerifier {
         extraction.sourceArchiveLength != preparation.stagedArchiveLength ||
         !_isSha256(extraction.receiptManifestSha256) ||
         !_isSha256(extraction.extractionDigest)) {
-      throw StateError('Extracted receipt evidence does not match transaction preparation.');
+      throw StateError(
+          'Extracted receipt evidence does not match transaction preparation.');
     }
 
     final extractionCanonical = [
@@ -114,21 +116,24 @@ class RestoreCompensationSelectedReceiptsNativeDurabilityVerifier {
             FileSystemEntityType.directory ||
         await FileSystemEntity.type(extractionPath, followLinks: false) !=
             FileSystemEntityType.directory) {
-      throw StateError('Extracted receipt tree is outside isolated private staging.');
+      throw StateError(
+          'Extracted receipt tree is outside isolated private staging.');
     }
 
     final before = await _manifest(Directory(extractionPath));
     if (before.$1 != extraction.receiptFileCount ||
         before.$2 != extraction.receiptTotalBytes ||
         before.$3 != extraction.receiptManifestSha256) {
-      throw StateError('Extracted receipt tree changed before native durability sync.');
+      throw StateError(
+          'Extracted receipt tree changed before native durability sync.');
     }
 
     final capabilities = await nativeProbe.inspect();
     if (!capabilities.nativeBridgeAvailable ||
         !capabilities.durableFileSync ||
         !capabilities.durableDirectorySync) {
-      throw StateError('Native durable file and directory sync capabilities are unavailable.');
+      throw StateError(
+          'Native durable file and directory sync capabilities are unavailable.');
     }
     final directoryName = p.basename(extractionPath);
     final native = await nativeProbe.syncExtractedReceiptTree(directoryName);
@@ -136,14 +141,16 @@ class RestoreCompensationSelectedReceiptsNativeDurabilityVerifier {
         native.fileCount != before.$1 ||
         native.directoryCount < 1 ||
         native.totalBytes != before.$2) {
-      throw StateError('Native receipt file or directory fsync was unavailable or incomplete.');
+      throw StateError(
+          'Native receipt file or directory fsync was unavailable or incomplete.');
     }
 
     final after = await _manifest(Directory(extractionPath));
     if (after != before ||
         await FileSystemEntity.type(extractionPath, followLinks: false) !=
             FileSystemEntityType.directory) {
-      throw StateError('Extracted receipt tree changed during native durability verification.');
+      throw StateError(
+          'Extracted receipt tree changed during native durability verification.');
     }
 
     final evidenceCanonical = [
@@ -186,7 +193,8 @@ class RestoreCompensationSelectedReceiptsNativeDurabilityVerifier {
     while (pending.isNotEmpty) {
       final current = pending.removeLast();
       await for (final entity in current.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
@@ -196,7 +204,8 @@ class RestoreCompensationSelectedReceiptsNativeDurabilityVerifier {
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
     if (files.length > 10000) {
       throw StateError('Receipt tree exceeds the file-count limit.');
@@ -233,7 +242,9 @@ class RestoreCompensationSelectedReceiptsNativeDurabilityVerifier {
 
   Future<String> _digest(String value) async {
     final hash = await _sha256.hash(value.codeUnits);
-    return hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return hash.bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 
   bool _isSha256(String value) => RegExp(r'^[0-9a-f]{64}$').hasMatch(value);

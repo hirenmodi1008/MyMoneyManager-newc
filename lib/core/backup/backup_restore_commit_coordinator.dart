@@ -19,7 +19,8 @@ class BackupRestoreCommitCoordinator {
     required SqlCipherProfileDatabaseFactory databaseFactory,
     RestoreRollbackCryptoAuthenticator? liveAuthenticator,
   })  : _databaseFactory = databaseFactory,
-        _liveAuthenticator = liveAuthenticator ?? RestoreRollbackCryptoAuthenticator();
+        _liveAuthenticator =
+            liveAuthenticator ?? RestoreRollbackCryptoAuthenticator();
 
   final SqlCipherProfileDatabaseFactory _databaseFactory;
   final RestoreRollbackCryptoAuthenticator _liveAuthenticator;
@@ -35,8 +36,10 @@ class BackupRestoreCommitCoordinator {
     if (verifiedReport.profileId != profileId ||
         databaseKey.length != 32 ||
         receiptKey.length != 32 ||
-        verifiedReport.attachmentCount != verifiedReport.verifiedAttachmentCount) {
-      throw StateError('Restore verification report is incomplete or belongs to another profile.');
+        verifiedReport.attachmentCount !=
+            verifiedReport.verifiedAttachmentCount) {
+      throw StateError(
+          'Restore verification report is incomplete or belongs to another profile.');
     }
 
     final stagedDb = File(p.join(stagingDirectory.path, 'profile.db'));
@@ -56,7 +59,8 @@ class BackupRestoreCommitCoordinator {
     final receiptParent = liveReceipts.parent;
     await receiptParent.create(recursive: true);
     final token = DateTime.now().microsecondsSinceEpoch.toString();
-    final rollbackReceipts = Directory('${liveReceipts.path}.restore-$token.rollback');
+    final rollbackReceipts =
+        Directory('${liveReceipts.path}.restore-$token.rollback');
     final newReceipts = Directory('${liveReceipts.path}.restore-$token.new');
     // Keep the journal and previous database beside, not inside, the stage.
     // The stage is disposable after the screen returns, while startup recovery
@@ -217,19 +221,22 @@ class BackupRestoreCommitCoordinator {
     String rollbackReceiptsPath,
     bool hadDatabase,
   ) async {
-    await file.writeAsString(jsonEncode({
-      'v': 1,
-      'profile_id': profileId.value,
-      'phase': phase,
-      'had_database': hadDatabase,
-      'rollback_database_path': rollbackDbPath,
-      'rollback_receipts_path': rollbackReceiptsPath,
-    }), flush: true);
+    await file.writeAsString(
+        jsonEncode({
+          'v': 1,
+          'profile_id': profileId.value,
+          'phase': phase,
+          'had_database': hadDatabase,
+          'rollback_database_path': rollbackDbPath,
+          'rollback_receipts_path': rollbackReceiptsPath,
+        }),
+        flush: true);
   }
 
   Future<void> _copyDirectory(Directory source, Directory destination) async {
     await destination.create(recursive: true);
-    await for (final entity in source.list(recursive: true, followLinks: false)) {
+    await for (final entity
+        in source.list(recursive: true, followLinks: false)) {
       if (entity is Link) {
         throw StateError('Symbolic links are not allowed in restore receipts.');
       }

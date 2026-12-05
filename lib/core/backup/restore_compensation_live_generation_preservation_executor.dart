@@ -54,7 +54,8 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     VerifiedFileStagingAdapter? fileStager,
     RestoreCompensationTransactionStepRunner? stepRunner,
     Future<String> Function()? stagingDirectoryResolver,
-  })  : _nativeProbe = nativeProbe ?? RestoreCompensationNativeCapabilityProbe(),
+  })  : _nativeProbe =
+            nativeProbe ?? RestoreCompensationNativeCapabilityProbe(),
         _fileStager = fileStager ?? VerifiedFileStagingAdapter(),
         _stepRunner = stepRunner ?? RestoreCompensationTransactionStepRunner(),
         _stagingDirectoryResolver = stagingDirectoryResolver;
@@ -75,15 +76,18 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     if (!authorization.canBeginPreservation ||
         authorization.planSha256 != plan.planSha256 ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(plan.planSha256)) {
-      throw StateError('A matching phase-two preservation authorization is required.');
+      throw StateError(
+          'A matching phase-two preservation authorization is required.');
     }
     if (!await isDatabaseSessionClosed()) {
-      throw StateError('The profile database session must be fully closed before preservation.');
+      throw StateError(
+          'The profile database session must be fully closed before preservation.');
     }
 
     final initial = await revalidateLiveFingerprint();
     if (!_same(initial, plan.liveFingerprint)) {
-      throw StateError('Live artifacts changed after the preservation plan was created.');
+      throw StateError(
+          'Live artifacts changed after the preservation plan was created.');
     }
 
     final snapshots = await _readJournal(journalStore);
@@ -95,7 +99,8 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
         snapshots.single.markerPath != plan.markerPath ||
         snapshots.single.markerDigest != plan.markerDigest ||
         snapshots.single.choice != plan.choice) {
-      throw StateError('The initial prepared journal does not match the preservation plan.');
+      throw StateError(
+          'The initial prepared journal does not match the preservation plan.');
     }
 
     final stagingPath = _stagingDirectoryResolver == null
@@ -113,15 +118,20 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
       throw StateError('Native staging path is not a real directory.');
     }
     if (_overlaps(stagingDirectory.path, plan.liveFingerprint.databasePath) ||
-        _overlaps(stagingDirectory.path, plan.liveFingerprint.receiptDirectoryPath) ||
-        _overlaps(stagingDirectory.path, plan.preservedFingerprint.databasePath) ||
-        _overlaps(stagingDirectory.path, plan.preservedFingerprint.receiptDirectoryPath)) {
-      throw StateError('Native staging directory overlaps source generation data.');
+        _overlaps(
+            stagingDirectory.path, plan.liveFingerprint.receiptDirectoryPath) ||
+        _overlaps(
+            stagingDirectory.path, plan.preservedFingerprint.databasePath) ||
+        _overlaps(stagingDirectory.path,
+            plan.preservedFingerprint.receiptDirectoryPath)) {
+      throw StateError(
+          'Native staging directory overlaps source generation data.');
     }
 
     final base = plan.transactionFileName.replaceFirst('.txn.jsonl', '');
     if (!RegExp(r'^[A-Za-z0-9_-]{1,80}$').hasMatch(base)) {
-      throw StateError('Transaction filename cannot produce safe preservation artifact names.');
+      throw StateError(
+          'Transaction filename cannot produce safe preservation artifact names.');
     }
     final databaseStageName = '${base}_live_db.stage';
     final databaseReadyName = '${base}_live_db.ready';
@@ -147,12 +157,14 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
           destinationName: databaseReadyName,
         );
         if (!promoted) {
-          throw StateError('Database preservation staging promotion failed. Preserve all artifacts for review.');
+          throw StateError(
+              'Database preservation staging promotion failed. Preserve all artifacts for review.');
         }
         final ready = File(p.join(stagingDirectory.path, databaseReadyName));
         if (await ready.length() != plan.liveFingerprint.databaseLength ||
             await _sha256File(ready) != plan.liveFingerprint.databaseSha256) {
-          throw StateError('Preserved database failed post-promotion verification.');
+          throw StateError(
+              'Preserved database failed post-promotion verification.');
         }
       },
     );
@@ -174,14 +186,16 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
           destinationName: receiptsReadyName,
         );
         if (!promoted) {
-          throw StateError('Receipt preservation staging promotion failed. Preserve all artifacts for review.');
+          throw StateError(
+              'Receipt preservation staging promotion failed. Preserve all artifacts for review.');
         }
         final ready = File(p.join(stagingDirectory.path, receiptsReadyName));
         final readyLength = await ready.length();
         final readyDigest = await _sha256File(ready);
         if (readyLength != receiptResult.length ||
             readyDigest != receiptResult.sha256) {
-          throw StateError('Preserved receipt bundle failed post-promotion verification.');
+          throw StateError(
+              'Preserved receipt bundle failed post-promotion verification.');
         }
       },
     );
@@ -189,14 +203,17 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     if (journal.phase != CompensationTransactionPhase.liveReceiptsPreserved ||
         journal.inFlightOperation != null ||
         journal.completedOperations.length != 2) {
-      throw StateError('Preservation journal did not reach the expected two-operation state.');
+      throw StateError(
+          'Preservation journal did not reach the expected two-operation state.');
     }
     if (!await isDatabaseSessionClosed()) {
-      throw StateError('Database session reopened during preservation. Keep staged artifacts for manual review.');
+      throw StateError(
+          'Database session reopened during preservation. Keep staged artifacts for manual review.');
     }
     final after = await revalidateLiveFingerprint();
     if (!_same(after, plan.liveFingerprint)) {
-      throw StateError('Live source artifacts changed during preservation. Keep staged artifacts for manual review.');
+      throw StateError(
+          'Live source artifacts changed during preservation. Keep staged artifacts for manual review.');
     }
 
     final databaseReadyPath = p.join(stagingDirectory.path, databaseReadyName);
@@ -213,7 +230,8 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
       receiptFileCount: receiptResult.fileCount,
       receiptTotalBytes: receiptResult.totalBytes,
       sourceFingerprint: plan.liveFingerprint,
-      summary: 'The live database and receipt tree were copied into two exclusive app-private staging artifacts, promoted without replacing an existing destination, and verified by SHA-256. The journal records both preservation operations. Canonical files were not changed.',
+      summary:
+          'The live database and receipt tree were copied into two exclusive app-private staging artifacts, promoted without replacing an existing destination, and verified by SHA-256. The journal records both preservation operations. Canonical files were not changed.',
     );
   }
 
@@ -226,7 +244,8 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     if (store is FileCompensationTransactionJournalStore) {
       return store.readSnapshots();
     }
-    throw StateError('The supplied journal store does not expose verified snapshot read-back.');
+    throw StateError(
+        'The supplied journal store does not expose verified snapshot read-back.');
   }
 
   Future<_ReceiptBundleResult> _writeReceiptBundle({
@@ -240,7 +259,8 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     if (initialManifest.$1 != expectedFingerprint.receiptManifestSha256 ||
         files.length != expectedFingerprint.receiptFileCount ||
         initialManifest.$2 != expectedFingerprint.receiptTotalBytes) {
-      throw StateError('Receipt tree no longer matches the authenticated preservation plan.');
+      throw StateError(
+          'Receipt tree no longer matches the authenticated preservation plan.');
     }
 
     final stageFile = File(p.join(destinationDirectory.path, stageName));
@@ -252,7 +272,9 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
       for (final file in files) {
         final relative = p.relative(file.path, from: sourceDirectory.path);
         if (p.isAbsolute(relative) ||
-            relative.split(p.separator).any((part) => part.isEmpty || part == '.' || part == '..')) {
+            relative
+                .split(p.separator)
+                .any((part) => part.isEmpty || part == '.' || part == '..')) {
           throw StateError('Receipt path is not a safe relative path.');
         }
         final pathBytes = utf8.encode(relative);
@@ -260,7 +282,8 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
           throw StateError('Receipt relative path exceeds archive limits.');
         }
         final length = await file.length();
-        final pathLength = ByteData(4)..setUint32(0, pathBytes.length, Endian.big);
+        final pathLength = ByteData(4)
+          ..setUint32(0, pathBytes.length, Endian.big);
         final fileLength = ByteData(8)..setUint64(0, length, Endian.big);
         await output.writeFrom(pathLength.buffer.asUint8List());
         await output.writeFrom(fileLength.buffer.asUint8List());
@@ -284,7 +307,8 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     if (afterManifest.$1 != expectedFingerprint.receiptManifestSha256 ||
         afterFiles.length != expectedFingerprint.receiptFileCount ||
         afterManifest.$2 != expectedFingerprint.receiptTotalBytes) {
-      throw StateError('Receipt source changed while its preservation bundle was written.');
+      throw StateError(
+          'Receipt source changed while its preservation bundle was written.');
     }
     return _ReceiptBundleResult(
       length: length,
@@ -305,7 +329,8 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
     while (pending.isNotEmpty) {
       final current = pending.removeLast();
       await for (final entity in current.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
@@ -313,14 +338,16 @@ class RestoreCompensationLiveGenerationPreservationExecutor {
           files.add(file);
           totalBytes += await file.length();
           if (files.length > 10000 || totalBytes > 2 * 1024 * 1024 * 1024) {
-            throw StateError('Receipt tree exceeds preservation safety limits.');
+            throw StateError(
+                'Receipt tree exceeds preservation safety limits.');
           }
         } else {
           throw StateError('Receipt tree contains a symlink or special entry.');
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
     return files;
   }

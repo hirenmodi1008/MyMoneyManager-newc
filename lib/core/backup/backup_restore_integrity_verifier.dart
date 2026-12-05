@@ -13,8 +13,8 @@ void validateBackupReceiptRelativePath(String value) {
       p.isAbsolute(value) ||
       value.contains(r'\') ||
       value.split(p.separator).any(
-        (part) => part.isEmpty || part == '.' || part == '..',
-      )) {
+            (part) => part.isEmpty || part == '.' || part == '..',
+          )) {
     throw StateError('Database contains an unsafe receipt path.');
   }
 }
@@ -125,7 +125,8 @@ class BackupRestoreIntegrityVerifier {
 
       final counts = <String, int>{};
       for (final table in _tables) {
-        final rows = await db.rawQuery('SELECT COUNT(*) AS count FROM "$table"');
+        final rows =
+            await db.rawQuery('SELECT COUNT(*) AS count FROM "$table"');
         counts[table] = (rows.first['count'] as num).toInt();
       }
 

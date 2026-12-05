@@ -27,7 +27,8 @@ class FakeAuthenticator implements BiometricAuthenticator {
 }
 
 void main() {
-  test('reports biometric capability only when enrolled and supported', () async {
+  test('reports biometric capability only when enrolled and supported',
+      () async {
     final service = BiometricAuthService(
       authenticator: FakeAuthenticator(),
     );

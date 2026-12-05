@@ -115,10 +115,12 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
       await _manager.recoverWithKey(_recoveryController.text);
       if (!mounted) return;
       _recoveryController.clear();
-      setState(() => _message = 'Recovery key accepted. Registry key restored to secure storage.');
+      setState(() => _message =
+          'Recovery key accepted. Registry key restored to secure storage.');
     } catch (_) {
       if (!mounted) return;
-      setState(() => _message = 'Recovery failed. Check the key and recovery file, then try again.');
+      setState(() => _message =
+          'Recovery failed. Check the key and recovery file, then try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -141,7 +143,8 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
             const Icon(Icons.key_rounded, size: 44),
             const SizedBox(height: 12),
             Text('Protect access to your encrypted profiles',
-                style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                style: theme.textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             const Text(
               'Your recovery key can restore the encrypted profile-registry key if secure storage is lost. Keep it offline and private.',
@@ -179,9 +182,12 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.warning_amber_rounded, color: Colors.amber),
+                          Icon(Icons.warning_amber_rounded,
+                              color: Colors.amber),
                           SizedBox(width: 8),
-                          Expanded(child: Text('Write this key down and store it offline.')),
+                          Expanded(
+                              child: Text(
+                                  'Write this key down and store it offline.')),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -199,12 +205,16 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
                       CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
                         value: _savedOffline,
-                        onChanged: (value) => setState(() => _savedOffline = value ?? false),
-                        title: const Text('I have written down and stored this key offline.'),
+                        onChanged: (value) =>
+                            setState(() => _savedOffline = value ?? false),
+                        title: const Text(
+                            'I have written down and stored this key offline.'),
                         controlAffinity: ListTileControlAffinity.leading,
                       ),
                       FilledButton(
-                        onPressed: _savedOffline && !_busy ? _confirmOfflineStorage : null,
+                        onPressed: _savedOffline && !_busy
+                            ? _confirmOfflineStorage
+                            : null,
                         child: const Text('Confirm offline storage'),
                       ),
                     ],
@@ -230,14 +240,17 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
                 border: const OutlineInputBorder(),
                 suffixIcon: IconButton(
                   onPressed: () => setState(() => _showInput = !_showInput),
-                  icon: Icon(_showInput ? Icons.visibility_off : Icons.visibility),
+                  icon: Icon(
+                      _showInput ? Icons.visibility_off : Icons.visibility),
                   tooltip: _showInput ? 'Hide key' : 'Show key',
                 ),
               ),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
-              onPressed: _busy || _recoveryController.text.trim().isEmpty ? null : _recover,
+              onPressed: _busy || _recoveryController.text.trim().isEmpty
+                  ? null
+                  : _recover,
               icon: const Icon(Icons.lock_open_outlined),
               label: const Text('Restore registry key'),
             ),

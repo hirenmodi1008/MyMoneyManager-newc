@@ -3,12 +3,14 @@ import 'package:my_money_manager/core/backup/restore_filesystem_flutter_migratio
 
 void main() {
   group('Restore filesystem Flutter migration plan', () {
-    test('tracks every platform operation and keeps the parity bridge retired', () {
+    test('tracks every platform operation and keeps the parity bridge retired',
+        () {
       final operations = RestoreFilesystemFlutterMigrationPlan.items
           .map((item) => item.operation)
           .toSet();
 
-      expect(operations.length, RestoreFilesystemFlutterMigrationPlan.items.length);
+      expect(operations.length,
+          RestoreFilesystemFlutterMigrationPlan.items.length);
       expect(operations, contains('createDurableTransactionJournal'));
       expect(operations, contains('appendDurableTransactionJournal'));
       expect(operations, contains('readDurableTransactionJournal'));
@@ -20,7 +22,8 @@ void main() {
       );
     });
 
-    test('marks only implemented Dart-side operations as Flutter implemented', () {
+    test('marks only implemented Dart-side operations as Flutter implemented',
+        () {
       final implemented = RestoreFilesystemFlutterMigrationPlan
           .flutterImplementedOperations
           .map((item) => item.operation)
@@ -39,7 +42,8 @@ void main() {
       );
     });
 
-    test('migration inventory cannot enable receipts directory transactions', () {
+    test('migration inventory cannot enable receipts directory transactions',
+        () {
       expect(
         RestoreFilesystemFlutterMigrationPlan
             .mayExecuteReceiptsDirectoryTransaction,

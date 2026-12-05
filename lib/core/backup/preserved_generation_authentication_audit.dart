@@ -121,7 +121,8 @@ class PreservedGenerationAuthenticationAuditVerifier {
               legacyPrefixRecordCount: legacyCount,
               chainedRecordCount: chainedCount,
               lastRecordHash: previousHash,
-              problem: 'Legacy or unsupported record appears after the hash chain began.',
+              problem:
+                  'Legacy or unsupported record appears after the hash chain began.',
             );
           }
           legacyBytes.write('$line\n');
@@ -141,8 +142,8 @@ class PreservedGenerationAuthenticationAuditVerifier {
           );
         }
 
-        final expectedPrevious = previousHash ??
-            await _digest(utf8.encode(legacyBytes.toString()));
+        final expectedPrevious =
+            previousHash ?? await _digest(utf8.encode(legacyBytes.toString()));
         if (claimedPrevious != expectedPrevious) {
           return PreservedGenerationAuditIntegrityReport(
             isValid: false,
@@ -193,7 +194,9 @@ class PreservedGenerationAuthenticationAuditVerifier {
 
   Future<String> _digest(List<int> bytes) async {
     final digest = await _sha256.hash(bytes);
-    return digest.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return digest.bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 }
 
@@ -224,7 +227,8 @@ class PreservedGenerationAuthenticationAudit {
     if (report.profileId != profileId ||
         !report.fullyAuthenticated ||
         report.attachmentCount != report.authenticatedReceiptCount) {
-      throw StateError('Only a fully authenticated matching report can be audited.');
+      throw StateError(
+          'Only a fully authenticated matching report can be audited.');
     }
     if (markerFileName.isEmpty ||
         p.basename(markerFileName) != markerFileName ||
@@ -247,7 +251,8 @@ class PreservedGenerationAuthenticationAudit {
       if (directoryType == FileSystemEntityType.notFound) {
         await auditDirectory.create(recursive: true);
       } else if (directoryType != FileSystemEntityType.directory) {
-        throw StateError('Preserved-generation audit location is not a real directory.');
+        throw StateError(
+            'Preserved-generation audit location is not a real directory.');
       }
 
       final auditFile = File(
@@ -259,7 +264,8 @@ class PreservedGenerationAuthenticationAudit {
       );
       if (fileType != FileSystemEntityType.notFound &&
           fileType != FileSystemEntityType.file) {
-        throw StateError('Preserved-generation audit log is not a regular file.');
+        throw StateError(
+            'Preserved-generation audit log is not a regular file.');
       }
 
       final integrity = await PreservedGenerationAuthenticationAuditVerifier()
@@ -270,8 +276,8 @@ class PreservedGenerationAuthenticationAudit {
         );
       }
 
-      final previousHash = integrity.lastRecordHash ??
-          await _digestFilePrefix(auditFile);
+      final previousHash =
+          integrity.lastRecordHash ?? await _digestFilePrefix(auditFile);
       final record = <String, Object?>{
         'chain_version': 1,
         'schema_version': 1,
@@ -300,7 +306,8 @@ class PreservedGenerationAuthenticationAudit {
       }
 
       final verifiedAfterAppend =
-          await PreservedGenerationAuthenticationAuditVerifier().verify(auditFile);
+          await PreservedGenerationAuthenticationAuditVerifier()
+              .verify(auditFile);
       if (!verifiedAfterAppend.isValid ||
           verifiedAfterAppend.lastRecordHash != recordHash) {
         throw StateError(
@@ -317,7 +324,9 @@ class PreservedGenerationAuthenticationAudit {
 
   Future<String> _digest(List<int> bytes) async {
     final digest = await _sha256.hash(bytes);
-    return digest.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return digest.bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 
   Future<String> _digestFilePrefix(File file) async {

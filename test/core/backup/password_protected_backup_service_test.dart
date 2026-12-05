@@ -15,7 +15,8 @@ void main() {
       service = PasswordProtectedBackupService();
     });
 
-    test('seals and opens a backup with the same password and profile', () async {
+    test('seals and opens a backup with the same password and profile',
+        () async {
       final backup = await service.seal(
         profileId: profile,
         password: password,
@@ -118,7 +119,8 @@ void main() {
 
     test('rejects passwords shorter than twelve characters', () async {
       await expectLater(
-        service.seal(profileId: profile, password: 'short-pass', payload: payload),
+        service.seal(
+            profileId: profile, password: 'short-pass', payload: payload),
         throwsArgumentError,
       );
     });

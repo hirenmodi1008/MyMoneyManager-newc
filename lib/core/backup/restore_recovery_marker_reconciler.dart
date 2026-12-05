@@ -68,7 +68,8 @@ class _PendingMarkerDetails {
 /// Reconciles the durable marker written after a successful rollback.
 /// Inspection is read-only. Cleanup is intentionally a separate operation.
 class RestoreRecoveryMarkerReconciler {
-  String _absoluteNormalizedPath(String value) => p.normalize(p.absolute(value));
+  String _absoluteNormalizedPath(String value) =>
+      p.normalize(p.absolute(value));
 
   bool _isWithinAbsoluteRoot(String root, String candidate) {
     final absoluteRoot = _absoluteNormalizedPath(root);
@@ -95,13 +96,16 @@ class RestoreRecoveryMarkerReconciler {
     final minute = int.parse(match.group(5)!);
     final second = int.parse(match.group(6)!);
 
-    if (year == 0 || month < 1 || month > 12 ||
-        hour > 23 || minute > 59 || second > 59) {
+    if (year == 0 ||
+        month < 1 ||
+        month > 12 ||
+        hour > 23 ||
+        minute > 59 ||
+        second > 59) {
       return false;
     }
 
-    final isLeapYear = year % 400 == 0 ||
-        (year % 4 == 0 && year % 100 != 0);
+    final isLeapYear = year % 400 == 0 || (year % 4 == 0 && year % 100 != 0);
     final daysInMonth = switch (month) {
       2 => isLeapYear ? 29 : 28,
       4 || 6 || 9 || 11 => 30,
@@ -205,7 +209,8 @@ class RestoreRecoveryMarkerReconciler {
           preservedCurrentReceiptsPath: null,
           verifiedAttachmentCount: null,
           verifiedTableCounts: const {},
-          explanation: 'Durable recovery marker could not be inspected because of a filesystem error: $error. Preserve related artifacts and require manual review.',
+          explanation:
+              'Durable recovery marker could not be inspected because of a filesystem error: $error. Preserve related artifacts and require manual review.',
         ));
       }
     }
@@ -259,7 +264,8 @@ class RestoreRecoveryMarkerReconciler {
       }
       final id = decoded['profile_id'] as String;
       if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(id)) {
-        throw const FormatException('Compensation journal profile ID is unsafe.');
+        throw const FormatException(
+            'Compensation journal profile ID is unsafe.');
       }
       profileId = ProfileId(id);
       final filename = p.basename(file.path);
@@ -267,13 +273,15 @@ class RestoreRecoveryMarkerReconciler {
         '^restore_compensation_${RegExp.escape(id)}_[A-Za-z0-9_-]{1,128}\\.json\$',
       );
       if (!expected.hasMatch(filename)) {
-        throw const FormatException('Compensation journal filename is invalid.');
+        throw const FormatException(
+            'Compensation journal filename is invalid.');
       }
       final rawJournalPath = decoded['original_journal_path'] as String;
       final normalizedJournalPath = _absoluteNormalizedPath(rawJournalPath);
       if (!_isWithinAbsoluteRoot(stagingRoot.path, rawJournalPath) ||
           p.basename(normalizedJournalPath) != 'restore_commit_${id}.json') {
-        throw const FormatException('Original journal path is outside the expected staging area.');
+        throw const FormatException(
+            'Original journal path is outside the expected staging area.');
       }
       final planned = decoded['planned_compensations'] as List;
       const allowedOperations = <String>{
@@ -283,7 +291,8 @@ class RestoreRecoveryMarkerReconciler {
         'restore_displaced_current_receipt_directory',
       };
       if (planned.length > allowedOperations.length ||
-          planned.any((value) => value is! String || !allowedOperations.contains(value)) ||
+          planned.any((value) =>
+              value is! String || !allowedOperations.contains(value)) ||
           planned.toSet().length != planned.length) {
         throw const FormatException('Compensation operation list is invalid.');
       }
@@ -296,7 +305,8 @@ class RestoreRecoveryMarkerReconciler {
         preservedCurrentReceiptsPath: null,
         verifiedAttachmentCount: null,
         verifiedTableCounts: const {},
-        explanation: 'A durable rollback-compensation intent journal exists. Its planned operations may have been interrupted. Preserve all artifacts, authenticate the live database and receipts, and require explicit manual recovery review before profile unlock.',
+        explanation:
+            'A durable rollback-compensation intent journal exists. Its planned operations may have been interrupted. Preserve all artifacts, authenticate the live database and receipts, and require explicit manual recovery review before profile unlock.',
       );
     } catch (error) {
       return RecoveryMarkerItem(
@@ -308,7 +318,8 @@ class RestoreRecoveryMarkerReconciler {
         preservedCurrentReceiptsPath: null,
         verifiedAttachmentCount: null,
         verifiedTableCounts: const {},
-        explanation: 'Compensation journal is invalid or untrusted: $error. Preserve all related artifacts and require manual review.',
+        explanation:
+            'Compensation journal is invalid or untrusted: $error. Preserve all related artifacts and require manual review.',
       );
     }
   }
@@ -376,12 +387,14 @@ class RestoreRecoveryMarkerReconciler {
       if (!expectedFilename.hasMatch(filename)) {
         return const _PendingMarkerDetails(
           profileId: ProfileId('unknown'),
-          summary: 'filename or recovery token does not match the expected safe format',
+          summary:
+              'filename or recovery token does not match the expected safe format',
         );
       }
       return _PendingMarkerDetails(
         profileId: profileId,
-        summary: 'bounded JSON and filename identity checks passed; authenticity and referenced paths remain unverified',
+        summary:
+            'bounded JSON and filename identity checks passed; authenticity and referenced paths remain unverified',
       );
     } catch (error) {
       return _PendingMarkerDetails(
@@ -451,7 +464,8 @@ class RestoreRecoveryMarkerReconciler {
               !cleanupMarkerFields.contains(key)) ||
           decoded['v'] != 1 ||
           decoded['profile_id'] is! String ||
-          !{'rollback_applied_verified', 'cleanup_completed'}.contains(decoded['status']) ||
+          !{'rollback_applied_verified', 'cleanup_completed'}
+              .contains(decoded['status']) ||
           decoded['original_journal_path'] is! String ||
           decoded['preserved_current_database_path'] != null &&
               decoded['preserved_current_database_path'] is! String ||
@@ -460,12 +474,14 @@ class RestoreRecoveryMarkerReconciler {
           decoded['verified_attachment_count'] is! int ||
           (decoded['verified_attachment_count'] as int) < 0 ||
           decoded['verified_table_counts'] is! Map) {
-        throw const FormatException('Recovery marker fields or schema are invalid.');
+        throw const FormatException(
+            'Recovery marker fields or schema are invalid.');
       }
       final cleanupStatus = decoded['status'] == 'cleanup_completed';
       if (cleanupStatus != cleanupMarkerFields.every(decoded.containsKey) ||
           (!cleanupStatus && cleanupMarkerFields.any(decoded.containsKey))) {
-        throw const FormatException('Cleanup marker fields do not match its status.');
+        throw const FormatException(
+            'Cleanup marker fields do not match its status.');
       }
       const cleanupBooleanFields = <String>{
         'deleted_previous_database',
@@ -473,10 +489,11 @@ class RestoreRecoveryMarkerReconciler {
         'deleted_original_journal',
       };
       if (cleanupBooleanFields.any((field) =>
-          decoded.containsKey(field) && decoded[field] is! bool) ||
+              decoded.containsKey(field) && decoded[field] is! bool) ||
           cleanupStatus &&
               (decoded['cleanup_completed_utc'] is! String ||
-                  !_isExplicitUtcTimestamp(decoded['cleanup_completed_utc'] as String))) {
+                  !_isExplicitUtcTimestamp(
+                      decoded['cleanup_completed_utc'] as String))) {
         throw const FormatException('Cleanup completion metadata is invalid.');
       }
 
@@ -484,7 +501,8 @@ class RestoreRecoveryMarkerReconciler {
       // Durable markers must enforce the same path-safe profile identity
       // contract as pending markers before using the value in path checks.
       if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(embeddedProfileId)) {
-        throw const FormatException('Embedded profile ID contains unsafe characters.');
+        throw const FormatException(
+            'Embedded profile ID contains unsafe characters.');
       }
       profileId = ProfileId(embeddedProfileId);
 
@@ -494,21 +512,24 @@ class RestoreRecoveryMarkerReconciler {
       final filename = p.basename(marker.path);
       final expectedPrefix = 'restore_recovery_${profileId.value}_';
       if (!filename.startsWith(expectedPrefix) || !filename.endsWith('.json')) {
-        throw const FormatException('Marker filename does not match the expected profile/token format.');
+        throw const FormatException(
+            'Marker filename does not match the expected profile/token format.');
       }
       final token = filename.substring(
         expectedPrefix.length,
         filename.length - '.json'.length,
       );
       if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(token)) {
-        throw const FormatException('Recovery marker token is missing or contains unsafe characters.');
+        throw const FormatException(
+            'Recovery marker token is missing or contains unsafe characters.');
       }
 
       final rawJournalPath = decoded['original_journal_path'] as String;
       final journalPath = _absoluteNormalizedPath(rawJournalPath);
       if (!_isWithinAbsoluteRoot(stagingRoot.path, rawJournalPath) ||
           p.basename(journalPath) != 'restore_commit_${profileId.value}.json') {
-        throw const FormatException('Original restore journal path is unexpected.');
+        throw const FormatException(
+            'Original restore journal path is unexpected.');
       }
 
       final currentDb = decoded['preserved_current_database_path'];
@@ -516,15 +537,18 @@ class RestoreRecoveryMarkerReconciler {
       String? currentDbPath;
       String? currentReceiptsPath;
       if (currentDb != null) {
-        if (currentDb is! String) throw const FormatException('Invalid preserved DB path.');
+        if (currentDb is! String)
+          throw const FormatException('Invalid preserved DB path.');
         currentDbPath = _absoluteNormalizedPath(currentDb);
         if (!_isWithinAbsoluteRoot(stagingRoot.path, currentDb) ||
             !p.basename(currentDbPath).startsWith('recovery_current_')) {
-          throw const FormatException('Preserved DB path is outside expected staging area.');
+          throw const FormatException(
+              'Preserved DB path is outside expected staging area.');
         }
       }
       if (currentReceipts != null) {
-        if (currentReceipts is! String) throw const FormatException('Invalid preserved receipts path.');
+        if (currentReceipts is! String)
+          throw const FormatException('Invalid preserved receipts path.');
         currentReceiptsPath = _absoluteNormalizedPath(currentReceipts);
         final expectedLive = _absoluteNormalizedPath(p.join(
           documentsDirectory.path,
@@ -533,9 +557,12 @@ class RestoreRecoveryMarkerReconciler {
         ));
         if (!p.isAbsolute(currentReceipts) ||
             p.dirname(currentReceiptsPath) != p.dirname(expectedLive) ||
-            !p.basename(currentReceiptsPath).startsWith('${p.basename(expectedLive)}.recovery-') ||
+            !p
+                .basename(currentReceiptsPath)
+                .startsWith('${p.basename(expectedLive)}.recovery-') ||
             !p.basename(currentReceiptsPath).endsWith('.displaced')) {
-          throw const FormatException('Preserved receipts path is outside expected location.');
+          throw const FormatException(
+              'Preserved receipts path is outside expected location.');
         }
       }
 
@@ -543,7 +570,8 @@ class RestoreRecoveryMarkerReconciler {
       final counts = <String, int>{};
       for (final entry in countsRaw.entries) {
         if (entry.key is! String ||
-            !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,127}$').hasMatch(entry.key as String) ||
+            !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,127}$')
+                .hasMatch(entry.key as String) ||
             entry.value is! int ||
             (entry.value as int) < 0) {
           throw const FormatException('Invalid verified table counts.');
@@ -564,8 +592,10 @@ class RestoreRecoveryMarkerReconciler {
           : await FileSystemEntity.type(currentDbPath, followLinks: false);
       final receiptsType = currentReceiptsPath == null
           ? FileSystemEntityType.notFound
-          : await FileSystemEntity.type(currentReceiptsPath, followLinks: false);
-      final dbExists = currentDbPath == null || dbType == FileSystemEntityType.file;
+          : await FileSystemEntity.type(currentReceiptsPath,
+              followLinks: false);
+      final dbExists =
+          currentDbPath == null || dbType == FileSystemEntityType.file;
       final receiptsExists = currentReceiptsPath == null ||
           receiptsType == FileSystemEntityType.directory;
       final journalIsRegularFile = journalType == FileSystemEntityType.file;
@@ -617,7 +647,8 @@ class RestoreRecoveryMarkerReconciler {
         preservedCurrentReceiptsPath: null,
         verifiedAttachmentCount: null,
         verifiedTableCounts: const {},
-        explanation: 'Recovery marker is invalid or untrusted: $error. Do not delete related artifacts.',
+        explanation:
+            'Recovery marker is invalid or untrusted: $error. Do not delete related artifacts.',
       );
     }
   }

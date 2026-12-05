@@ -17,7 +17,8 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  test('surfaces pending marker as manual review and does not promote it', () async {
+  test('surfaces pending marker as manual review and does not promote it',
+      () async {
     final pending = File(
       '${root.path}/restore_recovery_profile-abc_token.json.pending',
     );

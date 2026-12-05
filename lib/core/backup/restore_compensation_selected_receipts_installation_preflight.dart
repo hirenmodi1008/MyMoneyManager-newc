@@ -124,7 +124,8 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
     ].join('\n');
     if (await _digest(journalAuthorizationCanonical) !=
         journalAuthorization.authorizationDigest) {
-      throw StateError('Original journal append authorization digest is invalid.');
+      throw StateError(
+          'Original journal append authorization digest is invalid.');
     }
     final bindingCanonical = [
       binding.profileId,
@@ -157,7 +158,8 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
 
     final snapshots = await journalStore.readSnapshots();
     if (snapshots.length != 6) {
-      throw StateError('Journal is no longer at the verified six-snapshot receipts-intent boundary.');
+      throw StateError(
+          'Journal is no longer at the verified six-snapshot receipts-intent boundary.');
     }
     final previous = snapshots[4].encode();
     final latest = snapshots[5].encode();
@@ -167,16 +169,21 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
         latestDigest != authorization.journalIntentSha256 ||
         latestDigest != binding.nextJournalIntentDigest ||
         snapshots[5].profileId.value != authorization.profileId ||
-        snapshots[5].phase != CompensationTransactionPhase.liveReceiptsPreserved ||
+        snapshots[5].phase !=
+            CompensationTransactionPhase.liveReceiptsPreserved ||
         snapshots[5].inFlightOperation !=
             CompensationTransactionOperation.installSelectedReceipts ||
         snapshots[5].completedOperations.length != 2) {
-      throw StateError('Native journal changed after receipts-step authorization.');
+      throw StateError(
+          'Native journal changed after receipts-step authorization.');
     }
 
-    final stagingRoot = p.normalize(p.absolute(integrity.nativeStagingDirectoryPath));
-    final archivePath = p.normalize(p.absolute(authorization.stagedReceiptArchivePath));
-    final databasePath = p.normalize(p.absolute(authorization.stagedDatabasePath));
+    final stagingRoot =
+        p.normalize(p.absolute(integrity.nativeStagingDirectoryPath));
+    final archivePath =
+        p.normalize(p.absolute(authorization.stagedReceiptArchivePath));
+    final databasePath =
+        p.normalize(p.absolute(authorization.stagedDatabasePath));
     if (p.dirname(archivePath) != stagingRoot ||
         p.dirname(databasePath) != stagingRoot ||
         _overlaps(stagingRoot, integrity.canonicalDatabasePath) ||
@@ -187,7 +194,8 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
             FileSystemEntityType.file ||
         await FileSystemEntity.type(databasePath, followLinks: false) !=
             FileSystemEntityType.file) {
-      throw StateError('Native staging directory or staged artifact entry type is unsafe.');
+      throw StateError(
+          'Native staging directory or staged artifact entry type is unsafe.');
     }
 
     final archiveFacts = await _fileFacts(File(archivePath));
@@ -196,7 +204,8 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
         archiveFacts.$2 != authorization.stagedReceiptArchiveSha256 ||
         databaseFacts.$1 != authorization.stagedDatabaseLength ||
         databaseFacts.$2 != authorization.stagedDatabaseSha256) {
-      throw StateError('Staged database or receipt archive changed after authorization.');
+      throw StateError(
+          'Staged database or receipt archive changed after authorization.');
     }
 
     final archive = await _inspectReceiptArchive(
@@ -246,10 +255,14 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
         authorization.journalIntentSha256 !=
             journalAuthorization.proposedInFlightSnapshotSha256 ||
         authorization.evidenceBindingSha256 != binding.bindingDigest ||
-        authorization.finalIntegrityEvidenceSha256 != integrity.evidenceDigest ||
-        authorization.stagedReceiptArchivePath != integrity.stagedReceiptArchivePath ||
-        authorization.stagedReceiptArchiveLength != integrity.stagedReceiptArchiveLength ||
-        authorization.stagedReceiptArchiveSha256 != integrity.stagedReceiptArchiveSha256 ||
+        authorization.finalIntegrityEvidenceSha256 !=
+            integrity.evidenceDigest ||
+        authorization.stagedReceiptArchivePath !=
+            integrity.stagedReceiptArchivePath ||
+        authorization.stagedReceiptArchiveLength !=
+            integrity.stagedReceiptArchiveLength ||
+        authorization.stagedReceiptArchiveSha256 !=
+            integrity.stagedReceiptArchiveSha256 ||
         authorization.stagedDatabasePath != integrity.stagedDatabasePath ||
         authorization.stagedDatabaseLength != integrity.stagedDatabaseLength ||
         authorization.stagedDatabaseSha256 != integrity.stagedDatabaseSha256 ||
@@ -263,7 +276,8 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
         binding.explicitChoice != plan.choice ||
         binding.transactionPlanSha256 != plan.transactionPlanSha256 ||
         binding.journalSnapshotCount != 5 ||
-        binding.journalPhase != CompensationTransactionPhase.liveReceiptsPreserved ||
+        binding.journalPhase !=
+            CompensationTransactionPhase.liveReceiptsPreserved ||
         integrity.status != SelectedGenerationIntegrityStatus.verified ||
         integrity.profileId != plan.profileId.value ||
         integrity.transactionPlanSha256 != plan.transactionPlanSha256 ||
@@ -277,7 +291,8 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
         !_isSha256(authorization.journalIntentSha256) ||
         !_isSha256(authorization.evidenceBindingSha256) ||
         !_isSha256(authorization.finalIntegrityEvidenceSha256)) {
-      throw StateError('Receipts-step preflight evidence is not consistently profile-bound.');
+      throw StateError(
+          'Receipts-step preflight evidence is not consistently profile-bound.');
     }
   }
 
@@ -290,7 +305,8 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
         expectedEntries > _maximumEntries ||
         expectedTotalBytes < 0 ||
         expectedTotalBytes > _maximumTotalBytes) {
-      throw const FormatException('Authenticated receipt inventory exceeds archive limits.');
+      throw const FormatException(
+          'Authenticated receipt inventory exceeds archive limits.');
     }
 
     final input = await file.open(mode: FileMode.read);
@@ -300,14 +316,15 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
     try {
       final magic = await _readExact(input, 8);
       if (utf8.decode(magic, allowMalformed: false) != _magic) {
-        throw const FormatException('Receipt archive magic or version is invalid.');
+        throw const FormatException(
+            'Receipt archive magic or version is invalid.');
       }
       final countBytes = await _readExact(input, 4);
-      final declaredCount =
-          ByteData.sublistView(Uint8List.fromList(countBytes))
-              .getUint32(0, Endian.big);
+      final declaredCount = ByteData.sublistView(Uint8List.fromList(countBytes))
+          .getUint32(0, Endian.big);
       if (declaredCount != expectedEntries || declaredCount > _maximumEntries) {
-        throw const FormatException('Receipt archive entry count differs from authenticated inventory.');
+        throw const FormatException(
+            'Receipt archive entry count differs from authenticated inventory.');
       }
 
       for (var index = 0; index < declaredCount; index++) {
@@ -322,7 +339,8 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
             pathLength > _maximumPathBytes ||
             length > _maximumTotalBytes ||
             total + length > _maximumTotalBytes) {
-          throw const FormatException('Receipt archive entry exceeds configured safety limits.');
+          throw const FormatException(
+              'Receipt archive entry exceeds configured safety limits.');
         }
         final path = utf8.decode(
           await _readExact(input, pathLength),
@@ -330,15 +348,18 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
         );
         _validateRelativePath(path);
         if (!seen.add(path)) {
-          throw const FormatException('Receipt archive contains a duplicate path.');
+          throw const FormatException(
+              'Receipt archive contains a duplicate path.');
         }
         await _skipExact(input, length);
         total += length;
         count++;
       }
 
-      if (total != expectedTotalBytes || await input.position() != await input.length()) {
-        throw const FormatException('Receipt archive total bytes or trailing data is invalid.');
+      if (total != expectedTotalBytes ||
+          await input.position() != await input.length()) {
+        throw const FormatException(
+            'Receipt archive total bytes or trailing data is invalid.');
       }
       return (count, total);
     } finally {
@@ -353,11 +374,14 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
         path.contains('\u0000') ||
         RegExp(r'^[A-Za-z]:').hasMatch(path) ||
         path.contains('\\')) {
-      throw const FormatException('Receipt archive path is absolute or unsafe.');
+      throw const FormatException(
+          'Receipt archive path is absolute or unsafe.');
     }
     final parts = path.split('/');
-    if (parts.any((part) => part.isEmpty || part == '.' || part == '..' || part.contains(':'))) {
-      throw const FormatException('Receipt archive path contains an unsafe segment.');
+    if (parts.any((part) =>
+        part.isEmpty || part == '.' || part == '..' || part.contains(':'))) {
+      throw const FormatException(
+          'Receipt archive path contains an unsafe segment.');
     }
   }
 
@@ -394,7 +418,9 @@ class RestoreCompensationSelectedReceiptsInstallationPreflight {
 
   Future<String> _digest(String value) async {
     final result = await _sha256.hash(value.codeUnits);
-    return result.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return result.bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 
   bool _isSha256(String value) => RegExp(r'^[0-9a-f]{64}$').hasMatch(value);

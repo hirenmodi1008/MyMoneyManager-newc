@@ -52,17 +52,25 @@ class RestoreRecoveryDecisionPlanner {
     if (item.status == RestoreRecoveryStatus.journalInvalid ||
         item.journalPath == null ||
         item.profileId.value == 'unknown') {
-      return _blocked(item, choice, RestoreRecoveryReadiness.blockedInvalidJournal,
+      return _blocked(
+          item,
+          choice,
+          RestoreRecoveryReadiness.blockedInvalidJournal,
           'The journal is invalid or incomplete. Preserve every artifact and require manual support.');
     }
 
     final journalFile = File(item.journalPath!);
     if (!await journalFile.exists()) {
-      return _blocked(item, choice, RestoreRecoveryReadiness.blockedInconsistentArtifacts,
+      return _blocked(
+          item,
+          choice,
+          RestoreRecoveryReadiness.blockedInconsistentArtifacts,
           'The journal disappeared after inspection. Re-scan before any recovery action.');
     }
 
-    final dbRollback = File(item.rollbackDatabasePath ?? p.join(stagingRoot.path, 'previous_profile_${item.profileId.value}.db'));
+    final dbRollback = File(item.rollbackDatabasePath ??
+        p.join(
+            stagingRoot.path, 'previous_profile_${item.profileId.value}.db'));
     final liveReceipts = Directory(p.join(
       documentsDirectory.path,
       'private_receipts',
@@ -73,7 +81,9 @@ class RestoreRecoveryDecisionPlanner {
       // This option is not equivalent to "delete rollback". Keeping current
       // means preserve all files and request a fresh integrity verification.
       if (!item.databaseExists || !item.liveReceiptDirectoryExists) {
-        return _blocked(item, choice,
+        return _blocked(
+            item,
+            choice,
             RestoreRecoveryReadiness.blockedInconsistentArtifacts,
             'The current database or receipt directory is missing. Keeping current data cannot be approved from file presence alone.');
       }
@@ -81,7 +91,8 @@ class RestoreRecoveryDecisionPlanner {
         choice: choice,
         readiness: RestoreRecoveryReadiness.readyForExplicitAction,
         profileId: item.profileId.value,
-        summary: 'Current files are present. Re-verify the live database with its SQLCipher key and all referenced receipts with the receipt key. Keep the journal and rollback artifacts until verification passes.',
+        summary:
+            'Current files are present. Re-verify the live database with its SQLCipher key and all referenced receipts with the receipt key. Keep the journal and rollback artifacts until verification passes.',
         databaseSourcePath: null,
         receiptSourcePath: liveReceipts.path,
         journalPath: item.journalPath,
@@ -89,12 +100,16 @@ class RestoreRecoveryDecisionPlanner {
     }
 
     if (!item.databaseRollbackExists || !item.receiptRollbackExists) {
-      return _blocked(item, choice,
+      return _blocked(
+          item,
+          choice,
           RestoreRecoveryReadiness.blockedMissingRollbackArtifact,
           'The previous database and/or receipt rollback artifact is missing. Previous-generation restore is blocked.');
     }
     if (!await dbRollback.exists()) {
-      return _blocked(item, choice,
+      return _blocked(
+          item,
+          choice,
           RestoreRecoveryReadiness.blockedMissingRollbackArtifact,
           'The previous database rollback file is no longer present.');
     }
@@ -102,7 +117,9 @@ class RestoreRecoveryDecisionPlanner {
     final rollbackReceiptPath = item.rollbackReceiptsPath;
     if (rollbackReceiptPath == null ||
         !await Directory(rollbackReceiptPath).exists()) {
-      return _blocked(item, choice,
+      return _blocked(
+          item,
+          choice,
           RestoreRecoveryReadiness.blockedMissingRollbackArtifact,
           'The previous receipt directory cannot be located safely.');
     }
@@ -111,7 +128,8 @@ class RestoreRecoveryDecisionPlanner {
       choice: choice,
       readiness: RestoreRecoveryReadiness.readyForExplicitAction,
       profileId: item.profileId.value,
-      summary: 'Previous-generation artifacts are present. Before restoring, authenticate the rollback database with this profile SQLCipher key, check SQL integrity and profile ID, and authenticate every rollback receipt. Do not overwrite current files until all checks pass.',
+      summary:
+          'Previous-generation artifacts are present. Before restoring, authenticate the rollback database with this profile SQLCipher key, check SQL integrity and profile ID, and authenticate every rollback receipt. Do not overwrite current files until all checks pass.',
       databaseSourcePath: dbRollback.path,
       receiptSourcePath: rollbackReceiptPath,
       journalPath: item.journalPath,

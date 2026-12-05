@@ -25,7 +25,8 @@ void main() {
     expect(method, contains('aad?.fillRange(0, aad.length, 0);'));
   });
 
-  test('portable decrypt still transfers successful key ownership to caller', () {
+  test('portable decrypt still transfers successful key ownership to caller',
+      () {
     final start = source.indexOf(
       'Future<List<int>> decryptPortableReceiptKeyEnvelope({',
     );

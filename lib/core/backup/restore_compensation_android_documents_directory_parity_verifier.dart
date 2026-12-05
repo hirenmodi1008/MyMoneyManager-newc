@@ -20,8 +20,8 @@ class RestoreCompensationAndroidDocumentsDirectoryParityVerifier {
     RestoreCompensationAndroidDocumentsDirectoryParityProbe? probe,
     Future<Directory> Function()? documentsDirectoryProvider,
     bool Function()? isAndroid,
-  })  : _probe = probe ??
-            RestoreCompensationAndroidDocumentsDirectoryParityProbe(),
+  })  : _probe =
+            probe ?? RestoreCompensationAndroidDocumentsDirectoryParityProbe(),
         _documentsDirectoryProvider =
             documentsDirectoryProvider ?? getApplicationDocumentsDirectory,
         _isAndroid = isAndroid ?? (() => Platform.isAndroid);

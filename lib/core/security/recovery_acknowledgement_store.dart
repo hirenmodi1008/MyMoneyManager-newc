@@ -8,7 +8,8 @@ class RecoveryAcknowledgementStore {
   final FlutterSecureStorage _storage;
   static const _key = 'mmm.recovery_key.acknowledged.v1';
 
-  Future<bool> isAcknowledged() async => await _storage.read(key: _key) == 'true';
+  Future<bool> isAcknowledged() async =>
+      await _storage.read(key: _key) == 'true';
 
   Future<void> markAcknowledged() async {
     await _storage.write(key: _key, value: 'true');

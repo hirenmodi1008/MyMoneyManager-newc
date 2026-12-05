@@ -18,7 +18,8 @@ class ProfileKeyEnvelopeService {
     Random? random,
   })  : _credentialStore = credentialStore,
         _envelopeStore = envelopeStore,
-        _pbkdf2 = pbkdf2 ?? Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 310000, bits: 256),
+        _pbkdf2 = pbkdf2 ??
+            Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 310000, bits: 256),
         _aead = aead ?? AesGcm.with256bits(),
         _random = random ?? Random.secure();
 
@@ -53,7 +54,8 @@ class ProfileKeyEnvelopeService {
       'ciphertext': base64UrlEncode(box.cipherText),
       'mac': base64UrlEncode(box.mac.bytes),
     };
-    await _envelopeStore.write(profileId, base64UrlEncode(utf8.encode(jsonEncode(record))));
+    await _envelopeStore.write(
+        profileId, base64UrlEncode(utf8.encode(jsonEncode(record))));
   }
 
   /// Returns key bytes only in memory. Wrong password, tampering, or profile
@@ -63,11 +65,15 @@ class ProfileKeyEnvelopeService {
     required String verifiedMasterPassword,
   }) async {
     final encoded = await _envelopeStore.read(profileId);
-    if (encoded == null) throw StateError('No wrapped key exists for this profile.');
+    if (encoded == null)
+      throw StateError('No wrapped key exists for this profile.');
     try {
       final decoded = jsonDecode(utf8.decode(base64Url.decode(encoded)));
-      if (decoded is! Map<String, dynamic> || decoded['v'] != _version ||
-          decoded['nonce'] is! String || decoded['ciphertext'] is! String || decoded['mac'] is! String) {
+      if (decoded is! Map<String, dynamic> ||
+          decoded['v'] != _version ||
+          decoded['nonce'] is! String ||
+          decoded['ciphertext'] is! String ||
+          decoded['mac'] is! String) {
         throw const FormatException('Invalid key envelope.');
       }
       final nonce = base64Url.decode(decoded['nonce'] as String);
@@ -82,10 +88,12 @@ class ProfileKeyEnvelopeService {
         secretKey: SecretKey(key),
         aad: _aad(profileId),
       );
-      if (clear.length != 32) throw const FormatException('Invalid database key length.');
+      if (clear.length != 32)
+        throw const FormatException('Invalid database key length.');
       return List<int>.unmodifiable(clear);
     } on SecretBoxAuthenticationError {
-      throw StateError('Master password is incorrect or the key envelope was modified.');
+      throw StateError(
+          'Master password is incorrect or the key envelope was modified.');
     } on FormatException {
       rethrow;
     }
@@ -152,15 +160,19 @@ class ProfileKeyEnvelopeService {
           decoded['nonce'] is! String ||
           decoded['ciphertext'] is! String ||
           decoded['mac'] is! String) {
-        throw const FormatException('Invalid or incompatible portable database-key envelope.');
+        throw const FormatException(
+            'Invalid or incompatible portable database-key envelope.');
       }
       final salt = base64Url.decode(decoded['salt'] as String);
       final nonce = base64Url.decode(decoded['nonce'] as String);
       final ciphertext = base64Url.decode(decoded['ciphertext'] as String);
       final mac = base64Url.decode(decoded['mac'] as String);
-      if (salt.length != 32 || nonce.length != 12 ||
-          ciphertext.length != 32 || mac.length != 16) {
-        throw const FormatException('Invalid portable database-key envelope lengths.');
+      if (salt.length != 32 ||
+          nonce.length != 12 ||
+          ciphertext.length != 32 ||
+          mac.length != 16) {
+        throw const FormatException(
+            'Invalid portable database-key envelope lengths.');
       }
       final wrappingKey = await _derivePortableWrappingKey(
         verifiedMasterPassword,
@@ -174,7 +186,8 @@ class ProfileKeyEnvelopeService {
         );
         if (clear.length != 32) {
           clear.fillRange(0, clear.length, 0);
-          throw const FormatException('Portable database key must be 256 bits.');
+          throw const FormatException(
+              'Portable database key must be 256 bits.');
         }
         final result = List<int>.from(clear);
         clear.fillRange(0, clear.length, 0);
@@ -183,7 +196,8 @@ class ProfileKeyEnvelopeService {
         wrappingKey.fillRange(0, wrappingKey.length, 0);
       }
     } on SecretBoxAuthenticationError {
-      throw StateError('Master password is incorrect or portable database-key envelope was modified.');
+      throw StateError(
+          'Master password is incorrect or portable database-key envelope was modified.');
     }
   }
 
@@ -242,7 +256,8 @@ class ProfileKeyEnvelopeService {
   }
 
   Future<void> delete(ProfileId profileId) => _envelopeStore.delete(profileId);
-  Future<bool> contains(ProfileId profileId) => _envelopeStore.contains(profileId);
+  Future<bool> contains(ProfileId profileId) =>
+      _envelopeStore.contains(profileId);
 
   /// Returns envelope ids when the backing store supports inventory.
   /// A null result means enumeration is not supported by this store.
@@ -256,13 +271,18 @@ class ProfileKeyEnvelopeService {
     final encoded = await _credentialStore.readRecord();
     if (encoded == null) throw StateError('Master password is not configured.');
     final decoded = jsonDecode(utf8.decode(base64Url.decode(encoded)));
-    if (decoded is! Map<String, dynamic> || decoded['v'] != 1 ||
-        decoded['kdf'] != 'pbkdf2-hmac-sha256' || decoded['iterations'] != _iterations || decoded['salt'] is! String) {
+    if (decoded is! Map<String, dynamic> ||
+        decoded['v'] != 1 ||
+        decoded['kdf'] != 'pbkdf2-hmac-sha256' ||
+        decoded['iterations'] != _iterations ||
+        decoded['salt'] is! String) {
       throw StateError('Master credential record is invalid or unsupported.');
     }
     final salt = base64Url.decode(decoded['salt'] as String);
-    if (salt.length != 32) throw StateError('Master credential salt is invalid.');
-    final base = await _pbkdf2.deriveKey(secretKey: SecretKey(utf8.encode(password)), nonce: salt);
+    if (salt.length != 32)
+      throw StateError('Master credential salt is invalid.');
+    final base = await _pbkdf2.deriveKey(
+        secretKey: SecretKey(utf8.encode(password)), nonce: salt);
     final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
     final separated = await hkdf.deriveKey(
       secretKey: base,
@@ -272,7 +292,8 @@ class ProfileKeyEnvelopeService {
     return separated.extractBytes();
   }
 
-  List<int> _aad(ProfileId id) => utf8.encode('MMM|profile-db-key|v$_version|${id.value}');
+  List<int> _aad(ProfileId id) =>
+      utf8.encode('MMM|profile-db-key|v$_version|${id.value}');
 }
 
 abstract interface class ProfileKeyEnvelopeStore {

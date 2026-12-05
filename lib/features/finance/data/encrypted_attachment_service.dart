@@ -51,10 +51,10 @@ class EncryptedAttachmentService {
     this.database,
     FlutterSecureStorage? secureStorage,
     ReceiptKeyStorage? keyStorage,
-  }) : _storage = keyStorage ??
-            FlutterSecureReceiptKeyStorage(secureStorage);
+  }) : _storage = keyStorage ?? FlutterSecureReceiptKeyStorage(secureStorage);
 
   final ProfileId profileId;
+
   /// Null is allowed only for key-envelope installation before the database
   /// has been restored. Database and receipt-file operations require a handle.
   final ProfileDatabaseHandle? database;
@@ -64,7 +64,8 @@ class EncryptedAttachmentService {
   void _guard() {
     final handle = database;
     if (handle == null || handle.ownerProfileId != profileId) {
-      throw StateError('Database/profile mismatch. Refusing attachment access.');
+      throw StateError(
+          'Database/profile mismatch. Refusing attachment access.');
     }
   }
 
@@ -91,7 +92,8 @@ class EncryptedAttachmentService {
   Future<List<int>> readStoredKeyForRestore() async {
     final encoded = await _storage.read(key: _keyName);
     if (encoded == null) {
-      throw StateError('No installed receipt encryption key exists for this profile.');
+      throw StateError(
+          'No installed receipt encryption key exists for this profile.');
     }
     final bytes = _decode(encoded);
     if (bytes.length != 32) {
@@ -137,14 +139,15 @@ class EncryptedAttachmentService {
   /// A 32-byte key has exactly 43 unpadded base64url characters.
   /// Validate the encoded representation before allocating decoded bytes.
   List<int> _decode(String value) {
-    if (value.length != 43 ||
-        !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(value)) {
-      throw const FormatException('Stored receipt encryption key encoding is invalid.');
+    if (value.length != 43 || !RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(value)) {
+      throw const FormatException(
+          'Stored receipt encryption key encoding is invalid.');
     }
     final bytes = base64Url.decode('$value=');
     if (bytes.length != 32) {
       bytes.fillRange(0, bytes.length, 0);
-      throw const FormatException('Stored receipt encryption key must contain 256 bits.');
+      throw const FormatException(
+          'Stored receipt encryption key must contain 256 bits.');
     }
     return bytes;
   }
@@ -262,14 +265,17 @@ class EncryptedAttachmentService {
           decoded['nonce'] is! String ||
           decoded['ciphertext'] is! String ||
           decoded['mac'] is! String) {
-        throw const FormatException('Invalid or incompatible receipt key envelope.');
+        throw const FormatException(
+            'Invalid or incompatible receipt key envelope.');
       }
       salt = base64Url.decode(decoded['salt'] as String);
       nonce = base64Url.decode(decoded['nonce'] as String);
       cipherText = base64Url.decode(decoded['ciphertext'] as String);
       mac = base64Url.decode(decoded['mac'] as String);
-      if (salt.length != 32 || nonce.length != 12 ||
-          cipherText.length != 32 || mac.length != 16) {
+      if (salt.length != 32 ||
+          nonce.length != 12 ||
+          cipherText.length != 32 ||
+          mac.length != 16) {
         throw const FormatException('Invalid receipt key envelope lengths.');
       }
       final base = await Pbkdf2(
@@ -300,7 +306,8 @@ class EncryptedAttachmentService {
       }
       return List<int>.from(clear);
     } on SecretBoxAuthenticationError {
-      throw StateError('Password is incorrect or receipt key envelope was modified.');
+      throw StateError(
+          'Password is incorrect or receipt key envelope was modified.');
     } on FormatException {
       rethrow;
     } finally {
@@ -323,7 +330,8 @@ class EncryptedAttachmentService {
     required String verifiedMasterPassword,
   }) async {
     if (await _storage.read(key: _keyName) != null) {
-      throw StateError('A receipt key already exists. Refusing to overwrite it.');
+      throw StateError(
+          'A receipt key already exists. Refusing to overwrite it.');
     }
     final clear = await decryptPortableKeyEnvelope(
       envelope: envelope,
@@ -335,7 +343,6 @@ class EncryptedAttachmentService {
       clear.fillRange(0, clear.length, 0);
     }
   }
-
 
   /// Wraps this profile's receipt key directly with the user's 256-bit
   /// offline recovery key. The recovery key is never stored by this service.
@@ -395,7 +402,8 @@ class EncryptedAttachmentService {
   }) async {
     _requireBoundedReceiptKeyEnvelope(envelope);
     if (await _storage.read(key: _keyName) != null) {
-      throw StateError('A receipt key already exists. Refusing to overwrite it.');
+      throw StateError(
+          'A receipt key already exists. Refusing to overwrite it.');
     }
     final recoveryBytes = _decodeRecoveryKey(recoveryKey);
     List<int>? clear;
@@ -414,13 +422,15 @@ class EncryptedAttachmentService {
           decoded['nonce'] is! String ||
           decoded['ciphertext'] is! String ||
           decoded['mac'] is! String) {
-        throw const FormatException('Invalid or incompatible recovery-key receipt envelope.');
+        throw const FormatException(
+            'Invalid or incompatible recovery-key receipt envelope.');
       }
       nonce = base64Url.decode(decoded['nonce'] as String);
       cipherText = base64Url.decode(decoded['ciphertext'] as String);
       mac = base64Url.decode(decoded['mac'] as String);
       if (nonce.length != 12 || cipherText.length != 32 || mac.length != 16) {
-        throw const FormatException('Invalid recovery-key receipt envelope lengths.');
+        throw const FormatException(
+            'Invalid recovery-key receipt envelope lengths.');
       }
       aad = utf8.encode('MMM|receipt-recovery|v1|${profileId.value}');
       clear = await _cipher.decrypt(
@@ -433,7 +443,8 @@ class EncryptedAttachmentService {
       }
       await _storage.write(key: _keyName, value: _encode(clear));
     } on SecretBoxAuthenticationError {
-      throw StateError('Recovery key is incorrect or receipt envelope was modified.');
+      throw StateError(
+          'Recovery key is incorrect or receipt envelope was modified.');
     } finally {
       recoveryBytes.fillRange(0, recoveryBytes.length, 0);
       clear?.fillRange(0, clear.length, 0);
@@ -480,9 +491,11 @@ class EncryptedAttachmentService {
     );
     if (transaction.isEmpty) throw StateError('Active transaction not found.');
     final source = File(sourcePath);
-    if (!await source.exists()) throw StateError('Selected receipt file is unavailable.');
+    if (!await source.exists())
+      throw StateError('Selected receipt file is unavailable.');
     if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(transactionId)) {
-      throw ArgumentError('Transaction identifier is invalid for receipt storage.');
+      throw ArgumentError(
+          'Transaction identifier is invalid for receipt storage.');
     }
     final plain = await _readBoundedSourceFile(source);
     List<int>? nonce;
@@ -618,7 +631,8 @@ class EncryptedAttachmentService {
     Uint8List? macBytes;
     List<int>? aad;
     try {
-      if (payload.length < 28) throw StateError('Encrypted receipt is damaged.');
+      if (payload.length < 28)
+        throw StateError('Encrypted receipt is damaged.');
       nonce = payload.sublist(0, 12);
       macBytes = payload.sublist(payload.length - 16);
       cipherText = payload.sublist(12, payload.length - 16);
@@ -674,7 +688,8 @@ class EncryptedAttachmentService {
       );
       if (deletedCount == 0) return false;
       await txn.insert('audit_events', {
-        'id': 'attachment_${attachmentId}_removed_${DateTime.now().microsecondsSinceEpoch}',
+        'id':
+            'attachment_${attachmentId}_removed_${DateTime.now().microsecondsSinceEpoch}',
         'entity_type': 'transaction_attachment',
         'entity_id': attachmentId,
         'action': 'removed',
@@ -763,7 +778,8 @@ class EncryptedAttachmentService {
         if (bytes.length != advertisedLength ||
             bytes.isEmpty ||
             bytes.length > maximumPlaintextBytes) {
-          throw StateError('Selected receipt changed or exceeds the size limit.');
+          throw StateError(
+              'Selected receipt changed or exceeds the size limit.');
         }
         return Uint8List.fromList(bytes);
       } finally {
@@ -793,7 +809,8 @@ class EncryptedAttachmentService {
         parts[3].isEmpty ||
         !parts[3].endsWith('.enc') ||
         parts.any((part) => part == '.' || part == '..' || part.isEmpty)) {
-      throw StateError('Receipt path is invalid for this profile and transaction.');
+      throw StateError(
+          'Receipt path is invalid for this profile and transaction.');
     }
     if (await FileSystemEntity.type(root.path, followLinks: false) !=
         FileSystemEntityType.directory) {
@@ -804,15 +821,18 @@ class EncryptedAttachmentService {
       current = p.join(current, component);
       if (await FileSystemEntity.type(current, followLinks: false) !=
           FileSystemEntityType.directory) {
-        throw StateError('Receipt storage contains an unsafe directory component.');
+        throw StateError(
+            'Receipt storage contains an unsafe directory component.');
       }
     }
     final file = File(p.join(current, parts[3]));
     final leafType = await FileSystemEntity.type(file.path, followLinks: false);
     if (requireLeaf && leafType != FileSystemEntityType.file) {
-      throw StateError('Encrypted receipt is unavailable or is not a regular file.');
+      throw StateError(
+          'Encrypted receipt is unavailable or is not a regular file.');
     }
-    if (!requireLeaf && leafType != FileSystemEntityType.notFound &&
+    if (!requireLeaf &&
+        leafType != FileSystemEntityType.notFound &&
         leafType != FileSystemEntityType.file) {
       throw StateError('Receipt path does not identify a regular file.');
     }
@@ -832,7 +852,8 @@ class EncryptedAttachmentService {
       try {
         if (payload.length != advertisedLength ||
             payload.length > maximumPayloadBytes) {
-          throw StateError('Encrypted receipt size changed or exceeds the limit.');
+          throw StateError(
+              'Encrypted receipt size changed or exceeds the limit.');
         }
         return Uint8List.fromList(payload);
       } finally {
@@ -849,9 +870,11 @@ class EncryptedAttachmentService {
     return List<int>.generate(length, (_) => random.nextInt(256));
   }
 
-  String _randomId() => _randomBytes(16).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  String _randomId() =>
+      _randomBytes(16).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   List<int> utf8Bytes(String value) => value.codeUnits;
-  String base64UrlNoPadding(List<int> bytes) => base64Url.encode(bytes).replaceAll('=', '');
+  String base64UrlNoPadding(List<int> bytes) =>
+      base64Url.encode(bytes).replaceAll('=', '');
 }
 
 /// Authenticates a portable receipt-key envelope and returns its 256-bit key
@@ -904,14 +927,17 @@ Future<List<int>> decryptPortableReceiptKeyEnvelope({
         decoded['nonce'] is! String ||
         decoded['ciphertext'] is! String ||
         decoded['mac'] is! String) {
-      throw const FormatException('Invalid or incompatible receipt key envelope.');
+      throw const FormatException(
+          'Invalid or incompatible receipt key envelope.');
     }
     salt = base64Url.decode(decoded['salt'] as String);
     nonce = base64Url.decode(decoded['nonce'] as String);
     cipherText = base64Url.decode(decoded['ciphertext'] as String);
     mac = base64Url.decode(decoded['mac'] as String);
-    if (salt.length != 32 || nonce.length != 12 ||
-        cipherText.length != 32 || mac.length != 16) {
+    if (salt.length != 32 ||
+        nonce.length != 12 ||
+        cipherText.length != 32 ||
+        mac.length != 16) {
       throw const FormatException('Invalid receipt key envelope lengths.');
     }
     final base = await Pbkdf2(
@@ -942,7 +968,8 @@ Future<List<int>> decryptPortableReceiptKeyEnvelope({
     clearOwnershipTransferred = true;
     return clear;
   } on SecretBoxAuthenticationError {
-    throw StateError('Master password is incorrect or receipt key envelope was modified.');
+    throw StateError(
+        'Master password is incorrect or receipt key envelope was modified.');
   } finally {
     passwordBytes.fillRange(0, passwordBytes.length, 0);
     envelopeBytes?.fillRange(0, envelopeBytes.length, 0);

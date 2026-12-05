@@ -58,10 +58,12 @@ class NotificationReconciliationCoordinator {
         for (final id in idsToCancel) {
           try {
             await gateway.cancel(id);
-            diagnostics.record(operation: 'cancel', outcome: 'success', itemCount: 1);
+            diagnostics.record(
+                operation: 'cancel', outcome: 'success', itemCount: 1);
             await _journal(profileId, 'cancel', 'success', itemCount: 1);
           } catch (_) {
-            diagnostics.record(operation: 'cancel', outcome: 'failed', itemCount: 1);
+            diagnostics.record(
+                operation: 'cancel', outcome: 'failed', itemCount: 1);
             await _journal(profileId, 'cancel', 'failed', itemCount: 1);
             rethrow;
           }
@@ -77,10 +79,12 @@ class NotificationReconciliationCoordinator {
       for (final notification in plan.schedules) {
         try {
           await gateway.schedule(notification);
-          diagnostics.record(operation: 'schedule', outcome: 'success', itemCount: 1);
+          diagnostics.record(
+              operation: 'schedule', outcome: 'success', itemCount: 1);
           await _journal(profileId, 'schedule', 'success', itemCount: 1);
         } catch (_) {
-          diagnostics.record(operation: 'schedule', outcome: 'failed', itemCount: 1);
+          diagnostics.record(
+              operation: 'schedule', outcome: 'failed', itemCount: 1);
           await _journal(profileId, 'schedule', 'failed', itemCount: 1);
           rethrow;
         }
@@ -89,10 +93,12 @@ class NotificationReconciliationCoordinator {
       for (final id in plan.cancellationIds) {
         try {
           await gateway.cancel(id);
-          diagnostics.record(operation: 'cancel', outcome: 'success', itemCount: 1);
+          diagnostics.record(
+              operation: 'cancel', outcome: 'success', itemCount: 1);
           await _journal(profileId, 'cancel', 'success', itemCount: 1);
         } catch (_) {
-          diagnostics.record(operation: 'cancel', outcome: 'failed', itemCount: 1);
+          diagnostics.record(
+              operation: 'cancel', outcome: 'failed', itemCount: 1);
           await _journal(profileId, 'cancel', 'failed', itemCount: 1);
           rethrow;
         }
@@ -105,8 +111,7 @@ class NotificationReconciliationCoordinator {
       final remainingIds = await gateway.pendingIdsForProfile(profileId);
       final missingIds = plan.desiredIds.difference(remainingIds);
       final unexpectedIds = remainingIds.difference(plan.desiredIds);
-      final verificationPassed =
-          missingIds.isEmpty && unexpectedIds.isEmpty;
+      final verificationPassed = missingIds.isEmpty && unexpectedIds.isEmpty;
       diagnostics.record(
         operation: 'verify',
         outcome: verificationPassed ? 'success' : 'failed',
@@ -120,10 +125,13 @@ class NotificationReconciliationCoordinator {
       );
       if (!verificationPassed) {
         // The enclosing catch records one failed reconciliation event.
-        throw StateError('Notification schedule state did not match the requested plan.');
+        throw StateError(
+            'Notification schedule state did not match the requested plan.');
       }
 
-      diagnostics.record(operation: 'reconcile', outcome: 'success',
+      diagnostics.record(
+          operation: 'reconcile',
+          outcome: 'success',
           itemCount: plan.schedules.length);
       await _journal(profileId, 'reconcile', 'success',
           itemCount: plan.schedules.length);

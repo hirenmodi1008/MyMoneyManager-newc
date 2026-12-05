@@ -11,26 +11,32 @@ void main() {
     CompensationGenerationStatus status, {
     Map<String, int> counts = const {'money_transactions': 4},
     String markerDigest = 'a' * 64,
-  }) => CompensationGenerationAuthentication(
-    kind: kind,
-    status: status,
-    profileId: profile,
-    markerDigest: markerDigest,
-    databasePath: '/candidate.db',
-    receiptDirectoryPath: '/receipts',
-    attachmentCount: status == CompensationGenerationStatus.authenticated ? 1 : null,
-    authenticatedReceiptCount: status == CompensationGenerationStatus.authenticated ? 1 : null,
-    tableCounts: counts,
-    summary: 'test',
-  );
+  }) =>
+      CompensationGenerationAuthentication(
+        kind: kind,
+        status: status,
+        profileId: profile,
+        markerDigest: markerDigest,
+        databasePath: '/candidate.db',
+        receiptDirectoryPath: '/receipts',
+        attachmentCount:
+            status == CompensationGenerationStatus.authenticated ? 1 : null,
+        authenticatedReceiptCount:
+            status == CompensationGenerationStatus.authenticated ? 1 : null,
+        tableCounts: counts,
+        summary: 'test',
+      );
 
   test('both authenticated candidates require an explicit choice', () {
     final result = RestoreCompensationGenerationDecisionPlanner().compare(
       expectedProfileId: profile,
       markerPath: '/staging/restore_compensation_profile-1_1.json',
       candidates: [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated, counts: const {'money_transactions': 5}),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.authenticated,
+            counts: const {'money_transactions': 5}),
       ],
     );
     expect(result.requiresExplicitUserChoice, isTrue);
@@ -40,7 +46,8 @@ void main() {
     expect(result.canUnlockProfile, isFalse);
     expect(result.preservesAllArtifacts, isTrue);
     expect(
-      result.validateExplicitChoice(CompensationRecoveryGenerationChoice.liveGeneration),
+      result.validateExplicitChoice(
+          CompensationRecoveryGenerationChoice.liveGeneration),
       CompensationRecoveryGenerationChoice.liveGeneration,
     );
   });
@@ -50,14 +57,18 @@ void main() {
       expectedProfileId: profile,
       markerPath: '/staging/marker.json',
       candidates: [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticationFailed),
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticationFailed),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.authenticated),
       ],
     );
-    expect(result.authenticatedChoices, [CompensationRecoveryGenerationChoice.preservedCurrentGeneration]);
+    expect(result.authenticatedChoices,
+        [CompensationRecoveryGenerationChoice.preservedCurrentGeneration]);
     expect(result.requiresExplicitUserChoice, isTrue);
     expect(
-      () => result.validateExplicitChoice(CompensationRecoveryGenerationChoice.liveGeneration),
+      () => result.validateExplicitChoice(
+          CompensationRecoveryGenerationChoice.liveGeneration),
       throwsStateError,
     );
   });
@@ -67,14 +78,17 @@ void main() {
       expectedProfileId: profile,
       markerPath: '/staging/marker.json',
       candidates: [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.unavailable),
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticationFailed),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.unavailable),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.authenticationFailed),
       ],
     );
     expect(result.status, CompensationRecoveryDecisionStatus.blocked);
     expect(result.authenticatedChoices, isEmpty);
     expect(
-      () => result.validateExplicitChoice(CompensationRecoveryGenerationChoice.liveGeneration),
+      () => result.validateExplicitChoice(
+          CompensationRecoveryGenerationChoice.liveGeneration),
       throwsStateError,
     );
   });
@@ -85,8 +99,10 @@ void main() {
         expectedProfileId: profile,
         markerPath: '/staging/marker.json',
         candidates: [
-          report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-          report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.liveGeneration,
+              CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.liveGeneration,
+              CompensationGenerationStatus.authenticated),
         ],
       ),
       throwsArgumentError,
@@ -136,7 +152,6 @@ void main() {
     );
   });
 
-
   test('short journal digest is rejected', () {
     expect(
       () => RestoreCompensationGenerationDecisionPlanner().compare(
@@ -180,7 +195,6 @@ void main() {
       throwsArgumentError,
     );
   });
-
 
   test('authenticated report with missing attachment counts is rejected', () {
     final incomplete = CompensationGenerationAuthentication(
@@ -271,5 +285,4 @@ void main() {
       throwsArgumentError,
     );
   });
-
 }

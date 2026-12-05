@@ -93,12 +93,15 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
         _accounts = accounts;
         _categories = categories;
         if (!_accounts.any((row) => row['id'] == _accountId)) {
-          _accountId = _accounts.isEmpty ? null : _accounts.first['id'] as String;
+          _accountId =
+              _accounts.isEmpty ? null : _accounts.first['id'] as String;
         }
         final sourceCurrency = _selectedCurrencyCode;
-        final destinations = _accounts.where((row) =>
-            row['id'] != _accountId &&
-            (row['currency_code'] as String? ?? 'INR') == sourceCurrency).toList();
+        final destinations = _accounts
+            .where((row) =>
+                row['id'] != _accountId &&
+                (row['currency_code'] as String? ?? 'INR') == sourceCurrency)
+            .toList();
         if (!destinations.any((row) => row['id'] == _destinationId)) {
           _destinationId =
               destinations.isEmpty ? null : destinations.first['id'] as String;
@@ -111,7 +114,11 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
         _error = null;
       });
     } catch (error) {
-      if (mounted) setState(() { _loading = false; _error = error.toString(); });
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _error = error.toString();
+        });
     }
   }
 
@@ -174,7 +181,10 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       return;
     }
 
-    setState(() { _saving = true; _error = null; });
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       final scope = ProfileAccessScope.of(context);
       final profileId = scope.databaseSession.activeProfileId;
@@ -185,9 +195,12 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       final account = _accounts.firstWhere((row) => row['id'] == _accountId);
       final currencyCode = account['currency_code'] as String? ?? 'INR';
       if (_kind == 'transfer') {
-        final destination = _accounts.firstWhere((row) => row['id'] == _destinationId);
-        if ((destination['currency_code'] as String? ?? 'INR') != currencyCode) {
-          throw StateError('Transfers require accounts with the same currency.');
+        final destination =
+            _accounts.firstWhere((row) => row['id'] == _destinationId);
+        if ((destination['currency_code'] as String? ?? 'INR') !=
+            currencyCode) {
+          throw StateError(
+              'Transfers require accounts with the same currency.');
         }
       }
       await TransactionRepository(profileId, database).create(
@@ -225,7 +238,8 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
   }) {
     return DropdownButtonFormField<String>(
       value: rows.any((row) => row['id'] == value) ? value : null,
-      decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+      decoration:
+          InputDecoration(labelText: label, border: const OutlineInputBorder()),
       items: [
         for (final row in rows)
           DropdownMenuItem(
@@ -244,7 +258,8 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
       child: Padding(
         padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottom),
         child: _loading
-            ? const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()))
+            ? const SizedBox(
+                height: 220, child: Center(child: CircularProgressIndicator()))
             : SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -258,7 +273,9 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                         ),
                         IconButton(
                           tooltip: 'Close',
-                          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                          onPressed: _saving
+                              ? null
+                              : () => Navigator.of(context).pop(),
                           icon: const Icon(Icons.close),
                         ),
                       ],
@@ -267,7 +284,8 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                       segments: const [
                         ButtonSegment(value: 'income', label: Text('Income')),
                         ButtonSegment(value: 'expense', label: Text('Expense')),
-                        ButtonSegment(value: 'transfer', label: Text('Transfer')),
+                        ButtonSegment(
+                            value: 'transfer', label: Text('Transfer')),
                       ],
                       selected: {_kind},
                       onSelectionChanged: _saving
@@ -285,7 +303,8 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                     TextField(
                       controller: _amount,
                       autofocus: true,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       decoration: InputDecoration(
                         labelText: 'Amount',
                         prefixText: '$_selectedCurrencyCode ',
@@ -304,7 +323,8 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                             row['id'] != value &&
                             _currencyForAccount(row['id'] as String?) ==
                                 _currencyForAccount(value));
-                        if (!eligible.any((row) => row['id'] == _destinationId)) {
+                        if (!eligible
+                            .any((row) => row['id'] == _destinationId)) {
                           _destinationId = eligible.isEmpty
                               ? null
                               : eligible.first['id'] as String;
@@ -317,12 +337,14 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                         label: 'To account',
                         value: _destinationId,
                         rows: _eligibleDestinations,
-                        onChanged: (value) => setState(() => _destinationId = value),
+                        onChanged: (value) =>
+                            setState(() => _destinationId = value),
                       ),
                       if (_eligibleDestinations.isEmpty)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
-                          child: Text('No other account uses this currency. Add an account with the same currency to transfer.'),
+                          child: Text(
+                              'No other account uses this currency. Add an account with the same currency to transfer.'),
                         ),
                     ] else ...[
                       const SizedBox(height: 12),
@@ -330,7 +352,8 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                         label: 'Category',
                         value: _categoryId,
                         rows: _categories,
-                        onChanged: (value) => setState(() => _categoryId = value),
+                        onChanged: (value) =>
+                            setState(() => _categoryId = value),
                       ),
                     ],
                     const SizedBox(height: 12),
@@ -355,14 +378,16 @@ class _QuickEntrySheetState extends State<QuickEntrySheet> {
                     if (_error != null) ...[
                       const SizedBox(height: 6),
                       Text(_error!,
-                          style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error)),
                     ],
                     const SizedBox(height: 12),
                     FilledButton.icon(
                       onPressed: _saving ? null : _save,
                       icon: _saving
                           ? const SizedBox(
-                              width: 18, height: 18,
+                              width: 18,
+                              height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.check),

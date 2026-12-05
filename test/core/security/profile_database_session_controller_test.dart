@@ -10,7 +10,9 @@ import 'package:my_money_manager/core/security/profile_database_session_controll
 import 'package:my_money_manager/core/security/profile_key_envelope_service.dart';
 
 void main() {
-  test('coalesces same-profile opens and rejects a concurrent different profile', () async {
+  test(
+      'coalesces same-profile opens and rejects a concurrent different profile',
+      () async {
     final credentials = _FakeCredentials(() async => true);
     final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 5));
     final factory = _BlockingDatabaseFactory();
@@ -49,7 +51,9 @@ void main() {
     expect(controller.openProfileIds, [ProfileId('profile-a')]);
   });
 
-  test('adopting a new profile handle is rejected while another profile is active', () async {
+  test(
+      'adopting a new profile handle is rejected while another profile is active',
+      () async {
     final credentials = _FakeCredentials(() async => true);
     final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 2));
     final factory = _SequentialDatabaseFactory();
@@ -64,14 +68,17 @@ void main() {
     );
 
     expect(
-      () => controller.adoptCreatedHandle(_FakeHandle(ProfileId('profile-created'))),
+      () => controller
+          .adoptCreatedHandle(_FakeHandle(ProfileId('profile-created'))),
       throwsA(isA<StateError>()),
     );
     expect(controller.activeProfileId, ProfileId('profile-current'));
     expect(controller.openProfileIds, [ProfileId('profile-current')]);
   });
 
-  test('switchProfile closes the previous handle before opening the next profile', () async {
+  test(
+      'switchProfile closes the previous handle before opening the next profile',
+      () async {
     final credentials = _FakeCredentials(() async => true);
     final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 2));
     final factory = _SequentialDatabaseFactory();
@@ -148,7 +155,8 @@ void main() {
     expect(controller.activeProfileId, isNull);
   });
 
-  test('a lock invalidates an open waiting for credential verification', () async {
+  test('a lock invalidates an open waiting for credential verification',
+      () async {
     final verify = Completer<bool>();
     final credentials = _FakeCredentials(() => verify.future);
     final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 7));
@@ -172,7 +180,8 @@ void main() {
     expect(controller.activeProfileId, isNull);
   });
 
-  test('a stale verification does not block a new open after close completes', () async {
+  test('a stale verification does not block a new open after close completes',
+      () async {
     final firstVerify = Completer<bool>();
     final firstVerifyStarted = Completer<void>();
     var verifyCalls = 0;
@@ -211,7 +220,8 @@ void main() {
     expect(factory.openCalls, 1);
   });
 
-  test('closes a native handle returned after the session has locked', () async {
+  test('closes a native handle returned after the session has locked',
+      () async {
     final nativeOpen = Completer<ProfileDatabaseHandle>();
     final credentials = _FakeCredentials(() async => true);
     final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 3));
@@ -236,7 +246,8 @@ void main() {
     expect(controller.activeProfileId, isNull);
   });
 
-  test('a lock invalidates an open waiting for key-envelope unwrapping', () async {
+  test('a lock invalidates an open waiting for key-envelope unwrapping',
+      () async {
     final unwrap = Completer<List<int>>();
     final unwrapStarted = Completer<void>();
     final credentials = _FakeCredentials(() async => true);
@@ -276,7 +287,8 @@ class _MemoryCredentialStore implements MasterCredentialStore {
 }
 
 class _FakeCredentials extends MasterCredentialService {
-  _FakeCredentials(this.verifyCallback) : super(store: _MemoryCredentialStore());
+  _FakeCredentials(this.verifyCallback)
+      : super(store: _MemoryCredentialStore());
   final Future<bool> Function() verifyCallback;
   @override
   Future<bool> verify(String password) => verifyCallback();
@@ -293,7 +305,8 @@ class _FakeEnvelopes extends ProfileKeyEnvelopeService {
   Future<List<int>> unwrapDatabaseKey({
     required ProfileId profileId,
     required String verifiedMasterPassword,
-  }) => unwrapCallback();
+  }) =>
+      unwrapCallback();
 }
 
 class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
@@ -310,10 +323,13 @@ class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
 class _FakeDatabaseFactory extends SqlCipherProfileDatabaseFactory {
   int openCalls = 0;
   @override
-  Future<ProfileDatabaseHandle> open(ProfileId profileId, List<int> databaseKey) async {
+  Future<ProfileDatabaseHandle> open(
+      ProfileId profileId, List<int> databaseKey) async {
     openCalls++;
-    throw StateError('Unexpected database open in lifecycle cancellation test.');
+    throw StateError(
+        'Unexpected database open in lifecycle cancellation test.');
   }
+
   @override
   Future<void> closeAll() async {}
 }
@@ -322,7 +338,8 @@ class _SequentialDatabaseFactory extends SqlCipherProfileDatabaseFactory {
   int openCalls = 0;
 
   @override
-  Future<ProfileDatabaseHandle> open(ProfileId profileId, List<int> databaseKey) async {
+  Future<ProfileDatabaseHandle> open(
+      ProfileId profileId, List<int> databaseKey) async {
     openCalls++;
     return _FakeHandle(profileId);
   }
@@ -333,11 +350,13 @@ class _SequentialDatabaseFactory extends SqlCipherProfileDatabaseFactory {
 
 class _BlockingDatabaseFactory extends SqlCipherProfileDatabaseFactory {
   final Completer<void> openStarted = Completer<void>();
-  final Completer<ProfileDatabaseHandle> openResult = Completer<ProfileDatabaseHandle>();
+  final Completer<ProfileDatabaseHandle> openResult =
+      Completer<ProfileDatabaseHandle>();
   int openCalls = 0;
 
   @override
-  Future<ProfileDatabaseHandle> open(ProfileId profileId, List<int> databaseKey) {
+  Future<ProfileDatabaseHandle> open(
+      ProfileId profileId, List<int> databaseKey) {
     openCalls++;
     if (!openStarted.isCompleted) openStarted.complete();
     return openResult.future;
@@ -352,10 +371,12 @@ class _DelayedDatabaseFactory extends SqlCipherProfileDatabaseFactory {
   final Completer<ProfileDatabaseHandle> openResult;
   final Completer<void> openStarted = Completer<void>();
   @override
-  Future<ProfileDatabaseHandle> open(ProfileId profileId, List<int> databaseKey) {
+  Future<ProfileDatabaseHandle> open(
+      ProfileId profileId, List<int> databaseKey) {
     if (!openStarted.isCompleted) openStarted.complete();
     return openResult.future;
   }
+
   @override
   Future<void> closeAll() async {}
 }
@@ -366,7 +387,10 @@ class _FakeHandle implements ProfileDatabaseHandle {
   final ProfileId ownerProfileId;
   bool closed = false;
   @override
-  Future<void> close() async { closed = true; }
+  Future<void> close() async {
+    closed = true;
+  }
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

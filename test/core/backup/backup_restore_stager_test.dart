@@ -51,11 +51,15 @@ void main() {
       ),
       throwsStateError,
     );
-    expect(await Directory('${temp.path}/restore_${profile.value}.stage').exists(), isFalse);
+    expect(
+        await Directory('${temp.path}/restore_${profile.value}.stage').exists(),
+        isFalse);
   });
 
   test('rejects missing manifest and database', () async {
-    final bad = BackupPayloadArchive().encode({'other.txt': [1]});
+    final bad = BackupPayloadArchive().encode({
+      'other.txt': [1]
+    });
     await expectLater(
       stager.stage(
         authenticatedPayload: bad,

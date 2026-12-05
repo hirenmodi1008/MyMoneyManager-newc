@@ -21,9 +21,11 @@ class FlutterSecureMasterPasswordRotationJournalStore
   final FlutterSecureStorage _storage;
   final Random _random;
 
-  static const _manifestKey = 'mmm.security.master_password_rotation_journal.v2.manifest';
+  static const _manifestKey =
+      'mmm.security.master_password_rotation_journal.v2.manifest';
   static const _legacyKey = 'mmm.security.master_password_rotation_journal.v1';
-  static const _chunkPrefix = 'mmm.security.master_password_rotation_journal.v2.chunk.';
+  static const _chunkPrefix =
+      'mmm.security.master_password_rotation_journal.v2.chunk.';
   static const _chunkCharacters = 2000;
   static const _maxChunks = 10000;
 
@@ -43,9 +45,11 @@ class FlutterSecureMasterPasswordRotationJournalStore
         throw const FormatException('Password rotation journal is incomplete.');
       }
       final isLast = i == manifest.count - 1;
-      if (chunk.isEmpty || (!isLast && chunk.length != _chunkCharacters) ||
+      if (chunk.isEmpty ||
+          (!isLast && chunk.length != _chunkCharacters) ||
           (isLast && chunk.length > _chunkCharacters)) {
-        throw const FormatException('Password rotation journal chunk is invalid.');
+        throw const FormatException(
+            'Password rotation journal chunk is invalid.');
       }
       buffer.write(chunk);
     }
@@ -55,10 +59,12 @@ class FlutterSecureMasterPasswordRotationJournalStore
   @override
   Future<void> write(String encoded) async {
     if (await read() != null) {
-      throw StateError('Delete or recover the existing rotation journal first.');
+      throw StateError(
+          'Delete or recover the existing rotation journal first.');
     }
     if (encoded.isEmpty) {
-      throw ArgumentError.value(encoded, 'encoded', 'Journal must not be empty.');
+      throw ArgumentError.value(
+          encoded, 'encoded', 'Journal must not be empty.');
     }
 
     final chunks = <String>[];
@@ -120,7 +126,8 @@ class FlutterSecureMasterPasswordRotationJournalStore
         decoded['count'] is! int ||
         (decoded['count'] as int) < 1 ||
         (decoded['count'] as int) > _maxChunks) {
-      throw const FormatException('Invalid password rotation journal manifest.');
+      throw const FormatException(
+          'Invalid password rotation journal manifest.');
     }
     return _JournalManifest(decoded['id'] as String, decoded['count'] as int);
   }

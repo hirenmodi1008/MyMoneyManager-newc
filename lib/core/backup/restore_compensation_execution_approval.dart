@@ -143,7 +143,8 @@ class RestoreCompensationExecutionApprovalGate {
       choice: choice,
       rollbackEvidence: evidence,
       approvedPhrase: expectedPhrase,
-      summary: 'Explicit profile-bound approval and rollback-readiness evidence passed. This approval permits starting the separate transaction protocol only. Canonical file mutation, profile unlock, and artifact cleanup remain disabled.',
+      summary:
+          'Explicit profile-bound approval and rollback-readiness evidence passed. This approval permits starting the separate transaction protocol only. Canonical file mutation, profile unlock, and artifact cleanup remain disabled.',
     );
   }
 

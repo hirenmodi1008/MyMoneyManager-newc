@@ -5,7 +5,8 @@ void main() {
   test('default Android backend is not integrated and fails closed', () {
     const capability = AndroidDescriptorRelativeBackendCapability.unsupported;
 
-    expect(capability.state, AndroidDescriptorRelativeBackendState.notIntegrated);
+    expect(
+        capability.state, AndroidDescriptorRelativeBackendState.notIntegrated);
     expect(capability.openAtAvailable, isFalse);
     expect(capability.statAtAvailable, isFalse);
     expect(capability.noFollowTraversalAvailable, isFalse);
@@ -17,7 +18,8 @@ void main() {
     expect(capability.mayMutateFilesystem, isFalse);
   });
 
-  test('partial native support never enables descriptor-relative inspection', () {
+  test('partial native support never enables descriptor-relative inspection',
+      () {
     const capability = AndroidDescriptorRelativeBackendCapability(
       state: AndroidDescriptorRelativeBackendState.ready,
       openAtAvailable: true,
@@ -31,7 +33,8 @@ void main() {
     expect(capability.canExecuteReceiptsDirectoryTransaction, isFalse);
   });
 
-  test('all inspection evidence still cannot enable mutation in this milestone', () {
+  test('all inspection evidence still cannot enable mutation in this milestone',
+      () {
     const capability = AndroidDescriptorRelativeBackendCapability(
       state: AndroidDescriptorRelativeBackendState.ready,
       openAtAvailable: true,

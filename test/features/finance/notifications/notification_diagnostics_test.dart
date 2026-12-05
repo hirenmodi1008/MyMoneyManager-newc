@@ -10,7 +10,8 @@ void main() {
         outcome: 'started',
         occurredAt: DateTime.utc(2026, 12, 3),
       );
-      diagnostics.record(operation: 'schedule', outcome: 'success', itemCount: 1);
+      diagnostics.record(
+          operation: 'schedule', outcome: 'success', itemCount: 1);
       diagnostics.record(operation: 'cancel', outcome: 'failed', itemCount: 1);
 
       expect(diagnostics.events, hasLength(2));
@@ -21,18 +22,22 @@ void main() {
     test('rejects arbitrary operation and outcome strings', () {
       final diagnostics = NotificationDiagnostics();
       expect(
-        () => diagnostics.record(operation: 'profile-secret', outcome: 'success'),
+        () =>
+            diagnostics.record(operation: 'profile-secret', outcome: 'success'),
         throwsArgumentError,
       );
       expect(
-        () => diagnostics.record(operation: 'schedule', outcome: 'exception text'),
+        () => diagnostics.record(
+            operation: 'schedule', outcome: 'exception text'),
         throwsArgumentError,
       );
     });
 
-    test('does not expose profile, rule, or notification identifier fields', () {
+    test('does not expose profile, rule, or notification identifier fields',
+        () {
       final diagnostics = NotificationDiagnostics();
-      diagnostics.record(operation: 'schedule', outcome: 'success', itemCount: 1);
+      diagnostics.record(
+          operation: 'schedule', outcome: 'success', itemCount: 1);
       final event = diagnostics.events.single;
       expect(event.operation, 'schedule');
       expect(event.outcome, 'success');

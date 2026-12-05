@@ -10,47 +10,59 @@ class AppStrings {
       AppStrings(Localizations.localeOf(context));
 
   static const Map<String, Map<String, String>> _catalogue = {
-        'gu': {
+    'gu': {
       'Budget threshold alerts': 'બજેટ મર્યાદા સૂચનાઓ',
       'Warning alert at': 'ચેતવણી સૂચના અહીં',
-      'First alert when spending reaches this percentage.': 'ખર્ચ આ ટકાવારી સુધી પહોંચે ત્યારે પ્રથમ સૂચના.',
+      'First alert when spending reaches this percentage.':
+          'ખર્ચ આ ટકાવારી સુધી પહોંચે ત્યારે પ્રથમ સૂચના.',
       'Limit alert at': 'મર્યાદા સૂચના અહીં',
-      'Second alert when spending reaches this percentage.': 'ખર્ચ આ ટકાવારી સુધી પહોંચે ત્યારે બીજી સૂચના.',
-      'The warning percentage must be lower than the limit percentage. Alerts are generated only from saved expenses.': 'ચેતવણીની ટકાવારી મર્યાદાની ટકાવારી કરતાં ઓછી હોવી જોઈએ. સૂચનાઓ ફક્ત સાચવેલા ખર્ચ પરથી બને છે.',
+      'Second alert when spending reaches this percentage.':
+          'ખર્ચ આ ટકાવારી સુધી પહોંચે ત્યારે બીજી સૂચના.',
+      'The warning percentage must be lower than the limit percentage. Alerts are generated only from saved expenses.':
+          'ચેતવણીની ટકાવારી મર્યાદાની ટકાવારી કરતાં ઓછી હોવી જોઈએ. સૂચનાઓ ફક્ત સાચવેલા ખર્ચ પરથી બને છે.',
       'Export selected transactions': 'પસંદ કરેલા ટ્રાન્ઝેક્શન એક્સપોર્ટ કરો',
       'transactions exported to CSV.': 'ટ્રાન્ઝેક્શન CSVમાં એક્સપોર્ટ થયા.',
       'CSV export failed:': 'CSV એક્સપોર્ટ નિષ્ફળ:',
-      'Select income-only or expense-only transactions to assign one category.': 'એક કેટેગરી આપવા માટે ફક્ત આવક અથવા ફક્ત ખર્ચના ટ્રાન્ઝેક્શન પસંદ કરો.',
+      'Select income-only or expense-only transactions to assign one category.':
+          'એક કેટેગરી આપવા માટે ફક્ત આવક અથવા ફક્ત ખર્ચના ટ્રાન્ઝેક્શન પસંદ કરો.',
       'No active category is available.': 'કોઈ સક્રિય કેટેગરી ઉપલબ્ધ નથી.',
       'Assign category to selected': 'પસંદ કરેલામાં કેટેગરી આપો',
       'Apply': 'લાગુ કરો',
       'transactions updated.': 'ટ્રાન્ઝેક્શન અપડેટ થયા.',
-      'Category update failed. No selected transactions were changed.': 'કેટેગરી અપડેટ નિષ્ફળ. કોઈ પસંદ કરેલા ટ્રાન્ઝેક્શનમાં ફેરફાર થયો નથી.',
+      'Category update failed. No selected transactions were changed.':
+          'કેટેગરી અપડેટ નિષ્ફળ. કોઈ પસંદ કરેલા ટ્રાન્ઝેક્શનમાં ફેરફાર થયો નથી.',
       'Duplicate transaction?': 'ટ્રાન્ઝેક્શનની નકલ બનાવવી છે?',
-      'A new transaction will be created with the same amount, date, account and category. Bank reference will not be copied.': 'એ જ રકમ, તારીખ, ખાતું અને કેટેગરી સાથે નવું ટ્રાન્ઝેક્શન બનશે. બેંક રેફરન્સની નકલ નહીં થાય.',
+      'A new transaction will be created with the same amount, date, account and category. Bank reference will not be copied.':
+          'એ જ રકમ, તારીખ, ખાતું અને કેટેગરી સાથે નવું ટ્રાન્ઝેક્શન બનશે. બેંક રેફરન્સની નકલ નહીં થાય.',
       'Duplicate': 'નકલ બનાવો',
-      'Transaction duplicated. Review the new entry.': 'ટ્રાન્ઝેક્શનની નકલ બની. નવી એન્ટ્રી તપાસો.',
+      'Transaction duplicated. Review the new entry.':
+          'ટ્રાન્ઝેક્શનની નકલ બની. નવી એન્ટ્રી તપાસો.',
       'Could not duplicate transaction:': 'ટ્રાન્ઝેક્શનની નકલ બની શકી નહીં:',
       'Assign category': 'કેટેગરી આપો',
       'Export selected CSV': 'પસંદ કરેલું CSV એક્સપોર્ટ',
-      'Move selected transactions to Bin?': 'પસંદ કરેલા ટ્રાન્ઝેક્શન બિનમાં મોકલવા છે?',
-      'The selected transactions will be hidden from active history. This action is atomic. If one item is controlled by Ledger, none of the selected items will be moved.': 'પસંદ કરેલા ટ્રાન્ઝેક્શન સક્રિય ઇતિહાસમાંથી છુપાશે. આ ક્રિયા એકસાથે થાય છે. કોઈ એક ટ્રાન્ઝેક્શન લેજર દ્વારા નિયંત્રિત હોય તો એકપણ ટ્રાન્ઝેક્શન ખસેડાશે નહીં.',
+      'Move selected transactions to Bin?':
+          'પસંદ કરેલા ટ્રાન્ઝેક્શન બિનમાં મોકલવા છે?',
+      'The selected transactions will be hidden from active history. This action is atomic. If one item is controlled by Ledger, none of the selected items will be moved.':
+          'પસંદ કરેલા ટ્રાન્ઝેક્શન સક્રિય ઇતિહાસમાંથી છુપાશે. આ ક્રિયા એકસાથે થાય છે. કોઈ એક ટ્રાન્ઝેક્શન લેજર દ્વારા નિયંત્રિત હોય તો એકપણ ટ્રાન્ઝેક્શન ખસેડાશે નહીં.',
       'Select all visible': 'દેખાતા બધા પસંદ કરો',
       'Move selected to Bin': 'પસંદ કરેલા બિનમાં મોકલો',
       'Clear selection': 'પસંદગી દૂર કરો',
       'selected': 'પસંદ કરેલા',
       'transactions moved to Bin.': 'ટ્રાન્ઝેક્શન બિનમાં મોકલાયા.',
-      'Bulk action failed. No selected transactions were moved.': 'બલ્ક ક્રિયા નિષ્ફળ ગઈ. કોઈ પસંદ કરેલું ટ્રાન્ઝેક્શન ખસેડાયું નથી.',
+      'Bulk action failed. No selected transactions were moved.':
+          'બલ્ક ક્રિયા નિષ્ફળ ગઈ. કોઈ પસંદ કરેલું ટ્રાન્ઝેક્શન ખસેડાયું નથી.',
       'Account activity': 'ખાતા પ્રવૃત્તિ',
       'Transfer in': 'ટ્રાન્સફર આવક',
       'Transfer out': 'ટ્રાન્સફર જાવક',
       'From': 'તરફથી',
       'To': 'તરફ',
-
       'Transactions': 'ટ્રાન્ઝેક્શન',
-      'Enter a valid three-letter currency code.': 'માન્ય ત્રણ અક્ષરનો ચલણ કોડ દાખલ કરો.',
-      'Transfer accounts must use the same currency.': 'ટ્રાન્સફર માટે બંને ખાતાનું ચલણ એકસરખું હોવું જોઈએ.',
-      'No other account uses this currency. Add an account with the same currency to transfer.': 'આ ચલણ ધરાવતું બીજું ખાતું નથી. ટ્રાન્સફર માટે એ જ ચલણનું ખાતું ઉમેરો.',
+      'Enter a valid three-letter currency code.':
+          'માન્ય ત્રણ અક્ષરનો ચલણ કોડ દાખલ કરો.',
+      'Transfer accounts must use the same currency.':
+          'ટ્રાન્સફર માટે બંને ખાતાનું ચલણ એકસરખું હોવું જોઈએ.',
+      'No other account uses this currency. Add an account with the same currency to transfer.':
+          'આ ચલણ ધરાવતું બીજું ખાતું નથી. ટ્રાન્સફર માટે એ જ ચલણનું ખાતું ઉમેરો.',
       'Currency code (3 letters)': 'ચલણ કોડ (3 અક્ષર)',
       'Example: INR, USD, EUR': 'ઉદાહરણ: INR, USD, EUR',
       'Opening balance': 'શરૂઆતની બેલેન્સ',
@@ -61,14 +73,19 @@ class AppStrings {
       'Merchant / counterparty (optional)': 'વેપારી / સામેનો પક્ષ (વૈકલ્પિક)',
       'Bank reference (optional)': 'બેંક રેફરન્સ (વૈકલ્પિક)',
       'Bulk bank SMS import': 'બલ્ક બેંક SMS ઇમ્પોર્ટ',
-      'Paste multiple completed transaction SMS messages. Separate each message with a blank line. The app does not read your inbox.': 'એકથી વધુ પૂર્ણ થયેલા ટ્રાન્ઝેક્શનના SMS પેસ્ટ કરો. દરેક SMS વચ્ચે ખાલી લાઇન રાખો. એપ તમારો ઇનબોક્સ વાંચતી નથી.',
+      'Paste multiple completed transaction SMS messages. Separate each message with a blank line. The app does not read your inbox.':
+          'એકથી વધુ પૂર્ણ થયેલા ટ્રાન્ઝેક્શનના SMS પેસ્ટ કરો. દરેક SMS વચ્ચે ખાલી લાઇન રાખો. એપ તમારો ઇનબોક્સ વાંચતી નથી.',
       'Bank SMS messages': 'બેંક SMS સંદેશા',
       'Detect and review batch': 'બેચ શોધો અને તપાસો',
       'Skipped SMS report': 'છોડી દેવાયેલા SMS નો અહેવાલ',
-      'These messages were not recognized and were not saved.': 'આ સંદેશા ઓળખાયા નથી અને સેવ થયા નથી.',
-      'Message exceeds the 5,000 character limit': 'સંદેશ 5,000 અક્ષરની મર્યાદા કરતાં લાંબો છે',
-      'OTP, balance, due, failed or reversed message': 'OTP, બેલેન્સ, બાકી, નિષ્ફળ અથવા રિવર્સ થયેલો સંદેશ',
-      'Transaction direction is unclear': 'ટ્રાન્ઝેક્શન આવક છે કે ખર્ચ તે સ્પષ્ટ નથી',
+      'These messages were not recognized and were not saved.':
+          'આ સંદેશા ઓળખાયા નથી અને સેવ થયા નથી.',
+      'Message exceeds the 5,000 character limit':
+          'સંદેશ 5,000 અક્ષરની મર્યાદા કરતાં લાંબો છે',
+      'OTP, balance, due, failed or reversed message':
+          'OTP, બેલેન્સ, બાકી, નિષ્ફળ અથવા રિવર્સ થયેલો સંદેશ',
+      'Transaction direction is unclear':
+          'ટ્રાન્ઝેક્શન આવક છે કે ખર્ચ તે સ્પષ્ટ નથી',
       'Transaction amount was not found': 'ટ્રાન્ઝેક્શનની રકમ મળી નથી',
       'Transaction amount is invalid': 'ટ્રાન્ઝેક્શનની રકમ અમાન્ય છે',
       'Message is empty': 'સંદેશ ખાલી છે',
@@ -79,54 +96,74 @@ class AppStrings {
       'Recent SMS import attempts': 'તાજેતરના SMS ઇમ્પોર્ટ પ્રયાસો',
       'No SMS import attempts yet.': 'હજુ કોઈ SMS ઇમ્પોર્ટ પ્રયાસ નથી.',
       'Duplicate': 'ડુપ્લિકેટ',
-      'Repeated reference in this pasted batch': 'આ પેસ્ટ કરેલી બેચમાં રેફરન્સ ફરી આવ્યું છે',
-      'This bank reference already exists in your transactions': 'આ બેંક રેફરન્સ પહેલેથી ટ્રાન્ઝેક્શનમાં છે',
-      'Repeated identical SMS in this pasted batch': 'આ બેચમાં આ જ SMS ફરી આવ્યું છે',
-      'Current local time will be used; verify after saving.': 'હાલનો સ્થાનિક સમય વપરાશે; સેવ કર્યા પછી તપાસો.',
+      'Repeated reference in this pasted batch':
+          'આ પેસ્ટ કરેલી બેચમાં રેફરન્સ ફરી આવ્યું છે',
+      'This bank reference already exists in your transactions':
+          'આ બેંક રેફરન્સ પહેલેથી ટ્રાન્ઝેક્શનમાં છે',
+      'Repeated identical SMS in this pasted batch':
+          'આ બેચમાં આ જ SMS ફરી આવ્યું છે',
+      'Current local time will be used; verify after saving.':
+          'હાલનો સ્થાનિક સમય વપરાશે; સેવ કર્યા પછી તપાસો.',
       'No transaction has been saved': 'કોઈ ટ્રાન્ઝેક્શન સેવ થયું નથી',
-      'No transaction has been saved yet. Review transaction details before saving.': 'હજુ કોઈ ટ્રાન્ઝેક્શન સેવ થયું નથી. સેવ કરતાં પહેલાં વિગતો તપાસો.',
-      'Confirm bank account for this SMS.': 'આ SMS માટે બેંક ખાતાની પુષ્ટિ કરો.',
+      'No transaction has been saved yet. Review transaction details before saving.':
+          'હજુ કોઈ ટ્રાન્ઝેક્શન સેવ થયું નથી. સેવ કરતાં પહેલાં વિગતો તપાસો.',
+      'Confirm bank account for this SMS.':
+          'આ SMS માટે બેંક ખાતાની પુષ્ટિ કરો.',
       'Transaction date & time': 'ટ્રાન્ઝેક્શન તારીખ અને સમય',
-      'Bank account last 4 digits (optional)': 'બેંક ખાતાના છેલ્લાં 4 અંક (વૈકલ્પિક)',
+      'Bank account last 4 digits (optional)':
+          'બેંક ખાતાના છેલ્લાં 4 અંક (વૈકલ્પિક)',
       'Bank account suffix': 'બેંક ખાતાના છેલ્લાં અંક',
       'Last 4 digits (optional)': 'છેલ્લાં 4 અંક (વૈકલ્પિક)',
       'Set bank account last 4 digits': 'બેંક ખાતાના છેલ્લાં 4 અંક સેટ કરો',
       'Confirm bank account': 'બેંક ખાતાની પુષ્ટિ કરો',
-      'A matching last-four-digit suffix is only a suggestion. Confirm the account.': 'છેલ્લાં ચાર અંકનું મળતું ખાતું ફક્ત સૂચન છે. ખાતાની પુષ્ટિ કરો.',
+      'A matching last-four-digit suffix is only a suggestion. Confirm the account.':
+          'છેલ્લાં ચાર અંકનું મળતું ખાતું ફક્ત સૂચન છે. ખાતાની પુષ્ટિ કરો.',
       'Possible transaction date and time': 'સંભવિત ટ્રાન્ઝેક્શન તારીખ અને સમય',
       'CSV account mapping': 'CSV ખાતાનું મેપિંગ',
       'From Account': 'કયા ખાતામાંથી',
       'To Account': 'કયા ખાતામાં',
-      'Transfer rows require explicit From Account and To Account columns.': 'ટ્રાન્સફર માટે CSVમાં From Account અને To Account બંને કૉલમ જરૂરી છે.',
-      'Transfer source and destination accounts must be different.': 'ટ્રાન્સફરનું સ્રોત અને ગંતવ્ય ખાતું અલગ હોવું જોઈએ.',
-      'No income or expense transactions in this month.': 'આ મહિને આવક અથવા ખર્ચના ટ્રાન્ઝેક્શન નથી.',
+      'Transfer rows require explicit From Account and To Account columns.':
+          'ટ્રાન્સફર માટે CSVમાં From Account અને To Account બંને કૉલમ જરૂરી છે.',
+      'Transfer source and destination accounts must be different.':
+          'ટ્રાન્સફરનું સ્રોત અને ગંતવ્ય ખાતું અલગ હોવું જોઈએ.',
+      'No income or expense transactions in this month.':
+          'આ મહિને આવક અથવા ખર્ચના ટ્રાન્ઝેક્શન નથી.',
       'Income & expense trends': 'આવક અને ખર્ચના ટ્રેન્ડ',
       '6 months': '6 મહિના',
       '12 months': '12 મહિના',
-      'No income or expense history in this period.': 'આ સમયગાળામાં આવક અથવા ખર્ચનો ઇતિહાસ નથી.',
-      'Bars compare income and expenses month by month. Each currency is shown separately.': 'દરેક ચલણ માટે મહિના પ્રમાણે આવક અને ખર્ચની સરખામણી બતાવવામાં આવે છે.',
+      'No income or expense history in this period.':
+          'આ સમયગાળામાં આવક અથવા ખર્ચનો ઇતિહાસ નથી.',
+      'Bars compare income and expenses month by month. Each currency is shown separately.':
+          'દરેક ચલણ માટે મહિના પ્રમાણે આવક અને ખર્ચની સરખામણી બતાવવામાં આવે છે.',
       'Budget vs Actual': 'બજેટ સામે વાસ્તવિક ખર્ચ',
       'Over budget': 'બજેટથી વધુ ખર્ચ',
       'Approaching budget (80%+)': 'બજેટની નજીક (80%+)',
       'Within budget': 'બજેટની અંદર',
       'How this report is calculated': 'આ રિપોર્ટની ગણતરી કેવી રીતે થાય છે',
-      'Only non-deleted income and expense transactions dated within the selected month or custom date range are included. Transfers are excluded from income and expense totals. Different currencies are reported separately without conversion.': 'પસંદ કરેલા મહિના અથવા કસ્ટમ તારીખની મર્યાદાના માત્ર સક્રિય આવક અને ખર્ચના ટ્રાન્ઝેક્શન ગણાય છે. ટ્રાન્સફર આવક અને ખર્ચમાં ગણાતાં નથી. અલગ ચલણ અલગ બતાવાય છે.',
+      'Only non-deleted income and expense transactions dated within the selected month or custom date range are included. Transfers are excluded from income and expense totals. Different currencies are reported separately without conversion.':
+          'પસંદ કરેલા મહિના અથવા કસ્ટમ તારીખની મર્યાદાના માત્ર સક્રિય આવક અને ખર્ચના ટ્રાન્ઝેક્શન ગણાય છે. ટ્રાન્સફર આવક અને ખર્ચમાં ગણાતાં નથી. અલગ ચલણ અલગ બતાવાય છે.',
       'Net cash flow': 'ચોખ્ખો રોકડ પ્રવાહ',
       'Expense by category': 'કેટેગરી પ્રમાણે ખર્ચ',
-      'No expense transactions by category this month.': 'આ મહિને કેટેગરી પ્રમાણે કોઈ ખર્ચ નથી.',
+      'No expense transactions by category this month.':
+          'આ મહિને કેટેગરી પ્રમાણે કોઈ ખર્ચ નથી.',
       'Create budget': 'બજેટ બનાવો',
       'Weekly': 'સાપ્તાહિક',
       'Monthly': 'માસિક',
       'Yearly': 'વાર્ષિક',
       'All expenses': 'બધા ખર્ચ',
       'Create': 'બનાવો',
-      'Enter a name and a valid positive budget limit.': 'નામ અને યોગ્ય હકારાત્મક બજેટ મર્યાદા દાખલ કરો.',
+      'Enter a name and a valid positive budget limit.':
+          'નામ અને યોગ્ય હકારાત્મક બજેટ મર્યાદા દાખલ કરો.',
       'Edit budget': 'બજેટમાં ફેરફાર કરો',
-      'The existing budget period and its dates will remain unchanged.': 'હાલનો બજેટ સમયગાળો અને તેની તારીખો બદલાશે નહીં.',
+      'The existing budget period and its dates will remain unchanged.':
+          'હાલનો બજેટ સમયગાળો અને તેની તારીખો બદલાશે નહીં.',
       'Archive budget?': 'બજેટ આર્કાઇવ કરવું છે?',
-      'Archived budgets are hidden from the active budget list.': 'આર્કાઇવ કરેલા બજેટ સક્રિય યાદીમાં દેખાશે નહીં.',
-      'No budgets yet. Create your first budget.': 'હજુ બજેટ નથી. તમારું પહેલું બજેટ બનાવો.',
-      'No active budgets. Archived budgets are listed below.': 'સક્રિય બજેટ નથી. આર્કાઇવ કરેલા બજેટ નીચે છે.',
+      'Archived budgets are hidden from the active budget list.':
+          'આર્કાઇવ કરેલા બજેટ સક્રિય યાદીમાં દેખાશે નહીં.',
+      'No budgets yet. Create your first budget.':
+          'હજુ બજેટ નથી. તમારું પહેલું બજેટ બનાવો.',
+      'No active budgets. Archived budgets are listed below.':
+          'સક્રિય બજેટ નથી. આર્કાઇવ કરેલા બજેટ નીચે છે.',
       'Edit': 'ફેરફાર કરો',
       'Budget history': 'બજેટ ઇતિહાસ',
       'Restore': 'પુનઃસ્થાપિત કરો',
@@ -134,27 +171,34 @@ class AppStrings {
       'Transfer reminder': 'ટ્રાન્સફર યાદ અપાવણી',
       'Daily': 'દૈનિક',
       'First reminder date and time': 'પ્રથમ યાદ અપાવવાની તારીખ અને સમય',
-      'This creates a reminder only. It will never post a transaction automatically.': 'આ ફક્ત યાદ અપાવણી બનાવે છે. તે આપમેળે ટ્રાન્ઝેક્શન નોંધશે નહીં.',
+      'This creates a reminder only. It will never post a transaction automatically.':
+          'આ ફક્ત યાદ અપાવણી બનાવે છે. તે આપમેળે ટ્રાન્ઝેક્શન નોંધશે નહીં.',
       'Edit recurring reminder': 'રિકરિંગ યાદ અપાવણીમાં ફેરફાર',
       'Next due date and time': 'આગામી નિયત તારીખ અને સમય',
       'Advance reminder?': 'યાદ અપાવણી આગળ વધારવી છે?',
       'Advance date': 'તારીખ આગળ વધારો',
       'Delete reminder?': 'યાદ અપાવણી કાઢી નાખવી છે?',
-      'This removes the reminder only. No transaction or account balance is changed.': 'આ ફક્ત યાદ અપાવણી દૂર કરે છે. કોઈ ટ્રાન્ઝેક્શન અથવા એકાઉન્ટ બેલેન્સ બદલાતું નથી.',
+      'This removes the reminder only. No transaction or account balance is changed.':
+          'આ ફક્ત યાદ અપાવણી દૂર કરે છે. કોઈ ટ્રાન્ઝેક્શન અથવા એકાઉન્ટ બેલેન્સ બદલાતું નથી.',
       'Delete': 'કાઢી નાખો',
       'Change next due date': 'આગામી નિયત તારીખ બદલો',
       'Advance to next occurrence': 'આગામી આવર્તન પર જાઓ',
       'Recurring & Reminders': 'રિકરિંગ અને યાદ અપાવણીઓ',
       'Add reminder': 'યાદ અપાવણી ઉમેરો',
-      'Reminders are prompts only. Review and confirm each transaction yourself.': 'યાદ અપાવણીઓ ફક્ત સૂચના આપે છે. દરેક ટ્રાન્ઝેક્શન તમે જાતે તપાસીને મંજૂર કરો.',
-      'No recurring reminders yet. Add one to get started.': 'હજુ કોઈ રિકરિંગ યાદ અપાવણી નથી. શરૂ કરવા એક ઉમેરો.',
-      'Could not request notification permission.': 'નોટિફિકેશન પરવાનગી માંગી શકાઈ નહીં.',
+      'Reminders are prompts only. Review and confirm each transaction yourself.':
+          'યાદ અપાવણીઓ ફક્ત સૂચના આપે છે. દરેક ટ્રાન્ઝેક્શન તમે જાતે તપાસીને મંજૂર કરો.',
+      'No recurring reminders yet. Add one to get started.':
+          'હજુ કોઈ રિકરિંગ યાદ અપાવણી નથી. શરૂ કરવા એક ઉમેરો.',
+      'Could not request notification permission.':
+          'નોટિફિકેશન પરવાનગી માંગી શકાઈ નહીં.',
       'Notification settings': 'નોટિફિકેશન સેટિંગ્સ',
       'Device permission': 'ડિવાઇસ પરવાનગી',
       'Request permission': 'પરવાનગી માંગો',
-      'Device permission and profile notification settings are separate. Exact delivery time is not guaranteed.': 'ડિવાઇસની પરવાનગી અને પ્રોફાઇલની નોટિફિકેશન સેટિંગ્સ અલગ છે. ચોક્કસ સમયે નોટિફિકેશન પહોંચવાની ખાતરી નથી.',
+      'Device permission and profile notification settings are separate. Exact delivery time is not guaranteed.':
+          'ડિવાઇસની પરવાનગી અને પ્રોફાઇલની નોટિફિકેશન સેટિંગ્સ અલગ છે. ચોક્કસ સમયે નોટિફિકેશન પહોંચવાની ખાતરી નથી.',
       'Recurring reminders': 'રિકરિંગ યાદ અપાવણીઓ',
-      'Allow notifications for active recurring rules.': 'સક્રિય રિકરિંગ નિયમો માટે નોટિફિકેશન મંજૂર કરો.',
+      'Allow notifications for active recurring rules.':
+          'સક્રિય રિકરિંગ નિયમો માટે નોટિફિકેશન મંજૂર કરો.',
       'At due time': 'નિયત સમયે',
       '5 minutes before': '5 મિનિટ પહેલાં',
       '10 minutes before': '10 મિનિટ પહેલાં',
@@ -163,23 +207,29 @@ class AppStrings {
       '1 hour before': '1 કલાક પહેલાં',
       '1 day before': '1 દિવસ પહેલાં',
       'Daily reminder summary': 'દૈનિક યાદ અપાવણી સારાંશ',
-      'A generic summary of due and overdue reminders.': 'નિયત અને મુદત વટાવેલી યાદ અપાવણીઓનો સામાન્ય સારાંશ.',
+      'A generic summary of due and overdue reminders.':
+          'નિયત અને મુદત વટાવેલી યાદ અપાવણીઓનો સામાન્ય સારાંશ.',
       'Summary time': 'સારાંશનો સમય',
       'Notification history': 'નોટિફિકેશન ઇતિહાસ',
-      'Review saved schedule and reconciliation operations.': 'સેવ કરેલા શેડ્યૂલ અને સમન્વય કામગીરી તપાસો.',
+      'Review saved schedule and reconciliation operations.':
+          'સેવ કરેલા શેડ્યૂલ અને સમન્વય કામગીરી તપાસો.',
       'Recurring rules': 'રિકરિંગ નિયમો',
-      'Manage due dates and active reminders.': 'નિયત તારીખો અને સક્રિય યાદ અપાવણીઓ સંચાલિત કરો.',
-      'These settings are stored in the currently unlocked encrypted profile. Saved history records scheduling operations, not proof that the operating system displayed a notification.': 'આ સેટિંગ્સ હાલ અનલોક કરેલી એન્ક્રિપ્ટેડ પ્રોફાઇલમાં સંગ્રહાય છે. ઇતિહાસ શેડ્યૂલ કામગીરી નોંધે છે, OS એ નોટિફિકેશન બતાવ્યું તેનો પુરાવો નથી.',
+      'Manage due dates and active reminders.':
+          'નિયત તારીખો અને સક્રિય યાદ અપાવણીઓ સંચાલિત કરો.',
+      'These settings are stored in the currently unlocked encrypted profile. Saved history records scheduling operations, not proof that the operating system displayed a notification.':
+          'આ સેટિંગ્સ હાલ અનલોક કરેલી એન્ક્રિપ્ટેડ પ્રોફાઇલમાં સંગ્રહાય છે. ઇતિહાસ શેડ્યૂલ કામગીરી નોંધે છે, OS એ નોટિફિકેશન બતાવ્યું તેનો પુરાવો નથી.',
       'Import transactions?': 'ટ્રાન્ઝેક્શન ઇમ્પોર્ટ કરવું છે?',
       'Import': 'ઇમ્પોર્ટ કરો',
       'Import TrackWallet data': 'TrackWallet ડેટા ઇમ્પોર્ટ',
       'Import transactions from CSV': 'CSV માંથી ટ્રાન્ઝેક્શન ઇમ્પોર્ટ કરો',
-      'Choose a CSV transaction export. The importer recognizes common Date, Amount, Type, Description, Account, Category and Currency columns. Review the preview and choose the destination account before importing.': 'CSV ટ્રાન્ઝેક્શન ફાઇલ પસંદ કરો. Date, Amount, Type, Description, Account, Category અને Currency કૉલમ ઓળખાય છે. ઇમ્પોર્ટ પહેલાં પ્રિવ્યૂ તપાસો અને ગંતવ્ય એકાઉન્ટ પસંદ કરો.',
+      'Choose a CSV transaction export. The importer recognizes common Date, Amount, Type, Description, Account, Category and Currency columns. Review the preview and choose the destination account before importing.':
+          'CSV ટ્રાન્ઝેક્શન ફાઇલ પસંદ કરો. Date, Amount, Type, Description, Account, Category અને Currency કૉલમ ઓળખાય છે. ઇમ્પોર્ટ પહેલાં પ્રિવ્યૂ તપાસો અને ગંતવ્ય એકાઉન્ટ પસંદ કરો.',
       'Choose CSV file': 'CSV ફાઇલ પસંદ કરો',
       'Destination account': 'ગંતવ્ય એકાઉન્ટ',
-      'Import is atomic: if a new row fails validation or saving, none of the new rows are committed. Existing duplicates are skipped.': 'ઇમ્પોર્ટ એક જ વ્યવહાર તરીકે થાય છે: નવી પંક્તિની ચકાસણી અથવા સેવ કરવામાં નિષ્ફળતા આવે તો કોઈ નવી પંક્તિ સેવ થતી નથી. પહેલેથી રહેલી ડુપ્લિકેટ એન્ટ્રીઓ છોડવામાં આવે છે.',
-      'Important: the public TrackWallet store listing currently describes PDF export. This importer accepts CSV files with recognizable transaction columns. If your TrackWallet version exports only PDF, this CSV importer cannot read that PDF file.': 'મહત્વપૂર્ણ: TrackWallet ની જાહેર સ્ટોર માહિતી PDF export દર્શાવે છે. આ ઇમ્પોર્ટર ઓળખી શકાય તેવી ટ્રાન્ઝેક્શન કૉલમવાળી CSV ફાઇલ જ સ્વીકારે છે. જો તમારી આવૃત્તિ ફક્ત PDF export કરે છે, તો આ CSV ઇમ્પોર્ટર તે PDF વાંચી શકશે નહીં.',
-
+      'Import is atomic: if a new row fails validation or saving, none of the new rows are committed. Existing duplicates are skipped.':
+          'ઇમ્પોર્ટ એક જ વ્યવહાર તરીકે થાય છે: નવી પંક્તિની ચકાસણી અથવા સેવ કરવામાં નિષ્ફળતા આવે તો કોઈ નવી પંક્તિ સેવ થતી નથી. પહેલેથી રહેલી ડુપ્લિકેટ એન્ટ્રીઓ છોડવામાં આવે છે.',
+      'Important: the public TrackWallet store listing currently describes PDF export. This importer accepts CSV files with recognizable transaction columns. If your TrackWallet version exports only PDF, this CSV importer cannot read that PDF file.':
+          'મહત્વપૂર્ણ: TrackWallet ની જાહેર સ્ટોર માહિતી PDF export દર્શાવે છે. આ ઇમ્પોર્ટર ઓળખી શકાય તેવી ટ્રાન્ઝેક્શન કૉલમવાળી CSV ફાઇલ જ સ્વીકારે છે. જો તમારી આવૃત્તિ ફક્ત PDF export કરે છે, તો આ CSV ઇમ્પોર્ટર તે PDF વાંચી શકશે નહીં.',
       'Financial report': 'નાણાકીય રિપોર્ટ',
       'Export report as PDF': 'રિપોર્ટ PDF તરીકે નિકાસ કરો',
       'Export report as Excel': 'રિપોર્ટ Excel તરીકે નિકાસ કરો',
@@ -194,9 +244,11 @@ class AppStrings {
       'Budget remaining': 'બજેટ બાકી',
       'Export financial report': 'નાણાકીય રિપોર્ટ નિકાસ કરો',
       'Report exported successfully.': 'રિપોર્ટ સફળતાપૂર્વક નિકાસ થયો.',
-      'Report export cancelled. No file was saved.': 'રિપોર્ટ નિકાસ રદ થયો. કોઈ ફાઇલ સેવ થઈ નથી.',
+      'Report export cancelled. No file was saved.':
+          'રિપોર્ટ નિકાસ રદ થયો. કોઈ ફાઇલ સેવ થઈ નથી.',
       'PDF report exported successfully.': 'PDF રિપોર્ટ સફળતાપૂર્વક નિકાસ થયો.',
-      'Excel report exported successfully.': 'Excel રિપોર્ટ સફળતાપૂર્વક નિકાસ થયો.',
+      'Excel report exported successfully.':
+          'Excel રિપોર્ટ સફળતાપૂર્વક નિકાસ થયો.',
       'Could not export report': 'રિપોર્ટ નિકાસ કરી શકાયો નહીં',
       'Select report date range': 'રિપોર્ટની તારીખની મર્યાદા પસંદ કરો',
       'Choose custom date range': 'કસ્ટમ તારીખની મર્યાદા પસંદ કરો',
@@ -220,7 +272,8 @@ class AppStrings {
       'To date': 'અંતિમ તારીખ',
       'Minimum amount': 'ઓછામાં ઓછી રકમ',
       'Maximum amount': 'વધુમાં વધુ રકમ',
-      'Select one currency to filter by amount.': 'રકમ પ્રમાણે ફિલ્ટર કરવા એક ચલણ પસંદ કરો.',
+      'Select one currency to filter by amount.':
+          'રકમ પ્રમાણે ફિલ્ટર કરવા એક ચલણ પસંદ કરો.',
       'Minimum amount ₹': 'ઓછામાં ઓછી રકમ ₹',
       'Maximum amount ₹': 'વધુમાં વધુ રકમ ₹',
       'Showing': 'દર્શાવે છે',
@@ -238,11 +291,13 @@ class AppStrings {
       'Edit transaction': 'ટ્રાન્ઝેક્શન બદલો',
       'Save changes': 'ફેરફારો સેવ કરો',
       'Move transaction to Bin?': 'ટ્રાન્ઝેક્શન Bin માં ખસેડવું છે?',
-      'This hides the transaction from active history. It does not permanently erase the database record.': 'આ ટ્રાન્ઝેક્શનને સક્રિય ઇતિહાસમાંથી છુપાવે છે. ડેટાબેઝમાંથી કાયમી રીતે કાઢતું નથી.',
+      'This hides the transaction from active history. It does not permanently erase the database record.':
+          'આ ટ્રાન્ઝેક્શનને સક્રિય ઇતિહાસમાંથી છુપાવે છે. ડેટાબેઝમાંથી કાયમી રીતે કાઢતું નથી.',
       'Move to Bin': 'Bin માં ખસેડો',
       'Refresh': 'રિફ્રેશ કરો',
       'Categories': 'કેટેગરીઝ',
-      'No categories yet. Add your first category.': 'હજુ કેટેગરી નથી. તમારી પહેલી કેટેગરી ઉમેરો.',
+      'No categories yet. Add your first category.':
+          'હજુ કેટેગરી નથી. તમારી પહેલી કેટેગરી ઉમેરો.',
       'Rename': 'નામ બદલો',
       'Search person, company or note': 'વ્યક્તિ, કંપની અથવા નોંધ શોધો',
       'Person & Company Ledger': 'વ્યક્તિ અને કંપની લેજર',
@@ -260,7 +315,6 @@ class AppStrings {
       'Settle': 'પતાવટ કરો',
       'Total recorded payments / receipts': 'કુલ નોંધાયેલ ચુકવણીઓ / રસીદો',
       'No settlement history yet': 'હજુ પતાવટનો ઇતિહાસ નથી.',
-
       'Add transaction': 'ટ્રાન્ઝેક્શન ઉમેરો',
       'Amount': 'રકમ',
       'From account': 'કયા એકાઉન્ટમાંથી',
@@ -275,7 +329,8 @@ class AppStrings {
       'Note (optional)': 'નોંધ (વૈકલ્પિક)',
       'Saving…': 'સેવ થઈ રહ્યું છે…',
       'Save transaction': 'ટ્રાન્ઝેક્શન સેવ કરો',
-      'Transfers are account-to-account movements, not income or expense.': 'ટ્રાન્સફર એકાઉન્ટ વચ્ચેની લેવડદેવડ છે, આવક કે ખર્ચ નથી.',
+      'Transfers are account-to-account movements, not income or expense.':
+          'ટ્રાન્સફર એકાઉન્ટ વચ્ચેની લેવડદેવડ છે, આવક કે ખર્ચ નથી.',
       'No entries yet': 'હજુ કોઈ એન્ટ્રી નથી',
       'Add new': 'નવું ઉમેરો',
       'Add account': 'એકાઉન્ટ ઉમેરો',
@@ -291,7 +346,8 @@ class AppStrings {
       'Select transaction date': 'ટ્રાન્ઝેક્શનની તારીખ પસંદ કરો',
       'Select transaction time': 'ટ્રાન્ઝેક્શનનો સમય પસંદ કરો',
       'Use current device date and time': 'ડિવાઇસની હાલની તારીખ અને સમય વાપરો',
-      'Sets the transaction date and time to the current device-local time': 'ટ્રાન્ઝેક્શનની તારીખ અને સમય ડિવાઇસના હાલના સ્થાનિક સમય પર સેટ કરે છે',
+      'Sets the transaction date and time to the current device-local time':
+          'ટ્રાન્ઝેક્શનની તારીખ અને સમય ડિવાઇસના હાલના સ્થાનિક સમય પર સેટ કરે છે',
       'Device time zone offset:': 'ડિવાઇસનો ટાઇમ ઝોન ઑફસેટ:',
       'Stored timestamp (UTC):': 'સંગ્રહિત ટાઇમસ્ટેમ્પ (UTC):',
       'Could not complete:': 'પૂર્ણ થઈ શક્યું નહીં:',
@@ -303,7 +359,8 @@ class AppStrings {
       'Account': 'એકાઉન્ટ',
       'Unknown account': 'અજાણ્યું એકાઉન્ટ',
       'Unknown': 'અજાણ્યું',
-      'Not added': 'ઉમેર્યું નથી', 'Note': 'નોંધ',
+      'Not added': 'ઉમેર્યું નથી',
+      'Note': 'નોંધ',
       'Attach receipt': 'રસીદ જોડો',
       'Attached receipts': 'જોડેલી રસીદો',
       'No receipts attached.': 'કોઈ રસીદ જોડેલી નથી.',
@@ -313,9 +370,12 @@ class AppStrings {
       'Receipt encrypted and attached.': 'રસીદ એન્ક્રિપ્ટ કરીને જોડવામાં આવી.',
       'Could not attach receipt:': 'રસીદ જોડી શકાઈ નહીં:',
       'Could not load receipts:': 'રસીદો લોડ થઈ શકી નહીં:',
-      'PDF is encrypted at rest. A PDF viewer/export flow will be added separately.': 'PDF સંગ્રહ વખતે એન્ક્રિપ્ટેડ છે. PDF જોવા અથવા એક્સપોર્ટ કરવાની સુવિધા અલગથી ઉમેરાશે.',
-      'Could not apply transaction filters:': 'ટ્રાન્ઝેક્શન ફિલ્ટર લાગુ થઈ શક્યા નહીં:',
-      'Could not load older transactions:': 'જૂના ટ્રાન્ઝેક્શન લોડ થઈ શક્યા નહીં:',
+      'PDF is encrypted at rest. A PDF viewer/export flow will be added separately.':
+          'PDF સંગ્રહ વખતે એન્ક્રિપ્ટેડ છે. PDF જોવા અથવા એક્સપોર્ટ કરવાની સુવિધા અલગથી ઉમેરાશે.',
+      'Could not apply transaction filters:':
+          'ટ્રાન્ઝેક્શન ફિલ્ટર લાગુ થઈ શક્યા નહીં:',
+      'Could not load older transactions:':
+          'જૂના ટ્રાન્ઝેક્શન લોડ થઈ શક્યા નહીં:',
       'Add category': 'કેટેગરી ઉમેરો',
       'Add subcategory': 'સબકેટેગરી ઉમેરો',
       'Category type': 'કેટેગરીનો પ્રકાર',
@@ -325,63 +385,108 @@ class AppStrings {
       'Rename category': 'કેટેગરીનું નામ બદલો',
       'Rename failed:': 'નામ બદલવામાં નિષ્ફળતા:',
       'Archive category?': 'કેટેગરી આર્કાઇવ કરવી છે?',
-      'Categories already used by active transactions cannot be archived. This keeps transaction history consistent.': 'સક્રિય ટ્રાન્ઝેક્શનમાં વપરાયેલી કેટેગરી આર્કાઇવ કરી શકાતી નથી. આથી ટ્રાન્ઝેક્શન ઇતિહાસ સુસંગત રહે છે.',
+      'Categories already used by active transactions cannot be archived. This keeps transaction history consistent.':
+          'સક્રિય ટ્રાન્ઝેક્શનમાં વપરાયેલી કેટેગરી આર્કાઇવ કરી શકાતી નથી. આથી ટ્રાન્ઝેક્શન ઇતિહાસ સુસંગત રહે છે.',
       'Archive blocked:': 'આર્કાઇવ અટકાવ્યું:',
       'No categories yet.': 'હજુ કોઈ કેટેગરી નથી.',
       'Subcategories': 'સબકેટેગરીઝ',
       'Archived': 'આર્કાઇવ કરેલી',
       'Active': 'સક્રિય',
-
-      'Settings': 'સેટિંગ્સ', 'Language': 'ભાષા',
-      'Appearance': 'દેખાવ', 'App theme': 'એપ થીમ', 'System': 'સિસ્ટમ', 'Light': 'લાઇટ', 'Dark': 'ડાર્ક',
-      'Choose System, Light or Dark appearance. This preference is saved on this device and is independent of the selected finance profile.': 'સિસ્ટમ, લાઇટ અથવા ડાર્ક દેખાવ પસંદ કરો. આ પસંદગી આ ડિવાઇસમાં સેવ થાય છે અને ફાઇનાન્સ પ્રોફાઇલથી અલગ છે.',
+      'Settings': 'સેટિંગ્સ',
+      'Language': 'ભાષા',
+      'Appearance': 'દેખાવ',
+      'App theme': 'એપ થીમ',
+      'System': 'સિસ્ટમ',
+      'Light': 'લાઇટ',
+      'Dark': 'ડાર્ક',
+      'Choose System, Light or Dark appearance. This preference is saved on this device and is independent of the selected finance profile.':
+          'સિસ્ટમ, લાઇટ અથવા ડાર્ક દેખાવ પસંદ કરો. આ પસંદગી આ ડિવાઇસમાં સેવ થાય છે અને ફાઇનાન્સ પ્રોફાઇલથી અલગ છે.',
       'Choose app language': 'એપ્લિકેશનની ભાષા પસંદ કરો',
-      'English': 'અંગ્રેજી', 'Gujarati': 'ગુજરાતી', 'Hindi': 'હિન્દી',
-      'Language applies across the app and is saved on this device.': 'ભાષા આખી એપમાં લાગુ થશે અને આ ડિવાઇસમાં સેવ થશે.',
+      'English': 'અંગ્રેજી',
+      'Gujarati': 'ગુજરાતી',
+      'Hindi': 'હિન્દી',
+      'Language applies across the app and is saved on this device.':
+          'ભાષા આખી એપમાં લાગુ થશે અને આ ડિવાઇસમાં સેવ થશે.',
       'Date format': 'તારીખનું ફોર્મેટ',
-      'Choose how dates appear in the app. This preference is stored on this device and is independent of the selected finance profile.': 'એપમાં તારીખ કેવી દેખાય તે પસંદ કરો. આ પસંદગી આ ડિવાઇસમાં સેવ થાય છે અને પસંદ કરેલી ફાઇનાન્સ પ્રોફાઇલથી અલગ છે.',
-      'Display format': 'દેખાવનું ફોર્મેટ', 'Live preview': 'લાઇવ પ્રિવ્યૂ',
+      'Choose how dates appear in the app. This preference is stored on this device and is independent of the selected finance profile.':
+          'એપમાં તારીખ કેવી દેખાય તે પસંદ કરો. આ પસંદગી આ ડિવાઇસમાં સેવ થાય છે અને પસંદ કરેલી ફાઇનાન્સ પ્રોફાઇલથી અલગ છે.',
+      'Display format': 'દેખાવનું ફોર્મેટ',
+      'Live preview': 'લાઇવ પ્રિવ્યૂ',
       'Bank SMS import': 'બેંક SMS ઇમ્પોર્ટ',
       'Import transaction from SMS': 'SMS માંથી ટ્રાન્ઝેક્શન ઇમ્પોર્ટ કરો',
       'Paste from clipboard': 'ક્લિપબોર્ડમાંથી પેસ્ટ કરો',
-      'Paste a bank SMS and review the detected transaction. No inbox permission is needed.': 'બેંક SMS પેસ્ટ કરો અને મળેલ ટ્રાન્ઝેક્શન તપાસો. Inbox permission જરૂરી નથી.',
+      'Paste a bank SMS and review the detected transaction. No inbox permission is needed.':
+          'બેંક SMS પેસ્ટ કરો અને મળેલ ટ્રાન્ઝેક્શન તપાસો. Inbox permission જરૂરી નથી.',
       'Import TrackWallet CSV': 'TrackWallet CSV ઇમ્પોર્ટ',
-      'Preview and import transactions from a CSV export.': 'CSV ફાઇલમાંથી ટ્રાન્ઝેક્શનનું પ્રિવ્યૂ કરીને ઇમ્પોર્ટ કરો.',
+      'Preview and import transactions from a CSV export.':
+          'CSV ફાઇલમાંથી ટ્રાન્ઝેક્શનનું પ્રિવ્યૂ કરીને ઇમ્પોર્ટ કરો.',
       'Preview TrackWallet PDF text': 'TrackWallet PDF લખાણનું પ્રિવ્યૂ',
-      'Extract selectable text for format review': 'ફોર્મેટ તપાસવા પસંદ કરી શકાય તેવું લખાણ કાઢો',
-      'Good day': 'નમસ્તે', 'Current account balances': 'હાલના એકાઉન્ટ બેલેન્સ',
-      'Income': 'આવક', 'Expense': 'ખર્ચ', 'Transfer': 'ટ્રાન્સફર',
-      'Quick actions': 'ઝડપી ક્રિયાઓ', 'Accounts': 'એકાઉન્ટ્સ',
-      'Categories': 'કેટેગરીઝ', 'Notifications': 'નોટિફિકેશન્સ',
-      'Budgets': 'બજેટ', 'Reports': 'રિપોર્ટ્સ', 'Data integrity': 'ડેટા ઇન્ટેગ્રિટી',
-      'Ledger': 'લેજર', 'Reminders': 'રિમાઇન્ડર્સ',
-      'Recent transactions': 'તાજેતરના ટ્રાન્ઝેક્શન', 'View all': 'બધા જુઓ',
-      'No transactions yet. Add your first income or expense.': 'હજુ કોઈ ટ્રાન્ઝેક્શન નથી. તમારી પહેલી આવક અથવા ખર્ચ ઉમેરો.',
-      'Quick entry': 'ઝડપી એન્ટ્રી', 'Settings': 'સેટિંગ્સ',
-      'Refresh dashboard': 'ડેશબોર્ડ રિફ્રેશ કરો', 'Previous month': 'પહેલાનો મહિનો',
-      'Next month': 'આગળનો મહિનો', 'Select and unlock a profile to see your financial summary.': 'નાણાકીય સારાંશ જોવા પ્રોફાઇલ પસંદ કરીને અનલોક કરો.',
-      'Balances are shown separately by currency. No currency conversion is applied.': 'બેલેન્સ દરેક ચલણ પ્રમાણે અલગ બતાવાય છે. ચલણ રૂપાંતર કરવામાં આવતું નથી.',
-      'Account': 'એકાઉન્ટ', 'Add account': 'એકાઉન્ટ ઉમેરો',
-      'Account name': 'એકાઉન્ટનું નામ', 'Account type': 'એકાઉન્ટનો પ્રકાર',
-      'Bank': 'બેંક', 'Cash': 'રોકડ', 'Savings': 'બચત',
-      'Opening balance (₹)': 'શરૂઆતનું બેલેન્સ (₹)', 'Opening': 'શરૂઆતનું',
-      'Cancel': 'રદ કરો', 'Create account': 'એકાઉન્ટ બનાવો',
-      'Enter a valid account name and opening balance.': 'યોગ્ય એકાઉન્ટ નામ અને શરૂઆતનું બેલેન્સ દાખલ કરો.',
-      'Account created.': 'એકાઉન્ટ બનાવાયું.', 'Rename account': 'એકાઉન્ટનું નામ બદલો',
-      'Save': 'સેવ કરો', 'Archive account?': 'એકાઉન્ટ આર્કાઇવ કરવું છે?',
-      'Archived accounts stay in history but cannot be selected for new transactions.': 'આર્કાઇવ એકાઉન્ટ ઇતિહાસમાં રહેશે, પરંતુ નવા ટ્રાન્ઝેક્શન માટે પસંદ કરી શકાશે નહીં.',
-      'Archive': 'આર્કાઇવ કરો', 'Archived': 'આર્કાઇવ કરેલું',
-      'No transactions for this account.': 'આ એકાઉન્ટ માટે કોઈ ટ્રાન્ઝેક્શન નથી.',
+      'Extract selectable text for format review':
+          'ફોર્મેટ તપાસવા પસંદ કરી શકાય તેવું લખાણ કાઢો',
+      'Good day': 'નમસ્તે',
+      'Current account balances': 'હાલના એકાઉન્ટ બેલેન્સ',
+      'Income': 'આવક',
+      'Expense': 'ખર્ચ',
+      'Transfer': 'ટ્રાન્સફર',
+      'Quick actions': 'ઝડપી ક્રિયાઓ',
+      'Accounts': 'એકાઉન્ટ્સ',
+      'Categories': 'કેટેગરીઝ',
+      'Notifications': 'નોટિફિકેશન્સ',
+      'Budgets': 'બજેટ',
+      'Reports': 'રિપોર્ટ્સ',
+      'Data integrity': 'ડેટા ઇન્ટેગ્રિટી',
+      'Ledger': 'લેજર',
+      'Reminders': 'રિમાઇન્ડર્સ',
+      'Recent transactions': 'તાજેતરના ટ્રાન્ઝેક્શન',
+      'View all': 'બધા જુઓ',
+      'No transactions yet. Add your first income or expense.':
+          'હજુ કોઈ ટ્રાન્ઝેક્શન નથી. તમારી પહેલી આવક અથવા ખર્ચ ઉમેરો.',
+      'Quick entry': 'ઝડપી એન્ટ્રી',
+      'Settings': 'સેટિંગ્સ',
+      'Refresh dashboard': 'ડેશબોર્ડ રિફ્રેશ કરો',
+      'Previous month': 'પહેલાનો મહિનો',
+      'Next month': 'આગળનો મહિનો',
+      'Select and unlock a profile to see your financial summary.':
+          'નાણાકીય સારાંશ જોવા પ્રોફાઇલ પસંદ કરીને અનલોક કરો.',
+      'Balances are shown separately by currency. No currency conversion is applied.':
+          'બેલેન્સ દરેક ચલણ પ્રમાણે અલગ બતાવાય છે. ચલણ રૂપાંતર કરવામાં આવતું નથી.',
+      'Account': 'એકાઉન્ટ',
+      'Add account': 'એકાઉન્ટ ઉમેરો',
+      'Account name': 'એકાઉન્ટનું નામ',
+      'Account type': 'એકાઉન્ટનો પ્રકાર',
+      'Bank': 'બેંક',
+      'Cash': 'રોકડ',
+      'Savings': 'બચત',
+      'Opening balance (₹)': 'શરૂઆતનું બેલેન્સ (₹)',
+      'Opening': 'શરૂઆતનું',
+      'Cancel': 'રદ કરો',
+      'Create account': 'એકાઉન્ટ બનાવો',
+      'Enter a valid account name and opening balance.':
+          'યોગ્ય એકાઉન્ટ નામ અને શરૂઆતનું બેલેન્સ દાખલ કરો.',
+      'Account created.': 'એકાઉન્ટ બનાવાયું.',
+      'Rename account': 'એકાઉન્ટનું નામ બદલો',
+      'Save': 'સેવ કરો',
+      'Archive account?': 'એકાઉન્ટ આર્કાઇવ કરવું છે?',
+      'Archived accounts stay in history but cannot be selected for new transactions.':
+          'આર્કાઇવ એકાઉન્ટ ઇતિહાસમાં રહેશે, પરંતુ નવા ટ્રાન્ઝેક્શન માટે પસંદ કરી શકાશે નહીં.',
+      'Archive': 'આર્કાઇવ કરો',
+      'Archived': 'આર્કાઇવ કરેલું',
+      'No transactions for this account.':
+          'આ એકાઉન્ટ માટે કોઈ ટ્રાન્ઝેક્શન નથી.',
       'Tap to view history': 'ઇતિહાસ જોવા ટેપ કરો',
-      'No accounts yet. Add your first account.': 'હજુ એકાઉન્ટ નથી. તમારું પહેલું એકાઉન્ટ ઉમેરો.',
+      'No accounts yet. Add your first account.':
+          'હજુ એકાઉન્ટ નથી. તમારું પહેલું એકાઉન્ટ ઉમેરો.',
     },
-        'hi': {
+    'hi': {
       'Budget threshold alerts': 'बजट सीमा सूचनाएँ',
       'Warning alert at': 'चेतावनी सूचना',
-      'First alert when spending reaches this percentage.': 'खर्च इस प्रतिशत तक पहुँचने पर पहली सूचना।',
+      'First alert when spending reaches this percentage.':
+          'खर्च इस प्रतिशत तक पहुँचने पर पहली सूचना।',
       'Limit alert at': 'सीमा सूचना',
-      'Second alert when spending reaches this percentage.': 'खर्च इस प्रतिशत तक पहुँचने पर दूसरी सूचना।',
-      'The warning percentage must be lower than the limit percentage. Alerts are generated only from saved expenses.': 'चेतावनी प्रतिशत सीमा प्रतिशत से कम होना चाहिए। सूचनाएँ केवल सेव किए गए खर्च से बनती हैं।',
+      'Second alert when spending reaches this percentage.':
+          'खर्च इस प्रतिशत तक पहुँचने पर दूसरी सूचना।',
+      'The warning percentage must be lower than the limit percentage. Alerts are generated only from saved expenses.':
+          'चेतावनी प्रतिशत सीमा प्रतिशत से कम होना चाहिए। सूचनाएँ केवल सेव किए गए खर्च से बनती हैं।',
       'Export selected transactions': 'चुने गए लेन-देन एक्सपोर्ट करें',
       'transactions exported to CSV.': 'लेन-देन CSV में एक्सपोर्ट हुए।',
       'CSV export failed:': 'CSV एक्सपोर्ट विफल:',
@@ -389,34 +494,43 @@ class AppStrings {
       'Transfer out': 'ट्रांसफर गया',
       'From': 'से',
       'To': 'को',
-      'Select income-only or expense-only transactions to assign one category.': 'एक श्रेणी देने के लिए केवल आय या केवल खर्च वाले लेन-देन चुनें।',
+      'Select income-only or expense-only transactions to assign one category.':
+          'एक श्रेणी देने के लिए केवल आय या केवल खर्च वाले लेन-देन चुनें।',
       'No active category is available.': 'कोई सक्रिय श्रेणी उपलब्ध नहीं है।',
       'Assign category to selected': 'चुने गए लेन-देन को श्रेणी दें',
       'Apply': 'लागू करें',
       'transactions updated.': 'लेन-देन अपडेट हुए।',
-      'Category update failed. No selected transactions were changed.': 'श्रेणी अपडेट विफल। किसी चुने गए लेन-देन में बदलाव नहीं हुआ।',
+      'Category update failed. No selected transactions were changed.':
+          'श्रेणी अपडेट विफल। किसी चुने गए लेन-देन में बदलाव नहीं हुआ।',
       'Duplicate transaction?': 'लेन-देन की कॉपी बनाएं?',
-      'A new transaction will be created with the same amount, date, account and category. Bank reference will not be copied.': 'उसी राशि, तारीख, खाते और श्रेणी के साथ नया लेन-देन बनेगा। बैंक रेफरेंस कॉपी नहीं होगा।',
+      'A new transaction will be created with the same amount, date, account and category. Bank reference will not be copied.':
+          'उसी राशि, तारीख, खाते और श्रेणी के साथ नया लेन-देन बनेगा। बैंक रेफरेंस कॉपी नहीं होगा।',
       'Duplicate': 'कॉपी बनाएं',
-      'Transaction duplicated. Review the new entry.': 'लेन-देन की कॉपी बन गई। नई एंट्री जांचें।',
+      'Transaction duplicated. Review the new entry.':
+          'लेन-देन की कॉपी बन गई। नई एंट्री जांचें।',
       'Could not duplicate transaction:': 'लेन-देन की कॉपी नहीं बन सकी:',
       'Assign category': 'श्रेणी दें',
       'Export selected CSV': 'चुने गए CSV एक्सपोर्ट करें',
       'Move selected transactions to Bin?': 'चुने गए लेन-देन को Bin में भेजें?',
-      'The selected transactions will be hidden from active history. This action is atomic. If one item is controlled by Ledger, none of the selected items will be moved.': 'चुने गए लेन-देन सक्रिय इतिहास से छिप जाएंगे। यह कार्रवाई एक साथ होती है। यदि कोई एक लेन-देन Ledger द्वारा नियंत्रित है, तो कोई भी लेन-देन नहीं हटेगा।',
+      'The selected transactions will be hidden from active history. This action is atomic. If one item is controlled by Ledger, none of the selected items will be moved.':
+          'चुने गए लेन-देन सक्रिय इतिहास से छिप जाएंगे। यह कार्रवाई एक साथ होती है। यदि कोई एक लेन-देन Ledger द्वारा नियंत्रित है, तो कोई भी लेन-देन नहीं हटेगा।',
       'Select all visible': 'दिख रहे सभी चुनें',
       'Move selected to Bin': 'चुने गए Bin में भेजें',
       'Clear selection': 'चयन हटाएं',
       'selected': 'चुने गए',
       'transactions moved to Bin.': 'लेन-देन Bin में भेजे गए।',
-      'Bulk action failed. No selected transactions were moved.': 'Bulk कार्रवाई विफल हुई। कोई भी चुना गया लेन-देन नहीं हटाया गया।',
+      'Bulk action failed. No selected transactions were moved.':
+          'Bulk कार्रवाई विफल हुई। कोई भी चुना गया लेन-देन नहीं हटाया गया।',
       'Account activity': 'खाते की गतिविधि',
       'Transfer in': 'ट्रांसफर प्राप्त',
       'Transfer out': 'ट्रांसफर भेजा',
       'Transactions': 'लेन-देन',
-      'Enter a valid three-letter currency code.': 'मान्य तीन अक्षरों वाला मुद्रा कोड दर्ज करें।',
-      'Transfer accounts must use the same currency.': 'ट्रांसफर के लिए दोनों खातों की मुद्रा समान होनी चाहिए।',
-      'No other account uses this currency. Add an account with the same currency to transfer.': 'इस मुद्रा वाला कोई दूसरा खाता नहीं है। ट्रांसफर के लिए इसी मुद्रा का खाता जोड़ें।',
+      'Enter a valid three-letter currency code.':
+          'मान्य तीन अक्षरों वाला मुद्रा कोड दर्ज करें।',
+      'Transfer accounts must use the same currency.':
+          'ट्रांसफर के लिए दोनों खातों की मुद्रा समान होनी चाहिए।',
+      'No other account uses this currency. Add an account with the same currency to transfer.':
+          'इस मुद्रा वाला कोई दूसरा खाता नहीं है। ट्रांसफर के लिए इसी मुद्रा का खाता जोड़ें।',
       'Currency code (3 letters)': 'मुद्रा कोड (3 अक्षर)',
       'Example: INR, USD, EUR': 'उदाहरण: INR, USD, EUR',
       'Opening balance': 'शुरुआती शेष राशि',
@@ -424,17 +538,23 @@ class AppStrings {
       'Amount (₹)': 'राशि (₹)',
       'Invalid amount': 'अमान्य राशि',
       'Transaction type': 'लेनदेन का प्रकार',
-      'Merchant / counterparty (optional)': 'व्यापारी / संबंधित पक्ष (वैकल्पिक)',
+      'Merchant / counterparty (optional)':
+          'व्यापारी / संबंधित पक्ष (वैकल्पिक)',
       'Bank reference (optional)': 'बैंक रेफरेंस (वैकल्पिक)',
       'Bulk bank SMS import': 'बल्क बैंक SMS इम्पोर्ट',
-      'Paste multiple completed transaction SMS messages. Separate each message with a blank line. The app does not read your inbox.': 'एक से अधिक पूर्ण लेनदेन SMS पेस्ट करें। हर SMS के बीच खाली पंक्ति रखें। ऐप आपका इनबॉक्स नहीं पढ़ता।',
+      'Paste multiple completed transaction SMS messages. Separate each message with a blank line. The app does not read your inbox.':
+          'एक से अधिक पूर्ण लेनदेन SMS पेस्ट करें। हर SMS के बीच खाली पंक्ति रखें। ऐप आपका इनबॉक्स नहीं पढ़ता।',
       'Bank SMS messages': 'बैंक SMS संदेश',
       'Detect and review batch': 'बैच पहचानें और समीक्षा करें',
       'Skipped SMS report': 'छोड़े गए SMS की रिपोर्ट',
-      'These messages were not recognized and were not saved.': 'इन संदेशों की पहचान नहीं हुई और इन्हें सेव नहीं किया गया।',
-      'Message exceeds the 5,000 character limit': 'संदेश 5,000 अक्षरों की सीमा से बड़ा है',
-      'OTP, balance, due, failed or reversed message': 'OTP, बैलेंस, बकाया, विफल या रिवर्स संदेश',
-      'Transaction direction is unclear': 'लेनदेन आय है या खर्च, यह स्पष्ट नहीं है',
+      'These messages were not recognized and were not saved.':
+          'इन संदेशों की पहचान नहीं हुई और इन्हें सेव नहीं किया गया।',
+      'Message exceeds the 5,000 character limit':
+          'संदेश 5,000 अक्षरों की सीमा से बड़ा है',
+      'OTP, balance, due, failed or reversed message':
+          'OTP, बैलेंस, बकाया, विफल या रिवर्स संदेश',
+      'Transaction direction is unclear':
+          'लेनदेन आय है या खर्च, यह स्पष्ट नहीं है',
       'Transaction amount was not found': 'लेनदेन की राशि नहीं मिली',
       'Transaction amount is invalid': 'लेनदेन की राशि अमान्य है',
       'Message is empty': 'संदेश खाली है',
@@ -445,54 +565,74 @@ class AppStrings {
       'Recent SMS import attempts': 'हाल के SMS इम्पोर्ट प्रयास',
       'No SMS import attempts yet.': 'अभी तक कोई SMS इम्पोर्ट प्रयास नहीं है।',
       'Duplicate': 'डुप्लिकेट',
-      'Repeated reference in this pasted batch': 'इस पेस्ट किए गए बैच में रेफरेंस दोहराया गया है',
-      'This bank reference already exists in your transactions': 'यह बैंक रेफरेंस पहले से आपके लेनदेन में है',
-      'Repeated identical SMS in this pasted batch': 'इस बैच में यही SMS दोहराया गया है',
-      'Current local time will be used; verify after saving.': 'वर्तमान स्थानीय समय उपयोग होगा; सेव करने के बाद जाँचें।',
+      'Repeated reference in this pasted batch':
+          'इस पेस्ट किए गए बैच में रेफरेंस दोहराया गया है',
+      'This bank reference already exists in your transactions':
+          'यह बैंक रेफरेंस पहले से आपके लेनदेन में है',
+      'Repeated identical SMS in this pasted batch':
+          'इस बैच में यही SMS दोहराया गया है',
+      'Current local time will be used; verify after saving.':
+          'वर्तमान स्थानीय समय उपयोग होगा; सेव करने के बाद जाँचें।',
       'No transaction has been saved': 'कोई लेनदेन सेव नहीं हुआ',
-      'No transaction has been saved yet. Review transaction details before saving.': 'अभी कोई लेनदेन सेव नहीं हुआ है। सेव करने से पहले विवरण जाँचें।',
-      'Confirm bank account for this SMS.': 'इस SMS के लिए बैंक खाते की पुष्टि करें।',
+      'No transaction has been saved yet. Review transaction details before saving.':
+          'अभी कोई लेनदेन सेव नहीं हुआ है। सेव करने से पहले विवरण जाँचें।',
+      'Confirm bank account for this SMS.':
+          'इस SMS के लिए बैंक खाते की पुष्टि करें।',
       'Transaction date & time': 'लेनदेन की तारीख और समय',
-      'Bank account last 4 digits (optional)': 'बैंक खाते के अंतिम 4 अंक (वैकल्पिक)',
+      'Bank account last 4 digits (optional)':
+          'बैंक खाते के अंतिम 4 अंक (वैकल्पिक)',
       'Bank account suffix': 'बैंक खाते के अंतिम अंक',
       'Last 4 digits (optional)': 'अंतिम 4 अंक (वैकल्पिक)',
       'Set bank account last 4 digits': 'बैंक खाते के अंतिम 4 अंक सेट करें',
       'Confirm bank account': 'बैंक खाते की पुष्टि करें',
-      'A matching last-four-digit suffix is only a suggestion. Confirm the account.': 'अंतिम चार अंकों का मेल केवल सुझाव है। खाते की पुष्टि करें।',
+      'A matching last-four-digit suffix is only a suggestion. Confirm the account.':
+          'अंतिम चार अंकों का मेल केवल सुझाव है। खाते की पुष्टि करें।',
       'Possible transaction date and time': 'संभावित लेनदेन की तारीख और समय',
       'CSV account mapping': 'CSV खाते का मैपिंग',
       'From Account': 'किस खाते से',
       'To Account': 'किस खाते में',
-      'Transfer rows require explicit From Account and To Account columns.': 'ट्रांसफर के लिए CSV में From Account और To Account दोनों कॉलम आवश्यक हैं।',
-      'Transfer source and destination accounts must be different.': 'ट्रांसफर का स्रोत और गंतव्य खाता अलग होना चाहिए।',
-      'No income or expense transactions in this month.': 'इस महीने आय या खर्च का कोई लेनदेन नहीं है。',
+      'Transfer rows require explicit From Account and To Account columns.':
+          'ट्रांसफर के लिए CSV में From Account और To Account दोनों कॉलम आवश्यक हैं।',
+      'Transfer source and destination accounts must be different.':
+          'ट्रांसफर का स्रोत और गंतव्य खाता अलग होना चाहिए।',
+      'No income or expense transactions in this month.':
+          'इस महीने आय या खर्च का कोई लेनदेन नहीं है。',
       'Income & expense trends': 'आय और खर्च का रुझान',
       '6 months': '6 महीने',
       '12 months': '12 महीने',
-      'No income or expense history in this period.': 'इस अवधि में आय या खर्च का इतिहास नहीं है।',
-      'Bars compare income and expenses month by month. Each currency is shown separately.': 'हर मुद्रा के लिए महीने के अनुसार आय और खर्च की तुलना दिखाई जाती है।',
+      'No income or expense history in this period.':
+          'इस अवधि में आय या खर्च का इतिहास नहीं है।',
+      'Bars compare income and expenses month by month. Each currency is shown separately.':
+          'हर मुद्रा के लिए महीने के अनुसार आय और खर्च की तुलना दिखाई जाती है।',
       'Budget vs Actual': 'बजट बनाम वास्तविक खर्च',
       'Over budget': 'बजट से अधिक खर्च',
       'Approaching budget (80%+)': 'बजट के करीब (80%+)',
       'Within budget': 'बजट के भीतर',
       'How this report is calculated': 'इस रिपोर्ट की गणना कैसे होती है',
-      'Only non-deleted income and expense transactions dated within the selected month or custom date range are included. Transfers are excluded from income and expense totals. Different currencies are reported separately without conversion.': 'चुने गए महीने या कस्टम तारीख सीमा के केवल सक्रिय आय और खर्च लेनदेन शामिल हैं। ट्रांसफर को आय या खर्च में नहीं गिना जाता। अलग-अलग मुद्राएँ अलग दिखाई जाती हैं।',
+      'Only non-deleted income and expense transactions dated within the selected month or custom date range are included. Transfers are excluded from income and expense totals. Different currencies are reported separately without conversion.':
+          'चुने गए महीने या कस्टम तारीख सीमा के केवल सक्रिय आय और खर्च लेनदेन शामिल हैं। ट्रांसफर को आय या खर्च में नहीं गिना जाता। अलग-अलग मुद्राएँ अलग दिखाई जाती हैं।',
       'Net cash flow': 'शुद्ध नकदी प्रवाह',
       'Expense by category': 'श्रेणी के अनुसार खर्च',
-      'No expense transactions by category this month.': 'इस महीने श्रेणी के अनुसार कोई खर्च नहीं है।',
+      'No expense transactions by category this month.':
+          'इस महीने श्रेणी के अनुसार कोई खर्च नहीं है।',
       'Create budget': 'बजट बनाएँ',
       'Weekly': 'साप्ताहिक',
       'Monthly': 'मासिक',
       'Yearly': 'वार्षिक',
       'All expenses': 'सभी खर्च',
       'Create': 'बनाएँ',
-      'Enter a name and a valid positive budget limit.': 'नाम और सही सकारात्मक बजट सीमा दर्ज करें।',
+      'Enter a name and a valid positive budget limit.':
+          'नाम और सही सकारात्मक बजट सीमा दर्ज करें।',
       'Edit budget': 'बजट संपादित करें',
-      'The existing budget period and its dates will remain unchanged.': 'मौजूदा बजट अवधि और उसकी तारीखें नहीं बदलेंगी।',
+      'The existing budget period and its dates will remain unchanged.':
+          'मौजूदा बजट अवधि और उसकी तारीखें नहीं बदलेंगी।',
       'Archive budget?': 'बजट आर्काइव करें?',
-      'Archived budgets are hidden from the active budget list.': 'आर्काइव किए गए बजट सक्रिय सूची में नहीं दिखेंगे।',
-      'No budgets yet. Create your first budget.': 'अभी कोई बजट नहीं है। अपना पहला बजट बनाएँ।',
-      'No active budgets. Archived budgets are listed below.': 'कोई सक्रिय बजट नहीं है। आर्काइव किए गए बजट नीचे हैं।',
+      'Archived budgets are hidden from the active budget list.':
+          'आर्काइव किए गए बजट सक्रिय सूची में नहीं दिखेंगे।',
+      'No budgets yet. Create your first budget.':
+          'अभी कोई बजट नहीं है। अपना पहला बजट बनाएँ।',
+      'No active budgets. Archived budgets are listed below.':
+          'कोई सक्रिय बजट नहीं है। आर्काइव किए गए बजट नीचे हैं।',
       'Edit': 'संपादित करें',
       'Budget history': 'बजट इतिहास',
       'Restore': 'पुनर्स्थापित करें',
@@ -500,27 +640,34 @@ class AppStrings {
       'Transfer reminder': 'ट्रांसफर रिमाइंडर',
       'Daily': 'दैनिक',
       'First reminder date and time': 'पहली रिमाइंडर तारीख और समय',
-      'This creates a reminder only. It will never post a transaction automatically.': 'यह केवल रिमाइंडर बनाता है। यह अपने आप कोई लेनदेन दर्ज नहीं करेगा।',
+      'This creates a reminder only. It will never post a transaction automatically.':
+          'यह केवल रिमाइंडर बनाता है। यह अपने आप कोई लेनदेन दर्ज नहीं करेगा।',
       'Edit recurring reminder': 'आवर्ती रिमाइंडर संपादित करें',
       'Next due date and time': 'अगली नियत तारीख और समय',
       'Advance reminder?': 'रिमाइंडर आगे बढ़ाएँ?',
       'Advance date': 'तारीख आगे बढ़ाएँ',
       'Delete reminder?': 'रिमाइंडर हटाएँ?',
-      'This removes the reminder only. No transaction or account balance is changed.': 'इससे केवल रिमाइंडर हटेगा। कोई लेनदेन या अकाउंट बैलेंस नहीं बदलेगा।',
+      'This removes the reminder only. No transaction or account balance is changed.':
+          'इससे केवल रिमाइंडर हटेगा। कोई लेनदेन या अकाउंट बैलेंस नहीं बदलेगा।',
       'Delete': 'हटाएँ',
       'Change next due date': 'अगली नियत तारीख बदलें',
       'Advance to next occurrence': 'अगली आवृत्ति पर जाएँ',
       'Recurring & Reminders': 'आवर्ती और रिमाइंडर',
       'Add reminder': 'रिमाइंडर जोड़ें',
-      'Reminders are prompts only. Review and confirm each transaction yourself.': 'रिमाइंडर केवल सूचना देते हैं। हर लेनदेन की जाँच और पुष्टि आप स्वयं करें।',
-      'No recurring reminders yet. Add one to get started.': 'अभी कोई आवर्ती रिमाइंडर नहीं है। शुरू करने के लिए एक जोड़ें।',
-      'Could not request notification permission.': 'सूचना अनुमति का अनुरोध नहीं हो सका।',
+      'Reminders are prompts only. Review and confirm each transaction yourself.':
+          'रिमाइंडर केवल सूचना देते हैं। हर लेनदेन की जाँच और पुष्टि आप स्वयं करें।',
+      'No recurring reminders yet. Add one to get started.':
+          'अभी कोई आवर्ती रिमाइंडर नहीं है। शुरू करने के लिए एक जोड़ें।',
+      'Could not request notification permission.':
+          'सूचना अनुमति का अनुरोध नहीं हो सका।',
       'Notification settings': 'सूचना सेटिंग्स',
       'Device permission': 'डिवाइस अनुमति',
       'Request permission': 'अनुमति माँगें',
-      'Device permission and profile notification settings are separate. Exact delivery time is not guaranteed.': 'डिवाइस अनुमति और प्रोफ़ाइल सूचना सेटिंग्स अलग हैं। सूचना ठीक उसी समय मिले, इसकी गारंटी नहीं है।',
+      'Device permission and profile notification settings are separate. Exact delivery time is not guaranteed.':
+          'डिवाइस अनुमति और प्रोफ़ाइल सूचना सेटिंग्स अलग हैं। सूचना ठीक उसी समय मिले, इसकी गारंटी नहीं है।',
       'Recurring reminders': 'आवर्ती रिमाइंडर',
-      'Allow notifications for active recurring rules.': 'सक्रिय आवर्ती नियमों के लिए सूचनाएँ अनुमति दें।',
+      'Allow notifications for active recurring rules.':
+          'सक्रिय आवर्ती नियमों के लिए सूचनाएँ अनुमति दें।',
       'At due time': 'नियत समय पर',
       '5 minutes before': '5 मिनट पहले',
       '10 minutes before': '10 मिनट पहले',
@@ -529,27 +676,34 @@ class AppStrings {
       '1 hour before': '1 घंटा पहले',
       '1 day before': '1 दिन पहले',
       'Daily reminder summary': 'दैनिक रिमाइंडर सारांश',
-      'A generic summary of due and overdue reminders.': 'नियत और समय-सीमा पार रिमाइंडर का सामान्य सारांश।',
+      'A generic summary of due and overdue reminders.':
+          'नियत और समय-सीमा पार रिमाइंडर का सामान्य सारांश।',
       'Summary time': 'सारांश का समय',
       'Notification history': 'सूचना इतिहास',
-      'Review saved schedule and reconciliation operations.': 'सेव किए गए शेड्यूल और मिलान गतिविधियों की समीक्षा करें।',
+      'Review saved schedule and reconciliation operations.':
+          'सेव किए गए शेड्यूल और मिलान गतिविधियों की समीक्षा करें।',
       'Recurring rules': 'आवर्ती नियम',
-      'Manage due dates and active reminders.': 'नियत तारीखों और सक्रिय रिमाइન્ડર का प्रबंधन करें।',
-      'These settings are stored in the currently unlocked encrypted profile. Saved history records scheduling operations, not proof that the operating system displayed a notification.': 'ये सेटिंग्स वर्तमान अनलॉक एन्क्रिप्टेड प्रोफ़ाइल में सेव होती हैं। इतिहास शेड्यूल गतिविधि दर्ज करता है, यह प्रमाण नहीं कि ऑपरेटिंग सिस्टम ने सूचना दिखाई।',
+      'Manage due dates and active reminders.':
+          'नियत तारीखों और सक्रिय रिमाइન્ડર का प्रबंधन करें।',
+      'These settings are stored in the currently unlocked encrypted profile. Saved history records scheduling operations, not proof that the operating system displayed a notification.':
+          'ये सेटिंग्स वर्तमान अनलॉक एन्क्रिप्टेड प्रोफ़ाइल में सेव होती हैं। इतिहास शेड्यूल गतिविधि दर्ज करता है, यह प्रमाण नहीं कि ऑपरेटिंग सिस्टम ने सूचना दिखाई।',
       'Import transactions?': 'लेनदेन इम्पोर्ट करें?',
       'Import': 'इम्पोर्ट करें',
       'Import TrackWallet data': 'TrackWallet डेटा इम्पोर्ट',
       'Import transactions from CSV': 'CSV से लेनदेन इम्पोर्ट करें',
-      'Choose a CSV transaction export. The importer recognizes common Date, Amount, Type, Description, Account, Category and Currency columns. Review the preview and choose the destination account before importing.': 'CSV लेनदेन फ़ाइल चुनें। यह Date, Amount, Type, Description, Account, Category और Currency कॉलम पहचानता है। इम्पोर्ट से पहले प्रीव्यू देखें और गंतव्य अकाउंट चुनें।',
+      'Choose a CSV transaction export. The importer recognizes common Date, Amount, Type, Description, Account, Category and Currency columns. Review the preview and choose the destination account before importing.':
+          'CSV लेनदेन फ़ाइल चुनें। यह Date, Amount, Type, Description, Account, Category और Currency कॉलम पहचानता है। इम्पोर्ट से पहले प्रीव्यू देखें और गंतव्य अकाउंट चुनें।',
       'Choose CSV file': 'CSV फ़ाइल चुनें',
       'Destination account': 'गंतव्य अकाउंट',
-      'Import is atomic: if a new row fails validation or saving, none of the new rows are committed. Existing duplicates are skipped.': 'इम्पोर्ट एक ही लेनदेन के रूप में होता है: किसी नई पंक्ति की जाँच या सेव करने में विफलता होने पर कोई नई पंक्ति सेव नहीं होती। पहले से मौजूद डुप्लिकेट छोड़ दिए जाते हैं।',
-      'Important: the public TrackWallet store listing currently describes PDF export. This importer accepts CSV files with recognizable transaction columns. If your TrackWallet version exports only PDF, this CSV importer cannot read that PDF file.': 'महत्वपूर्ण: TrackWallet की सार्वजनिक स्टोर जानकारी PDF export बताती है। यह इम्पोर्टर पहचानने योग्य लेनदेन कॉलम वाली CSV फ़ाइल ही स्वीकार करता है। यदि आपका संस्करण केवल PDF export करता है, तो यह CSV इम्पोर्टर PDF नहीं पढ़ सकता।',
-
+      'Import is atomic: if a new row fails validation or saving, none of the new rows are committed. Existing duplicates are skipped.':
+          'इम्पोर्ट एक ही लेनदेन के रूप में होता है: किसी नई पंक्ति की जाँच या सेव करने में विफलता होने पर कोई नई पंक्ति सेव नहीं होती। पहले से मौजूद डुप्लिकेट छोड़ दिए जाते हैं।',
+      'Important: the public TrackWallet store listing currently describes PDF export. This importer accepts CSV files with recognizable transaction columns. If your TrackWallet version exports only PDF, this CSV importer cannot read that PDF file.':
+          'महत्वपूर्ण: TrackWallet की सार्वजनिक स्टोर जानकारी PDF export बताती है। यह इम्पोर्टर पहचानने योग्य लेनदेन कॉलम वाली CSV फ़ाइल ही स्वीकार करता है। यदि आपका संस्करण केवल PDF export करता है, तो यह CSV इम्पोर्टर PDF नहीं पढ़ सकता।',
       'Financial report': 'वित्तीय रिपोर्ट',
       'Export report as PDF': 'रिपोर्ट PDF के रूप में एक्सपोर्ट करें',
       'Export report as Excel': 'रिपोर्ट Excel के रूप में एक्सपोर्ट करें',
-      'Export monthly report as CSV': 'मासिक रिपोर्ट CSV के रूप में एक्सपोर्ट करें',
+      'Export monthly report as CSV':
+          'मासिक रिपोर्ट CSV के रूप में एक्सपोर्ट करें',
       'Export report as CSV': 'रिपोर्ट CSV के रूप में एक्सपोर्ट करें',
       'Summary': 'सारांश',
       'Expense category': 'खर्च श्रेणी',
@@ -560,9 +714,12 @@ class AppStrings {
       'Budget remaining': 'बजट शेष',
       'Export financial report': 'वित्तीय रिपोर्ट एक्सपोर्ट करें',
       'Report exported successfully.': 'रिपोर्ट सफलतापूर्वक एक्सपोर्ट हुई।',
-      'Report export cancelled. No file was saved.': 'रिपोर्ट एक्सपोर्ट रद्द हुआ। कोई फ़ाइल सेव नहीं हुई।',
-      'PDF report exported successfully.': 'PDF रिपोर्ट सफलतापूर्वक एक्सपोर्ट हुई।',
-      'Excel report exported successfully.': 'Excel रिपोर्ट सफलतापूर्वक एक्सपोर्ट हुई।',
+      'Report export cancelled. No file was saved.':
+          'रिपोर्ट एक्सपोर्ट रद्द हुआ। कोई फ़ाइल सेव नहीं हुई।',
+      'PDF report exported successfully.':
+          'PDF रिपोर्ट सफलतापूर्वक एक्सपोर्ट हुई।',
+      'Excel report exported successfully.':
+          'Excel रिपोर्ट सफलतापूर्वक एक्सपोर्ट हुई।',
       'Could not export report': 'रिपोर्ट एक्सपोर्ट नहीं हो सकी',
       'Select report date range': 'रिपोर्ट की तारीख सीमा चुनें',
       'Choose custom date range': 'कस्टम तारीख सीमा चुनें',
@@ -586,7 +743,8 @@ class AppStrings {
       'To date': 'अंतिम तारीख',
       'Minimum amount': 'न्यूनतम राशि',
       'Maximum amount': 'अधिकतम राशि',
-      'Select one currency to filter by amount.': 'राशि के अनुसार फ़िल्टर करने के लिए एक मुद्रा चुनें।',
+      'Select one currency to filter by amount.':
+          'राशि के अनुसार फ़िल्टर करने के लिए एक मुद्रा चुनें।',
       'Minimum amount ₹': 'न्यूनतम राशि ₹',
       'Maximum amount ₹': 'अधिकतम राशि ₹',
       'Showing': 'दिखा रहे हैं',
@@ -604,11 +762,13 @@ class AppStrings {
       'Edit transaction': 'लेनदेन संपादित करें',
       'Save changes': 'बदलाव सेव करें',
       'Move transaction to Bin?': 'लेनदेन को Bin में भेजें?',
-      'This hides the transaction from active history. It does not permanently erase the database record.': 'यह लेनदेन को सक्रिय इतिहास से छिपाता है। डेटाबेस रिकॉर्ड स्थायी रूप से नहीं मिटता।',
+      'This hides the transaction from active history. It does not permanently erase the database record.':
+          'यह लेनदेन को सक्रिय इतिहास से छिपाता है। डेटाबेस रिकॉर्ड स्थायी रूप से नहीं मिटता।',
       'Move to Bin': 'Bin में भेजें',
       'Refresh': 'रीफ़्रेश करें',
       'Categories': 'श्रेणियाँ',
-      'No categories yet. Add your first category.': 'अभी कोई श्रेणी नहीं है। अपनी पहली श्रेणी जोड़ें।',
+      'No categories yet. Add your first category.':
+          'अभी कोई श्रेणी नहीं है। अपनी पहली श्रेणी जोड़ें।',
       'Rename': 'नाम बदलें',
       'Search person, company or note': 'व्यक्ति, कंपनी या नोट खोजें',
       'Person & Company Ledger': 'व्यक्ति और कंपनी लेजर',
@@ -626,7 +786,6 @@ class AppStrings {
       'Settle': 'निपटान करें',
       'Total recorded payments / receipts': 'कुल दर्ज भुगतान / रसीदें',
       'No settlement history yet': 'अभी निपटान इतिहास नहीं है।',
-
       'Add transaction': 'लेनदेन जोड़ें',
       'Amount': 'राशि',
       'From account': 'किस अकाउंट से',
@@ -641,7 +800,8 @@ class AppStrings {
       'Note (optional)': 'नोट (वैकल्पिक)',
       'Saving…': 'सेव हो रहा है…',
       'Save transaction': 'लेनदेन सेव करें',
-      'Transfers are account-to-account movements, not income or expense.': 'ट्रांसफर अकाउंट के बीच का लेनदेन है, आय या खर्च नहीं।',
+      'Transfers are account-to-account movements, not income or expense.':
+          'ट्रांसफर अकाउंट के बीच का लेनदेन है, आय या खर्च नहीं।',
       'No entries yet': 'अभी कोई एंट्री नहीं है',
       'Add new': 'नया जोड़ें',
       'Add account': 'अकाउंट जोड़ें',
@@ -656,8 +816,10 @@ class AppStrings {
       'Transaction saved.': 'लेनदेन सेव हो गया।',
       'Select transaction date': 'लेनदेन की तारीख चुनें',
       'Select transaction time': 'लेनदेन का समय चुनें',
-      'Use current device date and time': 'डिवाइस की वर्तमान तारीख और समय उपयोग करें',
-      'Sets the transaction date and time to the current device-local time': 'लेनदेन की तारीख और समय डिवाइस के वर्तमान स्थानीय समय पर सेट करता है',
+      'Use current device date and time':
+          'डिवाइस की वर्तमान तारीख और समय उपयोग करें',
+      'Sets the transaction date and time to the current device-local time':
+          'लेनदेन की तारीख और समय डिवाइस के वर्तमान स्थानीय समय पर सेट करता है',
       'Device time zone offset:': 'डिवाइस का टाइम ज़ोन ऑफ़सेट:',
       'Stored timestamp (UTC):': 'संग्रहीत टाइमस्टैम्प (UTC):',
       'Could not complete:': 'पूरा नहीं हो सका:',
@@ -669,7 +831,8 @@ class AppStrings {
       'Account': 'अकाउंट',
       'Unknown account': 'अज्ञात अकाउंट',
       'Unknown': 'अज्ञात',
-      'Not added': 'नहीं जोड़ा गया', 'Note': 'नोट',
+      'Not added': 'नहीं जोड़ा गया',
+      'Note': 'नोट',
       'Attach receipt': 'रसीद जोड़ें',
       'Attached receipts': 'जुड़ी हुई रसीदें',
       'No receipts attached.': 'कोई रसीद नहीं जुड़ी है।',
@@ -679,8 +842,10 @@ class AppStrings {
       'Receipt encrypted and attached.': 'रसीद एन्क्रिप्ट करके जोड़ दी गई।',
       'Could not attach receipt:': 'रसीद नहीं जुड़ सकी:',
       'Could not load receipts:': 'रसीदें लोड नहीं हो सकीं:',
-      'PDF is encrypted at rest. A PDF viewer/export flow will be added separately.': 'PDF स्टोरेज में एन्क्रिप्टेड है। PDF देखने या एक्सपोर्ट की सुविधा अलग से जोड़ी जाएगी।',
-      'Could not apply transaction filters:': 'लेनदेन फ़िल्टर लागू नहीं हो सके:',
+      'PDF is encrypted at rest. A PDF viewer/export flow will be added separately.':
+          'PDF स्टोरेज में एन्क्रिप्टेड है। PDF देखने या एक्सपोर्ट की सुविधा अलग से जोड़ी जाएगी।',
+      'Could not apply transaction filters:':
+          'लेनदेन फ़िल्टर लागू नहीं हो सके:',
       'Could not load older transactions:': 'पुराने लेनदेन लोड नहीं हो सके:',
       'Add category': 'श्रेणी जोड़ें',
       'Add subcategory': 'उपश्रेणी जोड़ें',
@@ -691,59 +856,101 @@ class AppStrings {
       'Rename category': 'श्रेणी का नाम बदलें',
       'Rename failed:': 'नाम बदलना विफल रहा:',
       'Archive category?': 'श्रेणी आर्काइव करें?',
-      'Categories already used by active transactions cannot be archived. This keeps transaction history consistent.': 'सक्रिय लेनदेन में उपयोग की गई श्रेणियों को आर्काइव नहीं किया जा सकता। इससे लेनदेन इतिहास सही रहता है।',
+      'Categories already used by active transactions cannot be archived. This keeps transaction history consistent.':
+          'सक्रिय लेनदेन में उपयोग की गई श्रेणियों को आर्काइव नहीं किया जा सकता। इससे लेनदेन इतिहास सही रहता है।',
       'Archive blocked:': 'आर्काइव रोक दिया गया:',
       'No categories yet.': 'अभी कोई श्रेणी नहीं है।',
       'Subcategories': 'उपश्रेणियाँ',
       'Archived': 'आर्काइव की गई',
       'Active': 'सक्रिय',
-
-      'Settings': 'सेटिंग्स', 'Language': 'भाषा',
-      'Appearance': 'दिखावट', 'App theme': 'ऐप थीम', 'System': 'सिस्टम', 'Light': 'लाइट', 'Dark': 'डार्क',
-      'Choose System, Light or Dark appearance. This preference is saved on this device and is independent of the selected finance profile.': 'सिस्टम, लाइट या डार्क दिखावट चुनें। यह पसंद इस डिवाइस पर सेव होती है और वित्त प्रोफ़ाइल से अलग है।',
+      'Settings': 'सेटिंग्स',
+      'Language': 'भाषा',
+      'Appearance': 'दिखावट',
+      'App theme': 'ऐप थीम',
+      'System': 'सिस्टम',
+      'Light': 'लाइट',
+      'Dark': 'डार्क',
+      'Choose System, Light or Dark appearance. This preference is saved on this device and is independent of the selected finance profile.':
+          'सिस्टम, लाइट या डार्क दिखावट चुनें। यह पसंद इस डिवाइस पर सेव होती है और वित्त प्रोफ़ाइल से अलग है।',
       'Choose app language': 'ऐप की भाषा चुनें',
-      'English': 'अंग्रेज़ी', 'Gujarati': 'गुजराती', 'Hindi': 'हिंदी',
-      'Language applies across the app and is saved on this device.': 'भाषा पूरे ऐप में लागू होगी और इस डिवाइस पर सेव होगी।',
+      'English': 'अंग्रेज़ी',
+      'Gujarati': 'गुजराती',
+      'Hindi': 'हिंदी',
+      'Language applies across the app and is saved on this device.':
+          'भाषा पूरे ऐप में लागू होगी और इस डिवाइस पर सेव होगी।',
       'Date format': 'तारीख का प्रारूप',
-      'Choose how dates appear in the app. This preference is stored on this device and is independent of the selected finance profile.': 'ऐप में तारीख कैसे दिखे, यह चुनें। यह पसंद इस डिवाइस पर सेव होती है और चुनी गई वित्त प्रोफ़ाइल से अलग है।',
-      'Display format': 'दिखाने का प्रारूप', 'Live preview': 'लाइव प्रीव्यू',
+      'Choose how dates appear in the app. This preference is stored on this device and is independent of the selected finance profile.':
+          'ऐप में तारीख कैसे दिखे, यह चुनें। यह पसंद इस डिवाइस पर सेव होती है और चुनी गई वित्त प्रोफ़ाइल से अलग है।',
+      'Display format': 'दिखाने का प्रारूप',
+      'Live preview': 'लाइव प्रीव्यू',
       'Bank SMS import': 'बैंक SMS इम्पोर्ट',
       'Import transaction from SMS': 'SMS से लेनदेन इम्पोर्ट करें',
       'Paste from clipboard': 'क्लिपबोर्ड से पेस्ट करें',
-      'Paste a bank SMS and review the detected transaction. No inbox permission is needed.': 'बैंक SMS पेस्ट करें और मिले लेनदेन की जाँच करें। Inbox permission की ज़रूरत नहीं है।',
+      'Paste a bank SMS and review the detected transaction. No inbox permission is needed.':
+          'बैंक SMS पेस्ट करें और मिले लेनदेन की जाँच करें। Inbox permission की ज़रूरत नहीं है।',
       'Import TrackWallet CSV': 'TrackWallet CSV इम्पोर्ट',
-      'Preview and import transactions from a CSV export.': 'CSV फ़ाइल से लेनदेन का प्रीव्यू करके इम्पोर्ट करें।',
+      'Preview and import transactions from a CSV export.':
+          'CSV फ़ाइल से लेनदेन का प्रीव्यू करके इम्पोर्ट करें।',
       'Preview TrackWallet PDF text': 'TrackWallet PDF टेक्स्ट प्रीव्यू',
-      'Extract selectable text for format review': 'फ़ॉर्मेट जाँचने के लिए चुना जा सकने वाला टेक्स्ट निकालें',
-      'Good day': 'नमस्ते', 'Current account balances': 'मौजूदा अकाउंट बैलेंस',
-      'Income': 'आय', 'Expense': 'खर्च', 'Transfer': 'ट्रांसफर',
-      'Quick actions': 'त्वरित कार्य', 'Accounts': 'अकाउंट',
-      'Categories': 'श्रेणियाँ', 'Notifications': 'सूचनाएँ',
-      'Budgets': 'बजट', 'Reports': 'रिपोर्ट', 'Data integrity': 'डेटा अखंडता',
-      'Ledger': 'लेजर', 'Reminders': 'रिमाइंडर',
-      'Recent transactions': 'हाल के लेनदेन', 'View all': 'सभी देखें',
-      'No transactions yet. Add your first income or expense.': 'अभी कोई लेनदेन नहीं है। अपनी पहली आय या खर्च जोड़ें।',
-      'Quick entry': 'त्वरित एंट्री', 'Refresh dashboard': 'डैशबोर्ड रीफ़्रेश करें',
-      'Previous month': 'पिछला महीना', 'Next month': 'अगला महीना',
-      'Select and unlock a profile to see your financial summary.': 'वित्तीय सारांश देखने के लिए प्रोफ़ाइल चुनकर अनलॉक करें।',
-      'Balances are shown separately by currency. No currency conversion is applied.': 'बैलेंस हर मुद्रा के अनुसार अलग दिखाया जाता है। मुद्रा रूपांतरण नहीं किया जाता।',
-      'Account': 'अकाउंट', 'Add account': 'अकाउंट जोड़ें',
-      'Account name': 'अकाउंट का नाम', 'Account type': 'अकाउंट का प्रकार',
-      'Bank': 'बैंक', 'Cash': 'नकद', 'Savings': 'बचत',
-      'Opening balance (₹)': 'शुरुआती बैलेंस (₹)', 'Opening': 'शुरुआती',
-      'Cancel': 'रद्द करें', 'Create account': 'अकाउंट बनाएँ',
-      'Enter a valid account name and opening balance.': 'सही अकाउंट नाम और शुरुआती बैलेंस दर्ज करें।',
-      'Account created.': 'अकाउंट बन गया।', 'Rename account': 'अकाउंट का नाम बदलें',
-      'Save': 'सेव करें', 'Archive account?': 'अकाउंट आर्काइव करें?',
-      'Archived accounts stay in history but cannot be selected for new transactions.': 'आर्काइव अकाउंट इतिहास में रहेंगे, लेकिन नए लेनदेन के लिए चुने नहीं जा सकेंगे।',
-      'Archive': 'आर्काइव करें', 'Archived': 'आर्काइव किया गया',
-      'No transactions for this account.': 'इस अकाउंट के लिए कोई लेनदेन नहीं है।',
+      'Extract selectable text for format review':
+          'फ़ॉर्मेट जाँचने के लिए चुना जा सकने वाला टेक्स्ट निकालें',
+      'Good day': 'नमस्ते',
+      'Current account balances': 'मौजूदा अकाउंट बैलेंस',
+      'Income': 'आय',
+      'Expense': 'खर्च',
+      'Transfer': 'ट्रांसफर',
+      'Quick actions': 'त्वरित कार्य',
+      'Accounts': 'अकाउंट',
+      'Categories': 'श्रेणियाँ',
+      'Notifications': 'सूचनाएँ',
+      'Budgets': 'बजट',
+      'Reports': 'रिपोर्ट',
+      'Data integrity': 'डेटा अखंडता',
+      'Ledger': 'लेजर',
+      'Reminders': 'रिमाइंडर',
+      'Recent transactions': 'हाल के लेनदेन',
+      'View all': 'सभी देखें',
+      'No transactions yet. Add your first income or expense.':
+          'अभी कोई लेनदेन नहीं है। अपनी पहली आय या खर्च जोड़ें।',
+      'Quick entry': 'त्वरित एंट्री',
+      'Refresh dashboard': 'डैशबोर्ड रीफ़्रेश करें',
+      'Previous month': 'पिछला महीना',
+      'Next month': 'अगला महीना',
+      'Select and unlock a profile to see your financial summary.':
+          'वित्तीय सारांश देखने के लिए प्रोफ़ाइल चुनकर अनलॉक करें।',
+      'Balances are shown separately by currency. No currency conversion is applied.':
+          'बैलेंस हर मुद्रा के अनुसार अलग दिखाया जाता है। मुद्रा रूपांतरण नहीं किया जाता।',
+      'Account': 'अकाउंट',
+      'Add account': 'अकाउंट जोड़ें',
+      'Account name': 'अकाउंट का नाम',
+      'Account type': 'अकाउंट का प्रकार',
+      'Bank': 'बैंक',
+      'Cash': 'नकद',
+      'Savings': 'बचत',
+      'Opening balance (₹)': 'शुरुआती बैलेंस (₹)',
+      'Opening': 'शुरुआती',
+      'Cancel': 'रद्द करें',
+      'Create account': 'अकाउंट बनाएँ',
+      'Enter a valid account name and opening balance.':
+          'सही अकाउंट नाम और शुरुआती बैलेंस दर्ज करें।',
+      'Account created.': 'अकाउंट बन गया।',
+      'Rename account': 'अकाउंट का नाम बदलें',
+      'Save': 'सेव करें',
+      'Archive account?': 'अकाउंट आर्काइव करें?',
+      'Archived accounts stay in history but cannot be selected for new transactions.':
+          'आर्काइव अकाउंट इतिहास में रहेंगे, लेकिन नए लेनदेन के लिए चुने नहीं जा सकेंगे।',
+      'Archive': 'आर्काइव करें',
+      'Archived': 'आर्काइव किया गया',
+      'No transactions for this account.':
+          'इस अकाउंट के लिए कोई लेनदेन नहीं है।',
       'Tap to view history': 'इतिहास देखने के लिए टैप करें',
-      'No accounts yet. Add your first account.': 'अभी कोई अकाउंट नहीं है। अपना पहला अकाउंट जोड़ें।',
+      'No accounts yet. Add your first account.':
+          'अभी कोई अकाउंट नहीं है। अपना पहला अकाउंट जोड़ें।',
     },
   };
 
-  String text(String english) => _catalogue[locale.languageCode]?[english] ?? english;
+  String text(String english) =>
+      _catalogue[locale.languageCode]?[english] ?? english;
 }
 
 extension AppStringsContext on BuildContext {

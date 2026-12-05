@@ -6,19 +6,35 @@ class LedgerRepository {
   final ProfileId profileId;
   final ProfileDatabaseHandle database;
 
-  void _check() => assertProfileOwnership(requested: profileId, handle: database);
+  void _check() =>
+      assertProfileOwnership(requested: profileId, handle: database);
 
-  Future<void> createParty({required String id, required String name, required String type, String? phone, String? note}) async {
+  Future<void> createParty(
+      {required String id,
+      required String name,
+      required String type,
+      String? phone,
+      String? note}) async {
     _check();
     final clean = name.trim();
-    if (clean.isEmpty || !{'person', 'company'}.contains(type)) throw ArgumentError('Valid party name and type are required.');
+    if (clean.isEmpty || !{'person', 'company'}.contains(type))
+      throw ArgumentError('Valid party name and type are required.');
     final now = DateTime.now().toUtc().toIso8601String();
-    await database.insert('ledger_parties', {'id': id, 'name': clean, 'party_type': type, 'phone': phone?.trim(), 'note': note?.trim(), 'created_at': now, 'updated_at': now});
+    await database.insert('ledger_parties', {
+      'id': id,
+      'name': clean,
+      'party_type': type,
+      'phone': phone?.trim(),
+      'note': note?.trim(),
+      'created_at': now,
+      'updated_at': now
+    });
   }
 
   Future<List<Map<String, Object?>>> listParties() {
     _check();
-    return database.query('ledger_parties', where: 'is_archived = 0', orderBy: 'name COLLATE NOCASE');
+    return database.query('ledger_parties',
+        where: 'is_archived = 0', orderBy: 'name COLLATE NOCASE');
   }
 
   Future<List<Map<String, Object?>>> listArchivedParties() {
@@ -89,7 +105,10 @@ class LedgerRepository {
       }
       await txn.update(
         'ledger_parties',
-        {'is_archived': 1, 'updated_at': DateTime.now().toUtc().toIso8601String()},
+        {
+          'is_archived': 1,
+          'updated_at': DateTime.now().toUtc().toIso8601String()
+        },
         where: 'id = ? AND is_archived = 0',
         whereArgs: [partyId],
       );
@@ -108,23 +127,48 @@ class LedgerRepository {
     if (rows.isEmpty) throw StateError('Archived party not found.');
     await database.update(
       'ledger_parties',
-      {'is_archived': 0, 'updated_at': DateTime.now().toUtc().toIso8601String()},
+      {
+        'is_archived': 0,
+        'updated_at': DateTime.now().toUtc().toIso8601String()
+      },
       where: 'id = ? AND is_archived = 1',
       whereArgs: [partyId],
     );
   }
 
-  Future<void> addEntry({required String id, required String partyId, required String direction, required int amountMinor, required String currencyCode, required DateTime entryDate, DateTime? dueDate, String? note}) async {
+  Future<void> addEntry(
+      {required String id,
+      required String partyId,
+      required String direction,
+      required int amountMinor,
+      required String currencyCode,
+      required DateTime entryDate,
+      DateTime? dueDate,
+      String? note}) async {
     _check();
     if (!{'receivable', 'payable'}.contains(direction) ||
         amountMinor <= 0 ||
         !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
       throw ArgumentError('Invalid ledger entry or currency code.');
     }
-    final parties = await database.query('ledger_parties', where: 'id = ? AND is_archived = 0', whereArgs: [partyId], limit: 1);
-    if (parties.isEmpty) throw StateError('Party is not active in this profile.');
+    final parties = await database.query('ledger_parties',
+        where: 'id = ? AND is_archived = 0', whereArgs: [partyId], limit: 1);
+    if (parties.isEmpty)
+      throw StateError('Party is not active in this profile.');
     final now = DateTime.now().toUtc().toIso8601String();
-    await database.insert('ledger_entries', {'id': id, 'party_id': partyId, 'direction': direction, 'amount_minor': amountMinor, 'settled_minor': 0, 'currency_code': currencyCode, 'entry_date': entryDate.toUtc().toIso8601String(), 'due_date': dueDate?.toUtc().toIso8601String(), 'note': note?.trim(), 'created_at': now, 'updated_at': now});
+    await database.insert('ledger_entries', {
+      'id': id,
+      'party_id': partyId,
+      'direction': direction,
+      'amount_minor': amountMinor,
+      'settled_minor': 0,
+      'currency_code': currencyCode,
+      'entry_date': entryDate.toUtc().toIso8601String(),
+      'due_date': dueDate?.toUtc().toIso8601String(),
+      'note': note?.trim(),
+      'created_at': now,
+      'updated_at': now
+    });
   }
 
   Future<void> settle({
@@ -166,7 +210,8 @@ class LedgerRepository {
         throw StateError('Select an active account for this settlement.');
       }
       if (accounts.first['currency_code'] != currencyCode) {
-        throw StateError('Settlement account currency must match the ledger entry.');
+        throw StateError(
+            'Settlement account currency must match the ledger entry.');
       }
       final partyRows = await txn.query(
         'ledger_parties',
@@ -258,20 +303,25 @@ class LedgerRepository {
       }
       final currency = row['currency_code'] as String;
       final accounts = await txn.query('accounts',
-        columns: ['id', 'currency_code', 'is_archived'],
-        where: 'id = ?', whereArgs: [accountId], limit: 1);
-      if (accounts.isEmpty || accounts.first['is_archived'] == 1 ||
+          columns: ['id', 'currency_code', 'is_archived'],
+          where: 'id = ?',
+          whereArgs: [accountId],
+          limit: 1);
+      if (accounts.isEmpty ||
+          accounts.first['is_archived'] == 1 ||
           accounts.first['currency_code'] != currency) {
         throw StateError('Select an active account with matching currency.');
       }
       final transactionId = row['transaction_id'] as String?;
       if (transactionId == null) {
-        throw StateError('Linked finance transaction is missing; edit is blocked.');
+        throw StateError(
+            'Linked finance transaction is missing; edit is blocked.');
       }
       final transactionRows = await txn.query('money_transactions',
-        where: 'id = ?', whereArgs: [transactionId], limit: 1);
+          where: 'id = ?', whereArgs: [transactionId], limit: 1);
       if (transactionRows.isEmpty) {
-        throw StateError('Linked finance transaction is missing; edit is blocked.');
+        throw StateError(
+            'Linked finance transaction is missing; edit is blocked.');
       }
       final linkedTransaction = transactionRows.first;
       final competingLinks = await txn.query(
@@ -297,24 +347,37 @@ class LedgerRepository {
           'Linked finance transaction does not match this settlement; edit is blocked.',
         );
       }
-      await txn.update('money_transactions', {
-        'amount_minor': amountMinor,
-        'account_id': accountId,
-        'occurred_at': occurredAt.toUtc().toIso8601String(),
-        'note': note?.trim().isNotEmpty == true
-            ? note!.trim() : 'Ledger settlement: ${row['party_name']}',
-        'updated_at': now.toIso8601String(),
-      }, where: 'id = ?', whereArgs: [transactionId]);
-      await txn.update('ledger_settlements', {
-        'amount_minor': amountMinor,
-        'account_id': accountId,
-        'occurred_at': occurredAt.toUtc().toIso8601String(),
-        'note': note?.trim(),
-      }, where: 'id = ?', whereArgs: [settlementId]);
-      await txn.update('ledger_entries', {
-        'settled_minor': settled - previous + amountMinor,
-        'updated_at': now.toIso8601String(),
-      }, where: 'id = ?', whereArgs: [row['entry_id']]);
+      await txn.update(
+          'money_transactions',
+          {
+            'amount_minor': amountMinor,
+            'account_id': accountId,
+            'occurred_at': occurredAt.toUtc().toIso8601String(),
+            'note': note?.trim().isNotEmpty == true
+                ? note!.trim()
+                : 'Ledger settlement: ${row['party_name']}',
+            'updated_at': now.toIso8601String(),
+          },
+          where: 'id = ?',
+          whereArgs: [transactionId]);
+      await txn.update(
+          'ledger_settlements',
+          {
+            'amount_minor': amountMinor,
+            'account_id': accountId,
+            'occurred_at': occurredAt.toUtc().toIso8601String(),
+            'note': note?.trim(),
+          },
+          where: 'id = ?',
+          whereArgs: [settlementId]);
+      await txn.update(
+          'ledger_entries',
+          {
+            'settled_minor': settled - previous + amountMinor,
+            'updated_at': now.toIso8601String(),
+          },
+          where: 'id = ?',
+          whereArgs: [row['entry_id']]);
       await txn.insert('audit_events', {
         'id': 'settlement_edit_${ProfileId.generate().value}',
         'entity_type': 'ledger_settlement',
@@ -346,15 +409,18 @@ class LedgerRepository {
       final row = rows.first;
       final amount = (row['amount_minor'] as num).toInt();
       final settled = (row['settled_minor'] as num).toInt();
-      if (amount > settled) throw StateError('Ledger settlement balance is inconsistent.');
+      if (amount > settled)
+        throw StateError('Ledger settlement balance is inconsistent.');
       final originalId = row['transaction_id'] as String?;
       if (originalId == null) {
-        throw StateError('Linked finance transaction is missing; reversal is blocked.');
+        throw StateError(
+            'Linked finance transaction is missing; reversal is blocked.');
       }
       final original = await txn.query('money_transactions',
-        where: 'id = ?', whereArgs: [originalId], limit: 1);
+          where: 'id = ?', whereArgs: [originalId], limit: 1);
       if (original.isEmpty) {
-        throw StateError('Linked finance transaction is missing; reversal is blocked.');
+        throw StateError(
+            'Linked finance transaction is missing; reversal is blocked.');
       }
       final originalTxn = original.first;
       final competingLinks = await txn.query(
@@ -369,7 +435,8 @@ class LedgerRepository {
           'Linked finance transaction is referenced by another settlement; reversal is blocked.',
         );
       }
-      final expectedKind = row['direction'] == 'receivable' ? 'income' : 'expense';
+      final expectedKind =
+          row['direction'] == 'receivable' ? 'income' : 'expense';
       // A deleted original no longer contributes to account balances. Creating
       // an active opposite transaction here would therefore create a false
       // balance movement, so require the linked settlement transaction to be active.
@@ -382,7 +449,8 @@ class LedgerRepository {
           (originalTxn['amount_minor'] as num).toInt() != amount ||
           originalTxn['account_id'] != row['account_id'] ||
           originalTxn['currency_code'] != row['currency_code']) {
-        throw StateError('Linked finance transaction does not match this settlement; reversal is blocked.');
+        throw StateError(
+            'Linked finance transaction does not match this settlement; reversal is blocked.');
       }
       final reverseId = ProfileId.generate().value;
       final originalKind = originalTxn['kind'] as String;
@@ -410,15 +478,23 @@ class LedgerRepository {
         'occurred_at': now.toIso8601String(),
         'details_json': null,
       });
-      await txn.update('ledger_settlements', {
-        'is_reversed': 1,
-        'reversed_at': now.toIso8601String(),
-        'reversal_note': reason?.trim(),
-      }, where: 'id = ?', whereArgs: [settlementId]);
-      await txn.update('ledger_entries', {
-        'settled_minor': settled - amount,
-        'updated_at': now.toIso8601String(),
-      }, where: 'id = ?', whereArgs: [row['ledger_entry_id']]);
+      await txn.update(
+          'ledger_settlements',
+          {
+            'is_reversed': 1,
+            'reversed_at': now.toIso8601String(),
+            'reversal_note': reason?.trim(),
+          },
+          where: 'id = ?',
+          whereArgs: [settlementId]);
+      await txn.update(
+          'ledger_entries',
+          {
+            'settled_minor': settled - amount,
+            'updated_at': now.toIso8601String(),
+          },
+          where: 'id = ?',
+          whereArgs: [row['ledger_entry_id']]);
       await txn.insert('audit_events', {
         'id': 'settlement_reverse_$reverseId',
         'entity_type': 'ledger_settlement',
@@ -429,7 +505,6 @@ class LedgerRepository {
       });
     });
   }
-
 
   /// Read-only audit of settlement links and cached entry settlement totals.
   /// Findings are returned for review only; this method never changes records.
@@ -459,9 +534,8 @@ class LedgerRepository {
     for (final row in settlements) {
       final settlementId = row['id'] as String;
       final reversed = row['is_reversed'] == 1;
-      final expectedKind = row['direction'] == 'receivable'
-          ? 'income'
-          : 'expense';
+      final expectedKind =
+          row['direction'] == 'receivable' ? 'income' : 'expense';
       final amount = (row['amount_minor'] as num).toInt();
       final transactionId = row['transaction_id'] as String?;
       String? issue;
@@ -498,11 +572,13 @@ class LedgerRepository {
           whereArgs: ['ledger-reversal:$settlementId'],
         );
         final reverseKind = expectedKind == 'income' ? 'expense' : 'income';
-        final validReversals = reversals.where((candidate) =>
-          candidate['kind'] == reverseKind &&
-          (candidate['amount_minor'] as num).toInt() == amount &&
-          candidate['account_id'] == row['account_id'] &&
-          candidate['currency_code'] == row['currency_code']).length;
+        final validReversals = reversals
+            .where((candidate) =>
+                candidate['kind'] == reverseKind &&
+                (candidate['amount_minor'] as num).toInt() == amount &&
+                candidate['account_id'] == row['account_id'] &&
+                candidate['currency_code'] == row['currency_code'])
+            .length;
         if (reversals.length != 1 || validReversals != 1) {
           findings.add({
             'issue_code': reversals.length > 1
@@ -574,7 +650,8 @@ class LedgerRepository {
     DateTime? throughDate,
   }) async {
     _check();
-    if (fromDate != null && throughDate != null &&
+    if (fromDate != null &&
+        throughDate != null &&
         throughDate.isBefore(fromDate)) {
       throw ArgumentError('Statement end date cannot be before start date.');
     }
@@ -592,12 +669,16 @@ class LedgerRepository {
     final settlementArgs = <Object?>[partyId];
     if (fromDate != null) {
       settlementArgs.add(DateTime(
-        fromDate.year, fromDate.month, fromDate.day,
+        fromDate.year,
+        fromDate.month,
+        fromDate.day,
       ).toUtc().toIso8601String());
     }
     if (throughDate != null) {
       final until = DateTime(
-        throughDate.year, throughDate.month, throughDate.day + 1,
+        throughDate.year,
+        throughDate.month,
+        throughDate.day + 1,
       ).toUtc().toIso8601String();
       entryFilters.add('e.entry_date < ?');
       settlementFilters.add('s.occurred_at < ?');
@@ -635,7 +716,9 @@ class LedgerRepository {
     _check();
     if (fromDate == null) return const [];
     final cutoff = DateTime(
-      fromDate.year, fromDate.month, fromDate.day,
+      fromDate.year,
+      fromDate.month,
+      fromDate.day,
     ).toUtc().toIso8601String();
     return database.rawQuery('''
       SELECT e.currency_code, e.direction,
@@ -663,7 +746,6 @@ class LedgerRepository {
     ''', [cutoff, cutoff, partyId]);
   }
 
-
   /// Account-wise settled cash movement, grouped by currency and ledger side.
   /// Only active settlements are counted; reversals are excluded.
   Future<List<Map<String, Object?>>> accountSettlementSummaries() async {
@@ -683,7 +765,6 @@ class LedgerRepository {
       ORDER BY a.name COLLATE NOCASE, e.currency_code, e.direction
     ''');
   }
-
 
   /// Returns outstanding entries with a due date strictly before the
   /// supplied local calendar date. Buckets use local calendar-day distance.
@@ -711,8 +792,7 @@ class LedgerRepository {
       final daysOverdue = today.difference(dueDay).inDays;
       if (daysOverdue <= 0) continue;
       final copy = Map<String, Object?>.from(row);
-      copy['outstanding_minor'] =
-          (row['amount_minor'] as num).toInt() -
+      copy['outstanding_minor'] = (row['amount_minor'] as num).toInt() -
           (row['settled_minor'] as num).toInt();
       copy['days_overdue'] = daysOverdue;
       copy['aging_bucket'] = daysOverdue <= 30
@@ -727,11 +807,9 @@ class LedgerRepository {
     return aged;
   }
 
-
   /// Returns outstanding entries with a due date strictly before the
   /// supplied local calendar date. Buckets use local calendar-day distance.
   /// Entries without a due date are intentionally not classified as overdue.
-
 
   Future<List<Map<String, Object?>>> partySummaries() async {
     _check();
@@ -764,6 +842,8 @@ class LedgerRepository {
     final args = <Object?>[];
     final where = partyId == null ? null : 'e.party_id = ?';
     if (partyId != null) args.add(partyId);
-    return database.rawQuery('''SELECT e.*, p.name AS party_name FROM ledger_entries e JOIN ledger_parties p ON p.id=e.party_id ${where == null ? '' : 'WHERE $where'} ORDER BY e.entry_date DESC''', args);
+    return database.rawQuery(
+        '''SELECT e.*, p.name AS party_name FROM ledger_entries e JOIN ledger_parties p ON p.id=e.party_id ${where == null ? '' : 'WHERE $where'} ORDER BY e.entry_date DESC''',
+        args);
   }
 }

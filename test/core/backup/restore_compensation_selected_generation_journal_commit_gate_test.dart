@@ -12,7 +12,9 @@ void main() {
       ).readAsString();
     });
 
-    test('requires explicit profile-bound typed confirmation and risk acknowledgement', () {
+    test(
+        'requires explicit profile-bound typed confirmation and risk acknowledgement',
+        () {
       expect(source, contains('COMMIT INSTALLATION JOURNAL'));
       expect(source, contains('typedConfirmation != expectedPhrase'));
       expect(source, contains('!riskAcknowledged'));
@@ -26,7 +28,9 @@ void main() {
       expect(source, contains('liveReceiptsPreserved'));
     });
 
-    test('rehashes staged database and receipt archive immediately before authorization', () {
+    test(
+        'rehashes staged database and receipt archive immediately before authorization',
+        () {
       expect(source, contains('_verifyStagedFile('));
       expect(source, contains('FileSystemEntity.type'));
       expect(source, contains('file.openRead()'));
@@ -34,7 +38,8 @@ void main() {
       expect(source, contains('expectedLength'));
     });
 
-    test('authorization is limited to journal append and does not mutate files', () {
+    test('authorization is limited to journal append and does not mutate files',
+        () {
       expect(source, contains('authorizesOnlyJournalAppend => true'));
       expect(source, contains('appendPerformed => false'));
       expect(source, contains('canInstallSelectedGeneration => false'));

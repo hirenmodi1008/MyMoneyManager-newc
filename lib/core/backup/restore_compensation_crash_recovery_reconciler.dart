@@ -71,7 +71,8 @@ class RestoreCompensationCrashRecoveryReconciler {
       if (current.profileId != expectedProfileId ||
           current.markerPath != expectedMarkerPath ||
           current.markerDigest != expectedMarkerDigest) {
-        reasons.add('A transaction snapshot is not bound to the expected profile and marker.');
+        reasons.add(
+            'A transaction snapshot is not bound to the expected profile and marker.');
         break;
       }
       if (index > 0) {
@@ -82,18 +83,20 @@ class RestoreCompensationCrashRecoveryReconciler {
             List.generate(priorOps.length, (i) => currentOps[i] == priorOps[i])
                 .every((value) => value);
         if (!isPrefix) {
-          reasons.add('Transaction operation history moved backwards or changed.');
+          reasons
+              .add('Transaction operation history moved backwards or changed.');
           break;
         }
         if (previous.inFlightOperation != null) {
           final resolvedByCompletion = current.inFlightOperation == null &&
               currentOps.length == priorOps.length + 1 &&
               currentOps.last == previous.inFlightOperation;
-          final preservedForManualReview =
-              current.phase == CompensationTransactionPhase.manualRecoveryRequired &&
+          final preservedForManualReview = current.phase ==
+                  CompensationTransactionPhase.manualRecoveryRequired &&
               current.inFlightOperation == previous.inFlightOperation;
           if (!resolvedByCompletion && !preservedForManualReview) {
-            reasons.add('An in-flight operation disappeared or changed without a valid completion record.');
+            reasons.add(
+                'An in-flight operation disappeared or changed without a valid completion record.');
             break;
           }
         }
@@ -102,14 +105,17 @@ class RestoreCompensationCrashRecoveryReconciler {
 
     final latest = journalSnapshots.last;
     if (latest.phase == CompensationTransactionPhase.manualRecoveryRequired) {
-      reasons.add('The transaction journal explicitly requires manual recovery.');
+      reasons
+          .add('The transaction journal explicitly requires manual recovery.');
     }
     if (latest.inFlightOperation != null) {
-      reasons.add('An operation was in flight at interruption; its side effects are uncertain.');
+      reasons.add(
+          'An operation was in flight at interruption; its side effects are uncertain.');
     }
     if (stagingReport.state != StagedPromotionRecoveryState.sourceOnly &&
         stagingReport.state != StagedPromotionRecoveryState.destinationOnly) {
-      reasons.add('Staging filesystem state is ambiguous, unsafe, or unavailable.');
+      reasons.add(
+          'Staging filesystem state is ambiguous, unsafe, or unavailable.');
     }
 
     final candidateKinds = <CompensationGenerationKind>{};
@@ -117,12 +123,14 @@ class RestoreCompensationCrashRecoveryReconciler {
       if (candidate.profileId != expectedProfileId ||
           candidate.markerDigest != expectedMarkerDigest ||
           !candidateKinds.add(candidate.kind)) {
-        reasons.add('Cryptographic candidate reports are duplicated or bound to another identity.');
+        reasons.add(
+            'Cryptographic candidate reports are duplicated or bound to another identity.');
         break;
       }
     }
     if (candidateKinds.length != 2) {
-      reasons.add('Both live and preserved-current generation reports are required.');
+      reasons.add(
+          'Both live and preserved-current generation reports are required.');
     }
     final authenticated = candidates
         .where((candidate) =>
@@ -137,12 +145,15 @@ class RestoreCompensationCrashRecoveryReconciler {
         ? CrashRecoveryReconciliationStatus.manualReviewRequired
         : authenticated.isEmpty
             ? CrashRecoveryReconciliationStatus.blocked
-            : CrashRecoveryReconciliationStatus.authenticatedCandidatesAvailable;
+            : CrashRecoveryReconciliationStatus
+                .authenticatedCandidatesAvailable;
 
     if (authenticated.isEmpty) {
-      reasons.add('No cryptographically authenticated generation is available.');
+      reasons
+          .add('No cryptographically authenticated generation is available.');
     } else {
-      reasons.add('Authenticated candidates are evidence only; explicit choice and a separate execution protocol are still required.');
+      reasons.add(
+          'Authenticated candidates are evidence only; explicit choice and a separate execution protocol are still required.');
     }
 
     return _report(

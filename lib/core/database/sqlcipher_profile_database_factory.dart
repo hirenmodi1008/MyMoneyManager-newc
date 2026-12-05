@@ -10,7 +10,6 @@ import 'profile_database.dart';
 import 'finance_schema.dart';
 import 'profile_database_operation_gate.dart';
 
-
 /// Validates SQLite's structural and relational integrity diagnostics.
 void validateSqlCipherIntegrityResults({
   required List<Map<String, Object?>> integrityCheckRows,
@@ -64,7 +63,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
     List<int> databaseKey,
   ) {
     if (_closingAll || _mutatingProfiles.contains(profileId.value)) {
-      return Future.error(StateError('Profile database is undergoing a lifecycle operation.'));
+      return Future.error(
+          StateError('Profile database is undergoing a lifecycle operation.'));
     }
     final existing = _openHandles[profileId.value];
     if (existing != null) {
@@ -110,7 +110,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
       try {
         await handle.verifyIntegrity();
         if (_closingAll || _mutatingProfiles.contains(profileId.value)) {
-          throw StateError('Database opening was cancelled by a lifecycle operation.');
+          throw StateError(
+              'Database opening was cancelled by a lifecycle operation.');
         }
         _openHandles[profileId.value] = handle;
         return handle;
@@ -127,14 +128,17 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
   Future<void> createEmpty(ProfileId profileId, List<int> databaseKey) async {
     final id = profileId.value;
     if (_closingAll || !_mutatingProfiles.add(id)) {
-      throw StateError('Profile database is already undergoing a lifecycle operation.');
+      throw StateError(
+          'Profile database is already undergoing a lifecycle operation.');
     }
     final mutationDone = Completer<void>();
     _profileMutations[id] = mutationDone.future;
     try {
       final pending = _openingHandles[id];
       if (pending != null) {
-        try { await pending; } catch (_) { /* A failed open leaves no live handle. */ }
+        try {
+          await pending;
+        } catch (_) {/* A failed open leaves no live handle. */}
       }
       final existing = _openHandles.remove(id);
       if (existing != null) await existing.close();
@@ -169,14 +173,17 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
   Future<void> delete(ProfileId profileId) async {
     final id = profileId.value;
     if (_closingAll || !_mutatingProfiles.add(id)) {
-      throw StateError('Profile database is already undergoing a lifecycle operation.');
+      throw StateError(
+          'Profile database is already undergoing a lifecycle operation.');
     }
     final mutationDone = Completer<void>();
     _profileMutations[id] = mutationDone.future;
     try {
       final pending = _openingHandles[id];
       if (pending != null) {
-        try { await pending; } catch (_) { /* Continue deleting after failed open. */ }
+        try {
+          await pending;
+        } catch (_) {/* Continue deleting after failed open. */}
       }
       final existing = _openHandles.remove(id);
       if (existing != null) await existing.close();
@@ -188,7 +195,6 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
     }
   }
 
-
   /// Exports a profile database file only when its SQLCipher connection is
   /// closed. The caller must first close the profile session and stop all
   /// writers. This copies the already-encrypted SQLCipher file byte-for-byte.
@@ -199,8 +205,10 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
     required String destinationPath,
   }) async {
     final id = profileId.value;
-    if (_closingAll || _openHandles.containsKey(id) ||
-        _openingHandles.containsKey(id) || !_mutatingProfiles.add(id)) {
+    if (_closingAll ||
+        _openHandles.containsKey(id) ||
+        _openingHandles.containsKey(id) ||
+        !_mutatingProfiles.add(id)) {
       throw StateError('Close the profile database session before export.');
     }
     final mutationDone = Completer<void>();
@@ -214,7 +222,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
       for (final suffix in ['-wal', '-shm', '-journal']) {
         final sidecar = File('$sourcePath$suffix');
         if (await sidecar.exists() && await sidecar.length() > 0) {
-          throw StateError('Database sidecar is not empty. Reopen and close the database cleanly before export.');
+          throw StateError(
+              'Database sidecar is not empty. Reopen and close the database cleanly before export.');
         }
       }
       final destination = File(destinationPath);
@@ -226,7 +235,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
       try {
         await source.copy(temporary.path);
         if (await temporary.length() != await source.length()) {
-          throw StateError('Encrypted database export size verification failed.');
+          throw StateError(
+              'Encrypted database export size verification failed.');
         }
         await temporary.rename(destination.path);
       } finally {
@@ -248,8 +258,10 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
     required List<int> databaseKey,
   }) async {
     final id = profileId.value;
-    if (_closingAll || _openHandles.containsKey(id) ||
-        _openingHandles.containsKey(id) || !_mutatingProfiles.add(id)) {
+    if (_closingAll ||
+        _openHandles.containsKey(id) ||
+        _openingHandles.containsKey(id) ||
+        !_mutatingProfiles.add(id)) {
       throw StateError('Close the profile session before restore.');
     }
     final mutationDone = Completer<void>();
@@ -267,7 +279,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
       final stage = File('$targetPath.restore-stage');
       final rollback = File('$targetPath.restore-rollback');
       if (await stage.exists() || await rollback.exists()) {
-        throw StateError('A previous interrupted restore needs manual recovery.');
+        throw StateError(
+            'A previous interrupted restore needs manual recovery.');
       }
       await target.parent.create(recursive: true);
       try {
@@ -282,7 +295,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
         try {
           final integrity = await probe.rawQuery('PRAGMA integrity_check');
           if (integrity.isEmpty || integrity.first.values.first != 'ok') {
-            throw StateError('Restored SQLCipher database failed integrity check.');
+            throw StateError(
+                'Restored SQLCipher database failed integrity check.');
           }
           final metadata = await probe.query(
             _metadataTable,
@@ -291,7 +305,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           );
           if (metadata.length != 1 ||
               metadata.first['profile_id'] != profileId.value) {
-            throw StateError('Restored database belongs to a different profile.');
+            throw StateError(
+                'Restored database belongs to a different profile.');
           }
         } finally {
           await probe.close();
@@ -313,7 +328,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
               columns: ['profile_id'],
               limit: 1,
             );
-            if (integrity.isEmpty || integrity.first.values.first != 'ok' ||
+            if (integrity.isEmpty ||
+                integrity.first.values.first != 'ok' ||
                 metadata.length != 1 ||
                 metadata.first['profile_id'] != profileId.value) {
               throw StateError('Restored database failed final verification.');
@@ -366,11 +382,15 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
       // the lock operation has already taken its snapshot of open handles.
       final opening = _openingHandles.values.toList(growable: false);
       for (final future in opening) {
-        try { await future; } catch (_) { /* Failed/cancelled opens own no handle. */ }
+        try {
+          await future;
+        } catch (_) {/* Failed/cancelled opens own no handle. */}
       }
       final mutations = _profileMutations.values.toList(growable: false);
       for (final future in mutations) {
-        try { await future; } catch (_) { /* Mutation cleanup runs in finally. */ }
+        try {
+          await future;
+        } catch (_) {/* Mutation cleanup runs in finally. */}
       }
       final handles = _openHandles.values.toList(growable: false);
       _openHandles.clear();
@@ -383,7 +403,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
         }
       }
       if (firstError != null) {
-        throw StateError('One or more profile databases could not be closed: $firstError');
+        throw StateError(
+            'One or more profile databases could not be closed: $firstError');
       }
     } finally {
       _closingAll = false;
@@ -392,7 +413,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
 }
 
 class SqlCipherProfileDatabaseHandle implements ProfileDatabaseHandle {
-  SqlCipherProfileDatabaseHandle._(this.ownerProfileId, this._database, this._onClose);
+  SqlCipherProfileDatabaseHandle._(
+      this.ownerProfileId, this._database, this._onClose);
 
   final void Function() _onClose;
 
@@ -404,24 +426,24 @@ class SqlCipherProfileDatabaseHandle implements ProfileDatabaseHandle {
 
   @override
   Future<void> verifyIntegrity() => _operationGate.run(() async {
-    final integrityRows =
-        await _database.rawQuery('PRAGMA integrity_check');
-    final foreignKeyRows =
-        await _database.rawQuery('PRAGMA foreign_key_check');
-    validateSqlCipherIntegrityResults(
-      integrityCheckRows: integrityRows,
-      foreignKeyCheckRows: foreignKeyRows,
-    );
-    final metadata = await _database.query(
-      'mmm_profile_metadata',
-      columns: ['profile_id'],
-      limit: 1,
-    );
-    if (metadata.length != 1 ||
-        metadata.first['profile_id'] != ownerProfileId.value) {
-      throw StateError('Database belongs to a different profile.');
-    }
-  });
+        final integrityRows =
+            await _database.rawQuery('PRAGMA integrity_check');
+        final foreignKeyRows =
+            await _database.rawQuery('PRAGMA foreign_key_check');
+        validateSqlCipherIntegrityResults(
+          integrityCheckRows: integrityRows,
+          foreignKeyCheckRows: foreignKeyRows,
+        );
+        final metadata = await _database.query(
+          'mmm_profile_metadata',
+          columns: ['profile_id'],
+          limit: 1,
+        );
+        if (metadata.length != 1 ||
+            metadata.first['profile_id'] != ownerProfileId.value) {
+          throw StateError('Database belongs to a different profile.');
+        }
+      });
 
   @override
   Future<int> insert(String table, Map<String, Object?> values) =>
@@ -435,14 +457,15 @@ class SqlCipherProfileDatabaseHandle implements ProfileDatabaseHandle {
     List<Object?>? whereArgs,
     String? orderBy,
     int? limit,
-  }) => _operationGate.run(() => _database.query(
-    table,
-    columns: columns,
-    where: where,
-    whereArgs: whereArgs,
-    orderBy: orderBy,
-    limit: limit,
-  ));
+  }) =>
+      _operationGate.run(() => _database.query(
+            table,
+            columns: columns,
+            where: where,
+            whereArgs: whereArgs,
+            orderBy: orderBy,
+            limit: limit,
+          ));
 
   @override
   Future<int> update(
@@ -450,41 +473,45 @@ class SqlCipherProfileDatabaseHandle implements ProfileDatabaseHandle {
     Map<String, Object?> values, {
     required String where,
     required List<Object?> whereArgs,
-  }) => _operationGate.run(
-    () => _database.update(table, values, where: where, whereArgs: whereArgs),
-  );
+  }) =>
+      _operationGate.run(
+        () =>
+            _database.update(table, values, where: where, whereArgs: whereArgs),
+      );
 
   @override
   Future<int> delete(
     String table, {
     required String where,
     required List<Object?> whereArgs,
-  }) => _operationGate.run(
-    () => _database.delete(table, where: where, whereArgs: whereArgs),
-  );
+  }) =>
+      _operationGate.run(
+        () => _database.delete(table, where: where, whereArgs: whereArgs),
+      );
 
   @override
   Future<void> execute(String sql, [List<Object?>? arguments]) =>
       _operationGate.run(() => _database.execute(sql, arguments));
 
   @override
-  Future<List<Map<String, Object?>>> rawQuery(
-    String sql, [List<Object?>? arguments]
-  ) => _operationGate.run(() => _database.rawQuery(sql, arguments));
+  Future<List<Map<String, Object?>>> rawQuery(String sql,
+          [List<Object?>? arguments]) =>
+      _operationGate.run(() => _database.rawQuery(sql, arguments));
 
   @override
   Future<T> transaction<T>(
     Future<T> Function(ProfileDatabaseHandle txn) action,
-  ) => _operationGate.run(() => _database.transaction((txn) async {
-    final adapter = _TransactionHandle(ownerProfileId, txn);
-    return action(adapter);
-  }));
+  ) =>
+      _operationGate.run(() => _database.transaction((txn) async {
+            final adapter = _TransactionHandle(ownerProfileId, txn);
+            return action(adapter);
+          }));
 
   @override
   Future<void> close() => _operationGate.close(() async {
-    await _database.close();
-    _onClose();
-  });
+        await _database.close();
+        _onClose();
+      });
 }
 
 class _TransactionHandle implements ProfileDatabaseHandle {
@@ -509,27 +536,37 @@ class _TransactionHandle implements ProfileDatabaseHandle {
     List<Object?>? whereArgs,
     String? orderBy,
     int? limit,
-  }) => _txn.query(table, columns: columns, where: where, whereArgs: whereArgs, orderBy: orderBy, limit: limit);
+  }) =>
+      _txn.query(table,
+          columns: columns,
+          where: where,
+          whereArgs: whereArgs,
+          orderBy: orderBy,
+          limit: limit);
   @override
   Future<int> update(
     String table,
     Map<String, Object?> values, {
     required String where,
     required List<Object?> whereArgs,
-  }) => _txn.update(table, values, where: where, whereArgs: whereArgs);
+  }) =>
+      _txn.update(table, values, where: where, whereArgs: whereArgs);
   @override
   Future<int> delete(
     String table, {
     required String where,
     required List<Object?> whereArgs,
-  }) => _txn.delete(table, where: where, whereArgs: whereArgs);
+  }) =>
+      _txn.delete(table, where: where, whereArgs: whereArgs);
   @override
   Future<void> execute(String sql, [List<Object?>? arguments]) =>
       _txn.execute(sql, arguments);
   @override
-  Future<List<Map<String, Object?>>> rawQuery(String sql, [List<Object?>? arguments]) =>
+  Future<List<Map<String, Object?>>> rawQuery(String sql,
+          [List<Object?>? arguments]) =>
       _txn.rawQuery(sql, arguments);
   @override
-  Future<T> transaction<T>(Future<T> Function(ProfileDatabaseHandle txn) action) =>
+  Future<T> transaction<T>(
+          Future<T> Function(ProfileDatabaseHandle txn) action) =>
       throw UnsupportedError('Nested transactions are not supported.');
 }

@@ -60,7 +60,8 @@ class _FakeAuthenticator extends RestoreRollbackCryptoAuthenticator {
     required String rollbackReceiptDirectoryPath,
     required List<int> databaseKey,
     required List<int> receiptKey,
-  }) async => RestoreRollbackAuthenticationReport(
+  }) async =>
+      RestoreRollbackAuthenticationReport(
         profileId: expectedProfileId,
         databaseIntegrityPassed: authenticated,
         foreignKeyCheckPassed: authenticated,
@@ -81,7 +82,8 @@ class _FixedReportAuthenticator extends RestoreRollbackCryptoAuthenticator {
     required String rollbackReceiptDirectoryPath,
     required List<int> databaseKey,
     required List<int> receiptKey,
-  }) async => report;
+  }) async =>
+      report;
 }
 
 void main() {
@@ -118,7 +120,9 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  test('successful commit authenticates live generation before deleting rollback', () async {
+  test(
+      'successful commit authenticates live generation before deleting rollback',
+      () async {
     final coordinator = BackupRestoreCommitCoordinator(
       databaseFactory: _FakeDatabaseFactory(liveDatabase.path),
       liveAuthenticator: _FakeAuthenticator(true, counts),
@@ -139,20 +143,25 @@ void main() {
 
     expect(await liveDatabase.readAsBytes(), [2, 2, 2]);
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/receipt.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/receipt.enc')
+          .exists(),
       isTrue,
     );
     expect(
-      await File('${root.path}/restore_commit_${profileId.value}.json').exists(),
+      await File('${root.path}/restore_commit_${profileId.value}.json')
+          .exists(),
       isFalse,
     );
     expect(
-      await File('${root.path}/previous_profile_${profileId.value}.db').exists(),
+      await File('${root.path}/previous_profile_${profileId.value}.db')
+          .exists(),
       isFalse,
     );
   });
 
-  test('live authentication failure restores previous database and receipts', () async {
+  test('live authentication failure restores previous database and receipts',
+      () async {
     final coordinator = BackupRestoreCommitCoordinator(
       databaseFactory: _FakeDatabaseFactory(liveDatabase.path),
       liveAuthenticator: _FakeAuthenticator(false, counts),
@@ -176,16 +185,21 @@ void main() {
 
     expect(await liveDatabase.readAsBytes(), [1, 1, 1]);
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/old.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/old.enc')
+          .exists(),
       isTrue,
     );
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/receipt.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/receipt.enc')
+          .exists(),
       isFalse,
     );
   });
 
-  test('live table-count mismatch rolls back database and receipt generation', () async {
+  test('live table-count mismatch rolls back database and receipt generation',
+      () async {
     final coordinator = BackupRestoreCommitCoordinator(
       databaseFactory: _FakeDatabaseFactory(liveDatabase.path),
       liveAuthenticator: _FixedReportAuthenticator(
@@ -219,16 +233,21 @@ void main() {
 
     expect(await liveDatabase.readAsBytes(), [1, 1, 1]);
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/old.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/old.enc')
+          .exists(),
       isTrue,
     );
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/receipt.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/receipt.enc')
+          .exists(),
       isFalse,
     );
   });
 
-  test('wrong-profile verification report is rejected before live files change', () async {
+  test('wrong-profile verification report is rejected before live files change',
+      () async {
     const otherProfile = ProfileId('profile-other');
     final coordinator = BackupRestoreCommitCoordinator(
       databaseFactory: _FakeDatabaseFactory(liveDatabase.path),
@@ -254,16 +273,21 @@ void main() {
 
     expect(await liveDatabase.readAsBytes(), [1, 1, 1]);
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/old.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/old.enc')
+          .exists(),
       isTrue,
     );
     expect(
-      await File('${root.path}/restore_commit_${profileId.value}.json').exists(),
+      await File('${root.path}/restore_commit_${profileId.value}.json')
+          .exists(),
       isFalse,
     );
   });
 
-  test('invalid key length is rejected before preserving or replacing live data', () async {
+  test(
+      'invalid key length is rejected before preserving or replacing live data',
+      () async {
     final coordinator = BackupRestoreCommitCoordinator(
       databaseFactory: _FakeDatabaseFactory(liveDatabase.path),
       liveAuthenticator: _FakeAuthenticator(true, counts),
@@ -288,12 +312,16 @@ void main() {
 
     expect(await liveDatabase.readAsBytes(), [1, 1, 1]);
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/old.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/old.enc')
+          .exists(),
       isTrue,
     );
   });
 
-  test('database installation failure restores old receipts and retains recovery artifacts', () async {
+  test(
+      'database installation failure restores old receipts and retains recovery artifacts',
+      () async {
     final coordinator = BackupRestoreCommitCoordinator(
       databaseFactory: _FakeDatabaseFactory(
         liveDatabase.path,
@@ -321,25 +349,31 @@ void main() {
 
     expect(await liveDatabase.readAsBytes(), [1, 1, 1]);
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/old.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/old.enc')
+          .exists(),
       isTrue,
     );
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/receipt.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/receipt.enc')
+          .exists(),
       isFalse,
     );
     expect(
-      await File('${root.path}/restore_commit_${profileId.value}.json').exists(),
+      await File('${root.path}/restore_commit_${profileId.value}.json')
+          .exists(),
       isTrue,
     );
     expect(
-      await File('${root.path}/previous_profile_${profileId.value}.db').exists(),
+      await File('${root.path}/previous_profile_${profileId.value}.db')
+          .exists(),
       isTrue,
     );
   });
 
-
-  test('missing staged receipts are rejected before live files change', () async {
+  test('missing staged receipts are rejected before live files change',
+      () async {
     await Directory(
       '${stage.path}/private_receipts/${profileId.value}',
     ).delete(recursive: true);
@@ -367,16 +401,20 @@ void main() {
 
     expect(await liveDatabase.readAsBytes(), [1, 1, 1]);
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/old.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/old.enc')
+          .exists(),
       isTrue,
     );
     expect(
-      await File('${root.path}/restore_commit_${profileId.value}.json').exists(),
+      await File('${root.path}/restore_commit_${profileId.value}.json')
+          .exists(),
       isFalse,
     );
   });
 
-  test('symbolic link in staged receipts is rejected and old receipts restored', () async {
+  test('symbolic link in staged receipts is rejected and old receipts restored',
+      () async {
     final stagedReceipts = Directory(
       '${stage.path}/private_receipts/${profileId.value}',
     );
@@ -410,18 +448,22 @@ void main() {
 
     expect(await liveDatabase.readAsBytes(), [1, 1, 1]);
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/old.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/old.enc')
+          .exists(),
       isTrue,
     );
     expect(
-      await File('${documents.path}/private_receipts/${profileId.value}/receipt.enc').exists(),
+      await File(
+              '${documents.path}/private_receipts/${profileId.value}/receipt.enc')
+          .exists(),
       isFalse,
     );
     expect(await externalFile.readAsBytes(), [8, 8, 8]);
     expect(
-      await File('${root.path}/restore_commit_${profileId.value}.json').exists(),
+      await File('${root.path}/restore_commit_${profileId.value}.json')
+          .exists(),
       isTrue,
     );
   });
-
 }

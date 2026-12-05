@@ -21,7 +21,9 @@ void main() {
       expect(balance.transferOutMinor, 5000);
     });
 
-    test('outgoing and incoming sides of a transfer net to zero across accounts', () {
+    test(
+        'outgoing and incoming sides of a transfer net to zero across accounts',
+        () {
       const source = AccountBalance(
         accountId: 'cash',
         currencyCode: 'INR',
@@ -41,7 +43,8 @@ void main() {
         transferOutMinor: 0,
       );
 
-      expect(source.currentBalanceMinor + destination.currentBalanceMinor, 70000);
+      expect(
+          source.currentBalanceMinor + destination.currentBalanceMinor, 70000);
     });
   });
 

@@ -15,7 +15,11 @@ void main() {
   });
 
   test('rejects non-UUID, traversal and path-like transaction identifiers', () {
-    for (final profile in ['', '../profile', '123e4567-e89b-12d3-a456-426614174000']) {
+    for (final profile in [
+      '',
+      '../profile',
+      '123e4567-e89b-12d3-a456-426614174000'
+    ]) {
       expect(
         RestoreCompensationAndroidProfileTransactionLock.hasValidIdentifiers(
           profileId: profile,

@@ -32,15 +32,21 @@ void main() {
       expect(activity, contains('restore_staging'));
     });
 
-    test('declared path_provider constraint is not treated as resolved plugin version', () {
+    test(
+        'declared path_provider constraint is not treated as resolved plugin version',
+        () {
       expect(pubspec, contains('path_provider: ^2.1.5'));
       expect(report, contains('does not include `pubspec.lock`'));
       expect(report, contains('does not claim that'));
     });
 
-    test('native bridge remains unregistered and capability remains disabled', () {
+    test('native bridge remains unregistered and capability remains disabled',
+        () {
       expect(activity, isNot(contains('nativeInspectDualRoot')));
-      expect(report, contains('No native documents-root adapter or JNI entry point was added'));
+      expect(
+          report,
+          contains(
+              'No native documents-root adapter or JNI entry point was added'));
     });
   });
 }

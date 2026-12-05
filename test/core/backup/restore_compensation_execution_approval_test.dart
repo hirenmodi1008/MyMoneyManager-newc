@@ -8,7 +8,8 @@ import 'package:my_money_manager/core/profiles/profile_id.dart';
 void main() {
   const profile = ProfileId('profile-1');
   const marker = '/private/staging/restore_compensation_profile-1_123.json';
-  const digest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const digest =
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
   FreshRecoveryAuthorization authorization({
     FreshRecoveryAuthorizationStatus status =
@@ -57,7 +58,8 @@ void main() {
         summary: 'rollback verified',
       );
 
-  test('approval requires exact phrase, acknowledgement and rollback evidence', () async {
+  test('approval requires exact phrase, acknowledgement and rollback evidence',
+      () async {
     final gate = RestoreCompensationExecutionApprovalGate(
       verifyRollbackReadiness: (_) async => evidence(),
     );
@@ -74,7 +76,8 @@ void main() {
     expect(result.canDeleteRecoveryArtifacts, isFalse);
   });
 
-  test('wrong phrase or missing acknowledgement blocks before verifier', () async {
+  test('wrong phrase or missing acknowledgement blocks before verifier',
+      () async {
     var verifierCalls = 0;
     final gate = RestoreCompensationExecutionApprovalGate(
       verifyRollbackReadiness: (_) async {
@@ -114,8 +117,7 @@ void main() {
 
   test('marker or profile mismatch blocks approval', () async {
     final gate = RestoreCompensationExecutionApprovalGate(
-      verifyRollbackReadiness: (_) async =>
-          evidence(markerDigest: 'd' * 64),
+      verifyRollbackReadiness: (_) async => evidence(markerDigest: 'd' * 64),
     );
     final result = await gate.approve(
       freshAuthorization: authorization(),
@@ -147,7 +149,8 @@ void main() {
 
   test('verifier exception fails closed', () async {
     final gate = RestoreCompensationExecutionApprovalGate(
-      verifyRollbackReadiness: (_) async => throw StateError('storage unavailable'),
+      verifyRollbackReadiness: (_) async =>
+          throw StateError('storage unavailable'),
     );
     final result = await gate.approve(
       freshAuthorization: authorization(),

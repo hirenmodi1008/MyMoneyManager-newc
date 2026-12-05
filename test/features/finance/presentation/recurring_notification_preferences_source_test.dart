@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('schema v18 keeps profile-scoped notification defaults', () {
-    final source = File('lib/core/database/finance_schema.dart').readAsStringSync();
+    final source =
+        File('lib/core/database/finance_schema.dart').readAsStringSync();
     expect(source, contains('static const version = 18;'));
     expect(source, contains('CREATE TABLE notification_preferences'));
     expect(source, contains("'enabled': 0"));
@@ -17,8 +18,10 @@ void main() {
   });
 
   test('repository persists and validates ordered budget thresholds', () {
-    final source = File('lib/features/finance/data/recurring_repository.dart').readAsStringSync();
-    expect(source, contains('Future<Map<String, Object?>> notificationPreferences()'));
+    final source = File('lib/features/finance/data/recurring_repository.dart')
+        .readAsStringSync();
+    expect(source,
+        contains('Future<Map<String, Object?>> notificationPreferences()'));
     expect(source, contains('Future<void> updateNotificationPreferences('));
     expect(source, contains('_guard();'));
     expect(source, contains("'daily_summary_time': dailySummaryTime"));
@@ -27,8 +30,12 @@ void main() {
     expect(source, contains('budgetWarningPercent >= budgetLimitPercent'));
   });
 
-  test('notification settings exposes threshold selectors and validates their order', () {
-    final source = File('lib/features/finance/presentation/notification_settings_screen.dart').readAsStringSync();
+  test(
+      'notification settings exposes threshold selectors and validates their order',
+      () {
+    final source = File(
+            'lib/features/finance/presentation/notification_settings_screen.dart')
+        .readAsStringSync();
     expect(source, contains('Budget threshold alerts'));
     expect(source, contains('Warning alert at'));
     expect(source, contains('Limit alert at'));
@@ -36,9 +43,11 @@ void main() {
     expect(source, contains('_budgetLimitPercent'));
   });
 
-  test('app uses saved thresholds for budget alert generation and revalidation', () {
+  test('app uses saved thresholds for budget alert generation and revalidation',
+      () {
     final source = File('lib/app/app.dart').readAsStringSync();
-    expect(source, contains("notificationPreferences['budget_warning_percent']"));
+    expect(
+        source, contains("notificationPreferences['budget_warning_percent']"));
     expect(source, contains("notificationPreferences['budget_limit_percent']"));
     expect(source, contains('warningThreshold'));
     expect(source, contains('limitThreshold'));

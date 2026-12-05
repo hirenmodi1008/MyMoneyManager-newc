@@ -95,7 +95,8 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
         binding.preservationPlanSha256 != plan.preservationPlanSha256 ||
         binding.transactionPlanSha256 != plan.transactionPlanSha256 ||
         binding.journalSnapshotCount != 5 ||
-        binding.journalPhase != CompensationTransactionPhase.liveReceiptsPreserved ||
+        binding.journalPhase !=
+            CompensationTransactionPhase.liveReceiptsPreserved ||
         preparation.evidenceBindingSha256 != binding.bindingDigest ||
         journalAuthorization.evidenceBindingSha256 != binding.bindingDigest ||
         integrity.status != SelectedGenerationIntegrityStatus.verified ||
@@ -109,13 +110,17 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
         !integrity.stagedReceiptArchiveVerified ||
         !integrity.stagedArtifactsIsolated ||
         integrity.stagedDatabasePath != binding.stagedDatabasePath ||
-        integrity.stagedReceiptArchivePath != binding.stagedReceiptArchivePath ||
+        integrity.stagedReceiptArchivePath !=
+            binding.stagedReceiptArchivePath ||
         integrity.stagedDatabaseLength != binding.stagedDatabaseLength ||
         integrity.stagedDatabaseSha256 != binding.stagedDatabaseSha256 ||
-        integrity.stagedReceiptArchiveLength != binding.stagedReceiptArchiveLength ||
-        integrity.stagedReceiptArchiveSha256 != binding.stagedReceiptArchiveSha256 ||
+        integrity.stagedReceiptArchiveLength !=
+            binding.stagedReceiptArchiveLength ||
+        integrity.stagedReceiptArchiveSha256 !=
+            binding.stagedReceiptArchiveSha256 ||
         integrity.nativeStagingDirectoryPath != binding.stagingDirectoryPath) {
-      throw StateError('Verified append, profile evidence, or explicit receipts-step confirmation is missing.');
+      throw StateError(
+          'Verified append, profile evidence, or explicit receipts-step confirmation is missing.');
     }
 
     await _verifyAuthorizationDigests(
@@ -142,14 +147,18 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
             p.normalize(p.absolute(plan.sourceDatabasePath)) ||
         p.normalize(p.absolute(integrity.selectedSourceReceiptDirectoryPath)) !=
             p.normalize(p.absolute(plan.sourceReceiptDirectoryPath)) ||
-        _overlaps(integrity.nativeStagingDirectoryPath, integrity.canonicalDatabasePath) ||
-        _overlaps(integrity.nativeStagingDirectoryPath, integrity.canonicalReceiptDirectoryPath)) {
-      throw StateError('Source, staging, and canonical path identities are not safely separated.');
+        _overlaps(integrity.nativeStagingDirectoryPath,
+            integrity.canonicalDatabasePath) ||
+        _overlaps(integrity.nativeStagingDirectoryPath,
+            integrity.canonicalReceiptDirectoryPath)) {
+      throw StateError(
+          'Source, staging, and canonical path identities are not safely separated.');
     }
 
     final snapshots = await journalStore.readSnapshots();
     if (snapshots.length != 6) {
-      throw StateError('Native journal is not at the exact six-snapshot installation-intent boundary.');
+      throw StateError(
+          'Native journal is not at the exact six-snapshot installation-intent boundary.');
     }
     final previous = snapshots[4];
     final latest = snapshots[5];
@@ -179,7 +188,8 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
         latest.completedOperations[1] !=
             CompensationTransactionOperation.preserveLiveReceipts ||
         proposed.encode() != latestEncoded) {
-      throw StateError('Native journal changed or does not contain the exact authorized receipts intent.');
+      throw StateError(
+          'Native journal changed or does not contain the exact authorized receipts intent.');
     }
 
     final canonical = [
@@ -233,7 +243,8 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
     ].join('\n');
     if (await _digest(journalCanonical) !=
         journalAuthorization.authorizationDigest) {
-      throw StateError('Original journal append authorization digest is invalid.');
+      throw StateError(
+          'Original journal append authorization digest is invalid.');
     }
     final bindingCanonical = [
       binding.profileId,
@@ -296,7 +307,8 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
     }
     final file = File(normalized);
     if (await file.length() != expectedLength) {
-      throw StateError('Staged artifact length changed before receipts-step authorization.');
+      throw StateError(
+          'Staged artifact length changed before receipts-step authorization.');
     }
     final sink = _sha256.newHashSink();
     await for (final chunk in file.openRead()) {
@@ -308,7 +320,8 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
         .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
         .join();
     if (actual != expectedSha256) {
-      throw StateError('Staged artifact digest changed before receipts-step authorization.');
+      throw StateError(
+          'Staged artifact digest changed before receipts-step authorization.');
     }
   }
 
@@ -318,11 +331,12 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
     return left == right || p.isWithin(left, right) || p.isWithin(right, left);
   }
 
-  bool _isSha256(String value) =>
-      RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
+  bool _isSha256(String value) => RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
 
   Future<String> _digest(String value) async {
     final result = await _sha256.hash(value.codeUnits);
-    return result.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return result.bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 }

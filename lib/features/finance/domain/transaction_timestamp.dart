@@ -6,7 +6,8 @@ abstract final class TransactionTimestamp {
   /// Captures the device clock at the moment this method is called.
   static DateTime captureDeviceLocalNow({
     DateTime Function()? clock,
-  }) => (clock ?? DateTime.now)();
+  }) =>
+      (clock ?? DateTime.now)();
 
   /// Combines a calendar date and clock time while keeping device-local mode.
   static DateTime combineLocalDateAndTime({
@@ -38,7 +39,7 @@ abstract final class TransactionTimestamp {
     if (!componentsMatch) {
       throw ArgumentError.value(
         '${date.year}-${date.month}-${date.day} '
-        '${timeSource.hour}:${timeSource.minute}',
+            '${timeSource.hour}:${timeSource.minute}',
         'localDateTime',
         'This local time does not exist in the device timezone.',
       );
@@ -57,11 +58,16 @@ abstract final class TransactionTimestamp {
     int millisecond = 0,
     int microsecond = 0,
   }) {
-    if (hour < 0 || hour > 23 ||
-        minute < 0 || minute > 59 ||
-        second < 0 || second > 59 ||
-        millisecond < 0 || millisecond > 999 ||
-        microsecond < 0 || microsecond > 999) {
+    if (hour < 0 ||
+        hour > 23 ||
+        minute < 0 ||
+        minute > 59 ||
+        second < 0 ||
+        second > 59 ||
+        millisecond < 0 ||
+        millisecond > 999 ||
+        microsecond < 0 ||
+        microsecond > 999) {
       throw ArgumentError('Invalid local clock components.');
     }
 
@@ -164,8 +170,7 @@ abstract final class TransactionTimestamp {
     if (year == 0 || month < 1 || month > 12) return null;
     if (hour > 23 || minute > 59 || second > 59) return null;
 
-    final isLeapYear =
-        year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    final isLeapYear = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     final daysInMonth = switch (month) {
       2 => isLeapYear ? 29 : 28,
       4 || 6 || 9 || 11 => 30,

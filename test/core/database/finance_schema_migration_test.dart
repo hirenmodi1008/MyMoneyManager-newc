@@ -30,7 +30,8 @@ class _RecordingDatabase {
 
 void main() {
   group('Finance schema fresh database creation', () {
-    test('creates profile metadata, finance tables, and stable history index', () async {
+    test('creates profile metadata, finance tables, and stable history index',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.create(database, 'profile_personal');
@@ -62,7 +63,8 @@ void main() {
       );
       expect(
         database.statements.any(
-          (sql) => sql.contains('CREATE INDEX idx_txn_history_stable_order') &&
+          (sql) =>
+              sql.contains('CREATE INDEX idx_txn_history_stable_order') &&
               sql.contains('occurred_at DESC, created_at DESC, id DESC'),
         ),
         isTrue,
@@ -81,8 +83,8 @@ void main() {
     late String repositorySource;
 
     setUpAll(() {
-      schemaSource = File('lib/core/database/finance_schema.dart')
-          .readAsStringSync();
+      schemaSource =
+          File('lib/core/database/finance_schema.dart').readAsStringSync();
       repositorySource =
           File('lib/features/finance/data/finance_repositories.dart')
               .readAsStringSync();
@@ -90,27 +92,31 @@ void main() {
 
     test('schema version matches the current v18 schema', () {
       expect(
-        RegExp(r'static const version\s*=\s*18\s*;')
-            .hasMatch(schemaSource),
+        RegExp(r'static const version\s*=\s*18\s*;').hasMatch(schemaSource),
         isTrue,
       );
     });
 
     test('v14 and v15 retain account suffix and add budget currency', () {
       expect(schemaSource, contains('account_last4 TEXT'));
-      expect(schemaSource, contains('ALTER TABLE accounts ADD COLUMN account_last4 TEXT'));
+      expect(schemaSource,
+          contains('ALTER TABLE accounts ADD COLUMN account_last4 TEXT'));
       expect(schemaSource, contains('idx_accounts_last4_active'));
-      expect(schemaSource, contains("currency_code TEXT NOT NULL DEFAULT 'INR'"));
+      expect(
+          schemaSource, contains("currency_code TEXT NOT NULL DEFAULT 'INR'"));
     });
 
-    test('upgrade from v14 adds INR-defaulted budget currency without rebuilding budgets', () async {
+    test(
+        'upgrade from v14 adds INR-defaulted budget currency without rebuilding budgets',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.migrate(database, 14, 15);
 
       expect(
         database.statements.any(
-          sql.contains('ALTER TABLE budgets ADD COLUMN currency_code TEXT NOT NULL DEFAULT'),
+          sql.contains(
+              'ALTER TABLE budgets ADD COLUMN currency_code TEXT NOT NULL DEFAULT'),
         ),
         isTrue,
       );
@@ -130,14 +136,16 @@ void main() {
       );
     });
 
-    test('upgrade from version 5 executes historical index migrations', () async {
+    test('upgrade from version 5 executes historical index migrations',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.migrate(database, 5, 12);
 
       expect(
         database.statements.any(
-          (sql) => sql.contains('CREATE INDEX IF NOT EXISTS idx_txn_history_order'),
+          (sql) =>
+              sql.contains('CREATE INDEX IF NOT EXISTS idx_txn_history_order'),
         ),
         isTrue,
       );
@@ -149,7 +157,8 @@ void main() {
       );
       expect(
         database.statements.any(
-          (sql) => sql.contains('CREATE INDEX IF NOT EXISTS idx_txn_history_stable_order'),
+          (sql) => sql.contains(
+              'CREATE INDEX IF NOT EXISTS idx_txn_history_stable_order'),
         ),
         isTrue,
       );
@@ -157,7 +166,8 @@ void main() {
       expect(database.updates.single.value, {'schema_version': 12});
     });
 
-    test('upgrade from version 6 creates the stable index and later migrations', () async {
+    test('upgrade from version 6 creates the stable index and later migrations',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.migrate(database, 6, 12);
@@ -168,7 +178,8 @@ void main() {
       );
       expect(
         database.statements.any(
-          (sql) => sql.contains('CREATE INDEX IF NOT EXISTS idx_txn_history_stable_order'),
+          (sql) => sql.contains(
+              'CREATE INDEX IF NOT EXISTS idx_txn_history_stable_order'),
         ),
         isTrue,
       );
@@ -181,7 +192,9 @@ void main() {
       expect(database.updates.single.value, {'schema_version': 12});
     });
 
-    test('upgrade from version 9 rebuilds notification history for verify events', () async {
+    test(
+        'upgrade from version 9 rebuilds notification history for verify events',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.migrate(database, 9, 10);
@@ -195,48 +208,56 @@ void main() {
         database.statements[1],
         contains('INSERT INTO notification_operation_log_v10'),
       );
-      expect(database.statements[2], contains('DROP TABLE notification_operation_log'));
+      expect(database.statements[2],
+          contains('DROP TABLE notification_operation_log'));
       expect(
         database.statements[3],
-        contains('ALTER TABLE notification_operation_log_v10 RENAME TO notification_operation_log'),
+        contains(
+            'ALTER TABLE notification_operation_log_v10 RENAME TO notification_operation_log'),
       );
       expect(database.updates.single.value, {'schema_version': 10});
     });
 
-    test('upgrade from version 11 links settlements to finance accounts', () async {
+    test('upgrade from version 11 links settlements to finance accounts',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.migrate(database, 11, 12);
 
       expect(
         database.statements.any(
-          (sql) => sql.contains('ALTER TABLE ledger_settlements ADD COLUMN account_id TEXT REFERENCES accounts(id)'),
+          (sql) => sql.contains(
+              'ALTER TABLE ledger_settlements ADD COLUMN account_id TEXT REFERENCES accounts(id)'),
         ),
         isTrue,
       );
       expect(
         database.statements.any(
-          (sql) => sql.contains('CREATE INDEX IF NOT EXISTS idx_ledger_settlements_account'),
+          (sql) => sql.contains(
+              'CREATE INDEX IF NOT EXISTS idx_ledger_settlements_account'),
         ),
         isTrue,
       );
       expect(
         database.statements.any(
-          (sql) => sql.contains('ALTER TABLE ledger_settlements ADD COLUMN transaction_id TEXT REFERENCES money_transactions(id)'),
+          (sql) => sql.contains(
+              'ALTER TABLE ledger_settlements ADD COLUMN transaction_id TEXT REFERENCES money_transactions(id)'),
         ),
         isTrue,
       );
       expect(database.updates.single.value, {'schema_version': 12});
     });
 
-    test('upgrade from version 13 adds optional bank account suffix metadata', () async {
+    test('upgrade from version 13 adds optional bank account suffix metadata',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.migrate(database, 13, 14);
 
       expect(
         database.statements.any(
-          (sql) => sql.contains('ALTER TABLE accounts ADD COLUMN account_last4 TEXT'),
+          (sql) => sql
+              .contains('ALTER TABLE accounts ADD COLUMN account_last4 TEXT'),
         ),
         isTrue,
       );
@@ -249,7 +270,8 @@ void main() {
       expect(database.updates.single.value, {'schema_version': 14});
     });
 
-    test('upgrade from v15 creates durable budget notification state', () async {
+    test('upgrade from v15 creates durable budget notification state',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.migrate(database, 15, 16);
@@ -282,7 +304,8 @@ void main() {
       expect(database.updates.single.value, {'schema_version': 17});
     });
 
-    test('upgrade from v17 widens budget notification thresholds to 1..100', () async {
+    test('upgrade from v17 widens budget notification thresholds to 1..100',
+        () async {
       final database = _RecordingDatabase();
 
       await FinanceSchema.migrate(database, 17, 18);
@@ -294,11 +317,13 @@ void main() {
       );
       expect(
         database.statements[0],
-        contains('threshold_percent INTEGER NOT NULL CHECK(threshold_percent BETWEEN 1 AND 100)'),
+        contains(
+            'threshold_percent INTEGER NOT NULL CHECK(threshold_percent BETWEEN 1 AND 100)'),
       );
       expect(
         database.statements[1],
-        contains('SELECT id, budget_id, period_start, threshold_percent, scheduled_at'),
+        contains(
+            'SELECT id, budget_id, period_start, threshold_percent, scheduled_at'),
       );
       expect(database.statements[2], 'DROP TABLE budget_notification_state');
       expect(

@@ -32,7 +32,8 @@ class BackupRestoreStager {
     final entries = _archive.decode(authenticatedPayload);
     final manifestBytes = entries[profileManifestName];
     if (manifestBytes == null || !entries.containsKey(databaseName)) {
-      throw const FormatException('Backup is missing its profile manifest or database.');
+      throw const FormatException(
+          'Backup is missing its profile manifest or database.');
     }
 
     final dynamic manifest;
@@ -48,28 +49,35 @@ class BackupRestoreStager {
       throw StateError('Backup profile does not match the selected profile.');
     }
     if (manifest['database_entry'] != databaseName) {
-      throw const FormatException('Profile manifest database reference is invalid.');
+      throw const FormatException(
+          'Profile manifest database reference is invalid.');
     }
 
     await stagingRoot.create(recursive: true);
-    final stagePath = p.join(stagingRoot.path, 'restore_${expectedProfileId.value}.stage');
+    final stagePath =
+        p.join(stagingRoot.path, 'restore_${expectedProfileId.value}.stage');
     final stageDirectory = Directory(stagePath);
     if (await stageDirectory.exists()) {
-      throw StateError('A restore staging directory already exists. Resolve it before retrying.');
+      throw StateError(
+          'A restore staging directory already exists. Resolve it before retrying.');
     }
     await stageDirectory.create();
     try {
       for (final entry in entries.entries) {
         final segments = entry.key.split('/');
-        if (segments.any((segment) => segment.isEmpty || segment == '.' || segment == '..')) {
-          throw const FormatException('Backup contains an unsafe relative path.');
+        if (segments.any((segment) =>
+            segment.isEmpty || segment == '.' || segment == '..')) {
+          throw const FormatException(
+              'Backup contains an unsafe relative path.');
         }
-        final destinationPath = p.normalize(p.joinAll([stageDirectory.path, ...segments]));
+        final destinationPath =
+            p.normalize(p.joinAll([stageDirectory.path, ...segments]));
         final relative = p.relative(destinationPath, from: stageDirectory.path);
         if (relative == '..' ||
             relative.startsWith('..${p.separator}') ||
             p.isAbsolute(relative)) {
-          throw const FormatException('Backup entry escapes the staging directory.');
+          throw const FormatException(
+              'Backup entry escapes the staging directory.');
         }
         final destination = File(destinationPath);
         await destination.parent.create(recursive: true);

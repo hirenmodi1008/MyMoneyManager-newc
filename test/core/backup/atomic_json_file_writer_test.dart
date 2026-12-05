@@ -15,7 +15,8 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  test('writes complete JSON and renames pending file into destination', () async {
+  test('writes complete JSON and renames pending file into destination',
+      () async {
     final destination = File('${root.path}/recovery-marker.json');
     await AtomicJsonFileWriter().write(
       destination: destination,

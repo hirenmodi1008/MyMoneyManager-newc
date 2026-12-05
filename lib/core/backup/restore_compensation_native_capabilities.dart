@@ -7,7 +7,6 @@ import '../profiles/profile_id.dart';
 import 'restore_generated_name_validator.dart';
 import 'restore_compensation_transaction_protocol.dart';
 
-
 enum StagedPromotionRecoveryState {
   sourceOnly,
   destinationOnly,
@@ -212,7 +211,6 @@ class RestoreCompensationNativeCapabilityProbe {
     }
   }
 
-
   /// Flushes a generated staged file and its containing directory through the
   /// native platform adapter. Only generated `.stage` names are accepted.
   Future<bool> syncStagedFile(String stagingName) async {
@@ -295,7 +293,6 @@ class RestoreCompensationNativeCapabilityProbe {
   }
 }
 
-
 /// Native, append-only transaction journal store.
 ///
 /// Android uses an OS file lock plus file and directory fsync. iOS uses flock
@@ -351,7 +348,8 @@ class NativeDurableCompensationTransactionJournalStore
                 .take(previous.completedOperations.length)
                 .join('|') !=
             previous.completedOperations.join('|')) {
-      throw StateError('Transaction journal identity or history cannot move backwards.');
+      throw StateError(
+          'Transaction journal identity or history cannot move backwards.');
     }
     final appended = await _channel.invokeMethod<bool>(
       'appendDurableTransactionJournal',
@@ -376,7 +374,8 @@ class NativeDurableCompensationTransactionJournalStore
     final snapshots = await readSnapshots();
     if (snapshots.isEmpty ||
         snapshots.last.encode() != expectedPreviousSnapshot) {
-      throw StateError('Transaction journal head changed before conditional append.');
+      throw StateError(
+          'Transaction journal head changed before conditional append.');
     }
     final previous = snapshots.last;
     if (previous.profileId != journal.profileId ||
@@ -389,7 +388,8 @@ class NativeDurableCompensationTransactionJournalStore
                 .take(previous.completedOperations.length)
                 .join('|') !=
             previous.completedOperations.join('|')) {
-      throw StateError('Transaction journal identity or history cannot move backwards.');
+      throw StateError(
+          'Transaction journal identity or history cannot move backwards.');
     }
     final appended = await _channel.invokeMethod<bool>(
       'appendDurableTransactionJournal',
@@ -410,7 +410,8 @@ class NativeDurableCompensationTransactionJournalStore
       {'name': transactionFileName},
     );
     if (raw == null || raw.isEmpty || raw.length > 1024 * 1024) {
-      throw const FormatException('Native transaction journal is empty or oversized.');
+      throw const FormatException(
+          'Native transaction journal is empty or oversized.');
     }
     final contents = utf8.decode(raw, allowMalformed: false);
     if (!contents.endsWith('\n')) {
@@ -420,7 +421,8 @@ class NativeDurableCompensationTransactionJournalStore
     }
     final lines = contents.split('\n')..removeLast();
     if (lines.isEmpty || lines.length > 256) {
-      throw const FormatException('Native transaction journal record count is invalid.');
+      throw const FormatException(
+          'Native transaction journal record count is invalid.');
     }
     final snapshots = lines
         .map(CompensationTransactionJournal.decode)
@@ -435,7 +437,8 @@ class NativeDurableCompensationTransactionJournalStore
           current.choice != first.choice ||
           current.completedOperations.length <
               previous.completedOperations.length) {
-        throw const FormatException('Native transaction journal snapshots are inconsistent.');
+        throw const FormatException(
+            'Native transaction journal snapshots are inconsistent.');
       }
     }
     return List.unmodifiable(snapshots);

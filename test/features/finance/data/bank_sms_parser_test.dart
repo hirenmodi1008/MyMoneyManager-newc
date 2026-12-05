@@ -4,7 +4,6 @@ import 'package:my_money_manager/features/finance/data/bank_sms_parser.dart';
 void main() {
   const parser = BankSmsParser();
 
-
   group('conservative Indian bank SMS template coverage', () {
     test('recognizes a debit transaction template using debit txn wording', () {
       final candidate = parser.parse(
@@ -16,7 +15,8 @@ void main() {
     });
 
     test('recognizes a deposit template using deposit wording', () {
-      final candidate = parser.parse('Deposit of Rs. 800.50 received in account XX1234');
+      final candidate =
+          parser.parse('Deposit of Rs. 800.50 received in account XX1234');
       expect(candidate, isNotNull);
       expect(candidate!.kind, 'income');
       expect(candidate.amountMinor, 80050);
@@ -50,7 +50,8 @@ void main() {
   });
 
   group('Bank SMS date, time and account suggestions', () {
-    test('extracts an Indian numeric date, 24-hour time and account suffix', () {
+    test('extracts an Indian numeric date, 24-hour time and account suffix',
+        () {
       final candidate = parser.parse(
         'INR 250.00 debited from A/c XX1234 on 05/12/2026 at 14:35. '
         'UPI Ref 123456789012',
@@ -82,7 +83,8 @@ void main() {
       );
     });
 
-    test('does not invent a transaction date or time when either is absent', () {
+    test('does not invent a transaction date or time when either is absent',
+        () {
       final candidate = parser.parse('Rs 100 debited from A/c XX1234');
       expect(candidate, isNotNull);
       expect(candidate!.suggestedLocalDateTime, isNull);

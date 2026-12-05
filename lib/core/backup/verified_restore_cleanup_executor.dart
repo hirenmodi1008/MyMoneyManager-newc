@@ -58,7 +58,8 @@ class VerifiedRestoreCleanupExecutor {
       followLinks: false,
     );
     if (entityType != FileSystemEntityType.file) {
-      throw StateError('$description must be a regular file, not a link or special entry.');
+      throw StateError(
+          '$description must be a regular file, not a link or special entry.');
     }
 
     final handle = await file.open(mode: FileMode.read);
@@ -69,7 +70,8 @@ class VerifiedRestoreCleanupExecutor {
       await handle.close();
     }
     if (bytes.length > maximumBytes) {
-      throw StateError('$description exceeds the $maximumBytes-byte inspection limit.');
+      throw StateError(
+          '$description exceeds the $maximumBytes-byte inspection limit.');
     }
 
     final decoded = jsonDecode(utf8.decode(bytes));
@@ -109,9 +111,11 @@ class VerifiedRestoreCleanupExecutor {
     required bool userExplicitlyConfirmed,
   }) async {
     if (!userExplicitlyConfirmed) {
-      throw StateError('Explicit user confirmation is required before cleanup.');
+      throw StateError(
+          'Explicit user confirmation is required before cleanup.');
     }
-    if (markerItem.status != RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup ||
+    if (markerItem.status !=
+            RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup ||
         markerItem.profileId.value == 'unknown' ||
         markerItem.originalJournalPath == null) {
       throw StateError('Recovery marker is not eligible for cleanup.');
@@ -134,8 +138,7 @@ class VerifiedRestoreCleanupExecutor {
       maximumBytes: 64 * 1024,
       description: 'Recovery marker',
     );
-    if (
-        markerJson['v'] != 1 ||
+    if (markerJson['v'] != 1 ||
         markerJson['status'] != 'rollback_applied_verified' ||
         markerJson['profile_id'] != markerItem.profileId.value ||
         p.normalize(markerJson['original_journal_path'] as String? ?? '') !=
@@ -158,17 +161,19 @@ class VerifiedRestoreCleanupExecutor {
       maximumBytes: 256 * 1024,
       description: 'Restore journal',
     );
-    if (
-        journalJson['v'] != 1 ||
+    if (journalJson['v'] != 1 ||
         journalJson['profile_id'] != markerItem.profileId.value ||
         journalJson['rollback_database_path'] is! String ||
         journalJson['rollback_receipts_path'] is! String ||
         journalJson['had_database'] != true) {
-      throw StateError('Original restore journal is invalid or not eligible for cleanup.');
+      throw StateError(
+          'Original restore journal is invalid or not eligible for cleanup.');
     }
 
-    final rollbackDbPath = p.normalize(journalJson['rollback_database_path'] as String);
-    final rollbackReceiptsPath = p.normalize(journalJson['rollback_receipts_path'] as String);
+    final rollbackDbPath =
+        p.normalize(journalJson['rollback_database_path'] as String);
+    final rollbackReceiptsPath =
+        p.normalize(journalJson['rollback_receipts_path'] as String);
     final expectedDbPath = p.normalize(p.join(
       stagingRoot.path,
       'previous_profile_${markerItem.profileId.value}.db',
@@ -196,7 +201,8 @@ class VerifiedRestoreCleanupExecutor {
     if (!liveReport.fullyAuthenticated ||
         liveReport.attachmentCount != markerItem.verifiedAttachmentCount ||
         !_sameCounts(liveReport.tableCounts, markerItem.verifiedTableCounts)) {
-      throw StateError('Live profile authentication does not match the verified rollback marker.');
+      throw StateError(
+          'Live profile authentication does not match the verified rollback marker.');
     }
 
     // Cleanup is allowed only when both expected rollback artifacts still
@@ -232,7 +238,8 @@ class VerifiedRestoreCleanupExecutor {
     if (await journal.exists()) await journal.delete();
 
     markerJson['status'] = 'cleanup_completed';
-    markerJson['cleanup_completed_utc'] = DateTime.now().toUtc().toIso8601String();
+    markerJson['cleanup_completed_utc'] =
+        DateTime.now().toUtc().toIso8601String();
     markerJson['deleted_previous_database'] = !await previousDb.exists();
     markerJson['deleted_previous_receipts'] = !await previousReceipts.exists();
     markerJson['deleted_original_journal'] = !await journal.exists();
@@ -259,7 +266,8 @@ class VerifiedRestoreCleanupExecutor {
     }
     final result = <String, int>{};
     for (final entry in raw.entries) {
-      if (entry.key is! String || entry.value is! int ||
+      if (entry.key is! String ||
+          entry.value is! int ||
           (entry.value as int) < 0) {
         throw StateError('Recovery marker table counts are malformed.');
       }

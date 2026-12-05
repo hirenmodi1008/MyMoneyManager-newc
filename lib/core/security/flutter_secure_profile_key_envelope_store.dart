@@ -14,14 +14,17 @@ class FlutterSecureProfileKeyEnvelopeStore
   String _key(ProfileId id) => '$_prefix${id.value}';
 
   @override
-  Future<String?> read(ProfileId profileId) => _storage.read(key: _key(profileId));
+  Future<String?> read(ProfileId profileId) =>
+      _storage.read(key: _key(profileId));
   @override
   Future<void> write(ProfileId profileId, String envelope) =>
       _storage.write(key: _key(profileId), value: envelope);
   @override
-  Future<void> delete(ProfileId profileId) => _storage.delete(key: _key(profileId));
+  Future<void> delete(ProfileId profileId) =>
+      _storage.delete(key: _key(profileId));
   @override
-  Future<bool> contains(ProfileId profileId) => _storage.containsKey(key: _key(profileId));
+  Future<bool> contains(ProfileId profileId) =>
+      _storage.containsKey(key: _key(profileId));
 
   @override
   Future<Set<ProfileId>> listProfileIdsWithEnvelopes() async {

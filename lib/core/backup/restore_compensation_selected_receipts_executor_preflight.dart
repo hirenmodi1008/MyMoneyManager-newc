@@ -125,7 +125,8 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
         !_isSha256(approval.approvalDigest) ||
         !_isSha256(readiness.readinessDigest) ||
         !_isSha256(preparation.preparationDigest)) {
-      throw StateError('Receipts executor preflight inputs are not consistently bound.');
+      throw StateError(
+          'Receipts executor preflight inputs are not consistently bound.');
     }
 
     await _verifyPreparationDigest(preparation);
@@ -138,7 +139,8 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
             FileSystemEntityType.file ||
         await FileSystemEntity.type(extracted, followLinks: false) !=
             FileSystemEntityType.directory) {
-      throw StateError('Private staging entries are missing or have unsafe types.');
+      throw StateError(
+          'Private staging entries are missing or have unsafe types.');
     }
 
     final archiveFacts = await _fileFacts(File(archive));
@@ -151,12 +153,14 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
     if (manifest.$1 != readiness.receiptFileCount ||
         manifest.$2 != readiness.receiptTotalBytes ||
         manifest.$3 != readiness.receiptManifestSha256) {
-      throw StateError('Extracted receipt tree changed after explicit approval.');
+      throw StateError(
+          'Extracted receipt tree changed after explicit approval.');
     }
 
     final snapshots = await journalStore.readSnapshots();
     if (snapshots.length != 6) {
-      throw StateError('Native journal is not at the exact six-snapshot receipts boundary.');
+      throw StateError(
+          'Native journal is not at the exact six-snapshot receipts boundary.');
     }
     final latest = snapshots.last;
     final latestDigest = await _digest(latest.encode());
@@ -269,7 +273,8 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
       value.receiptManifestSha256,
     ].join('\n');
     if (await _digest(canonical) != value.approvalDigest) {
-      throw StateError('Explicit receipts installation approval digest is invalid.');
+      throw StateError(
+          'Explicit receipts installation approval digest is invalid.');
     }
   }
 
@@ -290,7 +295,8 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
     while (pending.isNotEmpty) {
       final current = pending.removeLast();
       await for (final entity in current.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
@@ -300,7 +306,8 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
     if (files.length > 10000) {
       throw StateError('Receipt tree exceeds the file-count limit.');
@@ -326,8 +333,7 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
   String _hex(List<int> bytes) =>
       bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
-  bool _isSha256(String value) =>
-      RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
+  bool _isSha256(String value) => RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
 
   bool _overlaps(String first, String second) {
     final a = p.normalize(p.absolute(first));

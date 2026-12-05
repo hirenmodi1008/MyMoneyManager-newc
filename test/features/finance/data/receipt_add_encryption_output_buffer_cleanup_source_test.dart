@@ -21,7 +21,10 @@ void main() {
     });
 
     test('copies encryption output into the receipt payload', () {
-      expect(method, contains('payload = Uint8List.fromList([...nonce, ...encryptedBytes, ...macBytes]);'));
+      expect(
+          method,
+          contains(
+              'payload = Uint8List.fromList([...nonce, ...encryptedBytes, ...macBytes]);'));
     });
 
     test('clears plaintext, AAD and encryption temporaries in finally', () {
@@ -31,7 +34,8 @@ void main() {
       expect(cleanup, contains('plain.fillRange(0, plain.length, 0);'));
       expect(cleanup, contains('nonce?.fillRange(0, nonce.length, 0);'));
       expect(cleanup, contains('aad?.fillRange(0, aad.length, 0);'));
-      expect(cleanup, contains('encryptedBytes?.fillRange(0, encryptedBytes.length, 0);'));
+      expect(cleanup,
+          contains('encryptedBytes?.fillRange(0, encryptedBytes.length, 0);'));
       expect(cleanup, contains('macBytes?.fillRange(0, macBytes.length, 0);'));
     });
 

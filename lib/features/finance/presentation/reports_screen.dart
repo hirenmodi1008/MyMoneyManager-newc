@@ -79,8 +79,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         toUtc: toUtc,
       );
 
-      final accountActivity = await transactionRepository
-          .accountActivityTotalsByCurrency(
+      final accountActivity =
+          await transactionRepository.accountActivityTotalsByCurrency(
         fromUtc: fromUtc,
         toUtc: toUtc,
       );
@@ -88,7 +88,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
       // Build each calendar month's local boundaries independently, then
       // convert them to UTC. This avoids grouping transactions by UTC month
       // when the user's local month boundary differs from UTC.
-      final trendEnd = _customRangeEnd ?? (_yearlyMode ? DateTime(_month.year, 12) : _month);
+      final trendEnd =
+          _customRangeEnd ?? (_yearlyMode ? DateTime(_month.year, 12) : _month);
       final trendStart = DateTime(
         trendEnd.year,
         trendEnd.month - (_trendMonths - 1),
@@ -120,7 +121,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         trendsMap[currency] = [
           for (var offset = 0; offset < _trendMonths; offset++)
             () {
-              final month = DateTime(trendStart.year, trendStart.month + offset);
+              final month =
+                  DateTime(trendStart.year, trendStart.month + offset);
               final values = trendRowsByMonth[month]?[currency] ?? {};
               return _TrendPoint(
                 month: month,
@@ -140,7 +142,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           id: budget['id'] as String,
           name: budget['name'] as String,
           periodType: budget['period_type'] as String,
-          periodStart: DateTime.parse(budget['period_start'] as String).toLocal(),
+          periodStart:
+              DateTime.parse(budget['period_start'] as String).toLocal(),
           periodEnd: DateTime.parse(budget['period_end'] as String).toLocal(),
           limitMinor: (budget['amount_minor'] as num).toInt(),
           spentMinor: spent,
@@ -199,9 +202,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Future<void> _selectCustomRange() async {
     final now = DateTime.now();
     final initialStart = _customRangeStart ??
-        (_yearlyMode ? DateTime(_month.year, 1, 1) : DateTime(_month.year, _month.month, 1));
+        (_yearlyMode
+            ? DateTime(_month.year, 1, 1)
+            : DateTime(_month.year, _month.month, 1));
     final initialEnd = _customRangeEnd ??
-        (_yearlyMode ? DateTime(_month.year, 12, 31) : DateTime(_month.year, _month.month + 1, 0));
+        (_yearlyMode
+            ? DateTime(_month.year, 12, 31)
+            : DateTime(_month.year, _month.month + 1, 0));
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
@@ -211,8 +218,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
     if (range == null || !mounted) return;
     setState(() {
-      _customRangeStart = DateTime(range.start.year, range.start.month, range.start.day);
-      _customRangeEnd = DateTime(range.end.year, range.end.month, range.end.day);
+      _customRangeStart =
+          DateTime(range.start.year, range.start.month, range.start.day);
+      _customRangeEnd =
+          DateTime(range.end.year, range.end.month, range.end.day);
       _yearlyMode = false;
       _month = DateTime(range.end.year, range.end.month);
       _loading = true;
@@ -228,8 +237,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   String _csvTextCell(String value) {
     // Prevent spreadsheet formula execution from user-controlled text fields.
     final trimmed = value.trimLeft();
-    final safe = trimmed.isNotEmpty &&
-            RegExp(r'^[=+\-@\t\r]').hasMatch(trimmed)
+    final safe = trimmed.isNotEmpty && RegExp(r'^[=+\-@\t\r]').hasMatch(trimmed)
         ? "'$value"
         : value;
     return '"${safe.replaceAll('"', '""')}"';
@@ -377,7 +385,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _exportPdf() async {
-    if (_loading || _exporting || _error != null || _totalsByCurrency.isEmpty) return;
+    if (_loading || _exporting || _error != null || _totalsByCurrency.isEmpty)
+      return;
     setState(() => _exporting = true);
     try {
       final monthStamp = _customRangeStart != null
@@ -385,9 +394,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
           : _yearlyMode
               ? 'year_${_month.year}'
               : DateFormat('yyyy_MM').format(_month);
-      final pdfRows = _buildReportRows()
-          .map((row) => List<String>.from(row))
-          .toList();
+      final pdfRows =
+          _buildReportRows().map((row) => List<String>.from(row)).toList();
       for (var index = 1; index < pdfRows.length; index++) {
         final row = pdfRows[index];
         row[0] = context.tr(switch (row[0]) {
@@ -443,7 +451,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${context.tr('Could not export report')}: $error')),
+        SnackBar(
+            content: Text('${context.tr('Could not export report')}: $error')),
       );
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -451,7 +460,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   Future<void> _exportXlsx() async {
-    if (_loading || _exporting || _error != null || _totalsByCurrency.isEmpty) return;
+    if (_loading || _exporting || _error != null || _totalsByCurrency.isEmpty)
+      return;
     setState(() => _exporting = true);
     try {
       final monthStamp = _customRangeStart != null
@@ -476,7 +486,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${context.tr('Could not export report')}: $error')),
+        SnackBar(
+            content: Text('${context.tr('Could not export report')}: $error')),
       );
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -518,7 +529,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${context.tr('Could not export report')}: $error')),
+        SnackBar(
+            content: Text('${context.tr('Could not export report')}: $error')),
       );
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -546,21 +558,29 @@ class _ReportsScreenState extends State<ReportsScreen> {
         actions: [
           IconButton(
             tooltip: context.tr('Export report as PDF'),
-            onPressed: _loading || _exporting || _error != null || _totalsByCurrency.isEmpty
+            onPressed: _loading ||
+                    _exporting ||
+                    _error != null ||
+                    _totalsByCurrency.isEmpty
                 ? null
                 : _exportPdf,
             icon: Icon(Icons.picture_as_pdf_outlined),
           ),
           IconButton(
             tooltip: context.tr('Export report as Excel'),
-            onPressed: _loading || _exporting || _error != null || _totalsByCurrency.isEmpty
+            onPressed: _loading ||
+                    _exporting ||
+                    _error != null ||
+                    _totalsByCurrency.isEmpty
                 ? null
                 : _exportXlsx,
             icon: Icon(Icons.table_view_outlined),
           ),
           IconButton(
             tooltip: context.tr('Export report as CSV'),
-            onPressed: _loading || _exporting || _error != null ||
+            onPressed: _loading ||
+                    _exporting ||
+                    _error != null ||
                     _totalsByCurrency.isEmpty
                 ? null
                 : _exportCsv,
@@ -591,7 +611,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: context.tr(_yearlyMode ? 'Previous year' : 'Previous month'),
+                      tooltip: context
+                          .tr(_yearlyMode ? 'Previous year' : 'Previous month'),
                       onPressed: _loading ? null : () => _changeMonth(-1),
                       icon: Icon(Icons.chevron_left),
                     ),
@@ -618,7 +639,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               _load();
                             },
                       icon: Icon(
-                        _yearlyMode ? Icons.calendar_view_month : Icons.calendar_today,
+                        _yearlyMode
+                            ? Icons.calendar_view_month
+                            : Icons.calendar_today,
                       ),
                     ),
                     IconButton(
@@ -627,7 +650,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       icon: Icon(Icons.date_range),
                     ),
                     IconButton(
-                      tooltip: context.tr(_yearlyMode ? 'Next year' : 'Next month'),
+                      tooltip:
+                          context.tr(_yearlyMode ? 'Next year' : 'Next month'),
                       onPressed: _loading ? null : () => _changeMonth(1),
                       icon: Icon(Icons.chevron_right),
                     ),
@@ -655,7 +679,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
               Card(
                 child: Padding(
                   padding: EdgeInsets.all(20),
-                  child: Text(context.tr('No income or expense transactions in this month.')),
+                  child: Text(context
+                      .tr('No income or expense transactions in this month.')),
                 ),
               )
             else ...[
@@ -665,7 +690,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(context.tr('Income & expense trends'),
+                      Text(
+                        context.tr('Income & expense trends'),
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
@@ -673,8 +699,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       SizedBox(height: 10),
                       SegmentedButton<int>(
                         segments: [
-                          ButtonSegment(value: 6, label: Text(context.tr('6 months'))),
-                          ButtonSegment(value: 12, label: Text(context.tr('12 months'))),
+                          ButtonSegment(
+                              value: 6, label: Text(context.tr('6 months'))),
+                          ButtonSegment(
+                              value: 12, label: Text(context.tr('12 months'))),
                         ],
                         selected: {_trendMonths},
                         onSelectionChanged: (selection) {
@@ -689,7 +717,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       ),
                       SizedBox(height: 14),
                       if (_trendsByCurrency.isEmpty)
-                        Text(context.tr('No income or expense history in this period.'))
+                        Text(context
+                            .tr('No income or expense history in this period.'))
                       else
                         for (final trend in _trendsByCurrency.entries) ...[
                           _TrendChartCard(
@@ -701,7 +730,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             Divider(height: 28),
                         ],
                       SizedBox(height: 4),
-                      Text(context.tr('Bars compare income and expenses month by month. Each currency is shown separately.'),
+                      Text(
+                        context.tr(
+                            'Bars compare income and expenses month by month. Each currency is shown separately.'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -763,19 +794,22 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             ),
                             _AccountActivityValue(
                               label: context.tr('Expense'),
-                              amount: (activity['expense_minor'] as num).toInt(),
+                              amount:
+                                  (activity['expense_minor'] as num).toInt(),
                               money: _money,
                               currency: activity['currency_code'] as String,
                             ),
                             _AccountActivityValue(
                               label: context.tr('Transfer in'),
-                              amount: (activity['transfer_in_minor'] as num).toInt(),
+                              amount: (activity['transfer_in_minor'] as num)
+                                  .toInt(),
                               money: _money,
                               currency: activity['currency_code'] as String,
                             ),
                             _AccountActivityValue(
                               label: context.tr('Transfer out'),
-                              amount: (activity['transfer_out_minor'] as num).toInt(),
+                              amount: (activity['transfer_out_minor'] as num)
+                                  .toInt(),
                               money: _money,
                               currency: activity['currency_code'] as String,
                             ),
@@ -795,7 +829,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ],
             if (_budgetActuals.isNotEmpty) ...[
               SizedBox(height: 16),
-              Text(context.tr('Budget vs Actual'),
+              Text(
+                context.tr('Budget vs Actual'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -805,13 +840,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 _BudgetActualCard(budget: budget, datePattern: _datePattern),
             ],
             SizedBox(height: 8),
-            Text(context.tr('How this report is calculated'),
+            Text(
+              context.tr('How this report is calculated'),
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
             SizedBox(height: 6),
-            Text(context.tr('Only non-deleted income and expense transactions dated within the selected month or custom date range are included. Transfers are excluded from income and expense totals. Different currencies are reported separately without conversion.'),
+            Text(
+              context.tr(
+                  'Only non-deleted income and expense transactions dated within the selected month or custom date range are included. Transfers are excluded from income and expense totals. Different currencies are reported separately without conversion.'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -860,9 +898,8 @@ class _BudgetActualCard extends StatelessWidget {
 
   String _money(int minor) {
     final absolute = minor.abs();
-    final symbol = budget.currencyCode == 'INR'
-        ? '₹'
-        : '${budget.currencyCode} ';
+    final symbol =
+        budget.currencyCode == 'INR' ? '₹' : '${budget.currencyCode} ';
     return '${minor < 0 ? '−' : ''}$symbol${absolute ~/ 100}.${(absolute % 100).toString().padLeft(2, '0')}';
   }
 
@@ -870,14 +907,16 @@ class _BudgetActualCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final over = budget.isOverBudget;
-    final approaching = !over && budget.limitMinor > 0 &&
+    final approaching = !over &&
+        budget.limitMinor > 0 &&
         budget.spentMinor >= budget.limitMinor - (budget.limitMinor ~/ 5);
     final statusLabel = over
         ? context.tr('Over budget')
         : approaching
             ? context.tr('Approaching budget (80%+)')
             : context.tr('Within budget');
-    final period = '${DateFormat(datePattern).format(budget.periodStart)} – ${DateFormat(datePattern).format(budget.periodEnd.subtract(Duration(days: 1)))}';
+    final period =
+        '${DateFormat(datePattern).format(budget.periodStart)} – ${DateFormat(datePattern).format(budget.periodEnd.subtract(Duration(days: 1)))}';
     return Card(
       child: Padding(
         padding: EdgeInsets.all(14),
@@ -1005,9 +1044,10 @@ class _TrendChartCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(currency, style: theme.textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
+        Text(currency,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            )),
         SizedBox(height: 10),
         Row(
           children: [
@@ -1180,7 +1220,8 @@ class _CurrencyReportCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(context.tr('Net cash flow'),
+                  child: Text(
+                    context.tr('Net cash flow'),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -1190,14 +1231,16 @@ class _CurrencyReportCard extends StatelessWidget {
                   money(net, currency),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
-                    color: net < 0 ? theme.colorScheme.error : Color(0xFF238653),
+                    color:
+                        net < 0 ? theme.colorScheme.error : Color(0xFF238653),
                   ),
                 ),
               ],
             ),
             if (expenses.isNotEmpty) ...[
               SizedBox(height: 18),
-              Text(context.tr('Expense by category'),
+              Text(
+                context.tr('Expense by category'),
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -1206,7 +1249,8 @@ class _CurrencyReportCard extends StatelessWidget {
               for (final row in expenses)
                 Builder(builder: (context) {
                   final amount = (row['expense_minor'] as num).toInt();
-                  final ratio = largestExpense == 0 ? 0.0 : amount / largestExpense;
+                  final ratio =
+                      largestExpense == 0 ? 0.0 : amount / largestExpense;
                   return Padding(
                     padding: EdgeInsets.only(bottom: 12),
                     child: Column(
@@ -1247,7 +1291,8 @@ class _CurrencyReportCard extends StatelessWidget {
             ] else
               Padding(
                 padding: EdgeInsets.only(top: 16),
-                child: Text(context.tr('No expense transactions by category this month.')),
+                child: Text(context
+                    .tr('No expense transactions by category this month.')),
               ),
           ],
         ),

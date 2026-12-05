@@ -19,15 +19,15 @@ class NotificationDiagnosticEvent {
 class NotificationDiagnostics {
   NotificationDiagnostics({this.capacity = 100}) {
     if (capacity < 1 || capacity > 1000) {
-      throw ArgumentError.value(capacity, 'capacity', 'Must be between 1 and 1000.');
+      throw ArgumentError.value(
+          capacity, 'capacity', 'Must be between 1 and 1000.');
     }
   }
 
   final int capacity;
   final List<NotificationDiagnosticEvent> _events = [];
 
-  List<NotificationDiagnosticEvent> get events =>
-      List.unmodifiable(_events);
+  List<NotificationDiagnosticEvent> get events => List.unmodifiable(_events);
 
   void record({
     required String operation,
@@ -36,13 +36,16 @@ class NotificationDiagnostics {
     DateTime? occurredAt,
   }) {
     if (!_allowedOperations.contains(operation)) {
-      throw ArgumentError.value(operation, 'operation', 'Unsupported diagnostic operation.');
+      throw ArgumentError.value(
+          operation, 'operation', 'Unsupported diagnostic operation.');
     }
     if (!_allowedOutcomes.contains(outcome)) {
-      throw ArgumentError.value(outcome, 'outcome', 'Unsupported diagnostic outcome.');
+      throw ArgumentError.value(
+          outcome, 'outcome', 'Unsupported diagnostic outcome.');
     }
     if (itemCount < 0) {
-      throw ArgumentError.value(itemCount, 'itemCount', 'Must not be negative.');
+      throw ArgumentError.value(
+          itemCount, 'itemCount', 'Must not be negative.');
     }
 
     _events.add(NotificationDiagnosticEvent(

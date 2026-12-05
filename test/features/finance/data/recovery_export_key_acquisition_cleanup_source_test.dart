@@ -23,7 +23,9 @@ void main() {
     );
     expect(tryBlock, greaterThanOrEqualTo(0));
     expect(extraction, greaterThan(tryBlock));
-    expect(method, contains('recoveryBytes.fillRange(0, recoveryBytes.length, 0);'));
-    expect(method, contains('receiptBytes?.fillRange(0, receiptBytes.length, 0);'));
+    expect(method,
+        contains('recoveryBytes.fillRange(0, recoveryBytes.length, 0);'));
+    expect(method,
+        contains('receiptBytes?.fillRange(0, receiptBytes.length, 0);'));
   });
 }

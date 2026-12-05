@@ -6,61 +6,74 @@ import 'package:my_money_manager/core/profiles/profile_id.dart';
 
 void main() {
   const profile = ProfileId('profile-1');
-  const digest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const digest =
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
   CompensationGenerationAuthentication report(
     CompensationGenerationKind kind,
     CompensationGenerationStatus status,
-  ) => CompensationGenerationAuthentication(
-    kind: kind,
-    status: status,
-    profileId: profile,
-    markerDigest: digest,
-    databasePath: '/candidate.db',
-    receiptDirectoryPath: '/receipts',
-    attachmentCount: status == CompensationGenerationStatus.authenticated ? 1 : null,
-    authenticatedReceiptCount: status == CompensationGenerationStatus.authenticated ? 1 : null,
-    tableCounts: const {'money_transactions': 4},
-    summary: 'test',
-  );
+  ) =>
+      CompensationGenerationAuthentication(
+        kind: kind,
+        status: status,
+        profileId: profile,
+        markerDigest: digest,
+        databasePath: '/candidate.db',
+        receiptDirectoryPath: '/receipts',
+        attachmentCount:
+            status == CompensationGenerationStatus.authenticated ? 1 : null,
+        authenticatedReceiptCount:
+            status == CompensationGenerationStatus.authenticated ? 1 : null,
+        tableCounts: const {'money_transactions': 4},
+        summary: 'test',
+      );
 
   RestoreCompensationGenerationComparison reviewed() =>
       RestoreCompensationGenerationDecisionPlanner().compare(
         expectedProfileId: profile,
         markerPath: '/staging/restore_compensation_profile-1_1.json',
         candidates: [
-          report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-          report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.liveGeneration,
+              CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.preservedCurrentGeneration,
+              CompensationGenerationStatus.authenticated),
         ],
       );
 
-  test('fresh unchanged journal and authenticated selection pass review gate', () async {
+  test('fresh unchanged journal and authenticated selection pass review gate',
+      () async {
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async => digest,
       authenticateCandidates: () async => [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.authenticated),
       ],
     ).authorize(
       reviewedComparison: reviewed(),
       explicitChoice: CompensationRecoveryGenerationChoice.liveGeneration,
     );
 
-    expect(result.status, FreshRecoveryAuthorizationStatus.authorizedForReviewOnly);
+    expect(result.status,
+        FreshRecoveryAuthorizationStatus.authorizedForReviewOnly);
     expect(result.selectedGeneration!.fullyAuthenticated, isTrue);
     expect(result.canMutate, isFalse);
     expect(result.canUnlockProfile, isFalse);
   });
 
-  test('changed journal invalidates prior review before reauthentication', () async {
+  test('changed journal invalidates prior review before reauthentication',
+      () async {
     var authenticationCalls = 0;
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async => 'b' * 64,
       authenticateCandidates: () async {
         authenticationCalls++;
         return [
-          report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-          report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.liveGeneration,
+              CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.preservedCurrentGeneration,
+              CompensationGenerationStatus.authenticated),
         ];
       },
     ).authorize(
@@ -76,8 +89,10 @@ void main() {
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async => digest,
       authenticateCandidates: () async => [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticationFailed),
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticationFailed),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.authenticated),
       ],
     ).authorize(
       reviewedComparison: reviewed(),
@@ -105,7 +120,8 @@ void main() {
       readCurrentMarkerDigest: (_) async => digest,
       authenticateCandidates: () async => [
         wrongProfile,
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.authenticated),
       ],
     ).authorize(
       reviewedComparison: reviewed(),
@@ -119,8 +135,10 @@ void main() {
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async => digest,
       authenticateCandidates: () async => [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
       ],
     ).authorize(
       reviewedComparison: reviewed(),
@@ -136,7 +154,8 @@ void main() {
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async => digest,
       authenticateCandidates: () async => [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
       ],
     ).authorize(
       reviewedComparison: reviewed(),
@@ -147,7 +166,8 @@ void main() {
     expect(result.choice, isNull);
   });
 
-  test('fresh generation reports with different journal digests are rejected', () async {
+  test('fresh generation reports with different journal digests are rejected',
+      () async {
     final inconsistent = CompensationGenerationAuthentication(
       kind: CompensationGenerationKind.preservedCurrentGeneration,
       status: CompensationGenerationStatus.authenticated,
@@ -163,7 +183,8 @@ void main() {
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async => digest,
       authenticateCandidates: () async => [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
         inconsistent,
       ],
     ).authorize(
@@ -175,16 +196,18 @@ void main() {
     expect(result.choice, isNull);
   });
 
-
-  test('malformed current journal digest blocks before authentication', () async {
+  test('malformed current journal digest blocks before authentication',
+      () async {
     var authenticationCalls = 0;
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async => 'g' * 64,
       authenticateCandidates: () async {
         authenticationCalls++;
         return [
-          report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-          report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.liveGeneration,
+              CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.preservedCurrentGeneration,
+              CompensationGenerationStatus.authenticated),
         ];
       },
     ).authorize(
@@ -216,7 +239,8 @@ void main() {
   test('fresh authentication exception fails closed', () async {
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async => digest,
-      authenticateCandidates: () async => throw StateError('authentication failed'),
+      authenticateCandidates: () async =>
+          throw StateError('authentication failed'),
     ).authorize(
       reviewedComparison: reviewed(),
       explicitChoice: CompensationRecoveryGenerationChoice.liveGeneration,
@@ -227,16 +251,19 @@ void main() {
     expect(result.selectedGeneration, isNull);
   });
 
-
-  test('choice absent from reviewed comparison blocks before journal read', () async {
+  test('choice absent from reviewed comparison blocks before journal read',
+      () async {
     var journalReadCalls = 0;
     var authenticationCalls = 0;
-    final onlyLiveAvailable = RestoreCompensationGenerationDecisionPlanner().compare(
+    final onlyLiveAvailable =
+        RestoreCompensationGenerationDecisionPlanner().compare(
       expectedProfileId: profile,
       markerPath: '/staging/restore_compensation_profile-1_1.json',
       candidates: [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.unavailable),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.unavailable),
       ],
     );
 
@@ -248,13 +275,16 @@ void main() {
       authenticateCandidates: () async {
         authenticationCalls++;
         return [
-          report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-          report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.liveGeneration,
+              CompensationGenerationStatus.authenticated),
+          report(CompensationGenerationKind.preservedCurrentGeneration,
+              CompensationGenerationStatus.authenticated),
         ];
       },
     ).authorize(
       reviewedComparison: onlyLiveAvailable,
-      explicitChoice: CompensationRecoveryGenerationChoice.preservedCurrentGeneration,
+      explicitChoice:
+          CompensationRecoveryGenerationChoice.preservedCurrentGeneration,
     );
 
     expect(result.status, FreshRecoveryAuthorizationStatus.blocked);
@@ -263,8 +293,8 @@ void main() {
     expect(authenticationCalls, 0);
   });
 
-
-  test('journal change during fresh authentication blocks authorization', () async {
+  test('journal change during fresh authentication blocks authorization',
+      () async {
     var journalReadCalls = 0;
     final result = await RestoreCompensationFreshReauthenticationGate(
       readCurrentMarkerDigest: (_) async {
@@ -272,8 +302,10 @@ void main() {
         return journalReadCalls == 1 ? digest : 'b' * 64;
       },
       authenticateCandidates: () async => [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.authenticated),
       ],
     ).authorize(
       reviewedComparison: reviewed(),
@@ -297,8 +329,10 @@ void main() {
         return digest;
       },
       authenticateCandidates: () async => [
-        report(CompensationGenerationKind.liveGeneration, CompensationGenerationStatus.authenticated),
-        report(CompensationGenerationKind.preservedCurrentGeneration, CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.liveGeneration,
+            CompensationGenerationStatus.authenticated),
+        report(CompensationGenerationKind.preservedCurrentGeneration,
+            CompensationGenerationStatus.authenticated),
       ],
     ).authorize(
       reviewedComparison: reviewed(),
@@ -309,5 +343,4 @@ void main() {
     expect(result.choice, isNull);
     expect(journalReadCalls, 2);
   });
-
 }

@@ -110,18 +110,21 @@ class CompensationTransactionJournal {
       markerDigest: markerDigest,
       choice: choice,
       phase: nextPhase,
-      completedOperations: List.unmodifiable([...completedOperations, operation]),
+      completedOperations:
+          List.unmodifiable([...completedOperations, operation]),
       inFlightOperation: null,
       lastErrorCode: lastErrorCode,
     );
   }
 
   CompensationTransactionJournal requestRollback(String safeErrorCode) {
-    if (terminal || inFlightOperation != null || !{
-      CompensationTransactionPhase.liveReceiptsPreserved,
-      CompensationTransactionPhase.selectedReceiptsInstalled,
-      CompensationTransactionPhase.selectedDatabaseInstalled,
-    }.contains(phase)) {
+    if (terminal ||
+        inFlightOperation != null ||
+        !{
+          CompensationTransactionPhase.liveReceiptsPreserved,
+          CompensationTransactionPhase.selectedReceiptsInstalled,
+          CompensationTransactionPhase.selectedDatabaseInstalled,
+        }.contains(phase)) {
       throw StateError('Rollback cannot start from this transaction phase.');
     }
     if (!RegExp(r'^[A-Z0-9_]{1,64}$').hasMatch(safeErrorCode)) {
@@ -143,8 +146,7 @@ class CompensationTransactionJournal {
   CompensationTransactionJournal markManualRecoveryRequired(
     String safeErrorCode,
   ) {
-    if (terminal ||
-        !RegExp(r'^[A-Z0-9_]{1,64}$').hasMatch(safeErrorCode)) {
+    if (terminal || !RegExp(r'^[A-Z0-9_]{1,64}$').hasMatch(safeErrorCode)) {
       throw StateError('Manual-recovery transition is invalid.');
     }
     return CompensationTransactionJournal._(
@@ -162,7 +164,8 @@ class CompensationTransactionJournal {
 
   CompensationTransactionJournal completeRollback() {
     if (phase != CompensationTransactionPhase.rollbackVerified) {
-      throw StateError('Rollback cannot complete before restored-live verification.');
+      throw StateError(
+          'Rollback cannot complete before restored-live verification.');
     }
     return CompensationTransactionJournal._(
       version: version,
@@ -179,7 +182,8 @@ class CompensationTransactionJournal {
 
   CompensationTransactionJournal completeSelectedGeneration() {
     if (phase != CompensationTransactionPhase.selectedGenerationVerified) {
-      throw StateError('Recovery cannot complete before selected-generation verification.');
+      throw StateError(
+          'Recovery cannot complete before selected-generation verification.');
     }
     return CompensationTransactionJournal._(
       version: version,
@@ -257,9 +261,11 @@ class CompensationTransactionJournal {
     }
     T enumValue<T extends Enum>(List<T> values, String value) =>
         values.firstWhere((item) => item.name == value,
-            orElse: () => throw const FormatException('Unknown journal enum value.'));
+            orElse: () =>
+                throw const FormatException('Unknown journal enum value.'));
     final operations = (decoded['completed_operations'] as List).map((item) {
-      if (item is! String) throw const FormatException('Invalid operation entry.');
+      if (item is! String)
+        throw const FormatException('Invalid operation entry.');
       return enumValue(CompensationTransactionOperation.values, item);
     }).toList();
     final journal = CompensationTransactionJournal._(
@@ -306,7 +312,8 @@ class CompensationTransactionJournal {
         .length;
     if (completedOperations.take(forwardCount).toList().join('|') !=
         forward.take(forwardCount).toList().join('|')) {
-      throw const FormatException('Transaction journal operation history is out of order.');
+      throw const FormatException(
+          'Transaction journal operation history is out of order.');
     }
     final rollbackOps = completedOperations.where(rollback.contains).toList();
     if (rollbackOps.length > rollback.length ||
@@ -318,7 +325,8 @@ class CompensationTransactionJournal {
         (completedOperations.contains(inFlightOperation) ||
             (phase != CompensationTransactionPhase.manualRecoveryRequired &&
                 _nextOperation(phase) != inFlightOperation))) {
-      throw const FormatException('In-flight operation does not match journal phase.');
+      throw const FormatException(
+          'In-flight operation does not match journal phase.');
     }
     if (lastErrorCode != null &&
         !RegExp(r'^[A-Z0-9_]{1,64}$').hasMatch(lastErrorCode!)) {
@@ -327,7 +335,8 @@ class CompensationTransactionJournal {
     if ((phase == CompensationTransactionPhase.rollbackRequired ||
             phase == CompensationTransactionPhase.manualRecoveryRequired) &&
         lastErrorCode == null) {
-      throw const FormatException('Recovery-required journal has no error code.');
+      throw const FormatException(
+          'Recovery-required journal has no error code.');
     }
     if (phase != CompensationTransactionPhase.manualRecoveryRequired &&
         phase != CompensationTransactionPhase.rollbackRequired &&
@@ -353,32 +362,39 @@ class CompensationTransactionJournal {
                 CompensationTransactionPhase.rollbackVerified,
             };
       if (phase != expectedPhase) {
-        throw const FormatException('Transaction phase does not match completed operation history.');
+        throw const FormatException(
+            'Transaction phase does not match completed operation history.');
       }
     }
     if (phase == CompensationTransactionPhase.rollbackRequired &&
         (forwardCount < 2 || forwardCount > 4 || rollbackOps.isNotEmpty)) {
-      throw const FormatException('Rollback-required phase lacks preserved live artifacts.');
+      throw const FormatException(
+          'Rollback-required phase lacks preserved live artifacts.');
     }
     if (phase == CompensationTransactionPhase.rollbackLiveReceiptsRestored &&
         (forwardCount < 2 || rollbackOps.length != 1)) {
-      throw const FormatException('Rollback receipt phase has invalid operation history.');
+      throw const FormatException(
+          'Rollback receipt phase has invalid operation history.');
     }
     if (phase == CompensationTransactionPhase.rollbackLiveDatabaseRestored &&
         (forwardCount < 2 || rollbackOps.length != 2)) {
-      throw const FormatException('Rollback database phase has invalid operation history.');
+      throw const FormatException(
+          'Rollback database phase has invalid operation history.');
     }
     if (phase == CompensationTransactionPhase.rollbackVerified &&
         (forwardCount < 2 || rollbackOps.length != 3)) {
-      throw const FormatException('Rollback verification phase has invalid operation history.');
+      throw const FormatException(
+          'Rollback verification phase has invalid operation history.');
     }
     if (phase == CompensationTransactionPhase.completed &&
         (completedOperations.isEmpty ||
             (completedOperations.last !=
                     CompensationTransactionOperation.verifySelectedGeneration &&
                 completedOperations.last !=
-                    CompensationTransactionOperation.verifyRestoredLiveGeneration))) {
-      throw const FormatException('Completed journal has no successful verification step.');
+                    CompensationTransactionOperation
+                        .verifyRestoredLiveGeneration))) {
+      throw const FormatException(
+          'Completed journal has no successful verification step.');
     }
   }
 
@@ -405,7 +421,8 @@ class CompensationTransactionJournal {
         CompensationTransactionPhase.selectedGenerationVerified ||
         CompensationTransactionPhase.rollbackVerified ||
         CompensationTransactionPhase.completed ||
-        CompensationTransactionPhase.manualRecoveryRequired => null,
+        CompensationTransactionPhase.manualRecoveryRequired =>
+          null,
       };
 }
 

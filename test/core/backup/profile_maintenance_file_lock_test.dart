@@ -15,7 +15,8 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  test('creates a stable per-profile lock file and releases idempotently', () async {
+  test('creates a stable per-profile lock file and releases idempotently',
+      () async {
     final lock = await ProfileMaintenanceFileLock.acquire(
       lockDirectory: root,
       profileId: ProfileId('personal'),

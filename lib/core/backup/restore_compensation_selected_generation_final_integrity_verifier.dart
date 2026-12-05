@@ -107,26 +107,27 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
         authenticatedReceiptArchiveLength < 0 ||
         stagedDatabase.kind != 'selected_database' ||
         stagedReceiptArchive.kind != 'selected_receipt_archive') {
-      throw ArgumentError('Final integrity evidence has invalid artifact identities.');
+      throw ArgumentError(
+          'Final integrity evidence has invalid artifact identities.');
     }
 
     final canonical = await _pathResolver.resolve(plan.profileId);
-    final canonicalPathsResolved =
-        canonical.profileId == plan.profileId &&
-        canonical.databasePath == p.normalize(p.absolute(canonical.databasePath)) &&
+    final canonicalPathsResolved = canonical.profileId == plan.profileId &&
+        canonical.databasePath ==
+            p.normalize(p.absolute(canonical.databasePath)) &&
         canonical.receiptDirectoryPath ==
             p.normalize(p.absolute(canonical.receiptDirectoryPath));
 
     final sourceDbFacts = await _fileFacts(selectedSourceDatabase);
     final sourceDatabaseVerified =
         sourceDbFacts.$1 == plan.sourceFingerprint.databaseLength &&
-        sourceDbFacts.$2 == plan.sourceFingerprint.databaseSha256;
+            sourceDbFacts.$2 == plan.sourceFingerprint.databaseSha256;
 
     final sourceReceipts = await _receiptInventoryBuilder.build(
       selectedSourceReceipts,
     );
-    final sourceReceiptsVerified =
-        sourceReceipts.fileCount == plan.sourceFingerprint.receiptFileCount &&
+    final sourceReceiptsVerified = sourceReceipts.fileCount ==
+            plan.sourceFingerprint.receiptFileCount &&
         sourceReceipts.totalBytes == plan.sourceFingerprint.receiptTotalBytes &&
         await _receiptManifestDigest(sourceReceipts) ==
             plan.sourceFingerprint.receiptManifestSha256;
@@ -135,17 +136,17 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
     final stagedDbFacts = await _fileFacts(stagedDbFile);
     final stagedDatabaseVerified =
         stagedDbFacts.$1 == plan.sourceFingerprint.databaseLength &&
-        stagedDbFacts.$2 == plan.sourceFingerprint.databaseSha256 &&
-        stagedDatabase.length == stagedDbFacts.$1 &&
-        stagedDatabase.sha256 == stagedDbFacts.$2;
+            stagedDbFacts.$2 == plan.sourceFingerprint.databaseSha256 &&
+            stagedDatabase.length == stagedDbFacts.$1 &&
+            stagedDatabase.sha256 == stagedDbFacts.$2;
 
     final stagedReceiptFile = File(stagedReceiptArchive.path);
     final stagedReceiptFacts = await _fileFacts(stagedReceiptFile);
     final stagedReceiptArchiveVerified =
         stagedReceiptFacts.$1 == authenticatedReceiptArchiveLength &&
-        stagedReceiptFacts.$2 == authenticatedReceiptArchiveSha256 &&
-        stagedReceiptArchive.length == stagedReceiptFacts.$1 &&
-        stagedReceiptArchive.sha256 == stagedReceiptFacts.$2;
+            stagedReceiptFacts.$2 == authenticatedReceiptArchiveSha256 &&
+            stagedReceiptArchive.length == stagedReceiptFacts.$1 &&
+            stagedReceiptArchive.sha256 == stagedReceiptFacts.$2;
 
     final stagingRoot = p.normalize(p.absolute(nativeStagingDirectoryPath));
     final stagingRootIsDirectory =
@@ -155,9 +156,8 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
     final receiptStagePath = p.normalize(p.absolute(stagedReceiptArchive.path));
     final stagingRootOutsideCanonicalDirectories =
         !_isSameOrDescendant(stagingRoot, canonical.databaseDirectoryPath) &&
-        !_isSameOrDescendant(stagingRoot, canonical.receiptDirectoryPath);
-    final stagedArtifactsIsolated =
-        stagingRootIsDirectory &&
+            !_isSameOrDescendant(stagingRoot, canonical.receiptDirectoryPath);
+    final stagedArtifactsIsolated = stagingRootIsDirectory &&
         stagingRootOutsideCanonicalDirectories &&
         p.dirname(dbStagePath) == stagingRoot &&
         p.dirname(receiptStagePath) == stagingRoot &&
@@ -213,7 +213,8 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
     // Length-prefix each UTF-8 field. Delimiter-joining paths is ambiguous
     // when a valid path contains the delimiter character.
     final canonicalEvidence = BytesBuilder(copy: false);
-    final fieldCountBytes = utf8.encode(canonicalEvidenceFields.length.toString());
+    final fieldCountBytes =
+        utf8.encode(canonicalEvidenceFields.length.toString());
     canonicalEvidence.add(utf8.encode('${fieldCountBytes.length}:'));
     canonicalEvidence.add(fieldCountBytes);
     for (final field in canonicalEvidenceFields) {
@@ -223,7 +224,9 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
     }
 
     final evidenceDigest = (await _sha256.hash(canonicalEvidence.takeBytes()))
-        .bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+        .bytes
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
 
     return SelectedGenerationFinalIntegrityReport(
       profileId: plan.profileId.value,
@@ -231,8 +234,10 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
       canonicalDatabasePath: canonical.databasePath,
       canonicalDatabaseDirectoryPath: canonical.databaseDirectoryPath,
       canonicalReceiptDirectoryPath: canonical.receiptDirectoryPath,
-      selectedSourceDatabasePath: p.normalize(p.absolute(selectedSourceDatabase.path)),
-      selectedSourceReceiptDirectoryPath: p.normalize(p.absolute(selectedSourceReceipts.path)),
+      selectedSourceDatabasePath:
+          p.normalize(p.absolute(selectedSourceDatabase.path)),
+      selectedSourceReceiptDirectoryPath:
+          p.normalize(p.absolute(selectedSourceReceipts.path)),
       stagedDatabasePath: dbStagePath,
       stagedDatabaseLength: stagedDbFacts.$1,
       stagedDatabaseSha256: stagedDbFacts.$2,
@@ -263,7 +268,8 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
   Future<(int, String)> _fileFacts(File file) async {
     if (await FileSystemEntity.type(file.path, followLinks: false) !=
         FileSystemEntityType.file) {
-      throw FileSystemException('Integrity input is missing or is not a regular file.', file.path);
+      throw FileSystemException(
+          'Integrity input is missing or is not a regular file.', file.path);
     }
 
     // Read metadata and bytes through one open handle so a path replacement
@@ -300,7 +306,8 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
 
     sink.close();
     final digest = await sink.hash;
-    final hex = digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final hex =
+        digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
     return (length, hex);
   }
 

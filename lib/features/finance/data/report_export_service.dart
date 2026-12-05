@@ -37,7 +37,12 @@ class ReportExportService {
     final displayRows = dataRows.map((row) {
       String value(int index) => index < row.length ? row[index] : '';
       return <String>[
-        value(0), value(1), value(2), value(3), value(4), value(6),
+        value(0),
+        value(1),
+        value(2),
+        value(3),
+        value(4),
+        value(6),
       ];
     }).toList();
 
@@ -53,9 +58,11 @@ class ReportExportService {
         header: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text(title, style: pw.TextStyle(
-              fontSize: 18, fontWeight: pw.FontWeight.bold,
-            )),
+            pw.Text(title,
+                style: pw.TextStyle(
+                  fontSize: 18,
+                  fontWeight: pw.FontWeight.bold,
+                )),
             pw.SizedBox(height: 4),
             pw.Text(subtitle, style: const pw.TextStyle(fontSize: 9)),
             pw.SizedBox(height: 12),
@@ -76,10 +83,12 @@ class ReportExportService {
               headers: headers,
               data: displayRows,
               headerStyle: pw.TextStyle(
-                fontWeight: pw.FontWeight.bold, fontSize: 8,
+                fontWeight: pw.FontWeight.bold,
+                fontSize: 8,
               ),
               cellStyle: const pw.TextStyle(fontSize: 7),
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+              headerDecoration:
+                  const pw.BoxDecoration(color: PdfColors.grey300),
               cellAlignment: pw.Alignment.centerLeft,
               columnWidths: {
                 0: const pw.FlexColumnWidth(1.1),
@@ -129,18 +138,21 @@ class ReportExportService {
  xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
  <sheets><sheet name="Financial Report" sheetId="1" r:id="rId1"/></sheets>
 </workbook>''';
-    const contentTypes = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const contentTypes =
+        '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
  <Default Extension="xml" ContentType="application/xml"/>
  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
 </Types>''';
-    const packageRels = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const packageRels =
+        '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
 </Relationships>''';
-    const workbookRels = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    const workbookRels =
+        '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
 </Relationships>''';
@@ -152,7 +164,8 @@ class ReportExportService {
     _addArchiveFile(archive, 'xl/worksheets/sheet1.xml', worksheet);
 
     final encoded = ZipEncoder().encode(archive);
-    if (encoded == null) throw StateError('Could not encode the Excel workbook.');
+    if (encoded == null)
+      throw StateError('Could not encode the Excel workbook.');
     return Uint8List.fromList(encoded);
   }
 

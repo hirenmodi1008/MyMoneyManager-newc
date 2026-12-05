@@ -27,15 +27,18 @@ class SelectedGenerationJournalAppendReconciliation {
 
   bool get appendObservedAndVerified =>
       status ==
-      SelectedGenerationJournalAppendReconciliationStatus.appendObservedAndVerified;
+      SelectedGenerationJournalAppendReconciliationStatus
+          .appendObservedAndVerified;
   bool get appendNotObserved =>
       status ==
       SelectedGenerationJournalAppendReconciliationStatus.appendNotObserved;
   bool get requiresManualReview =>
       status ==
-          SelectedGenerationJournalAppendReconciliationStatus.requiresManualReview ||
+          SelectedGenerationJournalAppendReconciliationStatus
+              .requiresManualReview ||
       status ==
-          SelectedGenerationJournalAppendReconciliationStatus.journalUnavailable;
+          SelectedGenerationJournalAppendReconciliationStatus
+              .journalUnavailable;
   bool get mayAutomaticallyRetry => false;
   bool get canInstallSelectedGeneration => false;
   bool get canReplaceCanonicalFiles => false;
@@ -123,7 +126,8 @@ class RestoreCompensationSelectedGenerationJournalAppendReconciler {
           observed.markerPath == snapshots[4].markerPath &&
           observed.markerDigest == snapshots[4].markerDigest &&
           observed.choice == snapshots[4].choice &&
-          observed.phase == CompensationTransactionPhase.liveReceiptsPreserved &&
+          observed.phase ==
+              CompensationTransactionPhase.liveReceiptsPreserved &&
           observed.inFlightOperation ==
               CompensationTransactionOperation.installSelectedReceipts &&
           observed.completedOperations.length == 2 &&
@@ -181,7 +185,8 @@ class RestoreCompensationSelectedGenerationJournalAppendReconciler {
         !_isSha256(authorization.proposedInFlightSnapshotSha256) ||
         !_isSha256(authorization.evidenceBindingSha256) ||
         !_isSha256(authorization.authorizationDigest)) {
-      throw StateError('Journal append reconciliation inputs are not bound together.');
+      throw StateError(
+          'Journal append reconciliation inputs are not bound together.');
     }
   }
 

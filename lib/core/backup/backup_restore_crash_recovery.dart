@@ -135,9 +135,11 @@ class BackupRestoreCrashRecovery {
         await handle.close();
       }
       if (journalBytes.length > maximumJournalBytes) {
-        throw const FormatException('Restore journal exceeds the 64 KiB size limit.');
+        throw const FormatException(
+            'Restore journal exceeds the 64 KiB size limit.');
       }
-      final decoded = jsonDecode(utf8.decode(journalBytes, allowMalformed: false));
+      final decoded =
+          jsonDecode(utf8.decode(journalBytes, allowMalformed: false));
       if (decoded is! Map<String, dynamic> ||
           decoded['v'] != 1 ||
           decoded['profile_id'] is! String ||
@@ -150,7 +152,8 @@ class BackupRestoreCrashRecovery {
 
       final embeddedProfileId = decoded['profile_id'] as String;
       if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(embeddedProfileId)) {
-        throw const FormatException('Embedded profile ID contains unsafe characters.');
+        throw const FormatException(
+            'Embedded profile ID contains unsafe characters.');
       }
       id = ProfileId(embeddedProfileId);
       phase = decoded['phase'] as String;
@@ -181,7 +184,8 @@ class BackupRestoreCrashRecovery {
       );
       if (rollbackDbPath != p.normalize(expectedDbPath) ||
           !p.isWithin(stagingRoot.path, rollbackDbPath)) {
-        throw const FormatException('Database rollback path is outside staging.');
+        throw const FormatException(
+            'Database rollback path is outside staging.');
       }
 
       // The receipt rollback path is expected to be a sibling of the live
@@ -242,7 +246,8 @@ class BackupRestoreCrashRecovery {
         rollbackDatabasePath: null,
         rollbackReceiptsPath: null,
         hadDatabase: null,
-        explanation: 'Journal could not be trusted: $error. Do not alter or delete its artifacts automatically.',
+        explanation:
+            'Journal could not be trusted: $error. Do not alter or delete its artifacts automatically.',
       );
     }
   }
@@ -256,7 +261,9 @@ class BackupRestoreCrashRecovery {
     bool databaseExists,
   ) {
     final dbState = hadDatabase
-        ? (dbRollback ? 'previous database rollback copy exists' : 'previous database rollback copy is missing')
+        ? (dbRollback
+            ? 'previous database rollback copy exists'
+            : 'previous database rollback copy is missing')
         : 'profile had no database before restore';
     final receiptState = receiptRollback
         ? 'previous receipt directory is preserved'

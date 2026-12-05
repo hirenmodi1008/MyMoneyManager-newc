@@ -265,8 +265,7 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
       JOIN accounts a ON a.id = s.account_id
       WHERE s.account_id IS NOT NULL
         AND a.currency_code IS NOT e.currency_code
-    ''', 'ledger_settlement_account_currency_mismatch',
-        'ledger_settlement',
+    ''', 'ledger_settlement_account_currency_mismatch', 'ledger_settlement',
         'Settlement account currency does not match its ledger entry currency.');
 
     await collect('''
@@ -275,7 +274,8 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
       LEFT JOIN money_transactions t ON t.id = s.transaction_id
       WHERE t.id IS NULL OR
         t.reference_code IS NOT ('ledger:' || s.id)
-    ''', 'ledger_settlement_transaction_reference_mismatch',
+    ''',
+        'ledger_settlement_transaction_reference_mismatch',
         'ledger_settlement',
         'Settlement original transaction reference does not match its settlement ID.');
 
@@ -394,8 +394,7 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
           AND actual.actual_minor != 0
       )
       SELECT account_id AS entity_id FROM mismatches
-    ''', 'ledger_settlement_account_balance_impact_mismatch',
-        'account',
+    ''', 'ledger_settlement_account_balance_impact_mismatch', 'account',
         'Settlement-linked finance transaction movements do not reconcile to active ledger settlements by account and currency.');
 
     await collect('''
@@ -423,7 +422,8 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
           WHERE other.transaction_id = s.transaction_id
             AND other.id <> s.id
         )
-    ''', 'ledger_settlement_duplicate_transaction_reference',
+    ''',
+        'ledger_settlement_duplicate_transaction_reference',
         'ledger_settlement',
         'Multiple settlements reference the same finance transaction.');
 
@@ -437,8 +437,7 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
           WHERE s.transaction_id = t.id
             AND t.reference_code = 'ledger:' || s.id
         )
-    ''', 'orphan_ledger_settlement_transaction',
-        'transaction',
+    ''', 'orphan_ledger_settlement_transaction', 'transaction',
         'A finance transaction carries a ledger settlement reference but is not the matching transaction for that settlement.');
 
     await collect('''
@@ -453,7 +452,8 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
         t.currency_code != e.currency_code OR
         t.kind != CASE WHEN e.direction = 'receivable' THEN 'income' ELSE 'expense' END
       )
-    ''', 'ledger_reversed_settlement_original_transaction_mismatch',
+    ''',
+        'ledger_reversed_settlement_original_transaction_mismatch',
         'ledger_settlement',
         'Reversed settlement does not match its original active finance transaction.');
 
@@ -490,8 +490,7 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
           FROM money_transactions r
           WHERE r.reference_code = 'ledger-reversal:' || s.id
         ))
-    ''', 'ledger_settlement_reversal_transaction_mismatch',
-        'ledger_settlement',
+    ''', 'ledger_settlement_reversal_transaction_mismatch', 'ledger_settlement',
         'Reversed settlement does not have exactly one matching active reversal transaction, or an active settlement has a reversal transaction.');
 
     await collect('''
@@ -503,7 +502,8 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
         JOIN ledger_settlements linked ON linked.transaction_id = r.id
         WHERE r.reference_code = 'ledger-reversal:' || s.id
       )
-    ''', 'ledger_reversal_transaction_reused_by_settlement',
+    ''',
+        'ledger_reversal_transaction_reused_by_settlement',
         'ledger_settlement',
         'A reversal transaction is also linked as a settlement original transaction.');
 
@@ -540,8 +540,7 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
              )
            )
          )
-    ''', 'ledger_settlement_lifecycle_timestamp_mismatch',
-        'ledger_settlement',
+    ''', 'ledger_settlement_lifecycle_timestamp_mismatch', 'ledger_settlement',
         'Original and reversal transaction timestamps must match their settlement lifecycle timestamps.');
 
     await collect('''
@@ -618,7 +617,8 @@ class AccountRepository extends _ProfileRepository {
       );
     }
     if (account.name.trim().isEmpty) {
-      throw ArgumentError.value(account.name, 'name', 'Account name cannot be empty.');
+      throw ArgumentError.value(
+          account.name, 'name', 'Account name cannot be empty.');
     }
     final now = DateTime.now().toUtc().toIso8601String();
     await database.insert('accounts', {
@@ -637,7 +637,8 @@ class AccountRepository extends _ProfileRepository {
     final clean = value?.trim();
     if (clean == null || clean.isEmpty) return null;
     if (!RegExp(r'^\d{4}$').hasMatch(clean)) {
-      throw ArgumentError('Bank account suffix must contain exactly four digits.');
+      throw ArgumentError(
+          'Bank account suffix must contain exactly four digits.');
     }
     return clean;
   }
@@ -727,15 +728,17 @@ class AccountRepository extends _ProfileRepository {
     ''');
     int value(Map<String, Object?> row, String key) =>
         (row[key] as num).toInt();
-    return rows.map((row) => AccountBalance(
-      accountId: row['account_id'] as String,
-      currencyCode: row['currency_code'] as String,
-      openingBalanceMinor: value(row, 'opening_balance_minor'),
-      incomeMinor: value(row, 'income_minor'),
-      expenseMinor: value(row, 'expense_minor'),
-      transferInMinor: value(row, 'transfer_in_minor'),
-      transferOutMinor: value(row, 'transfer_out_minor'),
-    )).toList();
+    return rows
+        .map((row) => AccountBalance(
+              accountId: row['account_id'] as String,
+              currencyCode: row['currency_code'] as String,
+              openingBalanceMinor: value(row, 'opening_balance_minor'),
+              incomeMinor: value(row, 'income_minor'),
+              expenseMinor: value(row, 'expense_minor'),
+              transferInMinor: value(row, 'transfer_in_minor'),
+              transferOutMinor: value(row, 'transfer_out_minor'),
+            ))
+        .toList();
   }
 
   Future<void> rename(String id, String name) async {
@@ -767,7 +770,8 @@ class AccountRepository extends _ProfileRepository {
       final recurring = await txn.query(
         'recurring_rules',
         columns: ['id'],
-        where: 'is_active = 1 AND (account_id = ? OR destination_account_id = ?)',
+        where:
+            'is_active = 1 AND (account_id = ? OR destination_account_id = ?)',
         whereArgs: [id, id],
         limit: 1,
       );
@@ -805,9 +809,12 @@ class CategoryRepository extends _ProfileRepository {
         whereArgs: [category.parentId],
         limit: 1,
       );
-      if (parents.isEmpty || parents.first['is_archived'] == 1 ||
-          parents.first['kind'] != category.kind || parents.first['parent_id'] != null) {
-        throw StateError('Subcategory parent must be an active top-level category of the same type.');
+      if (parents.isEmpty ||
+          parents.first['is_archived'] == 1 ||
+          parents.first['kind'] != category.kind ||
+          parents.first['parent_id'] != null) {
+        throw StateError(
+            'Subcategory parent must be an active top-level category of the same type.');
       }
     }
     final now = DateTime.now().toUtc().toIso8601String();
@@ -847,18 +854,25 @@ class CategoryRepository extends _ProfileRepository {
   Future<void> archive(String id) async {
     ensureOwner();
     final children = await database.query(
-      'categories', columns: ['id'],
-      where: 'parent_id = ? AND is_archived = 0', whereArgs: [id], limit: 1,
+      'categories',
+      columns: ['id'],
+      where: 'parent_id = ? AND is_archived = 0',
+      whereArgs: [id],
+      limit: 1,
     );
     if (children.isNotEmpty) {
       throw StateError('Archive or move the subcategories first.');
     }
     final used = await database.query(
-      'money_transactions', columns: ['id'],
-      where: 'category_id = ? AND is_deleted = 0', whereArgs: [id], limit: 1,
+      'money_transactions',
+      columns: ['id'],
+      where: 'category_id = ? AND is_deleted = 0',
+      whereArgs: [id],
+      limit: 1,
     );
     if (used.isNotEmpty) {
-      throw StateError('This category is used by transactions. Keep it for history instead of archiving it.');
+      throw StateError(
+          'This category is used by transactions. Keep it for history instead of archiving it.');
     }
     final recurring = await database.query(
       'recurring_rules',
@@ -874,8 +888,12 @@ class CategoryRepository extends _ProfileRepository {
     }
     await database.update(
       'categories',
-      {'is_archived': 1, 'updated_at': DateTime.now().toUtc().toIso8601String()},
-      where: 'id = ? AND is_archived = 0', whereArgs: [id],
+      {
+        'is_archived': 1,
+        'updated_at': DateTime.now().toUtc().toIso8601String()
+      },
+      where: 'id = ? AND is_archived = 0',
+      whereArgs: [id],
     );
   }
 
@@ -893,7 +911,6 @@ class CategoryRepository extends _ProfileRepository {
   }
 }
 
-
 class BudgetRepository extends _ProfileRepository {
   BudgetRepository(super.profileId, super.database);
 
@@ -910,31 +927,43 @@ class BudgetRepository extends _ProfileRepository {
     ensureOwner();
     if (name.trim().isEmpty) throw ArgumentError('Budget name is required.');
     if (!RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
-      throw ArgumentError.value(currencyCode, 'currencyCode', 'Expected a three-letter uppercase currency code.');
+      throw ArgumentError.value(currencyCode, 'currencyCode',
+          'Expected a three-letter uppercase currency code.');
     }
     if (!{'weekly', 'monthly', 'yearly'}.contains(periodType)) {
       throw ArgumentError('Unsupported budget period.');
     }
-    if (amountMinor <= 0) throw ArgumentError('Budget amount must be positive.');
+    if (amountMinor <= 0)
+      throw ArgumentError('Budget amount must be positive.');
     if (periodEnd.compareTo(periodStart) <= 0) {
       throw ArgumentError('Budget end must be after its start.');
     }
     if (categoryId != null) {
       final categories = await database.query(
-        'categories', columns: ['id', 'kind', 'is_archived'],
-        where: 'id = ?', whereArgs: [categoryId], limit: 1,
+        'categories',
+        columns: ['id', 'kind', 'is_archived'],
+        where: 'id = ?',
+        whereArgs: [categoryId],
+        limit: 1,
       );
-      if (categories.isEmpty || categories.first['kind'] != 'expense' ||
+      if (categories.isEmpty ||
+          categories.first['kind'] != 'expense' ||
           categories.first['is_archived'] == 1) {
         throw StateError('Budget category must be an active expense category.');
       }
     }
     final now = DateTime.now().toUtc().toIso8601String();
     await database.insert('budgets', {
-      'id': id, 'name': name.trim(), 'period_type': periodType,
-      'period_start': periodStart, 'period_end': periodEnd,
-      'amount_minor': amountMinor, 'currency_code': currencyCode,
-      'category_id': categoryId, 'created_at': now, 'updated_at': now,
+      'id': id,
+      'name': name.trim(),
+      'period_type': periodType,
+      'period_start': periodStart,
+      'period_end': periodEnd,
+      'amount_minor': amountMinor,
+      'currency_code': currencyCode,
+      'category_id': categoryId,
+      'created_at': now,
+      'updated_at': now,
     });
   }
 
@@ -961,8 +990,10 @@ class BudgetRepository extends _ProfileRepository {
         AND (? IS NULL OR category_id = ?)
     """, [
       (budget['currency_code'] as String?) ?? 'INR',
-      budget['period_start'], budget['period_end'],
-      categoryId, categoryId,
+      budget['period_start'],
+      budget['period_end'],
+      categoryId,
+      categoryId,
     ]);
     return (rows.first['spent_minor'] as num).toInt();
   }
@@ -976,9 +1007,9 @@ class BudgetRepository extends _ProfileRepository {
   }) async {
     ensureOwner();
     if (name.trim().isEmpty) throw ArgumentError('Budget name is required.');
-    if (amountMinor <= 0) throw ArgumentError('Budget amount must be positive.');
-    if (currencyCode != null &&
-        !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
+    if (amountMinor <= 0)
+      throw ArgumentError('Budget amount must be positive.');
+    if (currencyCode != null && !RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
       throw ArgumentError.value(
         currencyCode,
         'currencyCode',
@@ -1118,7 +1149,8 @@ class TransactionRepository extends _ProfileRepository {
         LIMIT 1
       ''', [referenceCode]);
       if (duplicateReference.isNotEmpty) {
-        throw StateError('A transaction with this bank reference already exists.');
+        throw StateError(
+            'A transaction with this bank reference already exists.');
       }
     }
     if (!{'income', 'expense', 'transfer'}.contains(transaction.kind)) {
@@ -1128,7 +1160,8 @@ class TransactionRepository extends _ProfileRepository {
       if (transaction.destinationAccountId == null ||
           transaction.destinationAccountId == transaction.accountId ||
           transaction.categoryId != null) {
-        throw ArgumentError('Transfer requires two different accounts and no category.');
+        throw ArgumentError(
+            'Transfer requires two different accounts and no category.');
       }
     } else if (transaction.destinationAccountId != null) {
       throw ArgumentError('Income/expense cannot have a destination account.');
@@ -1156,7 +1189,8 @@ class TransactionRepository extends _ProfileRepository {
       throw StateError('Source account does not exist or is archived.');
     }
     if (sourceRows.first['currency_code'] != transaction.currencyCode) {
-      throw StateError('Transaction currency must match the source account currency.');
+      throw StateError(
+          'Transaction currency must match the source account currency.');
     }
 
     if (transaction.kind == 'transfer') {
@@ -1167,7 +1201,8 @@ class TransactionRepository extends _ProfileRepository {
         whereArgs: [transaction.destinationAccountId],
         limit: 1,
       );
-      if (destinationRows.isEmpty || destinationRows.first['is_archived'] == 1) {
+      if (destinationRows.isEmpty ||
+          destinationRows.first['is_archived'] == 1) {
         throw StateError('Destination account does not exist or is archived.');
       }
       if (destinationRows.first['currency_code'] != transaction.currencyCode) {
@@ -1220,7 +1255,9 @@ class TransactionRepository extends _ProfileRepository {
     }
     if (accountId != null) {
       clauses.add('(account_id = ? OR destination_account_id = ?)');
-      args..add(accountId)..add(accountId);
+      args
+        ..add(accountId)
+        ..add(accountId);
     }
     if (categoryId != null) {
       clauses.add('category_id = ?');
@@ -1266,10 +1303,12 @@ class TransactionRepository extends _ProfileRepository {
   }) async {
     ensureOwner();
     final limit = pageSize.clamp(1, 500);
-    final hasCursor = beforeOccurredAt != null &&
-        beforeCreatedAt != null && beforeId != null;
+    final hasCursor =
+        beforeOccurredAt != null && beforeCreatedAt != null && beforeId != null;
     if (!hasCursor &&
-        (beforeOccurredAt != null || beforeCreatedAt != null || beforeId != null)) {
+        (beforeOccurredAt != null ||
+            beforeCreatedAt != null ||
+            beforeId != null)) {
       throw ArgumentError('A complete transaction page cursor is required.');
     }
     final clauses = <String>['t.is_deleted = 0'];
@@ -1280,7 +1319,9 @@ class TransactionRepository extends _ProfileRepository {
     }
     if (accountId != null && accountId != 'all') {
       clauses.add('(t.account_id = ? OR t.destination_account_id = ?)');
-      args..add(accountId)..add(accountId);
+      args
+        ..add(accountId)
+        ..add(accountId);
     }
     if (categoryId != null && categoryId != 'all') {
       clauses.add('t.category_id = ?');
@@ -1288,7 +1329,8 @@ class TransactionRepository extends _ProfileRepository {
     }
     if (currencyCode != null && currencyCode != 'all') {
       if (!RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
-        throw ArgumentError.value(currencyCode, 'currencyCode', 'Expected a three-letter uppercase currency code.');
+        throw ArgumentError.value(currencyCode, 'currencyCode',
+            'Expected a three-letter uppercase currency code.');
       }
       clauses.add('t.currency_code = ?');
       args.add(currencyCode);
@@ -1336,8 +1378,12 @@ class TransactionRepository extends _ProfileRepository {
         (t.occurred_at = ? AND t.created_at = ? AND t.id < ?)
       )''');
       args.addAll([
-        beforeOccurredAt, beforeOccurredAt, beforeCreatedAt,
-        beforeOccurredAt, beforeCreatedAt, beforeId,
+        beforeOccurredAt,
+        beforeOccurredAt,
+        beforeCreatedAt,
+        beforeOccurredAt,
+        beforeCreatedAt,
+        beforeId,
       ]);
     }
     args.add(limit);
@@ -1361,10 +1407,12 @@ class TransactionRepository extends _ProfileRepository {
   }) async {
     ensureOwner();
     final limit = pageSize.clamp(1, 500);
-    final hasCursor = beforeOccurredAt != null &&
-        beforeCreatedAt != null && beforeId != null;
+    final hasCursor =
+        beforeOccurredAt != null && beforeCreatedAt != null && beforeId != null;
     if (!hasCursor &&
-        (beforeOccurredAt != null || beforeCreatedAt != null || beforeId != null)) {
+        (beforeOccurredAt != null ||
+            beforeCreatedAt != null ||
+            beforeId != null)) {
       throw ArgumentError('A complete transaction page cursor is required.');
     }
     if (!hasCursor) {
@@ -1385,8 +1433,13 @@ class TransactionRepository extends _ProfileRepository {
       ORDER BY occurred_at DESC, created_at DESC, id DESC
       LIMIT ?
     ''', [
-      beforeOccurredAt, beforeOccurredAt, beforeCreatedAt,
-      beforeOccurredAt, beforeCreatedAt, beforeId, limit,
+      beforeOccurredAt,
+      beforeOccurredAt,
+      beforeCreatedAt,
+      beforeOccurredAt,
+      beforeCreatedAt,
+      beforeId,
+      limit,
     ]);
   }
 
@@ -1500,7 +1553,6 @@ class TransactionRepository extends _ProfileRepository {
     };
   }
 
-
   /// Updates all user-editable financial links while preserving transaction kind.
   /// Every account/category reference is revalidated inside the same transaction.
   Future<void> updateFinancialDetails({
@@ -1542,14 +1594,16 @@ class TransactionRepository extends _ProfileRepository {
       if (sourceRows.isEmpty ||
           sourceRows.first['is_archived'] == 1 ||
           sourceRows.first['currency_code'] != currency) {
-        throw StateError('Select an active source account with matching currency.');
+        throw StateError(
+            'Select an active source account with matching currency.');
       }
 
       if (kind == 'transfer') {
         if (destinationAccountId == null ||
             destinationAccountId == accountId ||
             categoryId != null) {
-          throw ArgumentError('Transfer requires two different accounts and no category.');
+          throw ArgumentError(
+              'Transfer requires two different accounts and no category.');
         }
         final destinationRows = await txn.query(
           'accounts',
@@ -1561,11 +1615,13 @@ class TransactionRepository extends _ProfileRepository {
         if (destinationRows.isEmpty ||
             destinationRows.first['is_archived'] == 1 ||
             destinationRows.first['currency_code'] != currency) {
-          throw StateError('Select an active destination account with matching currency.');
+          throw StateError(
+              'Select an active destination account with matching currency.');
         }
       } else {
         if (destinationAccountId != null) {
-          throw ArgumentError('Income and expense cannot have a destination account.');
+          throw ArgumentError(
+              'Income and expense cannot have a destination account.');
         }
         if (categoryId != null) {
           final categoryRows = await txn.query(
@@ -1578,7 +1634,8 @@ class TransactionRepository extends _ProfileRepository {
           if (categoryRows.isEmpty ||
               categoryRows.first['is_archived'] == 1 ||
               categoryRows.first['kind'] != kind) {
-            throw StateError('Select an active category matching the transaction type.');
+            throw StateError(
+                'Select an active category matching the transaction type.');
           }
         }
       }
@@ -1599,7 +1656,8 @@ class TransactionRepository extends _ProfileRepository {
         whereArgs: [id],
       );
       await txn.insert('audit_events', {
-        'id': 'txn_${id}_financial_edit_${DateTime.now().microsecondsSinceEpoch}',
+        'id':
+            'txn_${id}_financial_edit_${DateTime.now().microsecondsSinceEpoch}',
         'entity_type': 'transaction',
         'entity_id': id,
         'action': 'financial_details_updated',
@@ -1618,7 +1676,8 @@ class TransactionRepository extends _ProfileRepository {
     required String? note,
   }) async {
     ensureOwner();
-    if (amountMinor <= 0) throw ArgumentError('Transaction amount must be positive.');
+    if (amountMinor <= 0)
+      throw ArgumentError('Transaction amount must be positive.');
     await database.transaction((txn) async {
       final rows = await txn.query(
         'money_transactions',
@@ -1629,12 +1688,16 @@ class TransactionRepository extends _ProfileRepository {
       if (rows.isEmpty) throw StateError('Active transaction not found.');
       await _ensureNotLedgerSettlementLinked(txn, id);
       final now = DateTime.now().toUtc().toIso8601String();
-      await txn.update('money_transactions', {
-        'amount_minor': amountMinor,
-        'occurred_at': occurredAt,
-        'note': note,
-        'updated_at': now,
-      }, where: 'id = ?', whereArgs: [id]);
+      await txn.update(
+          'money_transactions',
+          {
+            'amount_minor': amountMinor,
+            'occurred_at': occurredAt,
+            'note': note,
+            'updated_at': now,
+          },
+          where: 'id = ?',
+          whereArgs: [id]);
       await txn.insert('audit_events', {
         'id': 'txn_${id}_edited_${DateTime.now().microsecondsSinceEpoch}',
         'entity_type': 'transaction',
@@ -1682,8 +1745,17 @@ class TransactionRepository extends _ProfileRepository {
         t.occurred_at DESC, t.created_at DESC, t.id DESC
       LIMIT ?
     ''', [
-      term, pattern, pattern, pattern, pattern, pattern,
-      pattern, pattern, pattern, pattern, limit.clamp(1, 5000),
+      term,
+      pattern,
+      pattern,
+      pattern,
+      pattern,
+      pattern,
+      pattern,
+      pattern,
+      pattern,
+      pattern,
+      limit.clamp(1, 5000),
     ]);
   }
 
@@ -1702,10 +1774,14 @@ class TransactionRepository extends _ProfileRepository {
         throw StateError('Transaction is not in Bin.');
       }
       final now = DateTime.now().toUtc().toIso8601String();
-      await txn.update('money_transactions', {
-        'is_deleted': 0,
-        'updated_at': now,
-      }, where: 'id = ?', whereArgs: [id]);
+      await txn.update(
+          'money_transactions',
+          {
+            'is_deleted': 0,
+            'updated_at': now,
+          },
+          where: 'id = ?',
+          whereArgs: [id]);
       await txn.insert('audit_events', {
         'id': 'txn_${id}_restored_${DateTime.now().microsecondsSinceEpoch}',
         'entity_type': 'transaction',
@@ -1724,10 +1800,12 @@ class TransactionRepository extends _ProfileRepository {
     required String categoryId,
   }) async {
     ensureOwner();
-    final uniqueIds = ids.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet();
+    final uniqueIds =
+        ids.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet();
     if (uniqueIds.isEmpty) return 0;
     if (uniqueIds.length > 500) {
-      throw ArgumentError('A bulk category update cannot exceed 500 transactions.');
+      throw ArgumentError(
+          'A bulk category update cannot exceed 500 transactions.');
     }
     return database.transaction((txn) async {
       assertProfileOwnership(requested: profileId, handle: txn);
@@ -1756,7 +1834,8 @@ class TransactionRepository extends _ProfileRepository {
           throw StateError('A selected transaction is no longer active.');
         }
         if (rows.first['kind'] != categoryKind || categoryKind == 'transfer') {
-          throw StateError('The category does not match every selected transaction.');
+          throw StateError(
+              'The category does not match every selected transaction.');
         }
         await _ensureNotLedgerSettlementLinked(txn, id);
         await txn.update(
@@ -1786,7 +1865,8 @@ class TransactionRepository extends _ProfileRepository {
     required String newId,
   }) async {
     ensureOwner();
-    if (newId.trim().isEmpty) throw ArgumentError('New transaction ID is required.');
+    if (newId.trim().isEmpty)
+      throw ArgumentError('New transaction ID is required.');
     await database.transaction((txn) async {
       assertProfileOwnership(requested: profileId, handle: txn);
       final rows = await txn.query(
@@ -1795,7 +1875,8 @@ class TransactionRepository extends _ProfileRepository {
         whereArgs: [originalId],
         limit: 1,
       );
-      if (rows.isEmpty) throw StateError('The original transaction is unavailable.');
+      if (rows.isEmpty)
+        throw StateError('The original transaction is unavailable.');
       await _ensureNotLedgerSettlementLinked(txn, originalId);
       final row = rows.first;
       final copy = MoneyTransactionRecord(
@@ -1827,7 +1908,8 @@ class TransactionRepository extends _ProfileRepository {
   /// If any item is ledger-settlement-linked, the whole batch is rejected.
   Future<int> softDeleteMany(List<String> ids) async {
     ensureOwner();
-    final uniqueIds = ids.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet();
+    final uniqueIds =
+        ids.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet();
     if (uniqueIds.isEmpty) return 0;
     if (uniqueIds.length > 500) {
       throw ArgumentError('A bulk delete cannot exceed 500 transactions.');
@@ -1844,7 +1926,8 @@ class TransactionRepository extends _ProfileRepository {
           whereArgs: [id],
           limit: 1,
         );
-        if (rows.isEmpty) throw StateError('A selected transaction no longer exists.');
+        if (rows.isEmpty)
+          throw StateError('A selected transaction no longer exists.');
         if (rows.first['is_deleted'] == 1) continue;
         await _ensureNotLedgerSettlementLinked(txn, id);
         await txn.update(
@@ -1887,7 +1970,8 @@ class TransactionRepository extends _ProfileRepository {
         where: 'id = ?',
         whereArgs: [id],
       );
-      final auditId = 'txn_${id}_deleted_${DateTime.now().microsecondsSinceEpoch}';
+      final auditId =
+          'txn_${id}_deleted_${DateTime.now().microsecondsSinceEpoch}';
       await txn.insert('audit_events', {
         'id': auditId,
         'entity_type': 'transaction',
@@ -1899,7 +1983,6 @@ class TransactionRepository extends _ProfileRepository {
     });
   }
 }
-
 
 /// Profile-scoped bank-SMS import attempt history. Successful rows are
 /// committed atomically with their transactions; failed rows contain only

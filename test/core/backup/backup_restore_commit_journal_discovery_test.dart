@@ -28,7 +28,9 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  test('startup recovery discovers top-level journal and profile-scoped rollback', () async {
+  test(
+      'startup recovery discovers top-level journal and profile-scoped rollback',
+      () async {
     final profileId = ProfileId('profile-a');
     final rollbackDb = File('${root.path}/previous_profile_profile-a.db');
     await rollbackDb.writeAsBytes([1, 2, 3]);
@@ -55,13 +57,16 @@ void main() {
     );
 
     expect(items, hasLength(1));
-    expect(items.single.status, RestoreRecoveryStatus.journalNeedsManualRecovery);
+    expect(
+        items.single.status, RestoreRecoveryStatus.journalNeedsManualRecovery);
     expect(items.single.profileId, profileId);
     expect(items.single.databaseRollbackExists, isTrue);
     expect(items.single.receiptRollbackExists, isTrue);
   });
 
-  test('empty rollback receipt directory represents a profile with no prior receipts', () async {
+  test(
+      'empty rollback receipt directory represents a profile with no prior receipts',
+      () async {
     final rollbackReceipts = Directory(
       '${documents.path}/private_receipts/profile-a.restore-456.rollback',
     );
@@ -81,12 +86,14 @@ void main() {
     ).inspect(stagingRoot: root, documentsDirectory: documents);
 
     expect(items, hasLength(1));
-    expect(items.single.status, RestoreRecoveryStatus.journalNeedsManualRecovery);
+    expect(
+        items.single.status, RestoreRecoveryStatus.journalNeedsManualRecovery);
     expect(items.single.receiptRollbackExists, isTrue);
     expect(items.single.hadDatabase, isFalse);
   });
 
-  test('journal pointing to another profile rollback file is rejected', () async {
+  test('journal pointing to another profile rollback file is rejected',
+      () async {
     final rollbackDb = File('${root.path}/previous_profile_profile-b.db');
     await rollbackDb.writeAsBytes([1, 2, 3]);
     final rollbackReceipts = Directory(
@@ -114,7 +121,8 @@ void main() {
     expect(items.single.status, RestoreRecoveryStatus.journalInvalid);
   });
 
-  test('journal-shaped symbolic link is surfaced as invalid instead of skipped', () async {
+  test('journal-shaped symbolic link is surfaced as invalid instead of skipped',
+      () async {
     final target = File('${root.path}/journal-target.json');
     await target.writeAsString('{}');
     final link = Link('${root.path}/restore_commit_profile-a.json');
@@ -163,7 +171,8 @@ void main() {
     expect(items.single.rollbackDatabasePath, isNull);
   });
 
-  test('journal-shaped directory is surfaced as invalid instead of ignored', () async {
+  test('journal-shaped directory is surfaced as invalid instead of ignored',
+      () async {
     final journalDirectory = Directory(
       '${root.path}/restore_commit_profile-a.json',
     );
@@ -177,7 +186,6 @@ void main() {
     expect(items.single.status, RestoreRecoveryStatus.journalInvalid);
     expect(items.single.explanation, contains('regular file'));
   });
-
 
   test('journal rejects profile ID containing path punctuation', () async {
     final journal = File('${root.path}/restore_commit_profile-a!.json');
@@ -216,8 +224,7 @@ void main() {
         'profile_id': invalidId,
         'phase': 'prepared',
         'had_database': false,
-        'rollback_database_path':
-            '${root.path}/previous_profile_$invalidId.db',
+        'rollback_database_path': '${root.path}/previous_profile_$invalidId.db',
         'rollback_receipts_path':
             '${documents.path}/private_receipts/$invalidId.restore-123.rollback',
       }));
@@ -231,7 +238,6 @@ void main() {
       expect(items.single.profileId.value, 'unknown');
     }
   });
-
 
   test('rejects a symbolic link used as the staging root', () async {
     final actualRoot = Directory('${root.path}/actual-staging');
@@ -320,5 +326,4 @@ void main() {
       ],
     );
   });
-
 }

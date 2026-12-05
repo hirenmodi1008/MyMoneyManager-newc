@@ -2,8 +2,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final source = File('lib/features/finance/data/encrypted_attachment_service.dart')
-      .readAsStringSync();
+  final source =
+      File('lib/features/finance/data/encrypted_attachment_service.dart')
+          .readAsStringSync();
   final start = source.indexOf('Future<void> add({');
   final end = source.indexOf('Future<Uint8List> read(', start);
   final addBlock = source.substring(start, end);

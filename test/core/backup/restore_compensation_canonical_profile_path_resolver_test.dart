@@ -26,7 +26,8 @@ void main() {
       expect(source, contains('databasePath != expectedDatabasePath'));
     });
 
-    test('rejects symlinks, missing and special path entries without mutation', () {
+    test('rejects symlinks, missing and special path entries without mutation',
+        () {
       expect(source, contains('followLinks: false'));
       expect(source, contains('FileSystemEntityType.directory'));
       expect(source, contains('FileSystemEntityType.file'));

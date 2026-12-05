@@ -82,7 +82,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
         artifacts.receiptsBundleLength < 12 ||
         artifacts.receiptFileCount < 0 ||
         artifacts.receiptTotalBytes < 0) {
-      throw ArgumentError('Preserved artifact identity or expected hashes are invalid.');
+      throw ArgumentError(
+          'Preserved artifact identity or expected hashes are invalid.');
     }
 
     final parentType = await FileSystemEntity.type(
@@ -90,7 +91,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
       followLinks: false,
     );
     if (parentType != FileSystemEntityType.directory) {
-      throw StateError('Receipt extraction parent must be an existing real directory.');
+      throw StateError(
+          'Receipt extraction parent must be an existing real directory.');
     }
     final database = File(artifacts.databasePath);
     final bundle = File(artifacts.receiptsBundlePath);
@@ -105,13 +107,15 @@ class RestoreCompensationPreservedArtifactAuthenticator {
         initialDbDigest != artifacts.databaseSha256 ||
         initialBundleLength != artifacts.receiptsBundleLength ||
         initialBundleDigest != artifacts.receiptsBundleSha256) {
-      throw StateError('Preserved staging artifact hash or size does not match its preservation receipt.');
+      throw StateError(
+          'Preserved staging artifact hash or size does not match its preservation receipt.');
     }
 
     final folderName = artifacts.transactionFileName
         .replaceFirst('.txn.jsonl', '_authenticated_receipts');
     if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(folderName)) {
-      throw StateError('Transaction filename cannot produce a safe extraction directory.');
+      throw StateError(
+          'Transaction filename cannot produce a safe extraction directory.');
     }
     final extractionDirectory = Directory(
       p.join(extractionParent.absolute.path, folderName),
@@ -121,7 +125,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
           followLinks: false,
         ) !=
         FileSystemEntityType.notFound) {
-      throw StateError('Receipt extraction directory already exists. Preserve it and request manual review.');
+      throw StateError(
+          'Receipt extraction directory already exists. Preserve it and request manual review.');
     }
     await extractionDirectory.create(recursive: false);
 
@@ -131,7 +136,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
     );
     if (parsed.fileCount != artifacts.receiptFileCount ||
         parsed.totalBytes != artifacts.receiptTotalBytes) {
-      throw StateError('Receipt bundle contents do not match the preservation receipt.');
+      throw StateError(
+          'Receipt bundle contents do not match the preservation receipt.');
     }
 
     final extractedFingerprint = await _fingerprintReceiptDirectory(
@@ -139,7 +145,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
     );
     if (extractedFingerprint.receiptFileCount != artifacts.receiptFileCount ||
         extractedFingerprint.receiptTotalBytes != artifacts.receiptTotalBytes) {
-      throw StateError('Extracted receipt tree count or size does not match the preserved receipt.');
+      throw StateError(
+          'Extracted receipt tree count or size does not match the preserved receipt.');
     }
 
     final crypto = await _cryptoAuthenticator.authenticate(
@@ -151,7 +158,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
     );
     if (!crypto.fullyAuthenticated ||
         crypto.profileId.value != artifacts.profileId) {
-      throw StateError('Preserved database and encrypted receipts failed cryptographic authentication.');
+      throw StateError(
+          'Preserved database and encrypted receipts failed cryptographic authentication.');
     }
 
     final finalDbLength = await database.length();
@@ -166,7 +174,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
         finalBundleLength != initialBundleLength ||
         finalBundleDigest != initialBundleDigest ||
         !_sameFingerprint(extractedFingerprint, finalReceiptFingerprint)) {
-      throw StateError('A preserved artifact changed during cryptographic authentication.');
+      throw StateError(
+          'A preserved artifact changed during cryptographic authentication.');
     }
 
     return PreservedArtifactAuthenticationReport(
@@ -183,7 +192,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
       receiptManifestSha256: finalReceiptFingerprint.receiptManifestSha256,
       authenticatedAttachmentCount: crypto.attachmentCount,
       authenticatedReceiptCount: crypto.authenticatedReceiptCount,
-      summary: 'The preserved SQLCipher database passed integrity, foreign-key, and profile checks. Every receipt referenced by its attachment records passed AES-GCM authentication. The staged database, bundle, and extracted receipt tree remained unchanged during verification. No canonical data was modified.',
+      summary:
+          'The preserved SQLCipher database passed integrity, foreign-key, and profile checks. Every receipt referenced by its attachment records passed AES-GCM authentication. The staged database, bundle, and extracted receipt tree remained unchanged during verification. No canonical data was modified.',
     );
   }
 
@@ -198,13 +208,15 @@ class RestoreCompensationPreservedArtifactAuthenticator {
     try {
       final magic = await _readExact(input, 8);
       if (utf8.decode(magic, allowMalformed: false) != _magic) {
-        throw const FormatException('Receipt bundle magic or version is invalid.');
+        throw const FormatException(
+            'Receipt bundle magic or version is invalid.');
       }
       final countBytes = await _readExact(input, 4);
       final expectedCount = ByteData.sublistView(Uint8List.fromList(countBytes))
           .getUint32(0, Endian.big);
       if (expectedCount > _maximumEntries) {
-        throw const FormatException('Receipt bundle entry count exceeds safety limits.');
+        throw const FormatException(
+            'Receipt bundle entry count exceeds safety limits.');
       }
 
       for (var index = 0; index < expectedCount; index++) {
@@ -220,13 +232,15 @@ class RestoreCompensationPreservedArtifactAuthenticator {
             pathLength > _maximumPathBytes ||
             fileLength > _maximumTotalBytes ||
             totalBytes + fileLength > _maximumTotalBytes) {
-          throw const FormatException('Receipt bundle entry exceeds safety limits.');
+          throw const FormatException(
+              'Receipt bundle entry exceeds safety limits.');
         }
         final pathBytes = await _readExact(input, pathLength);
         final relative = utf8.decode(pathBytes, allowMalformed: false);
         _validateRelativePath(relative);
         if (!seen.add(relative)) {
-          throw const FormatException('Receipt bundle contains a duplicate path.');
+          throw const FormatException(
+              'Receipt bundle contains a duplicate path.');
         }
 
         final target = _safeTarget(destination, relative);
@@ -265,7 +279,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
   Future<List<int>> _readExact(RandomAccessFile input, int count) async {
     final bytes = await input.read(count);
     if (bytes.length != count) {
-      throw const FormatException('Receipt bundle ended before an entry was complete.');
+      throw const FormatException(
+          'Receipt bundle ended before an entry was complete.');
     }
     return bytes;
   }
@@ -276,16 +291,18 @@ class RestoreCompensationPreservedArtifactAuthenticator {
         value.contains(r'\') ||
         value.contains('\u0000') ||
         value.split(p.separator).any(
-          (part) => part.isEmpty || part == '.' || part == '..',
-        )) {
-      throw const FormatException('Receipt bundle contains an unsafe relative path.');
+              (part) => part.isEmpty || part == '.' || part == '..',
+            )) {
+      throw const FormatException(
+          'Receipt bundle contains an unsafe relative path.');
     }
   }
 
   File _safeTarget(Directory root, String relative) {
     final target = p.normalize(p.join(root.path, relative));
     if (target == root.path || !p.isWithin(root.path, target)) {
-      throw const FormatException('Receipt bundle path escapes extraction directory.');
+      throw const FormatException(
+          'Receipt bundle path escapes extraction directory.');
     }
     return File(target);
   }
@@ -306,7 +323,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
       if (type == FileSystemEntityType.notFound) {
         await Directory(current).create(recursive: false);
       } else if (type != FileSystemEntityType.directory) {
-        throw const FormatException('Receipt bundle parent is not a real directory.');
+        throw const FormatException(
+            'Receipt bundle parent is not a real directory.');
       }
     }
   }
@@ -320,7 +338,8 @@ class RestoreCompensationPreservedArtifactAuthenticator {
     while (pending.isNotEmpty) {
       final current = pending.removeLast();
       await for (final entity in current.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
@@ -331,11 +350,13 @@ class RestoreCompensationPreservedArtifactAuthenticator {
             throw StateError('Extracted receipt tree exceeds safety limits.');
           }
         } else {
-          throw StateError('Extracted receipt tree contains a linked or special entry.');
+          throw StateError(
+              'Extracted receipt tree contains a linked or special entry.');
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
     final sink = Sha256().newHashSink();
     for (final file in files) {

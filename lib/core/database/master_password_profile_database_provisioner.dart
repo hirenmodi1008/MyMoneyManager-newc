@@ -33,11 +33,12 @@ class MasterPasswordProfileDatabaseProvisioner {
       throw StateError('Master password verification failed.');
     }
     if (await _envelopes.contains(profileId)) {
-      throw StateError('A wrapped database key already exists for this profile.');
+      throw StateError(
+          'A wrapped database key already exists for this profile.');
     }
 
-    final databaseKey = List<int>.generate(32, (_) => _random.nextInt(256),
-        growable: false);
+    final databaseKey =
+        List<int>.generate(32, (_) => _random.nextInt(256), growable: false);
     var envelopeCreated = false;
     try {
       await _envelopes.wrapDatabaseKey(

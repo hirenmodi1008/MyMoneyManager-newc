@@ -37,7 +37,8 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
   Future<Directory> _directory() async =>
       _directoryOverride ?? await getApplicationSupportDirectory();
 
-  File _registryFile(Directory directory) => File(path.join(directory.path, _fileName));
+  File _registryFile(Directory directory) =>
+      File(path.join(directory.path, _fileName));
 
   @override
   Future<List<FinanceProfile>> readAll() async {
@@ -56,7 +57,8 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
       throw const FormatException('Encrypted profile registry is truncated.');
     }
     for (var i = 0; i < _magic.length; i++) {
-      if (bytes[i] != _magic[i]) throw const FormatException('Unknown registry format.');
+      if (bytes[i] != _magic[i])
+        throw const FormatException('Unknown registry format.');
     }
     if (bytes[_magic.length] != _version) {
       throw const FormatException('Unsupported profile registry version.');
@@ -80,19 +82,25 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
       }
     }
     final keyBytes = keyBytesOverride ?? await _keyProvider.getOrCreateKey();
-    if (keyBytes.length != 32) throw StateError('Registry key must be 256 bits.');
+    if (keyBytes.length != 32)
+      throw StateError('Registry key must be 256 bits.');
     final clear = await _cipher.decrypt(
       SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
       secretKey: SecretKey(keyBytes),
       aad: _aad,
     );
     final decoded = jsonDecode(utf8.decode(clear));
-    if (decoded is! Map<String, Object?> || decoded['schemaVersion'] != 1 || decoded['profiles'] is! List) {
+    if (decoded is! Map<String, Object?> ||
+        decoded['schemaVersion'] != 1 ||
+        decoded['profiles'] is! List) {
       throw const FormatException('Invalid profile registry payload.');
     }
-    final profiles = (decoded['profiles'] as List).map(decodeFinanceProfile).toList(growable: false);
+    final profiles = (decoded['profiles'] as List)
+        .map(decodeFinanceProfile)
+        .toList(growable: false);
     final ids = profiles.map((profile) => profile.id).toSet();
-    if (ids.length != profiles.length) throw const FormatException('Duplicate profile identifiers.');
+    if (ids.length != profiles.length)
+      throw const FormatException('Duplicate profile identifiers.');
     return List.unmodifiable(profiles);
   }
 
@@ -129,7 +137,8 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
     final random = Random.secure();
     final token = List<int>.generate(8, (_) => random.nextInt(256));
     final suffix = token.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-    final temporary = File(path.join(directory.path, 'registry.import.$suffix.tmp'));
+    final temporary =
+        File(path.join(directory.path, 'registry.import.$suffix.tmp'));
     try {
       await temporary.writeAsBytes(bytes, flush: true);
       final stagedBytes = await temporary.readAsBytes();
@@ -153,15 +162,19 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
   /// profile metadata and remains encrypted with the device registry key.
   Future<List<int>> exportProfileEncryptedSnapshot(String profileId) async {
     if (profileId.trim().isEmpty) {
-      throw ArgumentError.value(profileId, 'profileId', 'Profile ID is required.');
+      throw ArgumentError.value(
+          profileId, 'profileId', 'Profile ID is required.');
     }
     final profiles = await readAll();
-    final matches = profiles.where((profile) => profile.id == profileId).toList();
+    final matches =
+        profiles.where((profile) => profile.id == profileId).toList();
     if (matches.length != 1) {
-      throw StateError('The requested profile does not exist exactly once in the registry.');
+      throw StateError(
+          'The requested profile does not exist exactly once in the registry.');
     }
     final keyBytes = await _keyProvider.getOrCreateKey();
-    if (keyBytes.length != 32) throw StateError('Registry key must be 256 bits.');
+    if (keyBytes.length != 32)
+      throw StateError('Registry key must be 256 bits.');
     final random = Random.secure();
     final nonce = List<int>.generate(_nonceLength, (_) => random.nextInt(256));
     final payload = utf8.encode(jsonEncode({
@@ -261,9 +274,11 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
 
   Future<void> _writeEncrypted(List<FinanceProfile> profiles) async {
     final ids = profiles.map((profile) => profile.id).toSet();
-    if (ids.length != profiles.length) throw ArgumentError('Duplicate profile identifiers.');
+    if (ids.length != profiles.length)
+      throw ArgumentError('Duplicate profile identifiers.');
     final keyBytes = await _keyProvider.getOrCreateKey();
-    if (keyBytes.length != 32) throw StateError('Registry key must be 256 bits.');
+    if (keyBytes.length != 32)
+      throw StateError('Registry key must be 256 bits.');
     final random = Random.secure();
     final nonce = List<int>.generate(_nonceLength, (_) => random.nextInt(256));
     final payload = utf8.encode(jsonEncode({
@@ -272,7 +287,12 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
     }));
     final box = await _cipher.encrypt(payload,
         secretKey: SecretKey(keyBytes), nonce: nonce, aad: _aad);
-    final output = <int>[..._aad, ...box.nonce, ...box.mac.bytes, ...box.cipherText];
+    final output = <int>[
+      ..._aad,
+      ...box.nonce,
+      ...box.mac.bytes,
+      ...box.cipherText
+    ];
 
     final directory = await _directory();
     await directory.create(recursive: true);
@@ -305,5 +325,6 @@ class _QueuedWrite {
   final _completer = Completer<void>();
   Future<void> get future => _completer.future;
   void complete() => _completer.complete();
-  void completeError(Object error, StackTrace stack) => _completer.completeError(error, stack);
+  void completeError(Object error, StackTrace stack) =>
+      _completer.completeError(error, stack);
 }

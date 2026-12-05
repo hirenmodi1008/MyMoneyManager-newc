@@ -35,7 +35,8 @@ class RestoreCompensationCanonicalProfilePathResolver {
   })  : _databaseFactory = databaseFactory,
         _documentsDirectoryProvider =
             documentsDirectoryProvider ?? getApplicationDocumentsDirectory,
-        _databasesPathProvider = databasesPathProvider ?? cipher.getDatabasesPath;
+        _databasesPathProvider =
+            databasesPathProvider ?? cipher.getDatabasesPath;
 
   final SqlCipherProfileDatabaseFactory _databaseFactory;
   final Future<Directory> Function() _documentsDirectoryProvider;
@@ -58,7 +59,8 @@ class RestoreCompensationCanonicalProfilePathResolver {
         p.join(databaseRootPath, 'p_${profileId.value}.db');
     if (databasePath != expectedDatabasePath ||
         p.dirname(databasePath) != databaseRootPath) {
-      throw StateError('Database path does not match the canonical profile layout.');
+      throw StateError(
+          'Database path does not match the canonical profile layout.');
     }
     await _requireRealDirectory(databaseRootPath, 'Database directory');
     await _requireRegularFile(databasePath, 'Profile database');
@@ -68,14 +70,14 @@ class RestoreCompensationCanonicalProfilePathResolver {
     await _requireRealDirectory(documentsPath, 'Documents directory');
 
     final privateReceipts = p.join(documentsPath, 'private_receipts');
-    final receiptDirectory =
-        p.join(privateReceipts, profileId.value);
+    final receiptDirectory = p.join(privateReceipts, profileId.value);
     await _requireRealDirectory(privateReceipts, 'Private receipt root');
     await _requireRealDirectory(receiptDirectory, 'Profile receipt directory');
 
     if (p.dirname(receiptDirectory) != privateReceipts ||
         p.dirname(privateReceipts) != documentsPath) {
-      throw StateError('Receipt path does not match the canonical profile layout.');
+      throw StateError(
+          'Receipt path does not match the canonical profile layout.');
     }
 
     return CanonicalProfileRecoveryPaths(
@@ -90,14 +92,16 @@ class RestoreCompensationCanonicalProfilePathResolver {
   Future<void> _requireRealDirectory(String path, String label) async {
     final type = await FileSystemEntity.type(path, followLinks: false);
     if (type != FileSystemEntityType.directory) {
-      throw FileSystemException('$label is missing or is not a real directory.', path);
+      throw FileSystemException(
+          '$label is missing or is not a real directory.', path);
     }
   }
 
   Future<void> _requireRegularFile(String path, String label) async {
     final type = await FileSystemEntity.type(path, followLinks: false);
     if (type != FileSystemEntityType.file) {
-      throw FileSystemException('$label is missing or is not a regular file.', path);
+      throw FileSystemException(
+          '$label is missing or is not a regular file.', path);
     }
   }
 }

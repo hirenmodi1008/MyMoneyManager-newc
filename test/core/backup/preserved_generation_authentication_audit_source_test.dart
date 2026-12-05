@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('audit persists successful verification with UTC timestamp and counts', () {
+  test('audit persists successful verification with UTC timestamp and counts',
+      () {
     final source = File(
       'lib/core/backup/preserved_generation_authentication_audit.dart',
     ).readAsStringSync();
@@ -36,7 +37,8 @@ void main() {
 
     expect(source, contains('report.profileId != profileId'));
     expect(source, contains('!report.fullyAuthenticated'));
-    expect(source, contains('report.attachmentCount != report.authenticatedReceiptCount'));
+    expect(source,
+        contains('report.attachmentCount != report.authenticatedReceiptCount'));
   });
 
   test('audit serializes writers using the profile maintenance lock', () {
@@ -53,12 +55,15 @@ void main() {
     final source = File(
       'lib/features/profiles/presentation/profile_restore_recovery_screen.dart',
     ).readAsStringSync();
-    final start = source.indexOf('Future<void> _authenticatePreservedGeneration(');
+    final start =
+        source.indexOf('Future<void> _authenticatePreservedGeneration(');
     final end = source.indexOf('Future<void> _cleanupVerifiedRollback(', start);
     final method = source.substring(start, end);
 
     expect(method, contains('recordSuccessfulAuthentication('));
-    expect(method.indexOf('recordSuccessfulAuthentication('),
-        lessThan(method.indexOf('Preserved generation authenticated and audit record saved')));
+    expect(
+        method.indexOf('recordSuccessfulAuthentication('),
+        lessThan(method.indexOf(
+            'Preserved generation authenticated and audit record saved')));
   });
 }

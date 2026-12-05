@@ -2,8 +2,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  final source = File('lib/features/finance/data/encrypted_attachment_service.dart')
-      .readAsStringSync();
+  final source =
+      File('lib/features/finance/data/encrypted_attachment_service.dart')
+          .readAsStringSync();
   final start = source.indexOf('Future<Uint8List> _readBoundedSourceFile(');
   final end = source.indexOf('Future<File> _resolveReceiptFile(', start);
   final method = source.substring(start, end);
@@ -16,7 +17,10 @@ void main() {
   });
 
   test('temporary source buffer cleanup is protected by finally', () {
-    expect(method, contains('} finally {\n        // The returned copy belongs to the caller; clear this temporary read buffer.\n        bytes.fillRange(0, bytes.length, 0);\n      }'));
+    expect(
+        method,
+        contains(
+            '} finally {\n        // The returned copy belongs to the caller; clear this temporary read buffer.\n        bytes.fillRange(0, bytes.length, 0);\n      }'));
   });
 
   test('file handle still closes even if reading or copying fails', () {

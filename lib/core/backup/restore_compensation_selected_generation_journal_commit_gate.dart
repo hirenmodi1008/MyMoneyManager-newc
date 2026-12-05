@@ -55,7 +55,8 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
     required String typedConfirmation,
     required bool riskAcknowledged,
   }) async {
-    final expectedPhrase = 'COMMIT INSTALLATION JOURNAL ${plan.profileId.value}';
+    final expectedPhrase =
+        'COMMIT INSTALLATION JOURNAL ${plan.profileId.value}';
     if (!riskAcknowledged ||
         typedConfirmation != expectedPhrase ||
         journalStore.transactionFileName != plan.transactionFileName ||
@@ -70,7 +71,8 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
         binding.explicitChoice != plan.choice ||
         binding.preservationPlanSha256 != plan.preservationPlanSha256 ||
         binding.transactionPlanSha256 != plan.transactionPlanSha256 ||
-        binding.journalPhase != CompensationTransactionPhase.liveReceiptsPreserved ||
+        binding.journalPhase !=
+            CompensationTransactionPhase.liveReceiptsPreserved ||
         binding.journalSnapshotCount != 5 ||
         integrity.status != SelectedGenerationIntegrityStatus.verified ||
         integrity.profileId != plan.profileId.value ||
@@ -83,15 +85,19 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
         !integrity.stagedReceiptArchiveVerified ||
         !integrity.stagedArtifactsIsolated ||
         integrity.stagedDatabasePath != binding.stagedDatabasePath ||
-        integrity.stagedReceiptArchivePath != binding.stagedReceiptArchivePath ||
+        integrity.stagedReceiptArchivePath !=
+            binding.stagedReceiptArchivePath ||
         integrity.stagedDatabaseLength != binding.stagedDatabaseLength ||
         integrity.stagedDatabaseSha256 != binding.stagedDatabaseSha256 ||
-        integrity.stagedReceiptArchiveLength != binding.stagedReceiptArchiveLength ||
-        integrity.stagedReceiptArchiveSha256 != binding.stagedReceiptArchiveSha256 ||
+        integrity.stagedReceiptArchiveLength !=
+            binding.stagedReceiptArchiveLength ||
+        integrity.stagedReceiptArchiveSha256 !=
+            binding.stagedReceiptArchiveSha256 ||
         integrity.nativeStagingDirectoryPath != binding.stagingDirectoryPath ||
         binding.stagedDatabaseLength != plan.sourceFingerprint.databaseLength ||
         binding.stagedDatabaseSha256 != plan.sourceFingerprint.databaseSha256) {
-      throw StateError('Explicit confirmation or profile-bound journal evidence is invalid.');
+      throw StateError(
+          'Explicit confirmation or profile-bound journal evidence is invalid.');
     }
 
     await _validateBindingDigest(binding);
@@ -108,19 +114,23 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
       stagingRoot: binding.stagingDirectoryPath,
     );
 
-    if (_overlaps(binding.stagingDirectoryPath, binding.canonicalDatabasePath) ||
-        _overlaps(binding.stagingDirectoryPath, binding.canonicalReceiptDirectoryPath) ||
+    if (_overlaps(
+            binding.stagingDirectoryPath, binding.canonicalDatabasePath) ||
+        _overlaps(binding.stagingDirectoryPath,
+            binding.canonicalReceiptDirectoryPath) ||
         binding.selectedSourceDatabasePath !=
             p.normalize(p.absolute(plan.sourceDatabasePath)) ||
         binding.selectedSourceReceiptDirectoryPath !=
             p.normalize(p.absolute(plan.sourceReceiptDirectoryPath))) {
-      throw StateError('Staging, canonical, and selected source paths are not safely separated.');
+      throw StateError(
+          'Staging, canonical, and selected source paths are not safely separated.');
     }
 
     final snapshots = await journalStore.readSnapshots();
     if (snapshots.length != preparation.expectedSnapshotCount ||
         snapshots.length != binding.journalSnapshotCount) {
-      throw StateError('Native journal snapshot count changed before commit authorization.');
+      throw StateError(
+          'Native journal snapshot count changed before commit authorization.');
     }
     final latest = snapshots.last;
     final previousEncoded = latest.encode();
@@ -139,7 +149,8 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
             CompensationTransactionOperation.preserveLiveDatabase ||
         latest.completedOperations[1] !=
             CompensationTransactionOperation.preserveLiveReceipts) {
-      throw StateError('Native journal head changed or is not the expected preservation boundary.');
+      throw StateError(
+          'Native journal head changed or is not the expected preservation boundary.');
     }
 
     final proposed = latest.begin(
@@ -147,15 +158,17 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
     );
     final proposedEncoded = proposed.encode();
     final proposedDigest = await _digest(proposedEncoded);
-    final decodedProposal =
-        CompensationTransactionJournal.decode(preparation.proposedInFlightSnapshot);
+    final decodedProposal = CompensationTransactionJournal.decode(
+        preparation.proposedInFlightSnapshot);
     if (proposedEncoded != preparation.proposedInFlightSnapshot ||
         proposedDigest != preparation.proposedInFlightSnapshotSha256 ||
         proposedDigest != binding.nextJournalIntentDigest ||
         decodedProposal.inFlightOperation !=
             CompensationTransactionOperation.installSelectedReceipts ||
-        decodedProposal.phase != CompensationTransactionPhase.liveReceiptsPreserved) {
-      throw StateError('The proposed write-ahead journal record is not the exact next transaction state.');
+        decodedProposal.phase !=
+            CompensationTransactionPhase.liveReceiptsPreserved) {
+      throw StateError(
+          'The proposed write-ahead journal record is not the exact next transaction state.');
     }
 
     final authorizationCanonical = [
@@ -209,7 +222,8 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
       binding.nextJournalIntentDigest,
     ].join('\n');
     if (await _digest(canonical) != binding.bindingDigest) {
-      throw StateError('Evidence binding digest changed before journal commit.');
+      throw StateError(
+          'Evidence binding digest changed before journal commit.');
     }
   }
 
@@ -227,10 +241,12 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
       throw StateError('Staged artifact path or fingerprint is invalid.');
     }
     if (await FileSystemEntity.type(root, followLinks: false) !=
-        FileSystemEntityType.directory ||
+            FileSystemEntityType.directory ||
         await FileSystemEntity.type(normalized, followLinks: false) !=
             FileSystemEntityType.file) {
-      throw FileSystemException('Staging directory or artifact is not a regular filesystem entry.', normalized);
+      throw FileSystemException(
+          'Staging directory or artifact is not a regular filesystem entry.',
+          normalized);
     }
     final file = File(normalized);
     final length = await file.length();
@@ -244,7 +260,8 @@ class RestoreCompensationSelectedGenerationJournalCommitGate {
     sink.close();
     final actual = _hex((await sink.hash).bytes);
     if (actual != expectedSha256) {
-      throw StateError('Staged artifact SHA-256 changed before journal commit.');
+      throw StateError(
+          'Staged artifact SHA-256 changed before journal commit.');
     }
   }
 

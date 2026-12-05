@@ -25,7 +25,8 @@ class _MemoryJournalStore implements CompensationTransactionJournalStore {
 
 void main() {
   const profile = ProfileId('profile-1');
-  const digest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const digest =
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
   CompensationGenerationAuthentication report() =>
       const CompensationGenerationAuthentication(
@@ -41,8 +42,7 @@ void main() {
         summary: 'authenticated',
       );
 
-  FreshRecoveryAuthorization authorization() =>
-      FreshRecoveryAuthorization(
+  FreshRecoveryAuthorization authorization() => FreshRecoveryAuthorization(
         status: FreshRecoveryAuthorizationStatus.authorizedForReviewOnly,
         profileId: profile,
         markerPath: '/staging/marker.json',
@@ -53,17 +53,21 @@ void main() {
       );
 
   test('prepare requires fresh, profile-bound authenticated choice', () {
-    final journal = RestoreCompensationTransactionProtocol().prepare(authorization());
+    final journal =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
     expect(journal.phase, CompensationTransactionPhase.prepared);
     expect(journal.completedOperations, isEmpty);
     expect(journal.permitsProfileUnlock, isFalse);
     expect(journal.permitsArtifactCleanup, isFalse);
-    expect(CompensationTransactionJournal.decode(journal.encode()).markerDigest, digest);
+    expect(CompensationTransactionJournal.decode(journal.encode()).markerDigest,
+        digest);
   });
 
-  test('initial journal is persisted exclusively before any operation', () async {
+  test('initial journal is persisted exclusively before any operation',
+      () async {
     final store = _MemoryJournalStore();
-    final journal = await RestoreCompensationTransactionProtocol().createAndPersist(
+    final journal =
+        await RestoreCompensationTransactionProtocol().createAndPersist(
       authorization: authorization(),
       store: store,
     );
@@ -73,11 +77,13 @@ void main() {
   });
 
   test('write-ahead intent is persisted before operation callback', () async {
-    final journal = RestoreCompensationTransactionProtocol().prepare(authorization());
+    final journal =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
     final store = _MemoryJournalStore();
     await store.createExclusive(journal);
     final events = <String>[];
-    final completed = await RestoreCompensationTransactionStepRunner().executeNext(
+    final completed =
+        await RestoreCompensationTransactionStepRunner().executeNext(
       journal: journal,
       operation: CompensationTransactionOperation.preserveLiveDatabase,
       store: store,
@@ -86,21 +92,26 @@ void main() {
         expect(store.current!.inFlightOperation, operation);
       },
     );
-    expect(store.events, ['create', 'save:preserveLiveDatabase', 'save:liveDatabasePreserved']);
+    expect(store.events,
+        ['create', 'save:preserveLiveDatabase', 'save:liveDatabasePreserved']);
     expect(events, ['operation']);
     expect(completed.phase, CompensationTransactionPhase.liveDatabasePreserved);
   });
 
   test('out-of-order operation is rejected', () {
-    final journal = RestoreCompensationTransactionProtocol().prepare(authorization());
+    final journal =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
     expect(
-      () => journal.begin(CompensationTransactionOperation.installSelectedDatabase),
+      () => journal
+          .begin(CompensationTransactionOperation.installSelectedDatabase),
       throwsStateError,
     );
   });
 
-  test('crash-like operation failure leaves write-ahead intent in journal', () async {
-    final journal = RestoreCompensationTransactionProtocol().prepare(authorization());
+  test('crash-like operation failure leaves write-ahead intent in journal',
+      () async {
+    final journal =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
     final store = _MemoryJournalStore();
     await store.createExclusive(journal);
     await expectLater(
@@ -108,22 +119,29 @@ void main() {
         journal: journal,
         operation: CompensationTransactionOperation.preserveLiveDatabase,
         store: store,
-        performOperation: (_) async => throw StateError('simulated interruption'),
+        performOperation: (_) async =>
+            throw StateError('simulated interruption'),
       ),
       throwsStateError,
     );
-    expect(store.current!.inFlightOperation, CompensationTransactionOperation.preserveLiveDatabase);
+    expect(store.current!.inFlightOperation,
+        CompensationTransactionOperation.preserveLiveDatabase);
     expect(store.current!.phase, CompensationTransactionPhase.prepared);
     expect(
-      CompensationTransactionJournal.decode(store.current!.encode()).inFlightOperation,
+      CompensationTransactionJournal.decode(store.current!.encode())
+          .inFlightOperation,
       CompensationTransactionOperation.preserveLiveDatabase,
     );
   });
 
   test('rollback cannot begin until both live resources are preserved', () {
-    final journal = RestoreCompensationTransactionProtocol().prepare(authorization());
-    final dbPreserved = journal.begin(CompensationTransactionOperation.preserveLiveDatabase).completeInFlight();
-    expect(() => dbPreserved.requestRollback('INSTALL_FAILED'), throwsStateError);
+    final journal =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final dbPreserved = journal
+        .begin(CompensationTransactionOperation.preserveLiveDatabase)
+        .completeInFlight();
+    expect(
+        () => dbPreserved.requestRollback('INSTALL_FAILED'), throwsStateError);
     final receiptsPreserved = dbPreserved
         .begin(CompensationTransactionOperation.preserveLiveReceipts)
         .completeInFlight();
@@ -134,7 +152,8 @@ void main() {
   });
 
   test('selected generation cannot complete before verification', () {
-    final journal = RestoreCompensationTransactionProtocol().prepare(authorization());
+    final journal =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
     expect(() => journal.completeSelectedGeneration(), throwsStateError);
   });
 

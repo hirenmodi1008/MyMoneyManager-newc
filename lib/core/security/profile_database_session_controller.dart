@@ -96,9 +96,11 @@ class ProfileDatabaseSessionController {
     final generation = _lifecycleGeneration;
     void ensureCurrentSession() {
       if (_closing || generation != _lifecycleGeneration) {
-        throw StateError('Database opening was cancelled by a session lifecycle change.');
+        throw StateError(
+            'Database opening was cancelled by a session lifecycle change.');
       }
     }
+
     final valid = await _credentials.verify(masterPassword);
     ensureCurrentSession();
     if (!valid) {
@@ -124,7 +126,8 @@ class ProfileDatabaseSessionController {
       assertProfileOwnership(requested: profileId, handle: handle);
       if (_closing || generation != _lifecycleGeneration) {
         await handle.close();
-        throw StateError('Database session was locked while opening a profile.');
+        throw StateError(
+            'Database session was locked while opening a profile.');
       }
       _handles[profileId.value] = handle;
       _activeProfileId = profileId;
@@ -224,7 +227,8 @@ class ProfileDatabaseSessionController {
       firstError ??= error;
     }
     if (firstError != null) {
-      throw StateError('One or more profile databases could not be closed: $firstError');
+      throw StateError(
+          'One or more profile databases could not be closed: $firstError');
     }
   }
 }

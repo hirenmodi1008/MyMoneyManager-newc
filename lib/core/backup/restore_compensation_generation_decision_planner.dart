@@ -59,7 +59,8 @@ class RestoreCompensationGenerationComparison {
     CompensationRecoveryGenerationChoice choice,
   ) {
     if (!requiresExplicitUserChoice || !authenticatedChoices.contains(choice)) {
-      throw StateError('The selected generation is not an authenticated recovery option.');
+      throw StateError(
+          'The selected generation is not an authenticated recovery option.');
     }
     return choice;
   }
@@ -74,12 +75,13 @@ class RestoreCompensationGenerationDecisionPlanner {
     required List<CompensationGenerationAuthentication> candidates,
   }) {
     if (markerPath.trim().isEmpty || candidates.length != 2) {
-      throw ArgumentError('A marker path and exactly two generation reports are required.');
+      throw ArgumentError(
+          'A marker path and exactly two generation reports are required.');
     }
-    final byKind = <CompensationGenerationKind, CompensationGenerationAuthentication>{};
+    final byKind =
+        <CompensationGenerationKind, CompensationGenerationAuthentication>{};
     for (final candidate in candidates) {
-      final authenticatedCountsAreValid =
-          !candidate.fullyAuthenticated ||
+      final authenticatedCountsAreValid = !candidate.fullyAuthenticated ||
           (candidate.attachmentCount != null &&
               candidate.authenticatedReceiptCount != null &&
               candidate.attachmentCount! >= 0 &&
@@ -98,7 +100,8 @@ class RestoreCompensationGenerationDecisionPlanner {
       byKind[candidate.kind] = candidate;
     }
     final live = byKind[CompensationGenerationKind.liveGeneration];
-    final preserved = byKind[CompensationGenerationKind.preservedCurrentGeneration];
+    final preserved =
+        byKind[CompensationGenerationKind.preservedCurrentGeneration];
     if (live == null || preserved == null) {
       throw ArgumentError('Both named generation reports are required.');
     }
@@ -115,10 +118,14 @@ class RestoreCompensationGenerationDecisionPlanner {
       choices.add(CompensationRecoveryGenerationChoice.liveGeneration);
     }
     if (preserved.fullyAuthenticated) {
-      choices.add(CompensationRecoveryGenerationChoice.preservedCurrentGeneration);
+      choices
+          .add(CompensationRecoveryGenerationChoice.preservedCurrentGeneration);
     }
 
-    final keys = <String>{...live.tableCounts.keys, ...preserved.tableCounts.keys};
+    final keys = <String>{
+      ...live.tableCounts.keys,
+      ...preserved.tableCounts.keys
+    };
     final differences = <String, CompensationGenerationCountDifference>{};
     for (final key in keys) {
       differences[key] = CompensationGenerationCountDifference(

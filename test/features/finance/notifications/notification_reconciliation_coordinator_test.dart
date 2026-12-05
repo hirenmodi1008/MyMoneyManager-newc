@@ -16,7 +16,9 @@ class _FakeGateway implements NotificationPlatformGateway {
   int scheduleCalls = 0;
 
   @override
-  Future<void> initialize() async { initializeCalls++; }
+  Future<void> initialize() async {
+    initializeCalls++;
+  }
 
   @override
   Future<bool> hasPermission() async => permission;
@@ -73,13 +75,18 @@ void main() {
       'reminder:profile-a:rent',
     );
 
-    test('schedules desired notifications and cancels stale profile IDs', () async {
+    test('schedules desired notifications and cancels stale profile IDs',
+        () async {
       final gateway = _FakeGateway()..pending.add(987654);
       final coordinator = NotificationReconciliationCoordinator(gateway);
       final plan = await coordinator.reconcile(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
           {
             'id': 'rent',
@@ -100,7 +107,11 @@ void main() {
       await coordinator.reconcile(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
           {
             'id': 'rent',
@@ -113,7 +124,8 @@ void main() {
       expect(gateway.cancelled, [987654]);
     });
 
-    test('keeps stale reminder when desired scheduling fails, allowing retry', () async {
+    test('keeps stale reminder when desired scheduling fails, allowing retry',
+        () async {
       final gateway = _FakeGateway()
         ..pending.add(987654)
         ..failOnScheduleCall = 1;
@@ -147,7 +159,11 @@ void main() {
       await coordinator.reconcile(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
           {
             'id': 'rent',
@@ -160,7 +176,8 @@ void main() {
       expect(gateway.cancelled, [987654]);
     });
 
-    test('records safe diagnostic events without exposing identifiers', () async {
+    test('records safe diagnostic events without exposing identifiers',
+        () async {
       final gateway = _FakeGateway()..pending.add(987654);
       final diagnostics = NotificationDiagnostics();
       final coordinator = NotificationReconciliationCoordinator(
@@ -170,7 +187,11 @@ void main() {
       await coordinator.reconcile(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
           {
             'id': 'rent',
@@ -187,8 +208,9 @@ void main() {
       expect(diagnostics.events.toString(), isNot(contains('rent')));
     });
 
-
-    test('fails verification when plugin silently drops a requested notification', () async {
+    test(
+        'fails verification when plugin silently drops a requested notification',
+        () async {
       final gateway = _FakeGateway()..silentlyDropScheduledRequests = true;
       final diagnostics = NotificationDiagnostics();
       final coordinator = NotificationReconciliationCoordinator(
@@ -200,7 +222,11 @@ void main() {
         coordinator.reconcile(
           profileId: 'profile-a',
           now: now,
-          preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+          preferences: {
+            'enabled': 1,
+            'lead_minutes': 15,
+            'daily_summary_enabled': 0
+          },
           rules: [
             {
               'id': 'rent',
@@ -213,11 +239,17 @@ void main() {
       );
 
       expect(
-        diagnostics.events.where((event) => event.operation == 'verify').single.outcome,
+        diagnostics.events
+            .where((event) => event.operation == 'verify')
+            .single
+            .outcome,
         'failed',
       );
       expect(
-        diagnostics.events.where((event) => event.operation == 'reconcile').last.outcome,
+        diagnostics.events
+            .where((event) => event.operation == 'reconcile')
+            .last
+            .outcome,
         'failed',
       );
     });
@@ -235,7 +267,11 @@ void main() {
         coordinator.reconcile(
           profileId: 'profile-a',
           now: now,
-          preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+          preferences: {
+            'enabled': 1,
+            'lead_minutes': 15,
+            'daily_summary_enabled': 0
+          },
           rules: [
             {
               'id': 'rent',
@@ -248,16 +284,23 @@ void main() {
       );
       expect(gateway.pending, contains(987654));
       expect(
-        diagnostics.events.where((event) => event.operation == 'cancel').last.outcome,
+        diagnostics.events
+            .where((event) => event.operation == 'cancel')
+            .last
+            .outcome,
         'failed',
       );
       expect(
-        diagnostics.events.where((event) => event.operation == 'reconcile').last.outcome,
+        diagnostics.events
+            .where((event) => event.operation == 'reconcile')
+            .last
+            .outcome,
         'failed',
       );
     });
 
-    test('journal write failure does not block scheduling or verification', () async {
+    test('journal write failure does not block scheduling or verification',
+        () async {
       final gateway = _FakeGateway();
       final journal = _RecordingJournal()..failWrites = true;
       final diagnostics = NotificationDiagnostics();
@@ -270,7 +313,11 @@ void main() {
       final plan = await coordinator.reconcile(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
           {
             'id': 'rent',
@@ -289,12 +336,16 @@ void main() {
         isTrue,
       );
       expect(
-        diagnostics.events.where((event) => event.operation == 'verify').single.outcome,
+        diagnostics.events
+            .where((event) => event.operation == 'verify')
+            .single
+            .outcome,
         'success',
       );
     });
 
-    test('records explicit verification success in the operation journal', () async {
+    test('records explicit verification success in the operation journal',
+        () async {
       final gateway = _FakeGateway();
       final journal = _RecordingJournal();
       final coordinator = NotificationReconciliationCoordinator(
@@ -305,7 +356,11 @@ void main() {
       await coordinator.reconcile(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
           {
             'id': 'rent',
@@ -318,7 +373,8 @@ void main() {
       expect(journal.events, contains('verify:success:1'));
     });
 
-    test('does not schedule when permission is denied and clears owned IDs', () async {
+    test('does not schedule when permission is denied and clears owned IDs',
+        () async {
       final gateway = _FakeGateway()
         ..permission = false
         ..pending.add(987654);
@@ -326,7 +382,11 @@ void main() {
       await coordinator.reconcile(
         profileId: 'profile-a',
         now: now,
-        preferences: {'enabled': 1, 'lead_minutes': 15, 'daily_summary_enabled': 0},
+        preferences: {
+          'enabled': 1,
+          'lead_minutes': 15,
+          'daily_summary_enabled': 0
+        },
         rules: [
           {
             'id': 'rent',

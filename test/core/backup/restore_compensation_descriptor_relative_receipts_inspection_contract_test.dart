@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_descriptor_relative_receipts_inspection_contract.dart';
 
-ReceiptsDescriptorRelativeEntryEvidence _directoryEvidence(String name, int inode) {
+ReceiptsDescriptorRelativeEntryEvidence _directoryEvidence(
+    String name, int inode) {
   const parent = ReceiptsDirectoryObjectIdentity(
     deviceId: 10,
     inode: 100,
@@ -22,7 +23,8 @@ ReceiptsDescriptorRelativeEntryEvidence _directoryEvidence(String name, int inod
 }
 
 void main() {
-  test('directory evidence requires no-follow descriptor-relative inspection', () {
+  test('directory evidence requires no-follow descriptor-relative inspection',
+      () {
     final good = _directoryEvidence('receipts', 101);
     expect(good.isVerifiedRealDirectory, isTrue);
 
@@ -45,7 +47,8 @@ void main() {
     expect(pathBasedOnly.isVerifiedRealDirectory, isFalse);
   });
 
-  test('inspection only verifies when every root is pinned and same filesystem', () {
+  test('inspection only verifies when every root is pinned and same filesystem',
+      () {
     final report = ReceiptsDescriptorRelativeInspectionReport(
       profileId: '123e4567-e89b-42d3-a456-426614174000',
       transactionId: 'txn_123',

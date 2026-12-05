@@ -9,15 +9,17 @@ void main() {
   test('parses capability response and keeps replacement disabled', () async {
     final channel = MethodChannel(channelName);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async => {
-              'platform': 'android',
-              'platformVersion': '15',
-              'nativeBridgeAvailable': true,
-              'atomicNoReplaceRename': false,
-              'durableFileSync': false,
-              'durableDirectorySync': false,
-              'nativeExclusiveLock': false,
-            });
+        .setMockMethodCallHandler(
+            channel,
+            (call) async => {
+                  'platform': 'android',
+                  'platformVersion': '15',
+                  'nativeBridgeAvailable': true,
+                  'atomicNoReplaceRename': false,
+                  'durableFileSync': false,
+                  'durableDirectorySync': false,
+                  'nativeExclusiveLock': false,
+                });
     final result = await RestoreCompensationNativeCapabilityProbe(
       channel: channel,
     ).inspect();
@@ -73,7 +75,8 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('interrupted promotion states are classified without mutation', () async {
+  test('interrupted promotion states are classified without mutation',
+      () async {
     final channel = MethodChannel('test/restore_fs_recovery');
     Map<Object?, Object?> response = {
       'sourceExists': true,
@@ -89,7 +92,8 @@ void main() {
         (await probe.inspectStagedPromotion(
           sourceName: 'generation.stage',
           destinationName: 'generation.ready',
-        )).state;
+        ))
+            .state;
 
     expect(await inspect(), StagedPromotionRecoveryState.sourceAndDestination);
     response = {
@@ -120,10 +124,13 @@ void main() {
       'destinationRegular': false,
     };
     expect(await inspect(), StagedPromotionRecoveryState.unsafeEntry);
-    expect((await probe.inspectStagedPromotion(
-      sourceName: 'generation.stage',
-      destinationName: 'generation.ready',
-    )).requiresManualReview, isTrue);
+    expect(
+        (await probe.inspectStagedPromotion(
+          sourceName: 'generation.stage',
+          destinationName: 'generation.ready',
+        ))
+            .requiresManualReview,
+        isTrue);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
   });

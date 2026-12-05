@@ -16,15 +16,19 @@ class TrackWalletPdfReviewStore {
 
   Future<String> fingerprint(List<int> pdfBytes) async {
     if (pdfBytes.isEmpty) {
-      throw ArgumentError.value(pdfBytes.length, 'pdfBytes', 'PDF must not be empty.');
+      throw ArgumentError.value(
+          pdfBytes.length, 'pdfBytes', 'PDF must not be empty.');
     }
     final digest = await Sha256().hash(pdfBytes);
-    return digest.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return digest.bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 
   String _key(String fingerprint) {
     if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(fingerprint)) {
-      throw ArgumentError.value(fingerprint, 'fingerprint', 'Invalid SHA-256 fingerprint.');
+      throw ArgumentError.value(
+          fingerprint, 'fingerprint', 'Invalid SHA-256 fingerprint.');
     }
     return '$_prefix$fingerprint';
   }
@@ -99,11 +103,13 @@ class TrackWalletPdfReviewStore {
     final seen = <String>{};
     for (final value in values) {
       if (value is! String) {
-        throw const FormatException('Saved PDF review history index is invalid.');
+        throw const FormatException(
+            'Saved PDF review history index is invalid.');
       }
       _key(value);
       if (!seen.add(value)) {
-        throw const FormatException('Saved PDF review history index has duplicates.');
+        throw const FormatException(
+            'Saved PDF review history index has duplicates.');
       }
       fingerprints.add(value);
     }
@@ -170,7 +176,8 @@ class TrackWalletPdfReviewStore {
         reviewed.any((line) => line < 1) ||
         excluded.any((line) => line < 1) ||
         reviewed.intersection(excluded).isNotEmpty) {
-      throw ArgumentError('Review decisions are invalid or exceed the storage limit.');
+      throw ArgumentError(
+          'Review decisions are invalid or exceed the storage limit.');
     }
     final payload = jsonEncode(<String, Object>{
       'version': 1,

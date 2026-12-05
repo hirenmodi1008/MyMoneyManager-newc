@@ -20,7 +20,8 @@ class MasterPasswordRotationService {
   })  : _credentials = credentialStore,
         _envelopes = envelopeStore,
         _journal = journalStore,
-        _pbkdf2 = pbkdf2 ?? Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 310000, bits: 256),
+        _pbkdf2 = pbkdf2 ??
+            Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 310000, bits: 256),
         _aead = aead ?? AesGcm.with256bits(),
         _random = random ?? Random.secure();
 
@@ -41,11 +42,14 @@ class MasterPasswordRotationService {
     required List<ProfileId> profileIds,
   }) async {
     _validate(newPassword);
-    if (currentPassword == newPassword) throw ArgumentError('New password must differ.');
-    if (profileIds.isEmpty || profileIds.map((e) => e.value).toSet().length != profileIds.length) {
+    if (currentPassword == newPassword)
+      throw ArgumentError('New password must differ.');
+    if (profileIds.isEmpty ||
+        profileIds.map((e) => e.value).toSet().length != profileIds.length) {
       throw ArgumentError('Provide a non-empty list of unique profiles.');
     }
-    if (await _journal.read() != null) throw StateError('Recover the pending rotation first.');
+    if (await _journal.read() != null)
+      throw StateError('Recover the pending rotation first.');
 
     final oldRecord = await _credentials.readRecord();
     if (oldRecord == null || !await _verify(currentPassword, oldRecord)) {
@@ -59,7 +63,8 @@ class MasterPasswordRotationService {
     try {
       for (final id in profileIds) {
         final value = await _envelopes.read(id);
-        if (value == null) throw StateError('Missing key envelope for ${id.value}.');
+        if (value == null)
+          throw StateError('Missing key envelope for ${id.value}.');
         oldValues[id.value] = value;
         final clear = await _unwrap(id, value, oldKey);
         try {
@@ -68,7 +73,8 @@ class MasterPasswordRotationService {
           clear.fillRange(0, clear.length, 0);
         }
       }
-      final journal = _RotationJournal(oldRecord, newRecord, oldValues, newValues);
+      final journal =
+          _RotationJournal(oldRecord, newRecord, oldValues, newValues);
       await _journal.write(journal.encode());
       try {
         for (final id in profileIds) {
@@ -114,10 +120,14 @@ class MasterPasswordRotationService {
     if (encoded == null) return false;
     final j = _RotationJournal.decode(encoded);
     final current = await _credentials.readRecord();
-    final values = current == j.newCredential ? j.newEnvelopes :
-        current == j.oldCredential ? j.oldEnvelopes : null;
+    final values = current == j.newCredential
+        ? j.newEnvelopes
+        : current == j.oldCredential
+            ? j.oldEnvelopes
+            : null;
     if (values == null) {
-      throw StateError('Credential does not match rotation journal; profile unlock is blocked.');
+      throw StateError(
+          'Credential does not match rotation journal; profile unlock is blocked.');
     }
     for (final e in values.entries) {
       await _envelopes.write(ProfileId(e.key), e.value);
@@ -135,7 +145,9 @@ class MasterPasswordRotationService {
       final ok = _equal(actual, expected);
       actual.fillRange(0, actual.length, 0);
       return salt.length == 32 && expected.length == 32 && ok;
-    } catch (_) { return false; }
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<String> _newCredential(String password) async {
@@ -143,8 +155,11 @@ class MasterPasswordRotationService {
     final verifier = await _derive(password, salt);
     try {
       return base64UrlEncode(utf8.encode(jsonEncode({
-        'v': 1, 'kdf': 'pbkdf2-hmac-sha256', 'iterations': _iterations,
-        'salt': base64UrlEncode(salt), 'verifier': base64UrlEncode(verifier),
+        'v': 1,
+        'kdf': 'pbkdf2-hmac-sha256',
+        'iterations': _iterations,
+        'salt': base64UrlEncode(salt),
+        'verifier': base64UrlEncode(verifier),
       })));
     } finally {
       salt.fillRange(0, salt.length, 0);
@@ -155,16 +170,21 @@ class MasterPasswordRotationService {
   Future<List<int>> _derive(String password, List<int> salt) async {
     final bytes = utf8.encode(password);
     try {
-      final key = await _pbkdf2.deriveKey(secretKey: SecretKey(bytes), nonce: salt);
+      final key =
+          await _pbkdf2.deriveKey(secretKey: SecretKey(bytes), nonce: salt);
       return key.extractBytes();
-    } finally { bytes.fillRange(0, bytes.length, 0); }
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   Future<List<int>> _wrappingKey(String password, String record) async {
     final salt = base64Url.decode(_credential(record)['salt'] as String);
-    final base = await _pbkdf2.deriveKey(secretKey: SecretKey(utf8.encode(password)), nonce: salt);
+    final base = await _pbkdf2.deriveKey(
+        secretKey: SecretKey(utf8.encode(password)), nonce: salt);
     final result = await Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
-      secretKey: base, nonce: const [],
+      secretKey: base,
+      nonce: const [],
       info: utf8.encode('MyMoneyManager/profile-db-key-wrap/v1'),
     );
     return result.extractBytes();
@@ -172,9 +192,12 @@ class MasterPasswordRotationService {
 
   Map<String, dynamic> _credential(String record) {
     final m = jsonDecode(utf8.decode(base64Url.decode(record)));
-    if (m is! Map<String, dynamic> || m['v'] != 1 ||
-        m['kdf'] != 'pbkdf2-hmac-sha256' || m['iterations'] != _iterations ||
-        m['salt'] is! String || m['verifier'] is! String) {
+    if (m is! Map<String, dynamic> ||
+        m['v'] != 1 ||
+        m['kdf'] != 'pbkdf2-hmac-sha256' ||
+        m['iterations'] != _iterations ||
+        m['salt'] is! String ||
+        m['verifier'] is! String) {
       throw const FormatException('Invalid master credential record.');
     }
     return m;
@@ -182,8 +205,11 @@ class MasterPasswordRotationService {
 
   Future<List<int>> _unwrap(ProfileId id, String value, List<int> key) async {
     final m = jsonDecode(utf8.decode(base64Url.decode(value)));
-    if (m is! Map<String, dynamic> || m['v'] != 1 ||
-        m['nonce'] is! String || m['ciphertext'] is! String || m['mac'] is! String) {
+    if (m is! Map<String, dynamic> ||
+        m['v'] != 1 ||
+        m['nonce'] is! String ||
+        m['ciphertext'] is! String ||
+        m['mac'] is! String) {
       throw const FormatException('Invalid profile key envelope.');
     }
     final nonce = base64Url.decode(m['nonce'] as String);
@@ -194,32 +220,42 @@ class MasterPasswordRotationService {
     }
     final clear = await _aead.decrypt(
       SecretBox(cipher, nonce: nonce, mac: Mac(mac)),
-      secretKey: SecretKey(key), aad: _aad(id),
+      secretKey: SecretKey(key),
+      aad: _aad(id),
     );
-    if (clear.length != 32) throw const FormatException('Invalid database key.');
+    if (clear.length != 32)
+      throw const FormatException('Invalid database key.');
     return List<int>.from(clear);
   }
 
   Future<String> _wrap(ProfileId id, List<int> clear, List<int> key) async {
     final nonce = _bytes(12);
-    final box = await _aead.encrypt(clear, secretKey: SecretKey(key), nonce: nonce, aad: _aad(id));
+    final box = await _aead.encrypt(clear,
+        secretKey: SecretKey(key), nonce: nonce, aad: _aad(id));
     return base64UrlEncode(utf8.encode(jsonEncode({
-      'v': 1, 'nonce': base64UrlEncode(nonce),
-      'ciphertext': base64UrlEncode(box.cipherText), 'mac': base64UrlEncode(box.mac.bytes),
+      'v': 1,
+      'nonce': base64UrlEncode(nonce),
+      'ciphertext': base64UrlEncode(box.cipherText),
+      'mac': base64UrlEncode(box.mac.bytes),
     })));
   }
 
-  List<int> _aad(ProfileId id) => utf8.encode('MMM|profile-db-key|v1|${id.value}');
+  List<int> _aad(ProfileId id) =>
+      utf8.encode('MMM|profile-db-key|v1|${id.value}');
   List<int> _bytes(int n) => List<int>.generate(n, (_) => _random.nextInt(256));
   bool _equal(List<int> a, List<int> b) {
     if (a.length != b.length) return false;
     var diff = 0;
-    for (var i = 0; i < a.length; i++) { diff |= a[i] ^ b[i]; }
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
     return diff == 0;
   }
+
   void _validate(String p) {
     if (p.trim().isEmpty || p.runes.length < 10) {
-      throw ArgumentError('Master password must contain at least 10 characters.');
+      throw ArgumentError(
+          'Master password must contain at least 10 characters.');
     }
   }
 }
@@ -231,28 +267,40 @@ abstract interface class MasterPasswordRotationJournalStore {
 }
 
 class _RotationJournal {
-  const _RotationJournal(this.oldCredential, this.newCredential, this.oldEnvelopes, this.newEnvelopes);
+  const _RotationJournal(this.oldCredential, this.newCredential,
+      this.oldEnvelopes, this.newEnvelopes);
   final String oldCredential, newCredential;
   final Map<String, String> oldEnvelopes, newEnvelopes;
   String encode() => base64UrlEncode(utf8.encode(jsonEncode({
-    'v': 1, 'oldCredential': oldCredential, 'newCredential': newCredential,
-    'oldEnvelopes': oldEnvelopes, 'newEnvelopes': newEnvelopes,
-  })));
+        'v': 1,
+        'oldCredential': oldCredential,
+        'newCredential': newCredential,
+        'oldEnvelopes': oldEnvelopes,
+        'newEnvelopes': newEnvelopes,
+      })));
   static _RotationJournal decode(String encoded) {
     final m = jsonDecode(utf8.decode(base64Url.decode(encoded)));
-    if (m is! Map<String, dynamic> || m['v'] != 1 ||
-        m['oldCredential'] is! String || m['newCredential'] is! String ||
-        m['oldEnvelopes'] is! Map || m['newEnvelopes'] is! Map) {
+    if (m is! Map<String, dynamic> ||
+        m['v'] != 1 ||
+        m['oldCredential'] is! String ||
+        m['newCredential'] is! String ||
+        m['oldEnvelopes'] is! Map ||
+        m['newEnvelopes'] is! Map) {
       throw const FormatException('Invalid password rotation journal.');
     }
     final old = Map<String, dynamic>.from(m['oldEnvelopes'] as Map);
     final fresh = Map<String, dynamic>.from(m['newEnvelopes'] as Map);
-    if (old.isEmpty || old.keys.toSet().difference(fresh.keys.toSet()).isNotEmpty ||
+    if (old.isEmpty ||
+        old.keys.toSet().difference(fresh.keys.toSet()).isNotEmpty ||
         fresh.keys.toSet().difference(old.keys.toSet()).isNotEmpty ||
-        old.values.any((v) => v is! String) || fresh.values.any((v) => v is! String)) {
+        old.values.any((v) => v is! String) ||
+        fresh.values.any((v) => v is! String)) {
       throw const FormatException('Inconsistent password rotation journal.');
     }
-    return _RotationJournal(m['oldCredential'] as String, m['newCredential'] as String,
-      old.cast<String, String>(), fresh.cast<String, String>());
+    return _RotationJournal(
+        m['oldCredential'] as String,
+        m['newCredential'] as String,
+        old.cast<String, String>(),
+        fresh.cast<String, String>());
   }
 }

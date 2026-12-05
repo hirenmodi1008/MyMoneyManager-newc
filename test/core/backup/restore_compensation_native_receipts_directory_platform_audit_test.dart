@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_native_receipts_directory_platform_audit.dart';
 
 void main() {
-  test('Android review records existing bridge but no directory swap capability', () {
+  test(
+      'Android review records existing bridge but no directory swap capability',
+      () {
     const audit = RestoreCompensationNativeReceiptsDirectoryPlatformAudit();
     final review = audit.android;
 
@@ -22,7 +24,9 @@ void main() {
     expect(review.canExecuteReceiptsInstallation, isFalse);
   });
 
-  test('iOS review records file-level no-replace but no directory swap capability', () {
+  test(
+      'iOS review records file-level no-replace but no directory swap capability',
+      () {
     const audit = RestoreCompensationNativeReceiptsDirectoryPlatformAudit();
     final review = audit.ios;
 

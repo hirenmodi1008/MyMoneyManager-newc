@@ -79,7 +79,8 @@ class RestoreCompensationRecoveryReviewPlanner {
       '^restore_compensation_${RegExp.escape(item.profileId.value)}_[A-Za-z0-9_-]{1,128}\\.json\$',
     );
     if (!markerNamePattern.hasMatch(p.basename(markerPath))) {
-      throw StateError('Compensation journal filename does not match the profile.');
+      throw StateError(
+          'Compensation journal filename does not match the profile.');
     }
 
     final marker = File(markerPath);
@@ -88,7 +89,8 @@ class RestoreCompensationRecoveryReviewPlanner {
       followLinks: false,
     );
     if (markerType != FileSystemEntityType.file) {
-      throw StateError('Compensation journal is missing or is not a regular file.');
+      throw StateError(
+          'Compensation journal is missing or is not a regular file.');
     }
     final markerHandle = await marker.open(mode: FileMode.read);
     late final List<int> markerBytes;
@@ -98,7 +100,8 @@ class RestoreCompensationRecoveryReviewPlanner {
       await markerHandle.close();
     }
     if (markerBytes.length > 64 * 1024) {
-      throw const FormatException('Compensation journal exceeds the 64 KiB limit.');
+      throw const FormatException(
+          'Compensation journal exceeds the 64 KiB limit.');
     }
 
     final decoded = jsonDecode(utf8.decode(markerBytes));
@@ -113,7 +116,8 @@ class RestoreCompensationRecoveryReviewPlanner {
             decoded['preserved_current_database_path'] is! String) ||
         (decoded['preserved_current_receipts_path'] != null &&
             decoded['preserved_current_receipts_path'] is! String)) {
-      throw const FormatException('Compensation journal changed or is invalid.');
+      throw const FormatException(
+          'Compensation journal changed or is invalid.');
     }
 
     const allowedOperations = <String>{
@@ -131,10 +135,10 @@ class RestoreCompensationRecoveryReviewPlanner {
       throw const FormatException('Compensation operation list is invalid.');
     }
 
-    final rawOriginalJournalPath =
-        decoded['original_journal_path'] as String;
+    final rawOriginalJournalPath = decoded['original_journal_path'] as String;
     if (!p.isAbsolute(rawOriginalJournalPath)) {
-      throw const FormatException('Original restore journal path must be absolute.');
+      throw const FormatException(
+          'Original restore journal path must be absolute.');
     }
     final originalJournalPath = p.normalize(rawOriginalJournalPath);
     if (p.dirname(originalJournalPath) !=
@@ -152,8 +156,7 @@ class RestoreCompensationRecoveryReviewPlanner {
       'private_receipts',
       item.profileId.value,
     );
-    final liveReceiptDirectoryState =
-        await _directoryState(liveReceiptPath);
+    final liveReceiptDirectoryState = await _directoryState(liveReceiptPath);
 
     return RestoreCompensationRecoveryReview(
       profileId: item.profileId,
@@ -164,7 +167,8 @@ class RestoreCompensationRecoveryReviewPlanner {
       plannedCompensations: List.unmodifiable(
         rawOperations.cast<String>(),
       ),
-      summary: 'Read-only review completed. These filesystem observations do not establish which generation is valid. Authenticate the live database and every referenced receipt with the profile keys, inspect preserved artifacts separately, and require an explicit recovery decision. Keep the profile locked and preserve all artifacts.',
+      summary:
+          'Read-only review completed. These filesystem observations do not establish which generation is valid. Authenticate the live database and every referenced receipt with the profile keys, inspect preserved artifacts separately, and require an explicit recovery decision. Keep the profile locked and preserve all artifacts.',
     );
   }
 

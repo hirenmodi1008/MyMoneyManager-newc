@@ -4,9 +4,7 @@
 /// (UTC or local) and all clock components while advancing calendar dates.
 abstract final class RecurringCalendar {
   static DateTime nextOccurrence(DateTime due, String frequency) {
-    final targetYear = frequency == 'yearly'
-        ? due.year + 1
-        : due.year;
+    final targetYear = frequency == 'yearly' ? due.year + 1 : due.year;
     final targetMonth = switch (frequency) {
       'daily' || 'weekly' => due.month,
       'monthly' => due.month + 1,
@@ -64,11 +62,25 @@ abstract final class RecurringCalendar {
   }) {
     if (utc) {
       return DateTime.utc(
-        year, month, day, hour, minute, second, millisecond, microsecond,
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        millisecond,
+        microsecond,
       );
     }
     return DateTime(
-      year, month, day, hour, minute, second, millisecond, microsecond,
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second,
+      millisecond,
+      microsecond,
     );
   }
 }

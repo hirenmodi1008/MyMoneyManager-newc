@@ -11,7 +11,8 @@ import 'package:my_money_manager/core/profiles/profile_id.dart';
 
 void main() {
   const profile = ProfileId('profile-1');
-  const digest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const digest =
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
   CompensationGenerationAuthentication report() =>
       const CompensationGenerationAuthentication(
@@ -38,11 +39,13 @@ void main() {
       );
 
   Future<CompensationTransactionJournal> initialJournal() async {
-    final journal = RestoreCompensationTransactionProtocol().prepare(authorization());
+    final journal =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
     return journal;
   }
 
-  test('file journal store creates exclusively and appends ordered snapshots', () async {
+  test('file journal store creates exclusively and appends ordered snapshots',
+      () async {
     final temp = await Directory.systemTemp.createTemp('mmm-journal-store-');
     addTearDown(() => temp.delete(recursive: true));
     final store = FileCompensationTransactionJournalStore(
@@ -53,14 +56,16 @@ void main() {
     await store.createExclusive(initial);
     await expectLater(store.createExclusive(initial), throwsStateError);
 
-    final intent = initial.begin(CompensationTransactionOperation.preserveLiveDatabase);
+    final intent =
+        initial.begin(CompensationTransactionOperation.preserveLiveDatabase);
     await store.saveDurably(intent);
     final completed = intent.completeInFlight();
     await store.saveDurably(completed);
 
     final snapshots = await store.readSnapshots();
     expect(snapshots, hasLength(3));
-    expect(snapshots.last.phase, CompensationTransactionPhase.liveDatabasePreserved);
+    expect(snapshots.last.phase,
+        CompensationTransactionPhase.liveDatabasePreserved);
   });
 
   test('partial journal tail is preserved and rejected', () async {
@@ -71,7 +76,8 @@ void main() {
       transactionFileName: 'profile-1.txn.jsonl',
     );
     await store.createExclusive(await initialJournal());
-    await File('${temp.path}/profile-1.txn.jsonl').writeAsString('{"partial"', mode: FileMode.append);
+    await File('${temp.path}/profile-1.txn.jsonl')
+        .writeAsString('{"partial"', mode: FileMode.append);
     await expectLater(store.readSnapshots(), throwsFormatException);
   });
 
@@ -85,17 +91,20 @@ void main() {
       journalDirectory: temp,
       transactionFileName: 'profile-1.txn.jsonl',
     );
-    await expectLater(store.readSnapshots(), throwsA(isA<FileSystemException>()));
+    await expectLater(
+        store.readSnapshots(), throwsA(isA<FileSystemException>()));
   });
 
-  test('verified staging copies and hashes file without promoting it', () async {
+  test('verified staging copies and hashes file without promoting it',
+      () async {
     final temp = await Directory.systemTemp.createTemp('mmm-file-stage-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     final payload = List<int>.generate(4096, (index) => index % 251);
     await source.writeAsBytes(payload);
     final hash = await Sha256().hash(payload);
-    final expected = hash.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    final expected =
+        hash.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
     final staged = await VerifiedFileStagingAdapter().stage(
       source: source,
@@ -114,8 +123,11 @@ void main() {
     expect(await File('${temp.path}/canonical.db').exists(), isFalse);
   });
 
-  test('staging preserves copied evidence on digest failure and creates no stage on length failure', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-evidence-');
+  test(
+      'staging preserves copied evidence on digest failure and creates no stage on length failure',
+      () async {
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-file-stage-evidence-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     const payload = 'authentic bytes';
@@ -157,8 +169,10 @@ void main() {
     expect(await File('${temp.path}/canonical.db').exists(), isFalse);
   });
 
-  test('staging rejects invalid metadata before creating any artifact', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-invalid-input-');
+  test('staging rejects invalid metadata before creating any artifact',
+      () async {
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-file-stage-invalid-input-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     await source.writeAsString('valid source');
@@ -195,8 +209,10 @@ void main() {
     expect(await source.readAsString(), 'valid source');
   });
 
-  test('staging rejects a directory source before creating a staged file', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-directory-source-');
+  test('staging rejects a directory source before creating a staged file',
+      () async {
+    final temp = await Directory.systemTemp
+        .createTemp('mmm-file-stage-directory-source-');
     addTearDown(() => temp.delete(recursive: true));
     final sourceDirectory = Directory('${temp.path}/source-directory');
     await sourceDirectory.create();
@@ -218,15 +234,15 @@ void main() {
   });
 
   test('staging rejects a symlink or missing destination directory', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-destination-directory-');
+    final temp = await Directory.systemTemp
+        .createTemp('mmm-file-stage-destination-directory-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     const payload = 'source';
     await source.writeAsString(payload);
     final hash = await Sha256().hash(payload.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
 
     final realDirectory = Directory('${temp.path}/real-destination');
@@ -263,17 +279,18 @@ void main() {
     expect(await missingDirectory.exists(), isFalse);
   });
 
-  test('staging rejects a symlink source without creating a staged file', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-source-link-');
+  test('staging rejects a symlink source without creating a staged file',
+      () async {
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-file-stage-source-link-');
     addTearDown(() => temp.delete(recursive: true));
     final target = File('${temp.path}/target.db');
     await target.writeAsString('trusted target');
     final sourceLink = Link('${temp.path}/source-link.db');
     await sourceLink.create(target.path);
     final hash = await Sha256().hash('trusted target'.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
     await expectLater(
       VerifiedFileStagingAdapter().stage(
@@ -289,16 +306,18 @@ void main() {
     expect(await target.readAsString(), 'trusted target');
   });
 
-  test('staging rejects directory and symlink destination collisions without altering targets', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-destination-types-');
+  test(
+      'staging rejects directory and symlink destination collisions without altering targets',
+      () async {
+    final temp = await Directory.systemTemp
+        .createTemp('mmm-file-stage-destination-types-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     const payload = 'source bytes';
     await source.writeAsString(payload);
     final hash = await Sha256().hash(payload.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
 
     final directoryCollision = Directory('${temp.path}/directory.stage');
@@ -335,8 +354,11 @@ void main() {
     expect(await destinationLink.target(), linkTarget.path);
   });
 
-  test('verified staging rejects source digest mismatch and destination collision', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-reject-');
+  test(
+      'verified staging rejects source digest mismatch and destination collision',
+      () async {
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-file-stage-reject-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     await source.writeAsString('authentic');
@@ -366,16 +388,17 @@ void main() {
     expect(await collision.readAsString(), 'keep');
   });
 
-  test('bounded verified read returns immutable bytes and enforces its limit', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-snapshot-');
+  test('bounded verified read returns immutable bytes and enforces its limit',
+      () async {
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-file-stage-snapshot-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     const payload = 'verified immutable snapshot';
     await source.writeAsString(payload);
     final hash = await Sha256().hash(payload.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
     final staged = await adapter.stage(
       source: source,
@@ -402,7 +425,8 @@ void main() {
     await expectLater(
       adapter.readVerifiedBytes(
         staged,
-        maximumBytes: VerifiedFileStagingAdapter.maximumInMemorySnapshotBytes + 1,
+        maximumBytes:
+            VerifiedFileStagingAdapter.maximumInMemorySnapshotBytes + 1,
       ),
       throwsArgumentError,
     );
@@ -416,15 +440,15 @@ void main() {
   });
 
   test('verified staging receipt detects later modification', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-recheck-');
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-file-stage-recheck-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     const payload = 'verified payload';
     await source.writeAsString(payload);
     final hash = await Sha256().hash(payload.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
     final staged = await adapter.stage(
       source: source,
@@ -451,9 +475,8 @@ void main() {
     final source = File('${temp.path}/source.db');
     await source.writeAsString('safe');
     final hash = await Sha256().hash('safe'.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
     final staged = await adapter.stage(
       source: source,
@@ -467,18 +490,19 @@ void main() {
     await target.writeAsString('safe');
     await Link(staged.path).create(target.path);
 
-    await expectLater(adapter.verify(staged), throwsA(isA<FileSystemException>()));
+    await expectLater(
+        adapter.verify(staged), throwsA(isA<FileSystemException>()));
   });
 
-  test('verified staging supports an empty source with its exact SHA-256', () async {
+  test('verified staging supports an empty source with its exact SHA-256',
+      () async {
     final temp = await Directory.systemTemp.createTemp('mmm-file-stage-empty-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/empty.db');
     await source.writeAsBytes(const <int>[]);
     final hash = await Sha256().hash(const <int>[]);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
     final staged = await VerifiedFileStagingAdapter().stage(
       source: source,
@@ -493,16 +517,16 @@ void main() {
     expect(await File(staged.path).length(), 0);
   });
 
-
-  test('bounded verified read accepts an empty snapshot at a zero-byte limit', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-empty-snapshot-');
+  test('bounded verified read accepts an empty snapshot at a zero-byte limit',
+      () async {
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-file-stage-empty-snapshot-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/empty.db');
     await source.writeAsBytes(const <int>[]);
     final hash = await Sha256().hash(const <int>[]);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
     final staged = await adapter.stage(
       source: source,
@@ -528,9 +552,10 @@ void main() {
     }
   });
 
-
-  test('verified readers reject same-length staged content tampering', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-same-length-tamper-');
+  test('verified readers reject same-length staged content tampering',
+      () async {
+    final temp = await Directory.systemTemp
+        .createTemp('mmm-file-stage-same-length-tamper-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     const original = 'original';
@@ -538,9 +563,8 @@ void main() {
     expect(tampered.length, original.length);
     await source.writeAsString(original);
     final hash = await Sha256().hash(original.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
     final staged = await adapter.stage(
       source: source,
@@ -560,17 +584,17 @@ void main() {
     );
   });
 
-
-  test('verified readers reject staged files that exceed the receipt length', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-length-overrun-');
+  test('verified readers reject staged files that exceed the receipt length',
+      () async {
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-file-stage-length-overrun-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     const payload = 'safe';
     await source.writeAsString(payload);
     final hash = await Sha256().hash(payload.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
     final staged = await adapter.stage(
       source: source,
@@ -596,17 +620,17 @@ void main() {
     expect(await stagedFile.readAsBytes(), observedBytes);
   });
 
-
-  test('verified readers reject staged files truncated below receipt length', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-file-stage-length-truncation-');
+  test('verified readers reject staged files truncated below receipt length',
+      () async {
+    final temp = await Directory.systemTemp
+        .createTemp('mmm-file-stage-length-truncation-');
     addTearDown(() => temp.delete(recursive: true));
     final source = File('${temp.path}/source.db');
     const payload = 'complete-payload';
     await source.writeAsString(payload);
     final hash = await Sha256().hash(payload.codeUnits);
-    final expected = hash.bytes
-        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
-        .join();
+    final expected =
+        hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
     final adapter = VerifiedFileStagingAdapter();
     final staged = await adapter.stage(
       source: source,
@@ -632,9 +656,10 @@ void main() {
     expect(await stagedFile.readAsBytes(), truncatedBytes);
   });
 
-
-  test('journal rejects a symlink lock file without changing its target', () async {
-    final temp = await Directory.systemTemp.createTemp('mmm-journal-lock-link-');
+  test('journal rejects a symlink lock file without changing its target',
+      () async {
+    final temp =
+        await Directory.systemTemp.createTemp('mmm-journal-lock-link-');
     addTearDown(() => temp.delete(recursive: true));
     final target = File('${temp.path}/lock-target');
     const sentinel = 'preserve-lock-target';
@@ -658,5 +683,4 @@ void main() {
       isFalse,
     );
   });
-
 }

@@ -15,7 +15,8 @@ void main() {
   late Directory documentsDirectory;
 
   setUp(() async {
-    root = await Directory.systemTemp.createTemp('mmm-maintenance-coordinator-');
+    root =
+        await Directory.systemTemp.createTemp('mmm-maintenance-coordinator-');
     lockDirectory = Directory('${root.path}/locks');
     stagingRoot = Directory('${root.path}/staging');
     documentsDirectory = Directory('${root.path}/documents');
@@ -27,7 +28,8 @@ void main() {
     if (await root.exists()) await root.delete(recursive: true);
   });
 
-  test('releases profile lock when cleanup rejects missing confirmation', () async {
+  test('releases profile lock when cleanup rejects missing confirmation',
+      () async {
     final profileId = ProfileId('profile-test');
     final executor = VerifiedRestoreCleanupExecutor(
       authenticator: RestoreRollbackCryptoAuthenticator(),
@@ -40,7 +42,8 @@ void main() {
       profileId: profileId,
       status: RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup,
       markerPath: '${stagingRoot.path}/marker.json',
-      originalJournalPath: '${stagingRoot.path}/restore_commit_${profileId.value}.json',
+      originalJournalPath:
+          '${stagingRoot.path}/restore_commit_${profileId.value}.json',
       preservedCurrentDatabasePath: null,
       preservedCurrentReceiptsPath: null,
       verifiedAttachmentCount: 0,

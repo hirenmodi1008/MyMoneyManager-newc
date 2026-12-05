@@ -38,7 +38,8 @@ void main() {
     expect(first.profileId.value, 'profile_1');
   });
 
-  test('phase two requires exact phrase, closed session and matching preflight', () async {
+  test('phase two requires exact phrase, closed session and matching preflight',
+      () async {
     final plan = await RestoreCompensationPreservationPlanBuilder()
         .build(preflight: report());
     final gate = RestoreCompensationTwoPhasePreservationGate();
@@ -74,7 +75,8 @@ void main() {
       typedConfirmation: gate.requiredPhrase(plan),
       acknowledgeIrreversibleRisk: true,
       isDatabaseSessionClosed: () async => true,
-      revalidatePreflight: () async => RestoreCompensationTransactionPreflightReport(
+      revalidatePreflight: () async =>
+          RestoreCompensationTransactionPreflightReport(
         verified: true,
         profileId: changed.profileId,
         markerPath: changed.markerPath,

@@ -30,7 +30,10 @@ void main() {
     ).readAsStringSync();
 
     expect(source, contains('legacyPrefixRecordCount'));
-    expect(source, contains('Legacy or unsupported record appears after the hash chain began.'));
+    expect(
+        source,
+        contains(
+            'Legacy or unsupported record appears after the hash chain began.'));
     expect(source, contains('exact bytes are anchored'));
   });
 
@@ -39,8 +42,12 @@ void main() {
       'lib/core/backup/preserved_generation_authentication_audit.dart',
     ).readAsStringSync();
 
-    expect(source, contains('Existing audit log failed integrity verification'));
-    expect(source, contains('New audit record did not pass post-write integrity verification.'));
+    expect(
+        source, contains('Existing audit log failed integrity verification'));
+    expect(
+        source,
+        contains(
+            'New audit record did not pass post-write integrity verification.'));
     expect(source, contains('await handle.flush()'));
   });
 
@@ -50,7 +57,8 @@ void main() {
     ).readAsStringSync();
 
     expect(source, contains('Verify audit log integrity'));
-    expect(source, contains('Legacy records (not retroactively authenticated):'));
+    expect(
+        source, contains('Legacy records (not retroactively authenticated):'));
     expect(source, contains('Hash-linked records:'));
   });
 }

@@ -37,17 +37,19 @@ void main() {
       await originalJournal.writeAsString('{}');
       await liveDatabase.writeAsString('encrypted-db-placeholder');
       await liveReceipts.create(recursive: true);
-      await compensationJournal.writeAsString(jsonEncode({
-        'v': 1,
-        'profile_id': 'profile-1',
-        'status': 'compensation_in_progress',
-        'original_journal_path': originalJournal.path,
-        'preserved_current_database_path': null,
-        'preserved_current_receipts_path': null,
-        'planned_compensations': <String>[
-          'restore_previous_receipt_directory',
-        ],
-      }), flush: true);
+      await compensationJournal.writeAsString(
+          jsonEncode({
+            'v': 1,
+            'profile_id': 'profile-1',
+            'status': 'compensation_in_progress',
+            'original_journal_path': originalJournal.path,
+            'preserved_current_database_path': null,
+            'preserved_current_receipts_path': null,
+            'planned_compensations': <String>[
+              'restore_previous_receipt_directory',
+            ],
+          }),
+          flush: true);
     });
 
     tearDown(() async {
@@ -57,18 +59,19 @@ void main() {
     });
 
     RecoveryMarkerItem candidate() => RecoveryMarkerItem(
-      profileId: const ProfileId('profile-1'),
-      status: RecoveryMarkerStatus.compensationNeedsManualReview,
-      markerPath: compensationJournal.path,
-      originalJournalPath: originalJournal.path,
-      preservedCurrentDatabasePath: null,
-      preservedCurrentReceiptsPath: null,
-      verifiedAttachmentCount: null,
-      verifiedTableCounts: const {},
-      explanation: 'manual review',
-    );
+          profileId: const ProfileId('profile-1'),
+          status: RecoveryMarkerStatus.compensationNeedsManualReview,
+          markerPath: compensationJournal.path,
+          originalJournalPath: originalJournal.path,
+          preservedCurrentDatabasePath: null,
+          preservedCurrentReceiptsPath: null,
+          verifiedAttachmentCount: null,
+          verifiedTableCounts: const {},
+          explanation: 'manual review',
+        );
 
-    test('reports current artifact states without authorizing mutation', () async {
+    test('reports current artifact states without authorizing mutation',
+        () async {
       final planner = RestoreCompensationRecoveryReviewPlanner(
         databasePathResolver: (_) async => liveDatabase.path,
       );
@@ -84,13 +87,15 @@ void main() {
         review.liveReceiptDirectoryState,
         CompensationArtifactState.present,
       );
-      expect(review.plannedCompensations, ['restore_previous_receipt_directory']);
+      expect(
+          review.plannedCompensations, ['restore_previous_receipt_directory']);
       expect(review.requiresFreshCryptographicAuthentication, isTrue);
       expect(review.canMutate, isFalse);
       expect(review.canUnlockProfile, isFalse);
     });
 
-    test('reports missing live database without treating it as verified', () async {
+    test('reports missing live database without treating it as verified',
+        () async {
       await liveDatabase.delete();
       final planner = RestoreCompensationRecoveryReviewPlanner(
         databasePathResolver: (_) async => liveDatabase.path,
@@ -106,17 +111,19 @@ void main() {
     });
 
     test('rejects original journal path outside staging root', () async {
-      await compensationJournal.writeAsString(jsonEncode({
-        'v': 1,
-        'profile_id': 'profile-1',
-        'status': 'compensation_in_progress',
-        'original_journal_path': '${temporaryRoot.path}/outside.json',
-        'preserved_current_database_path': null,
-        'preserved_current_receipts_path': null,
-        'planned_compensations': <String>[
-          'restore_previous_receipt_directory',
-        ],
-      }), flush: true);
+      await compensationJournal.writeAsString(
+          jsonEncode({
+            'v': 1,
+            'profile_id': 'profile-1',
+            'status': 'compensation_in_progress',
+            'original_journal_path': '${temporaryRoot.path}/outside.json',
+            'preserved_current_database_path': null,
+            'preserved_current_receipts_path': null,
+            'planned_compensations': <String>[
+              'restore_previous_receipt_directory',
+            ],
+          }),
+          flush: true);
       final planner = RestoreCompensationRecoveryReviewPlanner(
         databasePathResolver: (_) async => liveDatabase.path,
       );

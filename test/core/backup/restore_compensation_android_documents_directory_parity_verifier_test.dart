@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_android_documents_directory_parity_probe.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_android_documents_directory_parity_verifier.dart';
 
-class _FakeProbe implements RestoreCompensationAndroidDocumentsDirectoryParityProbe {
+class _FakeProbe
+    implements RestoreCompensationAndroidDocumentsDirectoryParityProbe {
   _FakeProbe(this.report);
   final AndroidDocumentsDirectoryParityReport report;
   String? receivedPath;
@@ -20,9 +21,11 @@ class _FakeProbe implements RestoreCompensationAndroidDocumentsDirectoryParityPr
 
 void main() {
   group('Android documents directory parity verifier', () {
-    test('does not invoke provider or bridge on non-Android platforms', () async {
+    test('does not invoke provider or bridge on non-Android platforms',
+        () async {
       var providerCalled = false;
-      final verifier = RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
+      final verifier =
+          RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
         isAndroid: () => false,
         documentsDirectoryProvider: () async {
           providerCalled = true;
@@ -47,7 +50,8 @@ void main() {
         candidateInode: 90,
         errorNumber: 0,
       ));
-      final verifier = RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
+      final verifier =
+          RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
         isAndroid: () => true,
         documentsDirectoryProvider: () async => directory,
         probe: probe,
@@ -70,7 +74,8 @@ void main() {
         candidateInode: 91,
         errorNumber: 0,
       ));
-      final verifier = RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
+      final verifier =
+          RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
         isAndroid: () => true,
         documentsDirectoryProvider: () async => Directory('/app/documents'),
         probe: probe,
@@ -82,7 +87,8 @@ void main() {
     });
 
     test('fails closed when provider resolution throws', () async {
-      final verifier = RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
+      final verifier =
+          RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
         isAndroid: () => true,
         documentsDirectoryProvider: () async =>
             throw FileSystemException('documents unavailable'),
@@ -97,7 +103,8 @@ void main() {
       final probe = _FakeProbe(
         const AndroidDocumentsDirectoryParityReport.unavailable(),
       );
-      final verifier = RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
+      final verifier =
+          RestoreCompensationAndroidDocumentsDirectoryParityVerifier(
         isAndroid: () => true,
         documentsDirectoryProvider: () async => Directory('/app/documents'),
         probe: probe,

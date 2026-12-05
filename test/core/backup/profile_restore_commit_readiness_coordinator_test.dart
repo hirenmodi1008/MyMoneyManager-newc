@@ -22,7 +22,8 @@ class _DatabaseKeys implements RestoreDatabaseKeyLookup {
   Future<List<int>> unwrapKey({
     required ProfileId profileId,
     required String verifiedMasterPassword,
-  }) async => List.of(key);
+  }) async =>
+      List.of(key);
 }
 
 class _ReceiptKeys implements RestoreReceiptKeyLookup {
@@ -95,7 +96,8 @@ void main() {
     expect(executor.called, isTrue);
   });
 
-  test('rejects profile absent or duplicated in registry before key access', () async {
+  test('rejects profile absent or duplicated in registry before key access',
+      () async {
     final verifier = _Verifier(validReport);
     final executor = _Executor();
     final coordinator = ProfileRestoreCommitReadinessCoordinator(
@@ -171,7 +173,8 @@ void main() {
     expect(executor.called, isFalse);
   });
 
-  test('rejects wrong-profile verification report without committing', () async {
+  test('rejects wrong-profile verification report without committing',
+      () async {
     final verifier = _Verifier(BackupRestoreIntegrityReport(
       profileId: const ProfileId('another-profile'),
       tableCounts: const {},

@@ -18,7 +18,8 @@ void main() {
       'lib/core/backup/restore_rollback_executor.dart',
     ).readAsStringSync();
 
-    expect(source, contains('currentDbSaved && await File(currentDbPath).exists()'));
+    expect(source,
+        contains('currentDbSaved && await File(currentDbPath).exists()'));
     expect(source, contains('sourcePath: currentDbPath'));
   });
 
@@ -32,7 +33,8 @@ void main() {
     expect(source, contains('_requireRealDirectory(documentsDirectory'));
     expect(source, contains('Previous-generation database'));
     expect(source, contains('Previous-generation receipt directory'));
-    expect(source, contains('Live receipt path must be absent or a real directory'));
+    expect(source,
+        contains('Live receipt path must be absent or a real directory'));
   });
 
   test('rollback refuses to overwrite pre-existing output artifacts', () {
@@ -47,8 +49,8 @@ void main() {
     expect(source, contains('A recovery output path already exists'));
   });
 
-
-  test('post-rollback verification compares every authenticated table count', () {
+  test('post-rollback verification compares every authenticated table count',
+      () {
     final source = File(
       'lib/core/backup/restore_rollback_executor.dart',
     ).readAsStringSync();
@@ -56,8 +58,9 @@ void main() {
     expect(source, contains('_sameTableCounts('));
     expect(source, contains('postRestore.tableCounts'));
     expect(source, contains('authenticatedRollback.tableCounts'));
-    expect(source, contains('if (actual.length != expected.length) return false;'));
-    expect(source, contains('if (actual[entry.key] != entry.value) return false;'));
+    expect(source,
+        contains('if (actual.length != expected.length) return false;'));
+    expect(source,
+        contains('if (actual[entry.key] != entry.value) return false;'));
   });
-
 }

@@ -23,7 +23,8 @@ class TrackWalletPdfCandidateAnalyzer {
       if (line.isEmpty) continue;
 
       final dateMatch = _datePattern.firstMatch(line);
-      final parsedDate = dateMatch == null ? null : _parseDate(dateMatch.group(0)!);
+      final parsedDate =
+          dateMatch == null ? null : _parseDate(dateMatch.group(0)!);
       final maskedLine = dateMatch == null
           ? line
           : line.replaceRange(
@@ -31,7 +32,8 @@ class TrackWalletPdfCandidateAnalyzer {
               dateMatch.end,
               ' ' * (dateMatch.end - dateMatch.start),
             );
-      final amountMatches = _amountPattern.allMatches(maskedLine)
+      final amountMatches = _amountPattern
+          .allMatches(maskedLine)
           .map((match) => _parseAmount(match.group(0)!))
           .whereType<TrackWalletPdfAmount>()
           .toList();

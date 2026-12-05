@@ -9,7 +9,8 @@ class RecurringRepository {
 
   void _guard() {
     if (database.ownerProfileId != profileId) {
-      throw StateError('Database/profile mismatch. Refusing cross-profile access.');
+      throw StateError(
+          'Database/profile mismatch. Refusing cross-profile access.');
     }
   }
 
@@ -46,7 +47,8 @@ class RecurringRepository {
     }
     if (kind == 'transfer' &&
         (destinationAccountId == null || destinationAccountId == accountId)) {
-      throw ArgumentError('Choose a different destination account for a transfer.');
+      throw ArgumentError(
+          'Choose a different destination account for a transfer.');
     }
     if (kind != 'transfer' && destinationAccountId != null) {
       throw ArgumentError('Destination account is only valid for transfers.');
@@ -60,7 +62,8 @@ class RecurringRepository {
       limit: 1,
     );
     if (sourceRows.isEmpty || sourceRows.first['is_archived'] == 1) {
-      throw StateError('Recurring reminder account does not exist or is archived.');
+      throw StateError(
+          'Recurring reminder account does not exist or is archived.');
     }
     if (kind == 'transfer') {
       final destinationRows = await database.query(
@@ -70,12 +73,15 @@ class RecurringRepository {
         whereArgs: [destinationAccountId],
         limit: 1,
       );
-      if (destinationRows.isEmpty || destinationRows.first['is_archived'] == 1) {
+      if (destinationRows.isEmpty ||
+          destinationRows.first['is_archived'] == 1) {
         throw StateError('Transfer destination does not exist or is archived.');
       }
-      if (sourceRows.first['currency_code'] != destinationRows.first['currency_code'] ||
+      if (sourceRows.first['currency_code'] !=
+              destinationRows.first['currency_code'] ||
           sourceRows.first['currency_code'] != currencyCode) {
-        throw StateError('Transfer reminder accounts must use the same currency.');
+        throw StateError(
+            'Transfer reminder accounts must use the same currency.');
       }
     } else if (sourceRows.first['currency_code'] != currencyCode) {
       throw StateError('Reminder currency must match its account currency.');
@@ -86,7 +92,8 @@ class RecurringRepository {
     }
     if (kind != 'transfer') {
       if (categoryId == null) {
-        throw ArgumentError('Choose a category for income or expense reminders.');
+        throw ArgumentError(
+            'Choose a category for income or expense reminders.');
       }
       final categoryRows = await database.query(
         'categories',
@@ -95,9 +102,11 @@ class RecurringRepository {
         whereArgs: [categoryId],
         limit: 1,
       );
-      if (categoryRows.isEmpty || categoryRows.first['is_archived'] == 1 ||
+      if (categoryRows.isEmpty ||
+          categoryRows.first['is_archived'] == 1 ||
           categoryRows.first['kind'] != kind) {
-        throw StateError('Reminder category must be an active category of the same type.');
+        throw StateError(
+            'Reminder category must be an active category of the same type.');
       }
     }
     final now = DateTime.now().toUtc().toIso8601String();

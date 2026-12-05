@@ -19,7 +19,8 @@ class MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
   @override
   Future<String?> read(ProfileId id) async => values[id.value];
   @override
-  Future<void> write(ProfileId id, String envelope) async => values[id.value] = envelope;
+  Future<void> write(ProfileId id, String envelope) async =>
+      values[id.value] = envelope;
   @override
   Future<void> delete(ProfileId id) async => values.remove(id.value);
   @override
@@ -27,7 +28,8 @@ class MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
 }
 
 void main() {
-  test('wraps and unwraps a profile key with the configured password', () async {
+  test('wraps and unwraps a profile key with the configured password',
+      () async {
     final credentials = MemoryCredentialStore();
     final credentialService = MasterCredentialService(store: credentials);
     await credentialService.setMasterPassword('correct horse battery');
@@ -43,13 +45,17 @@ void main() {
       databaseKey: key,
       verifiedMasterPassword: 'correct horse battery',
     );
-    expect(await service.unwrapDatabaseKey(
-      profileId: id,
-      verifiedMasterPassword: 'correct horse battery',
-    ), key);
+    expect(
+        await service.unwrapDatabaseKey(
+          profileId: id,
+          verifiedMasterPassword: 'correct horse battery',
+        ),
+        key);
   });
 
-  test('portable database envelope opens with same password and different local salt', () async {
+  test(
+      'portable database envelope opens with same password and different local salt',
+      () async {
     final sourceCredentials = MemoryCredentialStore();
     await MasterCredentialService(store: sourceCredentials)
         .setMasterPassword('shared master password');
@@ -85,7 +91,9 @@ void main() {
     expect(opened, expectedKey);
   });
 
-  test('portable database envelope rejects wrong password and profile substitution', () async {
+  test(
+      'portable database envelope rejects wrong password and profile substitution',
+      () async {
     final credentials = MemoryCredentialStore();
     await MasterCredentialService(store: credentials)
         .setMasterPassword('shared master password');
@@ -122,8 +130,8 @@ void main() {
     );
   });
 
-
-  test('imports portable database envelope into destination local store', () async {
+  test('imports portable database envelope into destination local store',
+      () async {
     const password = 'shared master password';
     final sourceCredentials = MemoryCredentialStore();
     await MasterCredentialService(store: sourceCredentials)
@@ -169,7 +177,8 @@ void main() {
     );
   });
 
-  test('portable import refuses to overwrite an existing local envelope', () async {
+  test('portable import refuses to overwrite an existing local envelope',
+      () async {
     const password = 'shared master password';
     final credentials = MemoryCredentialStore();
     await MasterCredentialService(store: credentials)
@@ -210,7 +219,8 @@ void main() {
     );
   });
 
-  test('portable import with wrong password does not write a local envelope', () async {
+  test('portable import with wrong password does not write a local envelope',
+      () async {
     const password = 'shared master password';
     final sourceCredentials = MemoryCredentialStore();
     await MasterCredentialService(store: sourceCredentials)
@@ -266,11 +276,14 @@ void main() {
       verifiedMasterPassword: 'correct horse battery',
     );
     await expectLater(
-      service.unwrapDatabaseKey(profileId: id, verifiedMasterPassword: 'wrong password'),
+      service.unwrapDatabaseKey(
+          profileId: id, verifiedMasterPassword: 'wrong password'),
       throwsA(isA<StateError>()),
     );
     await expectLater(
-      service.unwrapDatabaseKey(profileId: ProfileId('profile-b'), verifiedMasterPassword: 'correct horse battery'),
+      service.unwrapDatabaseKey(
+          profileId: ProfileId('profile-b'),
+          verifiedMasterPassword: 'correct horse battery'),
       throwsA(anything),
     );
   });

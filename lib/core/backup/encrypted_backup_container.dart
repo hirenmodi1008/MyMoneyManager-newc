@@ -31,7 +31,8 @@ class EncryptedBackupContainer {
   }) async {
     _validateKey(backupKey);
     if (payload.isEmpty) {
-      throw ArgumentError.value(payload.length, 'payload', 'Backup payload cannot be empty.');
+      throw ArgumentError.value(
+          payload.length, 'payload', 'Backup payload cannot be empty.');
     }
     final profileBytes = utf8.encode(profileId.value);
     if (profileBytes.isEmpty || profileBytes.length > _maxProfileIdBytes) {
@@ -121,7 +122,8 @@ class EncryptedBackupContainer {
 
   void _validateKey(List<int> key) {
     if (key.length != 32) {
-      throw ArgumentError.value(key.length, 'backupKey.length', 'A 256-bit backup key is required.');
+      throw ArgumentError.value(
+          key.length, 'backupKey.length', 'A 256-bit backup key is required.');
     }
   }
 

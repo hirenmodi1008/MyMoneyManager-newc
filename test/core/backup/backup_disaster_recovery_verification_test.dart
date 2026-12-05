@@ -43,7 +43,8 @@ void main() {
     });
   }
 
-  test('encrypted backup opens and stages all expected profile files', () async {
+  test('encrypted backup opens and stages all expected profile files',
+      () async {
     final assembled = payload();
     final sealed = await container.seal(
       profileId: profile,
@@ -61,7 +62,8 @@ void main() {
       stagingRoot: temp,
     );
 
-    expect(await File('${stage.path}/profile.db').readAsBytes(), [11, 22, 33, 44]);
+    expect(
+        await File('${stage.path}/profile.db').readAsBytes(), [11, 22, 33, 44]);
     expect(
       await File('${stage.path}/receipts/receipt-a.enc').readAsBytes(),
       [55, 66, 77],
@@ -112,7 +114,8 @@ void main() {
     );
   });
 
-  test('staging failure after a partial write removes the stage directory', () async {
+  test('staging failure after a partial write removes the stage directory',
+      () async {
     final conflictingPayload = archive.encode({
       'profile_manifest.json': utf8.encode(jsonEncode({
         'v': 1,
@@ -138,7 +141,8 @@ void main() {
     );
   });
 
-  test('repeated exports use distinct nonces and remain independently readable', () async {
+  test('repeated exports use distinct nonces and remain independently readable',
+      () async {
     final first = await container.seal(
       profileId: profile,
       backupKey: backupKey,

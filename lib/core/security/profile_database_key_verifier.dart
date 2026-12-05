@@ -66,10 +66,12 @@ class ProfileDatabaseKeyVerifier {
     void Function(int completed, int total, String profileName)? onProgress,
   }) async {
     if (!await _credentials.verify(masterPassword)) {
-      throw StateError('Master password verification failed. No databases were opened.');
+      throw StateError(
+          'Master password verification failed. No databases were opened.');
     }
 
-    final profiles = await _registry.listProfiles(includeArchived: includeArchived);
+    final profiles =
+        await _registry.listProfiles(includeArchived: includeArchived);
     final items = <ProfileDatabaseVerificationItem>[];
     var verified = 0;
     var missing = 0;
@@ -91,7 +93,8 @@ class ProfileDatabaseKeyVerifier {
           profileId: id.value,
           profileName: 'Unregistered profile key',
           status: ProfileDatabaseVerificationStatus.orphanedEnvelope,
-          error: 'A wrapped database key exists without a profile registry record. '
+          error:
+              'A wrapped database key exists without a profile registry record. '
               'It was not opened, changed, or deleted.',
         ));
         orphaned++;
@@ -132,7 +135,8 @@ class ProfileDatabaseKeyVerifier {
       } finally {
         // Best-effort zeroization of the verifier's in-memory key buffer.
         // The database factory may make its own short-lived copy while opening.
-        if (databaseKey != null) databaseKey.fillRange(0, databaseKey.length, 0);
+        if (databaseKey != null)
+          databaseKey.fillRange(0, databaseKey.length, 0);
         if (handle != null) {
           try {
             await handle.close();

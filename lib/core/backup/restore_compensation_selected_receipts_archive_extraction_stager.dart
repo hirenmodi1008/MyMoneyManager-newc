@@ -81,7 +81,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
         preparation.expectedArchiveEntryCount > _maximumEntries ||
         preparation.expectedArchiveTotalBytes < 0 ||
         preparation.expectedArchiveTotalBytes > _maximumTotalBytes) {
-      throw ArgumentError('Receipts extraction preparation or staging token is invalid.');
+      throw ArgumentError(
+          'Receipts extraction preparation or staging token is invalid.');
     }
 
     final preparationCanonical = [
@@ -106,7 +107,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
 
     final root = p.normalize(p.absolute(preparation.stagingDirectoryPath));
     final archivePath = p.normalize(p.absolute(preparation.stagedArchivePath));
-    final canonical = p.normalize(p.absolute(preparation.canonicalReceiptDirectoryPath));
+    final canonical =
+        p.normalize(p.absolute(preparation.canonicalReceiptDirectoryPath));
     if (p.dirname(archivePath) != root ||
         _overlaps(root, canonical) ||
         _overlaps(archivePath, canonical) ||
@@ -121,14 +123,16 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
     final archiveFacts = await _fileFacts(archive);
     if (archiveFacts.$1 != preparation.stagedArchiveLength ||
         archiveFacts.$2 != preparation.stagedArchiveSha256) {
-      throw StateError('Receipt archive changed after transaction preparation.');
+      throw StateError(
+          'Receipt archive changed after transaction preparation.');
     }
 
     final directoryName = '${stagingToken}_receipts_extracted';
     final extractionPath = p.join(root, directoryName);
     if (await FileSystemEntity.type(extractionPath, followLinks: false) !=
         FileSystemEntityType.notFound) {
-      throw StateError('Receipt extraction staging directory already exists. Preserve it for review.');
+      throw StateError(
+          'Receipt extraction staging directory already exists. Preserve it for review.');
     }
 
     final destination = Directory(extractionPath);
@@ -144,7 +148,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
         manifest.$2 != preparation.expectedArchiveTotalBytes ||
         parsed.$1 != manifest.$1 ||
         parsed.$2 != manifest.$2) {
-      throw StateError('Extracted receipt tree differs from the prepared archive inventory.');
+      throw StateError(
+          'Extracted receipt tree differs from the prepared archive inventory.');
     }
 
     final afterArchive = await _fileFacts(archive);
@@ -188,14 +193,17 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
     var count = 0;
     var total = 0;
     try {
-      if (utf8.decode(await _readExact(input, 8), allowMalformed: false) != _magic) {
-        throw const FormatException('Receipt archive magic or version is invalid.');
+      if (utf8.decode(await _readExact(input, 8), allowMalformed: false) !=
+          _magic) {
+        throw const FormatException(
+            'Receipt archive magic or version is invalid.');
       }
       final countBytes = await _readExact(input, 4);
       final declared = ByteData.sublistView(Uint8List.fromList(countBytes))
           .getUint32(0, Endian.big);
       if (declared != expectedEntries || declared > _maximumEntries) {
-        throw const FormatException('Receipt archive entry count differs from preparation.');
+        throw const FormatException(
+            'Receipt archive entry count differs from preparation.');
       }
 
       for (var index = 0; index < declared; index++) {
@@ -211,7 +219,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
             pathLength > _maximumPathBytes ||
             fileLength > _maximumTotalBytes ||
             total + fileLength > _maximumTotalBytes) {
-          throw const FormatException('Receipt archive entry exceeds safety limits.');
+          throw const FormatException(
+              'Receipt archive entry exceeds safety limits.');
         }
 
         final relative = utf8.decode(
@@ -220,13 +229,15 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
         );
         _validateRelativePath(relative);
         if (!seen.add(relative)) {
-          throw const FormatException('Receipt archive contains a duplicate path.');
+          throw const FormatException(
+              'Receipt archive contains a duplicate path.');
         }
         final target = _safeTarget(destination, relative);
         await _createParents(destination, target.parent);
         if (await FileSystemEntity.type(target.path, followLinks: false) !=
             FileSystemEntityType.notFound) {
-          throw const FormatException('Receipt extraction target already exists.');
+          throw const FormatException(
+              'Receipt extraction target already exists.');
         }
 
         final output = await target.open(mode: FileMode.writeOnlyExclusive);
@@ -237,7 +248,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
             final amount = remaining > 64 * 1024 ? 64 * 1024 : remaining;
             final chunk = await input.read(amount);
             if (chunk.length != amount) {
-              throw const FormatException('Receipt archive payload is truncated.');
+              throw const FormatException(
+                  'Receipt archive payload is truncated.');
             }
             await output.writeFrom(chunk);
             sink.add(chunk);
@@ -252,7 +264,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
         if (await target.length() != fileLength ||
             await FileSystemEntity.type(target.path, followLinks: false) !=
                 FileSystemEntityType.file) {
-          throw StateError('Extracted receipt file failed its post-write check.');
+          throw StateError(
+              'Extracted receipt file failed its post-write check.');
         }
         total += fileLength;
         count++;
@@ -261,7 +274,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
       if (count != expectedEntries ||
           total != expectedTotalBytes ||
           await input.position() != await input.length()) {
-        throw const FormatException('Receipt archive inventory or trailing data is invalid.');
+        throw const FormatException(
+            'Receipt archive inventory or trailing data is invalid.');
       }
       return (count, total);
     } finally {
@@ -274,7 +288,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
     final normalizedRoot = p.normalize(p.absolute(root.path));
     final normalizedTarget = p.normalize(p.absolute(target.path));
     if (!p.isWithin(normalizedRoot, normalizedTarget)) {
-      throw const FormatException('Receipt target escaped private extraction directory.');
+      throw const FormatException(
+          'Receipt target escaped private extraction directory.');
     }
     return target;
   }
@@ -284,7 +299,8 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
     final normalizedParent = p.normalize(p.absolute(parent.path));
     if (normalizedParent != normalizedRoot &&
         !p.isWithin(normalizedRoot, normalizedParent)) {
-      throw const FormatException('Receipt parent escaped private extraction directory.');
+      throw const FormatException(
+          'Receipt parent escaped private extraction directory.');
     }
     if (normalizedParent == normalizedRoot) return;
 
@@ -292,14 +308,17 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
     var current = root;
     for (final part in relative.split(p.separator)) {
       if (part.isEmpty || part == '.' || part == '..') {
-        throw const FormatException('Receipt directory path contains an unsafe segment.');
+        throw const FormatException(
+            'Receipt directory path contains an unsafe segment.');
       }
       current = Directory(p.join(current.path, part));
-      final type = await FileSystemEntity.type(current.path, followLinks: false);
+      final type =
+          await FileSystemEntity.type(current.path, followLinks: false);
       if (type == FileSystemEntityType.notFound) {
         await current.create(recursive: false);
       } else if (type != FileSystemEntityType.directory) {
-        throw const FormatException('Receipt extraction path contains a symlink or non-directory.');
+        throw const FormatException(
+            'Receipt extraction path contains a symlink or non-directory.');
       }
     }
   }
@@ -311,12 +330,14 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
         path.contains('\u0000') ||
         path.contains('\\\\') ||
         RegExp(r'^[A-Za-z]:').hasMatch(path)) {
-      throw const FormatException('Receipt archive path is absolute or unsafe.');
+      throw const FormatException(
+          'Receipt archive path is absolute or unsafe.');
     }
     final parts = path.split('/');
     if (parts.any((part) =>
         part.isEmpty || part == '.' || part == '..' || part.contains(':'))) {
-      throw const FormatException('Receipt archive path contains an unsafe segment.');
+      throw const FormatException(
+          'Receipt archive path contains an unsafe segment.');
     }
   }
 
@@ -335,17 +356,20 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
     while (pending.isNotEmpty) {
       final directory = pending.removeLast();
       await for (final entity in directory.list(followLinks: false)) {
-        final type = await FileSystemEntity.type(entity.path, followLinks: false);
+        final type =
+            await FileSystemEntity.type(entity.path, followLinks: false);
         if (type == FileSystemEntityType.directory) {
           pending.add(Directory(entity.path));
         } else if (type == FileSystemEntityType.file) {
           files.add(File(entity.path));
         } else {
-          throw StateError('Extracted receipt tree contains a symlink or special entry.');
+          throw StateError(
+              'Extracted receipt tree contains a symlink or special entry.');
         }
       }
     }
-    files.sort((a, b) => p.relative(a.path, from: root.path)
+    files.sort((a, b) => p
+        .relative(a.path, from: root.path)
         .compareTo(p.relative(b.path, from: root.path)));
     if (files.length > _maximumEntries) {
       throw StateError('Extracted receipt tree exceeds entry limit.');
@@ -386,7 +410,9 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
 
   Future<String> _digest(String value) async {
     final hash = await _sha256.hash(value.codeUnits);
-    return hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    return hash.bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
   }
 
   bool _isSha256(String value) => RegExp(r'^[0-9a-f]{64}$').hasMatch(value);

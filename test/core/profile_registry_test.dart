@@ -8,13 +8,18 @@ class MemoryRegistryStore implements ProfileRegistryStore {
   @override
   Future<List<FinanceProfile>> readAll() async => List.of(values);
   @override
-  Future<void> writeAll(List<FinanceProfile> profiles) async { values = List.of(profiles); }
+  Future<void> writeAll(List<FinanceProfile> profiles) async {
+    values = List.of(profiles);
+  }
 }
 
 void main() {
   late MemoryRegistryStore store;
   late ProfileRegistry registry;
-  setUp(() { store = MemoryRegistryStore(); registry = ProfileRegistry(store); });
+  setUp(() {
+    store = MemoryRegistryStore();
+    registry = ProfileRegistry(store);
+  });
 
   test('creates unlimited profiles with unique opaque ids', () async {
     final ids = <String>{};
@@ -28,7 +33,8 @@ void main() {
 
   test('rejects duplicate names without case sensitivity', () async {
     await registry.create(name: 'Personal');
-    await expectLater(registry.create(name: 'personal'), throwsA(isA<DuplicateProfileNameException>()));
+    await expectLater(registry.create(name: 'personal'),
+        throwsA(isA<DuplicateProfileNameException>()));
   });
 
   test('renaming does not change immutable profile id', () async {
@@ -45,6 +51,7 @@ void main() {
   });
 
   test('selection rejects unknown or archived profile', () async {
-    await expectLater(registry.select('missing'), throwsA(isA<ProfileNotFoundException>()));
+    await expectLater(
+        registry.select('missing'), throwsA(isA<ProfileNotFoundException>()));
   });
 }

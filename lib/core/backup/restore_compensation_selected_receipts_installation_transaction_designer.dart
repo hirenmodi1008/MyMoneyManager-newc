@@ -87,7 +87,8 @@ class RestoreCompensationSelectedReceiptsInstallationTransactionDesigner {
     required SelectedReceiptsExecutorPreflightReport preflight,
     required SelectedGenerationInstallationTransactionPlan plan,
   }) async {
-    final extracted = p.normalize(p.absolute(preflight.extractionDirectoryPath));
+    final extracted =
+        p.normalize(p.absolute(preflight.extractionDirectoryPath));
     final canonical = p.normalize(
       p.absolute(preflight.canonicalReceiptDirectoryPath),
     );
@@ -114,7 +115,8 @@ class RestoreCompensationSelectedReceiptsInstallationTransactionDesigner {
         extracted == canonical ||
         p.isWithin(extracted, canonical) ||
         p.isWithin(canonical, extracted)) {
-      throw StateError('A valid isolated receipts executor preflight is required for transaction design.');
+      throw StateError(
+          'A valid isolated receipts executor preflight is required for transaction design.');
     }
 
     final preflightCanonical = [
@@ -137,19 +139,25 @@ class RestoreCompensationSelectedReceiptsInstallationTransactionDesigner {
     const steps = [
       SelectedReceiptsExecutorDesignStep.revalidateApprovedPreflight,
       SelectedReceiptsExecutorDesignStep.acquireExclusiveNativeTransactionLock,
-      SelectedReceiptsExecutorDesignStep.verifyCanonicalDestinationAndFilesystemIdentity,
-      SelectedReceiptsExecutorDesignStep.preserveCanonicalReceiptsDirectoryNoReplace,
-      SelectedReceiptsExecutorDesignStep.promoteExtractedReceiptsDirectoryNoReplace,
+      SelectedReceiptsExecutorDesignStep
+          .verifyCanonicalDestinationAndFilesystemIdentity,
+      SelectedReceiptsExecutorDesignStep
+          .preserveCanonicalReceiptsDirectoryNoReplace,
+      SelectedReceiptsExecutorDesignStep
+          .promoteExtractedReceiptsDirectoryNoReplace,
       SelectedReceiptsExecutorDesignStep.syncAffectedParentDirectories,
       SelectedReceiptsExecutorDesignStep.verifyCanonicalReceiptsManifest,
       SelectedReceiptsExecutorDesignStep.completeReceiptsJournalOperation,
     ];
     const recoveryRules = [
       SelectedReceiptsExecutorRecoveryRule.originalDirectoryOnlyMayBePreserved,
-      SelectedReceiptsExecutorRecoveryRule.originalAndSelectedDirectoriesRequireManualReview,
-      SelectedReceiptsExecutorRecoveryRule.selectedDirectoryOnlyRequiresManualReview,
+      SelectedReceiptsExecutorRecoveryRule
+          .originalAndSelectedDirectoriesRequireManualReview,
+      SelectedReceiptsExecutorRecoveryRule
+          .selectedDirectoryOnlyRequiresManualReview,
       SelectedReceiptsExecutorRecoveryRule.neitherDirectoryRequiresManualReview,
-      SelectedReceiptsExecutorRecoveryRule.unsafeOrUnknownEntryRequiresManualReview,
+      SelectedReceiptsExecutorRecoveryRule
+          .unsafeOrUnknownEntryRequiresManualReview,
       SelectedReceiptsExecutorRecoveryRule.neverAutomaticallyRetryOrDelete,
     ];
     const nativeRequirements = [
@@ -206,6 +214,5 @@ class RestoreCompensationSelectedReceiptsInstallationTransactionDesigner {
   String _hex(List<int> bytes) =>
       bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
-  bool _isSha256(String value) =>
-      RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
+  bool _isSha256(String value) => RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
 }

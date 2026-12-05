@@ -26,25 +26,35 @@ void main() {
 
     test('candidate must match Context-derived filesDir canonical path', () {
       expect(activity, contains('filesDir.canonicalFile'));
-      expect(activity, contains('candidate.canonicalFile != trustedDocumentsDirectory'));
+      expect(activity,
+          contains('candidate.canonicalFile != trustedDocumentsDirectory'));
       expect(activity, contains('Os.lstat(candidate.path)'));
     });
 
-    test('JNI opens both roots as no-follow directories and compares fstat identity', () {
+    test(
+        'JNI opens both roots as no-follow directories and compares fstat identity',
+        () {
       expect(jni, contains('nativeCompareDocumentsDirectoryIdentity'));
       expect(jni, contains('O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW'));
       expect(core, contains('CompareDirectoryDescriptorIdentity'));
-      expect(core, contains('result.trusted.st_ino == result.candidate.st_ino'));
+      expect(
+          core, contains('result.trusted.st_ino == result.candidate.st_ino'));
     });
 
-    test('probe remains private and is not exposed as a MethodChannel capability', () {
+    test(
+        'probe remains private and is not exposed as a MethodChannel capability',
+        () {
       expect(activity, contains('private fun inspectDocumentsDirectoryParity'));
       expect(activity, isNot(contains('"inspectDocumentsDirectoryParity"')));
-      expect(backend, contains('state: AndroidDescriptorRelativeBackendState.notIntegrated'));
+      expect(
+          backend,
+          contains(
+              'state: AndroidDescriptorRelativeBackendState.notIntegrated'));
     });
 
     test('probe does not enable directory transaction execution', () {
-      expect(backend, contains('canExecuteReceiptsDirectoryTransaction => false'));
+      expect(
+          backend, contains('canExecuteReceiptsDirectoryTransaction => false'));
     });
   });
 }

@@ -11,7 +11,8 @@ void main() {
     final end = source.indexOf('/// Best-effort cleanup', start);
     final method = source.substring(start, end);
     final transaction = method.indexOf('database!.transaction((txn) async {');
-    final deletion = method.indexOf("txn.delete(\n        'transaction_attachments'", transaction);
+    final deletion = method.indexOf(
+        "txn.delete(\n        'transaction_attachments'", transaction);
     final audit = method.indexOf("txn.insert('audit_events'", transaction);
     final transactionEnd = method.indexOf('});', transaction);
     expect(transaction, isNonNegative);

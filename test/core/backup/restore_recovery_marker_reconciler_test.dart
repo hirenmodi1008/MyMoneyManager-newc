@@ -54,11 +54,11 @@ void main() {
     return marker;
   }
 
-
   test('refuses a symlink as the staging root', () async {
     final realDirectory = Directory('${root.path}/real_staging');
     await realDirectory.create();
-    final marker = File('${realDirectory.path}/restore_recovery_profile-abc_token.json');
+    final marker =
+        File('${realDirectory.path}/restore_recovery_profile-abc_token.json');
     await marker.writeAsString('{}');
     final linkedRoot = Directory('${root.path}/linked_staging');
     try {
@@ -85,7 +85,9 @@ void main() {
     expect(items, isEmpty);
   });
 
-  test('recognizes cleanup completed only with all deletion flags and no journal', () async {
+  test(
+      'recognizes cleanup completed only with all deletion flags and no journal',
+      () async {
     await writeMarker(status: 'cleanup_completed');
     final items = await RestoreRecoveryMarkerReconciler().inspect(
       stagingRoot: root,
@@ -113,7 +115,8 @@ void main() {
     expect(items.single.status, RecoveryMarkerStatus.markerInvalid);
   });
 
-  test('keeps awaiting-cleanup marker separate from completed status', () async {
+  test('keeps awaiting-cleanup marker separate from completed status',
+      () async {
     await writeMarker(
       status: 'rollback_applied_verified',
       createJournal: true,
@@ -122,7 +125,8 @@ void main() {
       stagingRoot: root,
       documentsDirectory: documents,
     );
-    expect(items.single.status, RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup);
+    expect(items.single.status,
+        RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup);
   });
   test('rejects durable marker larger than 64 KiB', () async {
     const profile = 'profile-abc';
@@ -228,7 +232,8 @@ void main() {
 
   test('rejects durable marker with unknown schema fields', () async {
     final marker = await writeMarker(status: 'rollback_applied_verified');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['unexpected_path'] = '${root.path}/do-not-trust';
     await marker.writeAsString(jsonEncode(data));
 
@@ -244,7 +249,8 @@ void main() {
 
   test('rejects negative verified attachment count', () async {
     final marker = await writeMarker(status: 'rollback_applied_verified');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['verified_attachment_count'] = -1;
     await marker.writeAsString(jsonEncode(data));
 
@@ -258,7 +264,8 @@ void main() {
 
   test('rejects cleanup flags on an awaiting-cleanup marker', () async {
     final marker = await writeMarker(status: 'rollback_applied_verified');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['deleted_previous_database'] = true;
     await marker.writeAsString(jsonEncode(data));
 
@@ -272,7 +279,8 @@ void main() {
 
   test('rejects unsafe verified table-count keys', () async {
     final marker = await writeMarker(status: 'rollback_applied_verified');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['verified_table_counts'] = {'../accounts': 1};
     await marker.writeAsString(jsonEncode(data));
 
@@ -284,10 +292,12 @@ void main() {
     expect(items.single.status, RecoveryMarkerStatus.markerInvalid);
   });
 
-
-  test('rejects relative journal paths instead of resolving them against process cwd', () async {
+  test(
+      'rejects relative journal paths instead of resolving them against process cwd',
+      () async {
     final marker = await writeMarker(status: 'rollback_applied_verified');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['original_journal_path'] = 'restore_commit_profile-abc.json';
     await marker.writeAsString(jsonEncode(data));
 
@@ -302,7 +312,8 @@ void main() {
 
   test('rejects relative preserved database paths', () async {
     final marker = await writeMarker(status: 'rollback_applied_verified');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['preserved_current_database_path'] = 'recovery_current_profile-abc.db';
     await marker.writeAsString(jsonEncode(data));
 
@@ -317,7 +328,8 @@ void main() {
 
   test('rejects non-boolean cleanup deletion flags', () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['deleted_previous_database'] = 'true';
     await marker.writeAsString(jsonEncode(data));
 
@@ -332,7 +344,8 @@ void main() {
 
   test('rejects invalid cleanup completion timestamp', () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['cleanup_completed_utc'] = 'not-a-timestamp';
     await marker.writeAsString(jsonEncode(data));
 
@@ -345,10 +358,10 @@ void main() {
     expect(items.single.originalJournalPath, isNull);
   });
 
-
   test('rejects cleanup timestamp without seconds precision', () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['cleanup_completed_utc'] = '2026-01-01T00:00Z';
     await marker.writeAsString(jsonEncode(data));
 
@@ -362,7 +375,8 @@ void main() {
 
   test('rejects calendar-overflow cleanup timestamp', () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['cleanup_completed_utc'] = '2026-02-30T12:00:00Z';
     await marker.writeAsString(jsonEncode(data));
 
@@ -387,7 +401,8 @@ void main() {
 
     for (final timestamp in invalidTimestamps) {
       final marker = await writeMarker(status: 'cleanup_completed');
-      final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+      final data =
+          jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
       data['cleanup_completed_utc'] = timestamp;
       await marker.writeAsString(jsonEncode(data));
 
@@ -406,7 +421,8 @@ void main() {
 
   test('rejects year zero in cleanup timestamp', () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['cleanup_completed_utc'] = '0000-01-01T00:00:00Z';
     await marker.writeAsString(jsonEncode(data));
 
@@ -428,7 +444,8 @@ void main() {
 
     for (final timestamp in validTimestamps) {
       final marker = await writeMarker(status: 'cleanup_completed');
-      final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+      final data =
+          jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
       data['cleanup_completed_utc'] = timestamp;
       await marker.writeAsString(jsonEncode(data));
 
@@ -447,7 +464,8 @@ void main() {
 
   test('rejects century years that are not Gregorian leap years', () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['cleanup_completed_utc'] = '0100-02-29T12:00:00Z';
     await marker.writeAsString(jsonEncode(data));
 
@@ -461,7 +479,8 @@ void main() {
 
   test('accepts a valid leap-day cleanup timestamp', () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['cleanup_completed_utc'] = '2024-02-29T12:00:00.123456Z';
     await marker.writeAsString(jsonEncode(data));
 
@@ -486,7 +505,8 @@ void main() {
 
     for (final timestamp in timestamps) {
       final marker = await writeMarker(status: 'cleanup_completed');
-      final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+      final data =
+          jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
       data['cleanup_completed_utc'] = timestamp;
       await marker.writeAsString(jsonEncode(data));
 
@@ -504,9 +524,11 @@ void main() {
     }
   });
 
-  test('rejects cleanup completion timestamp without explicit UTC suffix', () async {
+  test('rejects cleanup completion timestamp without explicit UTC suffix',
+      () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data['cleanup_completed_utc'] = '2026-01-01T00:00:00+05:30';
     await marker.writeAsString(jsonEncode(data));
 
@@ -520,7 +542,8 @@ void main() {
 
   test('rejects cleanup marker missing its completion timestamp', () async {
     final marker = await writeMarker(status: 'cleanup_completed');
-    final data = jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
+    final data =
+        jsonDecode(await marker.readAsString()) as Map<String, dynamic>;
     data.remove('cleanup_completed_utc');
     await marker.writeAsString(jsonEncode(data));
 
@@ -604,5 +627,4 @@ void main() {
 
     expect(items.single.status, RecoveryMarkerStatus.artifactsChanged);
   });
-
 }

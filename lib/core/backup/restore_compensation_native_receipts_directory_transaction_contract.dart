@@ -113,12 +113,17 @@ class NativeReceiptsDirectoryTransactionCapabilityContract {
 
   List<NativeReceiptsDirectoryTransactionOperation> get requiredOperations =>
       const [
-        NativeReceiptsDirectoryTransactionOperation.acquireProfileTransactionLock,
+        NativeReceiptsDirectoryTransactionOperation
+            .acquireProfileTransactionLock,
         NativeReceiptsDirectoryTransactionOperation.inspectDirectoryTransaction,
-        NativeReceiptsDirectoryTransactionOperation.preserveOriginalDirectoryNoReplace,
-        NativeReceiptsDirectoryTransactionOperation.promoteSelectedDirectoryNoReplace,
-        NativeReceiptsDirectoryTransactionOperation.syncAffectedParentDirectories,
-        NativeReceiptsDirectoryTransactionOperation.releaseProfileTransactionLock,
+        NativeReceiptsDirectoryTransactionOperation
+            .preserveOriginalDirectoryNoReplace,
+        NativeReceiptsDirectoryTransactionOperation
+            .promoteSelectedDirectoryNoReplace,
+        NativeReceiptsDirectoryTransactionOperation
+            .syncAffectedParentDirectories,
+        NativeReceiptsDirectoryTransactionOperation
+            .releaseProfileTransactionLock,
       ];
 
   bool get requiresLockHeldAcrossWholeTransaction => true;

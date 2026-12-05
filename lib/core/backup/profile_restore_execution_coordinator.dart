@@ -87,8 +87,10 @@ class ProfileRestoreExecutionCoordinator {
     if (verifiedReport.profileId != profileId ||
         databaseKey.length != 32 ||
         receiptKey.length != 32 ||
-        verifiedReport.attachmentCount != verifiedReport.verifiedAttachmentCount) {
-      throw StateError('Restore inputs are not fully verified for the target profile.');
+        verifiedReport.attachmentCount !=
+            verifiedReport.verifiedAttachmentCount) {
+      throw StateError(
+          'Restore inputs are not fully verified for the target profile.');
     }
 
     final transientDatabaseKey = List<int>.from(databaseKey);

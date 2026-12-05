@@ -33,17 +33,19 @@ void main() {
       final marker = File(
         '${stagingRoot.path}/restore_compensation_profile-1_token-1.json',
       );
-      await marker.writeAsString(jsonEncode({
-        'v': 1,
-        'profile_id': 'profile-1',
-        'status': 'compensation_in_progress',
-        'original_journal_path': originalJournal.path,
-        'preserved_current_database_path': null,
-        'preserved_current_receipts_path': null,
-        'planned_compensations': <String>[
-          'restore_previous_receipt_directory',
-        ],
-      }), flush: true);
+      await marker.writeAsString(
+          jsonEncode({
+            'v': 1,
+            'profile_id': 'profile-1',
+            'status': 'compensation_in_progress',
+            'original_journal_path': originalJournal.path,
+            'preserved_current_database_path': null,
+            'preserved_current_receipts_path': null,
+            'planned_compensations': <String>[
+              'restore_previous_receipt_directory',
+            ],
+          }),
+          flush: true);
 
       final items = await RestoreRecoveryMarkerReconciler().inspect(
         stagingRoot: stagingRoot,
@@ -64,17 +66,19 @@ void main() {
       final marker = File(
         '${stagingRoot.path}/restore_compensation_profile-1_token-2.json',
       );
-      await marker.writeAsString(jsonEncode({
-        'v': 1,
-        'profile_id': 'profile-1',
-        'status': 'compensation_in_progress',
-        'original_journal_path': '${temporaryRoot.path}/outside.json',
-        'preserved_current_database_path': null,
-        'preserved_current_receipts_path': null,
-        'planned_compensations': <String>[
-          'restore_previous_receipt_directory',
-        ],
-      }), flush: true);
+      await marker.writeAsString(
+          jsonEncode({
+            'v': 1,
+            'profile_id': 'profile-1',
+            'status': 'compensation_in_progress',
+            'original_journal_path': '${temporaryRoot.path}/outside.json',
+            'preserved_current_database_path': null,
+            'preserved_current_receipts_path': null,
+            'planned_compensations': <String>[
+              'restore_previous_receipt_directory',
+            ],
+          }),
+          flush: true);
 
       final items = await RestoreRecoveryMarkerReconciler().inspect(
         stagingRoot: stagingRoot,

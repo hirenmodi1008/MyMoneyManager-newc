@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   // The preflight does not persist registry or key material.
-  test('cross-device preflight verifies all portable keys without persistence', () {
+  test('cross-device preflight verifies all portable keys without persistence',
+      () {
     final service = File(
       'lib/core/profiles/cross_device_profile_restore_preflight_service.dart',
     ).readAsStringSync();
@@ -18,7 +19,8 @@ void main() {
     expect(service, contains('verifyOnNewDevice('));
     expect(service, contains('unwrapPortableDatabaseKeyEnvelope('));
     expect(service, contains('decryptPortableKeyEnvelope('));
-    expect(service, contains('databaseKey.fillRange(0, databaseKey.length, 0);'));
+    expect(
+        service, contains('databaseKey.fillRange(0, databaseKey.length, 0);'));
     expect(service, contains('receiptKey.fillRange(0, receiptKey.length, 0);'));
     expect(service, contains('hasValidStoredKey()'));
 

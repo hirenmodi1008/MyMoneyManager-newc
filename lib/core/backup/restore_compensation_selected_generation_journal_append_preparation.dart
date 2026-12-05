@@ -55,10 +55,12 @@ class RestoreCompensationSelectedGenerationJournalAppendPreparer {
         binding.preservationPlanSha256 != plan.preservationPlanSha256 ||
         binding.transactionPlanSha256 != plan.transactionPlanSha256 ||
         binding.journalSnapshotCount != 5 ||
-        binding.journalPhase != CompensationTransactionPhase.liveReceiptsPreserved ||
+        binding.journalPhase !=
+            CompensationTransactionPhase.liveReceiptsPreserved ||
         binding.stagedDatabaseSha256.isEmpty ||
         binding.stagedReceiptArchiveSha256.isEmpty) {
-      throw StateError('Evidence binding does not match the selected installation plan or native journal.');
+      throw StateError(
+          'Evidence binding does not match the selected installation plan or native journal.');
     }
 
     final bindingCanonical = [
@@ -92,14 +94,16 @@ class RestoreCompensationSelectedGenerationJournalAppendPreparer {
 
     final snapshots = await journalStore.readSnapshots();
     if (snapshots.length != binding.journalSnapshotCount) {
-      throw StateError('Native journal snapshot count changed after evidence binding.');
+      throw StateError(
+          'Native journal snapshot count changed after evidence binding.');
     }
     final latest = snapshots.last;
     _validateLatest(plan, latest);
     final previousEncoded = latest.encode();
     final previousDigest = await _digest(previousEncoded);
     if (previousDigest != binding.latestJournalDigest) {
-      throw StateError('Native journal latest snapshot changed after evidence binding.');
+      throw StateError(
+          'Native journal latest snapshot changed after evidence binding.');
     }
 
     final proposed = latest.begin(
@@ -112,7 +116,8 @@ class RestoreCompensationSelectedGenerationJournalAppendPreparer {
         proposed.inFlightOperation !=
             CompensationTransactionOperation.installSelectedReceipts ||
         proposed.phase != CompensationTransactionPhase.liveReceiptsPreserved) {
-      throw StateError('Proposed write-ahead intent differs from the bound installation step.');
+      throw StateError(
+          'Proposed write-ahead intent differs from the bound installation step.');
     }
 
     return SelectedGenerationJournalAppendPreparation(
@@ -142,11 +147,13 @@ class RestoreCompensationSelectedGenerationJournalAppendPreparer {
         latest.phase != CompensationTransactionPhase.liveReceiptsPreserved ||
         latest.inFlightOperation != null ||
         latest.completedOperations.length != expected.length) {
-      throw StateError('Native journal is not at the completed preservation boundary.');
+      throw StateError(
+          'Native journal is not at the completed preservation boundary.');
     }
     for (var i = 0; i < expected.length; i++) {
       if (latest.completedOperations[i] != expected[i]) {
-        throw StateError('Native journal completed-operation history is unexpected.');
+        throw StateError(
+            'Native journal completed-operation history is unexpected.');
       }
     }
   }

@@ -83,16 +83,19 @@ class RestoreCompensationSelectedGenerationInstallationProtocol {
         !_validReadiness(preservationPlan, freshEvidence.readiness) ||
         !_matchesChoice(preservationPlan, freshEvidence.selectedGeneration) ||
         !freshEvidence.selectedGeneration.fullyAuthenticated) {
-      throw StateError('A valid profile-bound installation authorization and fresh selected-generation evidence are required.');
+      throw StateError(
+          'A valid profile-bound installation authorization and fresh selected-generation evidence are required.');
     }
 
     final sourceFingerprint = _selectedFingerprint(preservationPlan);
-    if (!_sameFingerprint(sourceFingerprint, freshEvidence.selectedFingerprint) ||
+    if (!_sameFingerprint(
+            sourceFingerprint, freshEvidence.selectedFingerprint) ||
         freshEvidence.selectedGeneration.databasePath !=
             sourceFingerprint.databasePath ||
         freshEvidence.selectedGeneration.receiptDirectoryPath !=
             sourceFingerprint.receiptDirectoryPath) {
-      throw StateError('Fresh selected-generation evidence does not match the immutable selected source.');
+      throw StateError(
+          'Fresh selected-generation evidence does not match the immutable selected source.');
     }
 
     _validateJournal(preservationPlan, journalSnapshots);
@@ -101,17 +104,20 @@ class RestoreCompensationSelectedGenerationInstallationProtocol {
       const SelectedGenerationInstallationStep(
         operation: CompensationTransactionOperation.installSelectedReceipts,
         target: SelectedGenerationInstallationTarget.profileReceiptDirectory,
-        description: 'Install the selected, authenticated receipt generation before switching the database.',
+        description:
+            'Install the selected, authenticated receipt generation before switching the database.',
       ),
       const SelectedGenerationInstallationStep(
         operation: CompensationTransactionOperation.installSelectedDatabase,
         target: SelectedGenerationInstallationTarget.profileDatabaseFile,
-        description: 'Install the selected database only after receipt installation has been durably journaled.',
+        description:
+            'Install the selected database only after receipt installation has been durably journaled.',
       ),
       const SelectedGenerationInstallationStep(
         operation: CompensationTransactionOperation.verifySelectedGeneration,
         target: SelectedGenerationInstallationTarget.profileDatabaseFile,
-        description: 'Reopen and cryptographically verify the installed database and every referenced receipt.',
+        description:
+            'Reopen and cryptographically verify the installed database and every referenced receipt.',
       ),
     ]);
 
@@ -134,7 +140,10 @@ class RestoreCompensationSelectedGenerationInstallationProtocol {
     ].join('\n');
     final digest = (await Sha256().hash(
       planCanonical.codeUnits,
-    )).bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    ))
+        .bytes
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
 
     return SelectedGenerationInstallationTransactionPlan(
       profileId: preservationPlan.profileId,
@@ -149,7 +158,8 @@ class RestoreCompensationSelectedGenerationInstallationProtocol {
       sourceFingerprint: sourceFingerprint,
       journalSnapshotCount: journalSnapshots.length,
       steps: steps,
-      summary: 'The selected source and three-step operation order are bound to the preservation plan and durable journal. This is a design/preparation artifact only: no staging, canonical replacement, database open, rollback, unlock, or cleanup was performed.',
+      summary:
+          'The selected source and three-step operation order are bound to the preservation plan and durable journal. This is a design/preparation artifact only: no staging, canonical replacement, database open, rollback, unlock, or cleanup was performed.',
     );
   }
 
@@ -221,7 +231,8 @@ class RestoreCompensationSelectedGenerationInstallationProtocol {
     List<CompensationTransactionJournal> snapshots,
   ) {
     if (snapshots.length != 5) {
-      throw StateError('Exactly five durable preservation journal snapshots are required.');
+      throw StateError(
+          'Exactly five durable preservation journal snapshots are required.');
     }
     const phases = [
       CompensationTransactionPhase.prepared,
@@ -256,7 +267,8 @@ class RestoreCompensationSelectedGenerationInstallationProtocol {
           item.phase != phases[index] ||
           item.inFlightOperation != inFlight[index] ||
           !_sameOperations(item.completedOperations, completed[index])) {
-        throw StateError('Durable journal is not the exact completed preservation history for this explicit choice.');
+        throw StateError(
+            'Durable journal is not the exact completed preservation history for this explicit choice.');
       }
     }
   }

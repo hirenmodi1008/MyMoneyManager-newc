@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const path = 'lib/features/finance/notifications/notification_schedule_planner.dart';
+  const path =
+      'lib/features/finance/notifications/notification_schedule_planner.dart';
 
   test('planner uses deterministic profile-scoped notification IDs', () {
     final source = File(path).readAsStringSync();
@@ -14,9 +15,11 @@ void main() {
     expect(source, isNot(contains('.hashCode')));
   });
 
-  test('planner accounts for disabled, inactive, past and future reminders', () {
+  test('planner accounts for disabled, inactive, past and future reminders',
+      () {
     final source = File(path).readAsStringSync();
-    expect(source, contains("if (!enabled || !_asBool(rule['is_active'])) continue;"));
+    expect(source,
+        contains("if (!enabled || !_asBool(rule['is_active'])) continue;"));
     expect(source, contains('if (!notifyAt.isAfter(now)) continue;'));
     expect(source, contains('cancellationIds'));
   });
@@ -45,6 +48,7 @@ void main() {
     expect(source, contains("'profile_id': profileId, 'rule_id': ruleId"));
     expect(source, isNot(contains("'amount_minor'")));
     expect(source, isNot(contains("'account_id'")));
-    expect(source, contains('abstract interface class NotificationPlatformGateway'));
+    expect(source,
+        contains('abstract interface class NotificationPlatformGateway'));
   });
 }

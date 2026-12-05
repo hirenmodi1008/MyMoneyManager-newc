@@ -38,8 +38,8 @@ class NativeDurableJournalPreparationService {
   NativeDurableJournalPreparationService({
     RestoreCompensationNativeCapabilityProbe? capabilityProbe,
     RestoreCompensationTransactionProtocol? protocol,
-  })  : _capabilityProbe = capabilityProbe ??
-            RestoreCompensationNativeCapabilityProbe(),
+  })  : _capabilityProbe =
+            capabilityProbe ?? RestoreCompensationNativeCapabilityProbe(),
         _protocol = protocol ?? RestoreCompensationTransactionProtocol();
 
   final RestoreCompensationNativeCapabilityProbe _capabilityProbe;
@@ -56,8 +56,7 @@ class NativeDurableJournalPreparationService {
         !capabilities.nativeExclusiveLock) {
       throw StateError('Native durable journal capabilities are unavailable.');
     }
-    final stagingDirectory =
-        await _capabilityProbe.getStagingDirectoryPath();
+    final stagingDirectory = await _capabilityProbe.getStagingDirectoryPath();
     if (stagingDirectory == null || stagingDirectory.trim().isEmpty) {
       throw StateError('Native private staging directory is unavailable.');
     }
@@ -68,7 +67,8 @@ class NativeDurableJournalPreparationService {
     );
     await store.createExclusive(journal);
     final snapshots = await store.readSnapshots();
-    if (snapshots.length != 1 || snapshots.single.encode() != journal.encode()) {
+    if (snapshots.length != 1 ||
+        snapshots.single.encode() != journal.encode()) {
       throw StateError(
         'Durable journal read-back did not match the prepared snapshot. Preserve the journal for manual review.',
       );
@@ -83,7 +83,6 @@ class NativeDurableJournalPreparationService {
     );
   }
 }
-
 
 /// End-to-end review-to-journal coordinator.
 ///

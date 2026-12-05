@@ -4,8 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('dashboard groups active reminders using local calendar dates', () {
-    final source = File('lib/features/finance/presentation/recurring_screen.dart').readAsStringSync();
-    expect(source, contains('final today = DateUtils.dateOnly(DateTime.now());'));
+    final source =
+        File('lib/features/finance/presentation/recurring_screen.dart')
+            .readAsStringSync();
+    expect(
+        source, contains('final today = DateUtils.dateOnly(DateTime.now());'));
     expect(source, contains('DateUtils.dateOnly(due).isBefore(today)'));
     expect(source, contains("'_never_match_'") == false);
     expect(source, contains("_dashboardSection('Upcoming'"));
@@ -13,14 +16,18 @@ void main() {
   });
 
   test('paused reminders are separated regardless of due date', () {
-    final source = File('lib/features/finance/presentation/recurring_screen.dart').readAsStringSync();
+    final source =
+        File('lib/features/finance/presentation/recurring_screen.dart')
+            .readAsStringSync();
     expect(source, contains('if (!_isActive(rule))'));
     expect(source, contains('paused.add(rule)'));
     expect(source, contains("_dashboardSection('Paused'"));
   });
 
   test('dashboard shows three summary counts and empty states', () {
-    final source = File('lib/features/finance/presentation/recurring_screen.dart').readAsStringSync();
+    final source =
+        File('lib/features/finance/presentation/recurring_screen.dart')
+            .readAsStringSync();
     expect(source, contains('count: upcoming.length'));
     expect(source, contains('count: overdue.length'));
     expect(source, contains('count: paused.length'));
@@ -30,7 +37,9 @@ void main() {
   });
 
   test('dashboard cards retain reminder management actions', () {
-    final source = File('lib/features/finance/presentation/recurring_screen.dart').readAsStringSync();
+    final source =
+        File('lib/features/finance/presentation/recurring_screen.dart')
+            .readAsStringSync();
     expect(source, contains("PopupMenuItem(value: 'edit'"));
     expect(source, contains("PopupMenuItem(value: 'date'"));
     expect(source, contains("PopupMenuItem(value: 'advance'"));
@@ -38,8 +47,11 @@ void main() {
     expect(source, contains("PopupMenuItem(value: 'delete'"));
   });
 
-  test('dashboard reminds users that reminders do not auto-post transactions', () {
-    final source = File('lib/features/finance/presentation/recurring_screen.dart').readAsStringSync();
+  test('dashboard reminds users that reminders do not auto-post transactions',
+      () {
+    final source =
+        File('lib/features/finance/presentation/recurring_screen.dart')
+            .readAsStringSync();
     expect(source, contains('Review and confirm each transaction yourself.'));
   });
 }

@@ -22,7 +22,8 @@ class FinanceProfile {
     int? iconCodePoint,
     int? colorValue,
     bool? isArchived,
-  }) => FinanceProfile(
+  }) =>
+      FinanceProfile(
         id: id,
         name: name ?? this.name,
         createdAt: createdAt,

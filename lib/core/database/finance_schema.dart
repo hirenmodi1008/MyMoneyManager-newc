@@ -118,7 +118,8 @@ class FinanceSchema {
         FOREIGN KEY(party_id) REFERENCES ledger_parties(id) ON DELETE RESTRICT
       )
     ''');
-    await database.execute('CREATE INDEX idx_ledger_entries_party_date ON ledger_entries(party_id, entry_date)');
+    await database.execute(
+        'CREATE INDEX idx_ledger_entries_party_date ON ledger_entries(party_id, entry_date)');
     await database.execute('''
       CREATE TABLE ledger_settlements (
         id TEXT PRIMARY KEY NOT NULL,
@@ -137,7 +138,8 @@ class FinanceSchema {
         FOREIGN KEY(transaction_id) REFERENCES money_transactions(id) ON DELETE RESTRICT
       )
     ''');
-    await database.execute('CREATE INDEX idx_ledger_settlements_entry_date ON ledger_settlements(entry_id, occurred_at DESC, id DESC)');
+    await database.execute(
+        'CREATE INDEX idx_ledger_settlements_entry_date ON ledger_settlements(entry_id, occurred_at DESC, id DESC)');
     await database.execute('''
       CREATE TABLE transaction_attachments (
         id TEXT PRIMARY KEY NOT NULL,
@@ -169,7 +171,8 @@ class FinanceSchema {
         FOREIGN KEY(destination_account_id) REFERENCES accounts(id) ON DELETE RESTRICT
       )
     ''');
-    await database.execute('CREATE INDEX idx_recurring_due ON recurring_rules(is_active, next_due_at)');
+    await database.execute(
+        'CREATE INDEX idx_recurring_due ON recurring_rules(is_active, next_due_at)');
     await database.execute('''
       CREATE TABLE notification_operation_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -222,16 +225,24 @@ class FinanceSchema {
         details_json TEXT
       )
     ''');
-    await database.execute('CREATE INDEX idx_txn_occurred ON money_transactions(occurred_at)');
-    await database.execute('CREATE INDEX idx_txn_history_stable_order ON money_transactions(occurred_at DESC, created_at DESC, id DESC)');
-    await database.execute('CREATE INDEX idx_txn_kind_date ON money_transactions(kind, occurred_at)');
-    await database.execute('CREATE INDEX idx_txn_account_date ON money_transactions(account_id, occurred_at)');
-    await database.execute('CREATE INDEX idx_txn_category_date ON money_transactions(category_id, occurred_at)');
-    await database.execute('CREATE INDEX idx_categories_parent ON categories(parent_id)');
-    await database.execute('CREATE INDEX idx_attachments_transaction ON transaction_attachments(transaction_id)');
+    await database.execute(
+        'CREATE INDEX idx_txn_occurred ON money_transactions(occurred_at)');
+    await database.execute(
+        'CREATE INDEX idx_txn_history_stable_order ON money_transactions(occurred_at DESC, created_at DESC, id DESC)');
+    await database.execute(
+        'CREATE INDEX idx_txn_kind_date ON money_transactions(kind, occurred_at)');
+    await database.execute(
+        'CREATE INDEX idx_txn_account_date ON money_transactions(account_id, occurred_at)');
+    await database.execute(
+        'CREATE INDEX idx_txn_category_date ON money_transactions(category_id, occurred_at)');
+    await database
+        .execute('CREATE INDEX idx_categories_parent ON categories(parent_id)');
+    await database.execute(
+        'CREATE INDEX idx_attachments_transaction ON transaction_attachments(transaction_id)');
   }
 
-  static Future<void> migrate(dynamic database, int oldVersion, int newVersion) async {
+  static Future<void> migrate(
+      dynamic database, int oldVersion, int newVersion) async {
     if (oldVersion < 2 && newVersion >= 2) {
       await database.execute('''
         CREATE TABLE IF NOT EXISTS audit_events (
@@ -275,7 +286,8 @@ class FinanceSchema {
         currency_code TEXT NOT NULL DEFAULT 'INR', entry_date TEXT NOT NULL, due_date TEXT,
         note TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
         FOREIGN KEY(party_id) REFERENCES ledger_parties(id) ON DELETE RESTRICT)''');
-      await database.execute('CREATE INDEX IF NOT EXISTS idx_ledger_entries_party_date ON ledger_entries(party_id, entry_date)');
+      await database.execute(
+          'CREATE INDEX IF NOT EXISTS idx_ledger_entries_party_date ON ledger_entries(party_id, entry_date)');
     }
     if (oldVersion < 5 && newVersion >= 5) {
       await database.execute('''CREATE TABLE IF NOT EXISTS recurring_rules (
@@ -297,7 +309,8 @@ class FinanceSchema {
         FOREIGN KEY(category_id) REFERENCES categories(id) ON DELETE RESTRICT,
         FOREIGN KEY(destination_account_id) REFERENCES accounts(id) ON DELETE RESTRICT
       )''');
-      await database.execute('CREATE INDEX IF NOT EXISTS idx_recurring_due ON recurring_rules(is_active, next_due_at)');
+      await database.execute(
+          'CREATE INDEX IF NOT EXISTS idx_recurring_due ON recurring_rules(is_active, next_due_at)');
     }
     if (oldVersion < 6 && newVersion >= 6) {
       await database.execute('''
@@ -363,8 +376,7 @@ class FinanceSchema {
       ''');
       await database.execute('DROP TABLE notification_operation_log');
       await database.execute(
-        'ALTER TABLE notification_operation_log_v10 RENAME TO notification_operation_log'
-      );
+          'ALTER TABLE notification_operation_log_v10 RENAME TO notification_operation_log');
     }
     if (oldVersion < 11 && newVersion >= 11) {
       await database.execute('''

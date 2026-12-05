@@ -40,7 +40,9 @@ void main() {
     marker = File('${temp.path}/compensation.json');
     await marker.writeAsString('trusted-marker-fixture');
     digest = (await Sha256().hash(await marker.readAsBytes()))
-        .bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+        .bytes
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
   });
 
   tearDown(() async {
@@ -87,7 +89,8 @@ void main() {
     return RestoreCompensationTransactionProtocol().prepare(authorization);
   }
 
-  NativeJournalPreparationReport preparation() => NativeJournalPreparationReport(
+  NativeJournalPreparationReport preparation() =>
+      NativeJournalPreparationReport(
         transactionFileName: 'recovery_123.txn.jsonl',
         profileId: profile.value,
         markerPath: marker.path,
@@ -96,7 +99,8 @@ void main() {
         durableNativeCapabilities: true,
       );
 
-  test('verifies initial journal and fingerprints both generations read-only', () async {
+  test('verifies initial journal and fingerprints both generations read-only',
+      () async {
     final preparedJournal = await journal(choice);
     final preflight = RestoreCompensationTransactionPreflight(
       stagingDirectoryResolver: () async => stage.path,
@@ -110,8 +114,10 @@ void main() {
       expectedMarkerDigest: digest,
       explicitChoice: choice,
       candidates: [
-        candidate(CompensationGenerationKind.liveGeneration, liveDb.path, receiptsLive.path),
-        candidate(CompensationGenerationKind.preservedCurrentGeneration, preservedDb.path, receiptsPreserved.path),
+        candidate(CompensationGenerationKind.liveGeneration, liveDb.path,
+            receiptsLive.path),
+        candidate(CompensationGenerationKind.preservedCurrentGeneration,
+            preservedDb.path, receiptsPreserved.path),
       ],
     );
 
@@ -123,7 +129,8 @@ void main() {
     expect(await preservedDb.readAsBytes(), beforePreserved);
   });
 
-  test('fingerprintGeneration recomputes one generation without journal access', () async {
+  test('fingerprintGeneration recomputes one generation without journal access',
+      () async {
     var journalReads = 0;
     final preflight = RestoreCompensationTransactionPreflight(
       stagingDirectoryResolver: () async => stage.path,
@@ -145,7 +152,8 @@ void main() {
     expect(await liveDb.readAsString(), 'live-db');
   });
 
-  test('blocks when durable journal choice differs from explicit choice', () async {
+  test('blocks when durable journal choice differs from explicit choice',
+      () async {
     final preparedJournal = await journal(
       CompensationRecoveryGenerationChoice.preservedCurrentGeneration,
     );
@@ -159,8 +167,10 @@ void main() {
         expectedMarkerDigest: digest,
         explicitChoice: choice,
         candidates: [
-          candidate(CompensationGenerationKind.liveGeneration, liveDb.path, receiptsLive.path),
-          candidate(CompensationGenerationKind.preservedCurrentGeneration, preservedDb.path, receiptsPreserved.path),
+          candidate(CompensationGenerationKind.liveGeneration, liveDb.path,
+              receiptsLive.path),
+          candidate(CompensationGenerationKind.preservedCurrentGeneration,
+              preservedDb.path, receiptsPreserved.path),
         ],
       ),
       throwsStateError,
@@ -179,7 +189,8 @@ void main() {
       receiptsPreserved.path,
     );
     final candidates = [
-      candidate(CompensationGenerationKind.liveGeneration, liveDb.path, receiptsLive.path),
+      candidate(CompensationGenerationKind.liveGeneration, liveDb.path,
+          receiptsLive.path),
       CompensationGenerationAuthentication(
         kind: invalid.kind,
         status: CompensationGenerationStatus.authenticationFailed,

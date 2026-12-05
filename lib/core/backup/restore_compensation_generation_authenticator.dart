@@ -59,8 +59,7 @@ class RestoreCompensationGenerationAuthenticator {
     required Future<String> Function(ProfileId profileId) databasePathResolver,
     RestoreRollbackCryptoAuthenticator? authenticator,
   })  : _databasePathResolver = databasePathResolver,
-        _authenticator =
-            authenticator ?? RestoreRollbackCryptoAuthenticator();
+        _authenticator = authenticator ?? RestoreRollbackCryptoAuthenticator();
 
   final Future<String> Function(ProfileId profileId) _databasePathResolver;
   final RestoreRollbackCryptoAuthenticator _authenticator;
@@ -111,7 +110,8 @@ class RestoreCompensationGenerationAuthenticator {
       followLinks: false,
     );
     if (markerType != FileSystemEntityType.file) {
-      throw StateError('Compensation journal is missing or is not a regular file.');
+      throw StateError(
+          'Compensation journal is missing or is not a regular file.');
     }
     final handle = await marker.open(mode: FileMode.read);
     late final List<int> bytes;
@@ -121,10 +121,12 @@ class RestoreCompensationGenerationAuthenticator {
       await handle.close();
     }
     if (bytes.length > 64 * 1024) {
-      throw const FormatException('Compensation journal exceeds the 64 KiB limit.');
+      throw const FormatException(
+          'Compensation journal exceeds the 64 KiB limit.');
     }
 
-    final markerDigest = (await Sha256().hash(bytes)).bytes
+    final markerDigest = (await Sha256().hash(bytes))
+        .bytes
         .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
         .join();
     final decoded = jsonDecode(utf8.decode(bytes));
@@ -139,15 +141,17 @@ class RestoreCompensationGenerationAuthenticator {
             decoded['preserved_current_database_path'] is! String) ||
         (decoded['preserved_current_receipts_path'] != null &&
             decoded['preserved_current_receipts_path'] is! String)) {
-      throw const FormatException('Compensation journal changed or is invalid.');
+      throw const FormatException(
+          'Compensation journal changed or is invalid.');
     }
 
-    final rawOriginalJournal =
-        decoded['original_journal_path'] as String;
+    final rawOriginalJournal = decoded['original_journal_path'] as String;
     if (!p.isAbsolute(rawOriginalJournal) ||
-        p.normalize(rawOriginalJournal) != p.normalize(
-          p.join(stagingRoot.path, 'restore_commit_${item.profileId.value}.json'),
-        )) {
+        p.normalize(rawOriginalJournal) !=
+            p.normalize(
+              p.join(stagingRoot.path,
+                  'restore_commit_${item.profileId.value}.json'),
+            )) {
       throw const FormatException('Original restore journal path is unsafe.');
     }
 
@@ -227,7 +231,8 @@ class RestoreCompensationGenerationAuthenticator {
         attachmentCount: null,
         authenticatedReceiptCount: null,
         tableCounts: const {},
-        summary: 'A complete preserved-current database and receipt pair was not recorded in the compensation journal. No authentication was attempted.',
+        summary:
+            'A complete preserved-current database and receipt pair was not recorded in the compensation journal. No authentication was attempted.',
       ));
     }
 
@@ -263,7 +268,8 @@ class RestoreCompensationGenerationAuthenticator {
         attachmentCount: null,
         authenticatedReceiptCount: null,
         tableCounts: const {},
-        summary: 'The database/receipt pair is missing or contains an unsafe filesystem entry. Authentication was not attempted.',
+        summary:
+            'The database/receipt pair is missing or contains an unsafe filesystem entry. Authentication was not attempted.',
       );
     }
 
@@ -276,7 +282,8 @@ class RestoreCompensationGenerationAuthenticator {
         receiptKey: receiptKey,
       );
       if (!report.fullyAuthenticated || report.profileId != profileId) {
-        throw StateError('Cryptographic authentication report is incomplete or belongs to another profile.');
+        throw StateError(
+            'Cryptographic authentication report is incomplete or belongs to another profile.');
       }
       return CompensationGenerationAuthentication(
         kind: kind,
@@ -288,7 +295,8 @@ class RestoreCompensationGenerationAuthenticator {
         attachmentCount: report.attachmentCount,
         authenticatedReceiptCount: report.authenticatedReceiptCount,
         tableCounts: report.tableCounts,
-        summary: 'SQLCipher integrity, foreign-key integrity, profile identity, and every referenced receipt passed authentication.',
+        summary:
+            'SQLCipher integrity, foreign-key integrity, profile identity, and every referenced receipt passed authentication.',
       );
     } catch (error) {
       return CompensationGenerationAuthentication(
@@ -301,7 +309,8 @@ class RestoreCompensationGenerationAuthenticator {
         attachmentCount: null,
         authenticatedReceiptCount: null,
         tableCounts: const {},
-        summary: 'Cryptographic authentication failed. Preserve all artifacts and require manual recovery review: $error',
+        summary:
+            'Cryptographic authentication failed. Preserve all artifacts and require manual recovery review: $error',
       );
     }
   }

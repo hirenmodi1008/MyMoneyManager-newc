@@ -109,7 +109,8 @@ void main() {
     expect(storage.values[storageKey], original);
   });
 
-  test('wrong password and profile substitution do not install a key', () async {
+  test('wrong password and profile substitution do not install a key',
+      () async {
     final id = ProfileId('profile-wrong-password');
     const password = 'correct horse battery';
     final envelope = await makeEnvelope(

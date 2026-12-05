@@ -34,14 +34,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
   LedgerRepository? _repo;
 
   @override
-  void didChangeDependencies() { super.didChangeDependencies(); if (_loading) _load(); }
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_loading) _load();
+  }
+
   Future<void> _load() async {
     try {
       _datePattern = await DateFormatPreferences.load();
       final scope = ProfileAccessScope.of(context);
       final pid = scope.databaseSession.activeProfileId;
       final db = scope.databaseSession.activeDatabaseHandle;
-      if (pid == null || db == null) throw StateError('Select and unlock a profile first.');
+      if (pid == null || db == null)
+        throw StateError('Select and unlock a profile first.');
       final repo = LedgerRepository(pid, db);
       final parties = await repo.listParties();
       final entries = await repo.entries();
@@ -49,12 +54,40 @@ class _LedgerScreenState extends State<LedgerScreen> {
       final accounts = await AccountRepository(pid, db).list();
       final partySummaries = await repo.partySummaries();
       if (!mounted) return;
-      setState(() { _repo = repo; _parties = parties; _entries = entries; _settlements = settlements; _accounts = accounts; _partySummaries = partySummaries; _loading = false; _error = null; });
-    } catch (e) { if (mounted) setState(() { _loading = false; _error = e.toString(); }); }
+      setState(() {
+        _repo = repo;
+        _parties = parties;
+        _entries = entries;
+        _settlements = settlements;
+        _accounts = accounts;
+        _partySummaries = partySummaries;
+        _loading = false;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _error = e.toString();
+        });
+    }
   }
-  Future<void> _refresh() async { setState(() => _loading = true); await _load(); }
-  int? _minor(String s) { final v=s.trim().replaceAll(',', ''); if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(v)) return null; final p=v.split('.'); return (int.tryParse(p[0]) ?? -1)*100+(p.length==1?0:int.parse(p[1].padRight(2,'0'))); }
-  String _money(int n) => '₹${n ~/ 100}.${(n % 100).abs().toString().padLeft(2,'0')}';
+
+  Future<void> _refresh() async {
+    setState(() => _loading = true);
+    await _load();
+  }
+
+  int? _minor(String s) {
+    final v = s.trim().replaceAll(',', '');
+    if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(v)) return null;
+    final p = v.split('.');
+    return (int.tryParse(p[0]) ?? -1) * 100 +
+        (p.length == 1 ? 0 : int.parse(p[1].padRight(2, '0')));
+  }
+
+  String _money(int n) =>
+      '₹${n ~/ 100}.${(n % 100).abs().toString().padLeft(2, '0')}';
   String _currencyMoney(String currency, int minor) =>
       '$currency ${_decimalAmount(minor)}';
   String _decimalAmount(int minor) {
@@ -85,10 +118,58 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 
   Future<void> _addParty() async {
-    final name=TextEditingController(), phone=TextEditingController(); String type='person';
-    final ok=await showDialog<bool>(context: context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>AlertDialog(title:const Text('Add person or company'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Name')),TextField(controller:phone,decoration:const InputDecoration(labelText:'Phone (optional)')),DropdownButtonFormField<String>(value:type,decoration:const InputDecoration(labelText:'Type'),items:const [DropdownMenuItem(value:'person',child:Text('Person')),DropdownMenuItem(value:'company',child:Text('Company'))],onChanged:(v){if(v!=null)update(()=>type=v);})]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save'))])));
-    if(ok==true && mounted){try{await _repo!.createParty(id:ProfileId.generate().value,name:name.text,type:type,phone:phone.text);await _refresh();}catch(e){_message('$e');}} name.dispose();phone.dispose();
+    final name = TextEditingController(), phone = TextEditingController();
+    String type = 'person';
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+            builder: (ctx, update) => AlertDialog(
+                    title: const Text('Add person or company'),
+                    content: Column(mainAxisSize: MainAxisSize.min, children: [
+                      TextField(
+                          controller: name,
+                          decoration: const InputDecoration(labelText: 'Name')),
+                      TextField(
+                          controller: phone,
+                          decoration: const InputDecoration(
+                              labelText: 'Phone (optional)')),
+                      DropdownButtonFormField<String>(
+                          value: type,
+                          decoration: const InputDecoration(labelText: 'Type'),
+                          items: const [
+                            DropdownMenuItem(
+                                value: 'person', child: Text('Person')),
+                            DropdownMenuItem(
+                                value: 'company', child: Text('Company'))
+                          ],
+                          onChanged: (v) {
+                            if (v != null) update(() => type = v);
+                          })
+                    ]),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Cancel')),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('Save'))
+                    ])));
+    if (ok == true && mounted) {
+      try {
+        await _repo!.createParty(
+            id: ProfileId.generate().value,
+            name: name.text,
+            type: type,
+            phone: phone.text);
+        await _refresh();
+      } catch (e) {
+        _message('$e');
+      }
+    }
+    name.dispose();
+    phone.dispose();
   }
+
   Future<void> _editParty(Map<String, Object?> party) async {
     final partyId = party['party_id'] as String;
     final current = _parties.firstWhere(
@@ -100,7 +181,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
       return;
     }
     final name = TextEditingController(text: current['name'] as String? ?? '');
-    final phone = TextEditingController(text: current['phone'] as String? ?? '');
+    final phone =
+        TextEditingController(text: current['phone'] as String? ?? '');
     final note = TextEditingController(text: current['note'] as String? ?? '');
     var type = current['party_type'] as String? ?? 'person';
     final saved = await showDialog<bool>(
@@ -112,9 +194,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                TextField(controller: name, decoration: const InputDecoration(labelText: 'Name')),
-                TextField(controller: phone, keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(labelText: 'Phone (optional)')),
+                TextField(
+                    controller: name,
+                    decoration: const InputDecoration(labelText: 'Name')),
+                TextField(
+                    controller: phone,
+                    keyboardType: TextInputType.phone,
+                    decoration:
+                        const InputDecoration(labelText: 'Phone (optional)')),
                 DropdownButtonFormField<String>(
                   value: type,
                   decoration: const InputDecoration(labelText: 'Type'),
@@ -122,17 +209,24 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     DropdownMenuItem(value: 'person', child: Text('Person')),
                     DropdownMenuItem(value: 'company', child: Text('Company')),
                   ],
-                  onChanged: (value) { if (value != null) update(() => type = value); },
+                  onChanged: (value) {
+                    if (value != null) update(() => type = value);
+                  },
                 ),
-                TextField(controller: note, maxLines: 3,
-                    decoration: const InputDecoration(labelText: 'Note (optional)')),
+                TextField(
+                    controller: note,
+                    maxLines: 3,
+                    decoration:
+                        const InputDecoration(labelText: 'Note (optional)')),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
                 child: const Text('Save changes')),
           ],
         ),
@@ -141,8 +235,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (saved == true && mounted) {
       try {
         await _repo!.updateParty(
-          id: partyId, name: name.text, type: type,
-          phone: phone.text, note: note.text,
+          id: partyId,
+          name: name.text,
+          type: type,
+          phone: phone.text,
+          note: note.text,
         );
         await _refresh();
         _message('Party details updated.');
@@ -167,9 +264,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
           'Parties with an outstanding balance cannot be archived.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
               child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Archive')),
         ],
       ),
@@ -205,7 +304,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(party['name'] as String),
-                        subtitle: Text(party['party_type'] == 'company' ? 'Company' : 'Person'),
+                        subtitle: Text(party['party_type'] == 'company'
+                            ? 'Company'
+                            : 'Person'),
                         trailing: TextButton(
                           onPressed: () async {
                             try {
@@ -225,7 +326,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext),
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
                 child: const Text('Close')),
           ],
         ),
@@ -310,7 +412,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 ),
                 TextField(
                   controller: amount,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(labelText: 'Amount ($currency)'),
                 ),
                 ListTile(
@@ -341,7 +444,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     children: [
                       if (dueDate != null)
                         IconButton(
-                          tooltip:'Clear due date',
+                          tooltip: 'Clear due date',
                           onPressed: () => update(() => dueDate = null),
                           icon: const Icon(Icons.clear),
                         ),
@@ -387,7 +490,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
             amountMinor: minor,
             currencyCode: currency,
             entryDate: date,
-            dueDate:dueDate,
+            dueDate: dueDate,
           );
           await _refresh();
           await _refreshLedgerDueNotifications();
@@ -399,7 +502,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     amount.dispose();
   }
 
-  Future<void> _settle(Map<String,Object?> row) async {
+  Future<void> _settle(Map<String, Object?> row) async {
     final amount = TextEditingController();
     final note = TextEditingController();
     final total = (row['amount_minor'] as num).toInt();
@@ -409,7 +512,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
         .where((a) => a['currency_code'] == currency && a['is_archived'] != 1)
         .toList();
     if (compatibleAccounts.isEmpty) {
-      _message('Add an active $currency account before recording a settlement.');
+      _message(
+          'Add an active $currency account before recording a settlement.');
       return;
     }
     String accountId = compatibleAccounts.first['id'] as String;
@@ -425,7 +529,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
               children: [
                 DropdownButtonFormField<String>(
                   value: accountId,
-                  decoration: const InputDecoration(labelText: 'Cash / Bank account'),
+                  decoration:
+                      const InputDecoration(labelText: 'Cash / Bank account'),
                   items: [
                     for (final account in compatibleAccounts)
                       DropdownMenuItem(
@@ -439,10 +544,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                 ),
                 TextField(
                   controller: amount,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: 'Amount ($currency)',
-                    helperText: 'Outstanding: ${_currencyMoney(currency, total - settled)}',
+                    helperText:
+                        'Outstanding: ${_currencyMoney(currency, total - settled)}',
                   ),
                 ),
                 ListTile(
@@ -459,22 +566,30 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     );
                     if (selected != null) {
                       update(() => occurredAt = DateTime(
-                        selected.year, selected.month, selected.day,
-                        occurredAt.hour, occurredAt.minute,
-                      ));
+                            selected.year,
+                            selected.month,
+                            selected.day,
+                            occurredAt.hour,
+                            occurredAt.minute,
+                          ));
                     }
                   },
                 ),
                 TextField(
                   controller: note,
-                  decoration: const InputDecoration(labelText: 'Note (optional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Note (optional)'),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Record')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Record')),
           ],
         ),
       ),
@@ -502,22 +617,30 @@ class _LedgerScreenState extends State<LedgerScreen> {
     amount.dispose();
     note.dispose();
   }
+
   Future<void> _editSettlement(Map<String, Object?> item) async {
     if (item['is_reversed'] == 1) return;
     final amount = TextEditingController(
       text: (((item['amount_minor'] as num).toInt()) / 100).toStringAsFixed(2),
     );
     final note = TextEditingController(text: item['note'] as String? ?? '');
-    DateTime occurredAt = DateTime.parse(item['occurred_at'] as String).toLocal();
+    DateTime occurredAt =
+        DateTime.parse(item['occurred_at'] as String).toLocal();
     final currency = item['currency_code'] as String? ?? 'INR';
-    final choices = _accounts.where((a) =>
-      a['currency_code'] == currency && a['is_archived'] != 1).toList();
+    final choices = _accounts
+        .where((a) => a['currency_code'] == currency && a['is_archived'] != 1)
+        .toList();
     if (choices.isEmpty) {
-      _message('Add an active $currency account before editing this settlement.');
-      amount.dispose(); note.dispose(); return;
+      _message(
+          'Add an active $currency account before editing this settlement.');
+      amount.dispose();
+      note.dispose();
+      return;
     }
-    String accountId = item['account_id'] as String? ?? choices.first['id'] as String;
-    if (!choices.any((a) => a['id'] == accountId)) accountId = choices.first['id'] as String;
+    String accountId =
+        item['account_id'] as String? ?? choices.first['id'] as String;
+    if (!choices.any((a) => a['id'] == accountId))
+      accountId = choices.first['id'] as String;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -527,32 +650,50 @@ class _LedgerScreenState extends State<LedgerScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               DropdownButtonFormField<String>(
                 value: accountId,
-                decoration: const InputDecoration(labelText: 'Cash / Bank account'),
-                items: [for (final a in choices) DropdownMenuItem(
-                  value: a['id'] as String, child: Text(a['name'] as String))],
-                onChanged: (v) { if (v != null) update(() => accountId = v); },
+                decoration:
+                    const InputDecoration(labelText: 'Cash / Bank account'),
+                items: [
+                  for (final a in choices)
+                    DropdownMenuItem(
+                        value: a['id'] as String,
+                        child: Text(a['name'] as String))
+                ],
+                onChanged: (v) {
+                  if (v != null) update(() => accountId = v);
+                },
               ),
-              TextField(controller: amount,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: 'Amount ($currency)')),
+              TextField(
+                  controller: amount,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: 'Amount ($currency)')),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Payment / receipt date'),
                 subtitle: Text(DateFormat(_datePattern).format(occurredAt)),
                 onTap: () async {
-                  final d = await showDatePicker(context: ctx, initialDate: occurredAt,
-                    firstDate: DateTime(2000), lastDate: DateTime(2100));
-                  if (d != null) update(() => occurredAt = DateTime(
-                    d.year, d.month, d.day, occurredAt.hour, occurredAt.minute));
+                  final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: occurredAt,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100));
+                  if (d != null)
+                    update(() => occurredAt = DateTime(d.year, d.month, d.day,
+                        occurredAt.hour, occurredAt.minute));
                 },
               ),
-              TextField(controller: note,
-                decoration: const InputDecoration(labelText: 'Note')),
+              TextField(
+                  controller: note,
+                  decoration: const InputDecoration(labelText: 'Note')),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save changes')),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Save changes')),
           ],
         ),
       ),
@@ -572,10 +713,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
           );
           await _refresh();
           await _refreshLedgerDueNotifications();
-        } catch (e) { _message('$e'); }
+        } catch (e) {
+          _message('$e');
+        }
       }
     }
-    amount.dispose(); note.dispose();
+    amount.dispose();
+    note.dispose();
   }
 
   Future<void> _reverseSettlement(Map<String, Object?> item) async {
@@ -586,13 +730,20 @@ class _LedgerScreenState extends State<LedgerScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Reverse payment / receipt?'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('This keeps the original history and creates an opposite finance transaction to cancel its account effect.'),
-          TextField(controller: reason,
-            decoration: const InputDecoration(labelText: 'Reason (optional)')),
+          const Text(
+              'This keeps the original history and creates an opposite finance transaction to cancel its account effect.'),
+          TextField(
+              controller: reason,
+              decoration:
+                  const InputDecoration(labelText: 'Reason (optional)')),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reverse')),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Reverse')),
         ],
       ),
     );
@@ -604,15 +755,16 @@ class _LedgerScreenState extends State<LedgerScreen> {
         );
         await _refresh();
         await _refreshLedgerDueNotifications();
-      } catch (e) { _message('$e'); }
+      } catch (e) {
+        _message('$e');
+      }
     }
     reason.dispose();
   }
 
   String _csvCell(String value) {
     final trimmed = value.trimLeft();
-    final safe = trimmed.isNotEmpty &&
-            RegExp(r'^[=+\-@\t\r]').hasMatch(trimmed)
+    final safe = trimmed.isNotEmpty && RegExp(r'^[=+\-@\t\r]').hasMatch(trimmed)
         ? "'$value"
         : value;
     return '"${safe.replaceAll('"', '""')}"';
@@ -620,9 +772,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   String _statementCsv(String partyName, List<Map<String, Object?>> rows) {
     final csvRows = <List<String>>[
-      ['party_name', 'date', 'activity_type', 'direction', 'currency_code',
-       'amount_minor', 'amount', 'running_balance_minor', 'running_balance',
-       'account', 'note'],
+      [
+        'party_name',
+        'date',
+        'activity_type',
+        'direction',
+        'currency_code',
+        'amount_minor',
+        'amount',
+        'running_balance_minor',
+        'running_balance',
+        'account',
+        'note'
+      ],
     ];
     for (final row in rows) {
       final amount = (row['amount_minor'] as num).toInt();
@@ -662,9 +824,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final stamp = fromDate == null || throughDate == null
         ? 'all_time'
         : '${fromDate.year}${fromDate.month.toString().padLeft(2, '0')}${fromDate.day.toString().padLeft(2, '0')}_'
-          '${throughDate.year}${throughDate.month.toString().padLeft(2, '0')}${throughDate.day.toString().padLeft(2, '0')}';
+            '${throughDate.year}${throughDate.month.toString().padLeft(2, '0')}${throughDate.day.toString().padLeft(2, '0')}';
     final bytes = Uint8List.fromList([
-      0xEF, 0xBB, 0xBF,
+      0xEF,
+      0xBB,
+      0xBF,
       ...utf8.encode(_statementCsv(partyName, rows)),
     ]);
     final savedPath = await FilePicker.platform.saveFile(
@@ -693,7 +857,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final stamp = fromDate == null || throughDate == null
         ? 'all_time'
         : '${fromDate.year}${fromDate.month.toString().padLeft(2, '0')}${fromDate.day.toString().padLeft(2, '0')}_'
-          '${throughDate.year}${throughDate.month.toString().padLeft(2, '0')}${throughDate.day.toString().padLeft(2, '0')}';
+            '${throughDate.year}${throughDate.month.toString().padLeft(2, '0')}${throughDate.day.toString().padLeft(2, '0')}';
     return 'ledger_${safeName.isEmpty ? 'party' : safeName}_$stamp.$extension';
   }
 
@@ -714,9 +878,16 @@ class _LedgerScreenState extends State<LedgerScreen> {
     final period = fromDate == null || throughDate == null
         ? 'સમગ્ર સમયગાળો / All time'
         : '${fromDate.day}/${fromDate.month}/${fromDate.year}'
-          ' થી ${throughDate.day}/${throughDate.month}/${throughDate.year}';
+            ' થી ${throughDate.day}/${throughDate.month}/${throughDate.year}';
     final tableRows = <List<String>>[
-      ['તારીખ / Date', 'વિગત / Activity', 'રકમ / Amount', 'ખાતું / Account', 'બાકી / Balance', 'નોંધ / Note'],
+      [
+        'તારીખ / Date',
+        'વિગત / Activity',
+        'રકમ / Amount',
+        'ખાતું / Account',
+        'બાકી / Balance',
+        'નોંધ / Note'
+      ],
       for (final row in rows)
         [
           DateFormat(_datePattern).format(
@@ -768,11 +939,17 @@ class _LedgerScreenState extends State<LedgerScreen> {
       );
 
       final titlePainter = painterFor(
-        'લેજર સ્ટેટમેન્ટ / Ledger Statement', 541, 18, bold: true,
+        'લેજર સ્ટેટમેન્ટ / Ledger Statement',
+        541,
+        18,
+        bold: true,
       );
       titlePainter.paint(canvas, const ui.Offset(27, 28));
       final partyPainter = painterFor(
-        'વ્યક્તિ / કંપની: $partyName', 541, 12, bold: true,
+        'વ્યક્તિ / કંપની: $partyName',
+        541,
+        12,
+        bold: true,
       );
       partyPainter.paint(canvas, const ui.Offset(27, 62));
       final periodPainter = painterFor('સમયગાળો / Period: $period', 541, 9);
@@ -804,11 +981,11 @@ class _LedgerScreenState extends State<LedgerScreen> {
       while (rowIndex < tableRows.length) {
         final cells = <TextPainter>[
           for (var column = 0; column < columnWidths.length; column++)
-            painterFor(tableRows[rowIndex][column], columnWidths[column] - 8, 7.2),
+            painterFor(
+                tableRows[rowIndex][column], columnWidths[column] - 8, 7.2),
         ];
-        final rowHeight = cells
-                .map((painter) => painter.height)
-                .fold<double>(0, (current, height) => height > current ? height : current) +
+        final rowHeight = cells.map((painter) => painter.height).fold<double>(
+                0, (current, height) => height > current ? height : current) +
             12;
         if (y + rowHeight > 790) break;
 
@@ -829,8 +1006,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
         rowIndex++;
       }
 
-      painterFor('My Money Manager  •  Page $pageNumber',
-              541, 8)
+      painterFor('My Money Manager  •  Page $pageNumber', 541, 8)
           .paint(canvas, const ui.Offset(27, 810));
       final picture = recorder.endRecording();
       final image = await picture.toImage(
@@ -935,8 +1111,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
       final key = '${row['currency_code']}::${row['direction']}';
       final current = balances[key] ?? 0;
       final amount = (row['amount_minor'] as num).toInt();
-      final next = current +
-          (row['activity_type'] == 'entry' ? amount : -amount);
+      final next =
+          current + (row['activity_type'] == 'entry' ? amount : -amount);
       balances[key] = next;
       return <String, Object?>{
         ...row,
@@ -995,7 +1171,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           firstDate: DateTime(2000),
                           lastDate: DateTime(2100),
                           initialDateRange: DateTimeRange(
-                            start: fromDate ?? DateTime.now().subtract(const Duration(days: 30)),
+                            start: fromDate ??
+                                DateTime.now()
+                                    .subtract(const Duration(days: 30)),
                             end: throughDate ?? DateTime.now(),
                           ),
                         );
@@ -1062,15 +1240,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
                         final isEntry = row['activity_type'] == 'entry';
                         final direction = row['direction'] as String;
                         final activity = isEntry
-                            ? (direction == 'receivable' ? 'Amount receivable' : 'Amount payable')
+                            ? (direction == 'receivable'
+                                ? 'Amount receivable'
+                                : 'Amount payable')
                             : (direction == 'receivable' ? 'Received' : 'Paid');
-                        final date = DateTime.parse(row['occurred_at'] as String).toLocal();
+                        final date =
+                            DateTime.parse(row['occurred_at'] as String)
+                                .toLocal();
                         final account = row['account_name'] as String?;
                         final note = row['note'] as String?;
                         return ListTile(
                           dense: true,
-                          leading: Icon(isEntry ? Icons.add_circle_outline : Icons.payments_outlined),
-                          title: Text('$activity • ${_currencyMoney(row['currency_code'] as String, (row['amount_minor'] as num).toInt())}'),
+                          leading: Icon(isEntry
+                              ? Icons.add_circle_outline
+                              : Icons.payments_outlined),
+                          title: Text(
+                              '$activity • ${_currencyMoney(row['currency_code'] as String, (row['amount_minor'] as num).toInt())}'),
                           subtitle: Text(
                             '${date.day}/${date.month}/${date.year}'
                             ' • Remaining ${_currencyMoney(row['currency_code'] as String, (row['running_balance_minor'] as num).toInt())}'
@@ -1102,7 +1287,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                           throughDate: throughDate,
                         );
                       } catch (error) {
-                        if (mounted) _message('Could not export statement: $error');
+                        if (mounted)
+                          _message('Could not export statement: $error');
                       } finally {
                         update(() => exporting = false);
                       }
@@ -1163,7 +1349,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
       ),
     );
   }
-
 
   Future<void> _showReconciliationAudit() async {
     try {
@@ -1242,7 +1427,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
   }
 
-
   Future<void> _showLedgerReports() async {
     try {
       final accountRows = await _repo!.accountSettlementSummaries();
@@ -1284,7 +1468,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     Text('Overdue aging by due date',
                         style: Theme.of(context).textTheme.titleSmall),
                     if (agingRows.isEmpty)
-                      const Text('No overdue outstanding entries with a due date.')
+                      const Text(
+                          'No overdue outstanding entries with a due date.')
                     else
                       for (final row in agingRows)
                         ListTile(
@@ -1332,22 +1517,36 @@ class _LedgerScreenState extends State<LedgerScreen> {
             ),
             actions: [
               TextButton(
-                onPressed: exporting ? null : () => Navigator.pop(dialogContext),
+                onPressed:
+                    exporting ? null : () => Navigator.pop(dialogContext),
                 child: const Text('Close'),
               ),
               FilledButton.icon(
-                onPressed: exporting || (partyRows.isEmpty && accountRows.isEmpty && agingRows.isEmpty)
+                onPressed: exporting ||
+                        (partyRows.isEmpty &&
+                            accountRows.isEmpty &&
+                            agingRows.isEmpty)
                     ? null
                     : () async {
                         update(() => exporting = true);
                         try {
                           final csvRows = <List<String>>[
-                            ['record_type', 'party_or_account', 'currency_code',
-                             'direction', 'receivable_outstanding_minor',
-                             'payable_outstanding_minor', 'settled_minor',
-                             'settlement_count', 'account_status',
-                             'entry_id', 'due_date', 'days_overdue',
-                             'aging_bucket', 'outstanding_minor'],
+                            [
+                              'record_type',
+                              'party_or_account',
+                              'currency_code',
+                              'direction',
+                              'receivable_outstanding_minor',
+                              'payable_outstanding_minor',
+                              'settled_minor',
+                              'settlement_count',
+                              'account_status',
+                              'entry_id',
+                              'due_date',
+                              'days_overdue',
+                              'aging_bucket',
+                              'outstanding_minor'
+                            ],
                             for (final row in agingRows)
                               [
                                 'overdue_entry',
@@ -1363,7 +1562,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                 row['due_date'] as String,
                                 (row['days_overdue'] as num).toInt().toString(),
                                 row['aging_bucket'] as String,
-                                (row['outstanding_minor'] as num).toInt().toString(),
+                                (row['outstanding_minor'] as num)
+                                    .toInt()
+                                    .toString(),
                               ],
                             for (final row in partyRows)
                               if (row['currency_code'] != null)
@@ -1372,8 +1573,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   row['party_name'] as String,
                                   row['currency_code'] as String,
                                   '',
-                                  (row['receivable_outstanding_minor'] as num).toInt().toString(),
-                                  (row['payable_outstanding_minor'] as num).toInt().toString(),
+                                  (row['receivable_outstanding_minor'] as num)
+                                      .toInt()
+                                      .toString(),
+                                  (row['payable_outstanding_minor'] as num)
+                                      .toInt()
+                                      .toString(),
                                   '',
                                   '',
                                   '',
@@ -1386,9 +1591,15 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                 row['direction'] as String,
                                 '',
                                 '',
-                                (row['settled_minor'] as num).toInt().toString(),
-                                (row['settlement_count'] as num).toInt().toString(),
-                                row['account_is_archived'] == 1 ? 'archived' : 'active',
+                                (row['settled_minor'] as num)
+                                    .toInt()
+                                    .toString(),
+                                (row['settlement_count'] as num)
+                                    .toInt()
+                                    .toString(),
+                                row['account_is_archived'] == 1
+                                    ? 'archived'
+                                    : 'active',
                               ],
                           ];
                           String cell(String value) {
@@ -1399,15 +1610,21 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                 : value;
                             return '"${safe.replaceAll('"', '""')}"';
                           }
+
                           final csv = csvRows
-                              .map((row) => row.map(cell).join(','))
-                              .join('\r\n') + '\r\n';
+                                  .map((row) => row.map(cell).join(','))
+                                  .join('\r\n') +
+                              '\r\n';
                           final bytes = Uint8List.fromList([
-                            0xEF, 0xBB, 0xBF, ...utf8.encode(csv),
+                            0xEF,
+                            0xBB,
+                            0xBF,
+                            ...utf8.encode(csv),
                           ]);
                           final saved = await FilePicker.platform.saveFile(
                             dialogTitle: 'Export ledger reports',
-                            fileName: 'ledger_customer_supplier_account_report.csv',
+                            fileName:
+                                'ledger_customer_supplier_account_report.csv',
                             type: FileType.custom,
                             allowedExtensions: const ['csv'],
                             bytes: bytes,
@@ -1417,14 +1634,16 @@ class _LedgerScreenState extends State<LedgerScreen> {
                               ? 'Report export cancelled.'
                               : 'Ledger report exported.');
                         } catch (error) {
-                          if (mounted) _message('Could not export ledger report: $error');
+                          if (mounted)
+                            _message('Could not export ledger report: $error');
                         } finally {
                           update(() => exporting = false);
                         }
                       },
                 icon: exporting
                     ? const SizedBox(
-                        width: 16, height: 16,
+                        width: 16,
+                        height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.download_outlined),
@@ -1442,7 +1661,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
   Future<void> _refreshLedgerDueNotifications() async {
     try {
       await ProfileAccessScope.of(context)
-          .notificationRuntime.refreshActiveProfile();
+          .notificationRuntime
+          .refreshActiveProfile();
     } catch (_) {
       if (mounted) {
         _message(
@@ -1452,7 +1672,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
     }
   }
 
-  void _message(String s)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));
+  void _message(String s) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s)));
 
   @override
   Widget build(BuildContext context) {
@@ -1538,7 +1759,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       TextField(
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.search),
-                          labelText: context.tr('Search person, company or note'),
+                          labelText:
+                              context.tr('Search person, company or note'),
                           border: OutlineInputBorder(),
                         ),
                         onChanged: (value) => setState(() => _search = value),
@@ -1556,8 +1778,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleSmall),
-                                  Text('${context.tr('They owe me:')} ${_currencyMoney(total.key, total.value['receivable']!)}'),
-                                  Text('${context.tr('I owe:')} ${_currencyMoney(total.key, total.value['payable']!)}'),
+                                  Text(
+                                      '${context.tr('They owe me:')} ${_currencyMoney(total.key, total.value['receivable']!)}'),
+                                  Text(
+                                      '${context.tr('I owe:')} ${_currencyMoney(total.key, total.value['payable']!)}'),
                                 ],
                               ),
                             ),
@@ -1571,7 +1795,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       if (visibleSummaries.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(12),
-                          child: Text(context.tr('No matching party summary.')), 
+                          child: Text(context.tr('No matching party summary.')),
                         ),
                       for (final summary in visibleSummaries)
                         Card(
@@ -1596,8 +1820,10 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                 if (action == 'archive') _archiveParty(summary);
                               },
                               itemBuilder: (context) => const [
-                                PopupMenuItem(value: 'edit', child: Text('Edit details')),
-                                PopupMenuItem(value: 'archive', child: Text('Archive')),
+                                PopupMenuItem(
+                                    value: 'edit', child: Text('Edit details')),
+                                PopupMenuItem(
+                                    value: 'archive', child: Text('Archive')),
                               ],
                             ),
                           ),
@@ -1620,7 +1846,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                             ChoiceChip(
                               label: Text(context.tr(filter.$1)),
                               selected: _entryFilter == filter.$2,
-                              onSelected: (_) => setState(() => _entryFilter = filter.$2),
+                              onSelected: (_) =>
+                                  setState(() => _entryFilter = filter.$2),
                             ),
                         ],
                       ),
@@ -1628,26 +1855,32 @@ class _LedgerScreenState extends State<LedgerScreen> {
                       if (visibleEntries.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(20),
-                          child: Text(context.tr('No matching ledger entries.')), 
+                          child:
+                              Text(context.tr('No matching ledger entries.')),
                         ),
                       for (final entry in visibleEntries)
                         Builder(
                           builder: (context) {
-                            final total = (entry['amount_minor'] as num).toInt();
-                            final settled = (entry['settled_minor'] as num).toInt();
+                            final total =
+                                (entry['amount_minor'] as num).toInt();
+                            final settled =
+                                (entry['settled_minor'] as num).toInt();
                             final left = total - settled;
-                            final receivable = entry['direction'] == 'receivable';
+                            final receivable =
+                                entry['direction'] == 'receivable';
                             final history = _settlements
-                                .where((item) => item['entry_id'] == entry['id'])
+                                .where(
+                                    (item) => item['entry_id'] == entry['id'])
                                 .toList()
                               ..sort((a, b) => (b['occurred_at'] as String)
                                   .compareTo(a['occurred_at'] as String));
-                            final activeHistory = history.where(
-                              (item) => item['is_reversed'] != 1).toList();
+                            final activeHistory = history
+                                .where((item) => item['is_reversed'] != 1)
+                                .toList();
                             final settlementTotal = activeHistory.fold<int>(
                               0,
-                              (sum, item) => sum +
-                                  (item['amount_minor'] as num).toInt(),
+                              (sum, item) =>
+                                  sum + (item['amount_minor'] as num).toInt(),
                             );
                             return Card(
                               child: ExpansionTile(
@@ -1667,8 +1900,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
-                                    Text(_currencyMoney(entry['currency_code'] as String, left),
-                                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                                    Text(
+                                        _currencyMoney(
+                                            entry['currency_code'] as String,
+                                            left),
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold)),
                                     if (left > 0)
                                       TextButton(
                                         onPressed: () => _settle(entry),
@@ -1680,22 +1917,29 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                   if (history.isNotEmpty)
                                     ListTile(
                                       dense: true,
-                                      title: Text(context.tr('Total recorded payments / receipts')),
+                                      title: Text(context.tr(
+                                          'Total recorded payments / receipts')),
                                       trailing: Text(
-                                        _currencyMoney(item['currency_code'] as String? ?? 'INR', settlementTotal),
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                        _currencyMoney(
+                                            item['currency_code'] as String? ??
+                                                'INR',
+                                            settlementTotal),
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.bold),
                                       ),
                                     ),
                                   if (history.isEmpty)
                                     ListTile(
                                       dense: true,
-                                      title: Text(context.tr('No settlement history yet')),
+                                      title: Text(context
+                                          .tr('No settlement history yet')),
                                     ),
                                   for (final item in history)
                                     ListTile(
                                       dense: true,
                                       leading: Icon(item['is_reversed'] == 1
-                                          ? Icons.undo : Icons.receipt_long_outlined),
+                                          ? Icons.undo
+                                          : Icons.receipt_long_outlined),
                                       title: Text(
                                         '${_currencyMoney(item['currency_code'] as String? ?? 'INR', (item['amount_minor'] as num).toInt())}'
                                         '${item['is_reversed'] == 1 ? ' • REVERSED' : ''}',
@@ -1710,12 +1954,18 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                           ? null
                                           : PopupMenuButton<String>(
                                               onSelected: (action) {
-                                                if (action == 'edit') _editSettlement(item);
-                                                if (action == 'reverse') _reverseSettlement(item);
+                                                if (action == 'edit')
+                                                  _editSettlement(item);
+                                                if (action == 'reverse')
+                                                  _reverseSettlement(item);
                                               },
                                               itemBuilder: (_) => const [
-                                                PopupMenuItem(value: 'edit', child: Text('Edit')),
-                                                PopupMenuItem(value: 'reverse', child: Text('Reverse')),
+                                                PopupMenuItem(
+                                                    value: 'edit',
+                                                    child: Text('Edit')),
+                                                PopupMenuItem(
+                                                    value: 'reverse',
+                                                    child: Text('Reverse')),
                                               ],
                                             ),
                                     ),

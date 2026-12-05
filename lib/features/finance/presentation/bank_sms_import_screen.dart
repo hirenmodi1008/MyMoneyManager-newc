@@ -87,8 +87,10 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
         throw StateError('Unlock a profile before importing bank SMS.');
       }
       final accounts = await AccountRepository(profileId, database).list();
-      final categories = await CategoryRepository(profileId, database).listAll();
-      final history = await BankSmsImportHistoryRepository(profileId, database).list(limit: 10);
+      final categories =
+          await CategoryRepository(profileId, database).listAll();
+      final history = await BankSmsImportHistoryRepository(profileId, database)
+          .list(limit: 10);
       if (!mounted) return;
       setState(() {
         _accounts = accounts;
@@ -120,13 +122,20 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
 
   String _rejectionLabel(String code) {
     switch (code) {
-      case 'message_too_long': return context.tr('Message exceeds the 5,000 character limit');
-      case 'non_transaction_or_unsettled': return context.tr('OTP, balance, due, failed or reversed message');
-      case 'ambiguous_transaction_direction': return context.tr('Transaction direction is unclear');
-      case 'transaction_amount_not_found': return context.tr('Transaction amount was not found');
-      case 'invalid_transaction_amount': return context.tr('Transaction amount is invalid');
-      case 'empty_message': return context.tr('Message is empty');
-      default: return context.tr('Message format is not recognized');
+      case 'message_too_long':
+        return context.tr('Message exceeds the 5,000 character limit');
+      case 'non_transaction_or_unsettled':
+        return context.tr('OTP, balance, due, failed or reversed message');
+      case 'ambiguous_transaction_direction':
+        return context.tr('Transaction direction is unclear');
+      case 'transaction_amount_not_found':
+        return context.tr('Transaction amount was not found');
+      case 'invalid_transaction_amount':
+        return context.tr('Transaction amount is invalid');
+      case 'empty_message':
+        return context.tr('Message is empty');
+      default:
+        return context.tr('Message format is not recognized');
     }
   }
 
@@ -135,14 +144,16 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
     if (text == null || text.trim().isEmpty) {
-      if (mounted) setState(() => _error = 'Clipboard does not contain SMS text.');
+      if (mounted)
+        setState(() => _error = 'Clipboard does not contain SMS text.');
       return;
     }
     if (mounted) {
       setState(() {
         _messages.text = text;
         _error = null;
-        _status = 'Clipboard text pasted. Review it before detecting transactions.';
+        _status =
+            'Clipboard text pasted. Review it before detecting transactions.';
       });
     }
   }
@@ -155,11 +166,13 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
         .where((value) => value.isNotEmpty)
         .toList();
     if (blocks.isEmpty) {
-      setState(() => _error = 'Paste one or more SMS messages, separated by a blank line.');
+      setState(() => _error =
+          'Paste one or more SMS messages, separated by a blank line.');
       return;
     }
     if (blocks.length > _maxMessages) {
-      setState(() => _error = 'A batch can contain at most $_maxMessages SMS messages.');
+      setState(() =>
+          _error = 'A batch can contain at most $_maxMessages SMS messages.');
       return;
     }
 
@@ -183,17 +196,20 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
       if (candidate == null) {
         invalid++;
         invalidMessages.add(_SkippedSms(
-          raw, parseResult.rejectionCode ?? 'unrecognized_message',
+          raw,
+          parseResult.rejectionCode ?? 'unrecognized_message',
         ));
         continue;
       }
 
       String? duplicateReason;
       final reference = candidate.reference?.trim().toUpperCase();
-      final messageFingerprint = raw.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+      final messageFingerprint =
+          raw.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
       if (reference != null && reference.isNotEmpty) {
         if (seenReferences.contains(reference)) {
-          duplicateReason = context.tr('Repeated reference in this pasted batch');
+          duplicateReason =
+              context.tr('Repeated reference in this pasted batch');
         } else {
           seenReferences.add(reference);
           final existing = await database.rawQuery('''
@@ -203,12 +219,15 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
             LIMIT 1
           ''', [reference]);
           if (existing.isNotEmpty) {
-            duplicateReason = context.tr('This bank reference already exists in your transactions');
+            duplicateReason = context
+                .tr('This bank reference already exists in your transactions');
           }
         }
       }
-      if (duplicateReason == null && seenMessages.contains(messageFingerprint)) {
-        duplicateReason = context.tr('Repeated identical SMS in this pasted batch');
+      if (duplicateReason == null &&
+          seenMessages.contains(messageFingerprint)) {
+        duplicateReason =
+            context.tr('Repeated identical SMS in this pasted batch');
       }
       seenMessages.add(messageFingerprint);
       if (duplicateReason != null) duplicates++;
@@ -216,9 +235,11 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
       String? suggestedAccountId;
       final suffix = candidate.accountSuffix;
       if (suffix != null) {
-        final matches = _accounts.where(
-          (account) => account['account_last4'] == suffix,
-        ).toList();
+        final matches = _accounts
+            .where(
+              (account) => account['account_last4'] == suffix,
+            )
+            .toList();
         if (matches.length == 1) {
           suggestedAccountId = matches.single['id'] as String;
         }
@@ -283,22 +304,30 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
       'sms_${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32).toRadixString(16)}';
 
   Future<void> _saveBatch() async {
-    final selected = _items.where((item) =>
-        item.include && item.duplicateReason == null).toList();
+    final selected = _items
+        .where((item) => item.include && item.duplicateReason == null)
+        .toList();
     if (selected.isEmpty) {
       setState(() => _error = 'Select at least one valid transaction to save.');
       return;
     }
     for (final item in selected) {
       if (item.amountMinor == null || item.amountMinor! <= 0) {
-        setState(() => _error = 'Enter a valid amount greater than zero for every selected SMS.');
+        setState(() => _error =
+            'Enter a valid amount greater than zero for every selected SMS.');
         return;
       }
       if (item.reference?.trim().isNotEmpty == true &&
-          _items.where((other) => other != item && other.include &&
-              other.duplicateReason == null &&
-              other.reference?.trim().toUpperCase() == item.reference!.trim().toUpperCase()).isNotEmpty) {
-        setState(() => _error = 'Each selected transaction must have a unique bank reference.');
+          _items
+              .where((other) =>
+                  other != item &&
+                  other.include &&
+                  other.duplicateReason == null &&
+                  other.reference?.trim().toUpperCase() ==
+                      item.reference!.trim().toUpperCase())
+              .isNotEmpty) {
+        setState(() => _error =
+            'Each selected transaction must have a unique bank reference.');
         return;
       }
       if (item.accountId == null ||
@@ -340,8 +369,12 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
           currencyCode: account['currency_code'] as String? ?? 'INR',
           categoryId: item.categoryId,
           note: noteParts.join(' | '),
-          counterpartyName: item.merchant?.trim().isEmpty == true ? null : item.merchant?.trim(),
-          referenceCode: item.reference?.trim().isEmpty == true ? null : item.reference?.trim(),
+          counterpartyName: item.merchant?.trim().isEmpty == true
+              ? null
+              : item.merchant?.trim(),
+          referenceCode: item.reference?.trim().isEmpty == true
+              ? null
+              : item.reference?.trim(),
         ));
       }
 
@@ -353,7 +386,9 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
           'imported_count': transactions.length,
           'duplicate_count': _duplicateCount,
           'invalid_count': _invalidCount,
-          'unselected_count': _items.where((item) => !item.include && item.duplicateReason == null).length,
+          'unselected_count': _items
+              .where((item) => !item.include && item.duplicateReason == null)
+              .length,
         },
       );
       batchCommitted = true;
@@ -380,14 +415,16 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
         // The transaction batch has rolled back. Record only safe counts and a
         // generic failure code separately, never SMS or financial details.
         try {
-          await BankSmsImportHistoryRepository(profileId, database).recordFailure(
+          await BankSmsImportHistoryRepository(profileId, database)
+              .recordFailure(
             batchId: batchId,
             detectedCount: _items.length,
             selectedCount: selected.length,
             duplicateCount: _duplicateCount,
             invalidCount: _invalidCount,
           );
-          _history = await BankSmsImportHistoryRepository(profileId, database).list(limit: 10);
+          _history = await BankSmsImportHistoryRepository(profileId, database)
+              .list(limit: 10);
         } catch (_) {
           // Preserve the original import failure if history recording also fails.
         }
@@ -422,7 +459,8 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
         final failed = row['action'] == 'failed';
         return ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: Icon(failed ? Icons.error_outline : Icons.check_circle_outline),
+          leading:
+              Icon(failed ? Icons.error_outline : Icons.check_circle_outline),
           title: Text('${failed ? 'Failed import' : 'Successful import'} • '
               '${date == null ? 'SMS import batch' : date.toLocal()}'),
           subtitle: Text(failed
@@ -442,8 +480,7 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
     final accountOptions = _accounts;
     final categoryOptions = _categories
         .where((category) =>
-            category['kind'] == item.kind &&
-            category['is_archived'] != 1)
+            category['kind'] == item.kind && category['is_archived'] != 1)
         .toList();
 
     return Card(
@@ -469,7 +506,8 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
                     value: item.include,
                     onChanged: _saving
                         ? null
-                        : (value) => setState(() => item.include = value ?? false),
+                        : (value) =>
+                            setState(() => item.include = value ?? false),
                   ),
               ],
             ),
@@ -478,38 +516,51 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
                   style: TextStyle(color: Theme.of(context).colorScheme.error)),
             TextFormField(
               key: ValueKey('sms-amount-$index'),
-              initialValue: item.amountMinor == null ? '' :
-                  '${item.amountMinor! ~/ 100}.${(item.amountMinor! % 100).toString().padLeft(2, '0')}',
+              initialValue: item.amountMinor == null
+                  ? ''
+                  : '${item.amountMinor! ~/ 100}.${(item.amountMinor! % 100).toString().padLeft(2, '0')}',
               enabled: !duplicate && !_saving,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: context.tr('Amount (₹)'), border: const OutlineInputBorder()),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                  labelText: context.tr('Amount (₹)'),
+                  border: const OutlineInputBorder()),
               onChanged: (value) {
                 final parsed = double.tryParse(value.trim());
-                setState(() => item.amountMinor = parsed == null || !parsed.isFinite ||
-                    parsed <= 0 || parsed > 45035996273704.95
-                    ? null : (parsed * 100).round());
+                setState(() => item.amountMinor = parsed == null ||
+                        !parsed.isFinite ||
+                        parsed <= 0 ||
+                        parsed > 45035996273704.95
+                    ? null
+                    : (parsed * 100).round());
               },
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               value: item.kind,
-              decoration: InputDecoration(labelText: context.tr('Transaction type'), border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: context.tr('Transaction type'),
+                  border: const OutlineInputBorder()),
               items: const [
                 DropdownMenuItem(value: 'expense', child: Text('Expense')),
                 DropdownMenuItem(value: 'income', child: Text('Income')),
               ],
-              onChanged: duplicate || _saving ? null : (value) => setState(() {
-                if (value == null) return;
-                item.kind = value;
-                item.categoryId = null;
-              }),
+              onChanged: duplicate || _saving
+                  ? null
+                  : (value) => setState(() {
+                        if (value == null) return;
+                        item.kind = value;
+                        item.categoryId = null;
+                      }),
             ),
             const SizedBox(height: 8),
             TextFormField(
               key: ValueKey('sms-merchant-$index'),
               initialValue: item.merchant ?? '',
               enabled: !duplicate && !_saving,
-              decoration: InputDecoration(labelText: context.tr('Merchant / counterparty (optional)'), border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: context.tr('Merchant / counterparty (optional)'),
+                  border: const OutlineInputBorder()),
               onChanged: (value) => item.merchant = value,
             ),
             const SizedBox(height: 8),
@@ -517,7 +568,9 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
               key: ValueKey('sms-reference-$index'),
               initialValue: item.reference ?? '',
               enabled: !duplicate && !_saving,
-              decoration: InputDecoration(labelText: context.tr('Bank reference (optional)'), border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                  labelText: context.tr('Bank reference (optional)'),
+                  border: const OutlineInputBorder()),
               onChanged: (value) => item.reference = value,
             ),
             if (candidate.accountSuffix != null)
@@ -528,9 +581,11 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
-                onPressed: duplicate || _saving ? null : () => _editDateTime(item),
+                onPressed:
+                    duplicate || _saving ? null : () => _editDateTime(item),
                 icon: const Icon(Icons.event),
-                label: Text('${context.tr('Transaction date & time')}: ${item.localDateTime.toLocal()}'),
+                label: Text(
+                    '${context.tr('Transaction date & time')}: ${item.localDateTime.toLocal()}'),
               ),
             ),
             const SizedBox(height: 10),
@@ -604,16 +659,19 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _loadError != null
-              ? Center(child: Padding(
+              ? Center(
+                  child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(_loadError!, textAlign: TextAlign.center),
                 ))
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    Text(context.tr('Paste multiple completed transaction SMS messages. Separate each message with a blank line. The app does not read your inbox.')),
+                    Text(context.tr(
+                        'Paste multiple completed transaction SMS messages. Separate each message with a blank line. The app does not read your inbox.')),
                     const SizedBox(height: 6),
-                    Text(context.tr('No transaction has been saved yet. Review transaction details before saving.')),
+                    Text(context.tr(
+                        'No transaction has been saved yet. Review transaction details before saving.')),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _messages,
@@ -623,7 +681,8 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
                       autocorrect: false,
                       decoration: const InputDecoration(
                         labelText: context.tr('Bank SMS messages'),
-                        hintText: 'Paste SMS 1\\n\\nPaste SMS 2\\n\\nPaste SMS 3',
+                        hintText:
+                            'Paste SMS 1\\n\\nPaste SMS 2\\n\\nPaste SMS 3',
                         border: OutlineInputBorder(),
                         alignLabelWithHint: true,
                       ),
@@ -642,27 +701,32 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
                     ),
                     if (_status != null) ...[
                       const SizedBox(height: 12),
-                      Text(_status!, style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      )),
+                      Text(_status!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          )),
                     ],
                     if (_error != null) ...[
                       const SizedBox(height: 12),
-                      Text(_error!, style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      )),
+                      Text(_error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          )),
                     ],
                     if (_invalidMessages.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       ExpansionTile(
-                        title: Text('${context.tr('Skipped SMS report')} (${_invalidMessages.length})'),
-                        subtitle: Text(context.tr('These messages were not recognized and were not saved.')),
+                        title: Text(
+                            '${context.tr('Skipped SMS report')} (${_invalidMessages.length})'),
+                        subtitle: Text(context.tr(
+                            'These messages were not recognized and were not saved.')),
                         children: [
                           for (var i = 0; i < _invalidMessages.length; i++)
                             ListTile(
                               leading: const Icon(Icons.warning_amber_outlined),
-                              title: Text('SMS ${i + 1}: ${_rejectionLabel(_invalidMessages[i].reasonCode)}'),
+                              title: Text(
+                                  'SMS ${i + 1}: ${_rejectionLabel(_invalidMessages[i].reasonCode)}'),
                               subtitle: SelectableText(_invalidMessages[i].raw),
                             ),
                         ],
@@ -675,18 +739,21 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 6),
-                      Text('Selected: $selectedCount • Invalid SMS: $_invalidCount • Duplicates: $_duplicateCount'),
+                      Text(
+                          'Selected: $selectedCount • Invalid SMS: $_invalidCount • Duplicates: $_duplicateCount'),
                       const SizedBox(height: 12),
                       for (var i = 0; i < _items.length; i++)
                         _buildReviewCard(_items[i], i),
                       const SizedBox(height: 8),
                       FilledButton.icon(
-                        onPressed: _saving || selectedCount == 0 ? null : _saveBatch,
+                        onPressed:
+                            _saving || selectedCount == 0 ? null : _saveBatch,
                         icon: _saving
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Icon(Icons.save_alt),
                         label: Text(_saving

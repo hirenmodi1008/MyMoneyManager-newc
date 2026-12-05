@@ -9,7 +9,8 @@ import 'package:my_money_manager/core/security/master_credential_store.dart';
 import 'package:my_money_manager/core/security/profile_key_envelope_service.dart';
 
 void main() {
-  test('creates and opens database using wrapped key, not raw key storage', () async {
+  test('creates and opens database using wrapped key, not raw key storage',
+      () async {
     final credentialStore = _MemoryCredentialStore();
     final credentials = MasterCredentialService(store: credentialStore);
     await credentials.setMasterPassword('correct horse battery');
@@ -81,7 +82,8 @@ class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
   @override
   Future<String?> read(ProfileId id) async => records[id.value];
   @override
-  Future<void> write(ProfileId id, String value) async => records[id.value] = value;
+  Future<void> write(ProfileId id, String value) async =>
+      records[id.value] = value;
 }
 
 class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
@@ -91,10 +93,12 @@ class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
   Future<void> createEmpty(ProfileId id, List<int> key) async {
     keys[id.value] = List.of(key);
   }
+
   @override
   Future<void> delete(ProfileId id) async {
     keys.remove(id.value);
   }
+
   @override
   Future<ProfileDatabaseHandle> open(ProfileId id, List<int> key) async {
     openCalls++;

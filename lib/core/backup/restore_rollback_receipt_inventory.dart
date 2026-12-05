@@ -39,9 +39,12 @@ class RestoreRollbackReceiptInventoryBuilder {
     this.maximumFileBytes = 15 * 1024 * 1024 + 28,
     this.maximumTotalBytes = 2 * 1024 * 1024 * 1024,
   }) {
-    if (maximumFileCount < 1 || maximumDirectoryCount < 0 ||
-        maximumPathDepth < 1 || maximumFileBytes < 1 ||
-        maximumTotalBytes < 1 || maximumFileBytes > maximumTotalBytes) {
+    if (maximumFileCount < 1 ||
+        maximumDirectoryCount < 0 ||
+        maximumPathDepth < 1 ||
+        maximumFileBytes < 1 ||
+        maximumTotalBytes < 1 ||
+        maximumFileBytes > maximumTotalBytes) {
       throw ArgumentError('Rollback receipt inventory limits are invalid.');
     }
   }
@@ -56,14 +59,17 @@ class RestoreRollbackReceiptInventoryBuilder {
   Future<RestoreReceiptInventory> build(Directory directory) async {
     if (FileSystemEntity.typeSync(directory.path, followLinks: false) !=
         FileSystemEntityType.directory) {
-      throw StateError('Rollback receipt directory is missing or is not a real directory.');
+      throw StateError(
+          'Rollback receipt directory is missing or is not a real directory.');
     }
     final files = <RestoreReceiptFileRecord>[];
     var totalBytes = 0;
     var directoryCount = 0;
-    await for (final entity in directory.list(recursive: true, followLinks: false)) {
+    await for (final entity
+        in directory.list(recursive: true, followLinks: false)) {
       if (entity is Link) {
-        throw StateError('Symbolic links are not allowed in rollback receipts.');
+        throw StateError(
+            'Symbolic links are not allowed in rollback receipts.');
       }
       if (entity is Directory) {
         directoryCount++;
@@ -75,7 +81,8 @@ class RestoreRollbackReceiptInventoryBuilder {
         final relativeDirectory = p.relative(entity.path, from: directory.path);
         _validateRelative(relativeDirectory);
         if (relativeDirectory.split(p.separator).length > maximumPathDepth) {
-          throw StateError('Rollback receipt directory nesting exceeds the safety limit.');
+          throw StateError(
+              'Rollback receipt directory nesting exceeds the safety limit.');
         }
         continue;
       }
@@ -83,19 +90,23 @@ class RestoreRollbackReceiptInventoryBuilder {
         throw StateError('Unsupported filesystem entry in rollback receipts.');
       }
       if (files.length >= maximumFileCount) {
-        throw StateError('Rollback receipt inventory exceeds the file-count safety limit.');
+        throw StateError(
+            'Rollback receipt inventory exceeds the file-count safety limit.');
       }
       final relative = p.relative(entity.path, from: directory.path);
       _validateRelative(relative);
       if (relative.split(p.separator).length > maximumPathDepth) {
-        throw StateError('Rollback receipt file nesting exceeds the safety limit.');
+        throw StateError(
+            'Rollback receipt file nesting exceeds the safety limit.');
       }
       final advertisedLength = await entity.length();
       if (advertisedLength < 28 || advertisedLength > maximumFileBytes) {
-        throw StateError('A rollback receipt exceeds the per-file size safety limit.');
+        throw StateError(
+            'A rollback receipt exceeds the per-file size safety limit.');
       }
       if (advertisedLength > maximumTotalBytes - totalBytes) {
-        throw StateError('Rollback receipt inventory exceeds the total-size safety limit.');
+        throw StateError(
+            'Rollback receipt inventory exceeds the total-size safety limit.');
       }
 
       final sink = _sha256.newHashSink();
@@ -104,13 +115,14 @@ class RestoreRollbackReceiptInventoryBuilder {
       try {
         while (true) {
           final remaining = advertisedLength - actualLength;
-          final chunk = await handle.read(remaining >= 64 * 1024
-              ? 64 * 1024
-              : remaining + 1);
+          final chunk = await handle
+              .read(remaining >= 64 * 1024 ? 64 * 1024 : remaining + 1);
           if (chunk.isEmpty) break;
           actualLength += chunk.length;
-          if (actualLength > advertisedLength || actualLength > maximumFileBytes) {
-            throw StateError('A rollback receipt changed size during inventory.');
+          if (actualLength > advertisedLength ||
+              actualLength > maximumFileBytes) {
+            throw StateError(
+                'A rollback receipt changed size during inventory.');
           }
           sink.add(chunk);
         }
@@ -125,7 +137,8 @@ class RestoreRollbackReceiptInventoryBuilder {
       files.add(RestoreReceiptFileRecord(
         relativePath: relative,
         length: actualLength,
-        sha256: digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+        sha256:
+            digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
       ));
       totalBytes += actualLength;
     }
@@ -214,8 +227,8 @@ class RestoreRollbackReceiptInventoryBuilder {
         p.isAbsolute(value) ||
         value.contains(r'\') ||
         value.split(p.separator).any(
-          (part) => part.isEmpty || part == '.' || part == '..',
-        )) {
+              (part) => part.isEmpty || part == '.' || part == '..',
+            )) {
       throw StateError('Unsafe path found in rollback receipt directory.');
     }
   }

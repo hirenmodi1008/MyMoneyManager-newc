@@ -18,7 +18,8 @@ class BackupRestorePendingJournalLookup implements RestorePendingJournalLookup {
   Future<List<RestoreRecoveryItem>> inspect({
     required Directory stagingRoot,
     required Directory documentsDirectory,
-  }) => recovery.inspect(
+  }) =>
+      recovery.inspect(
         stagingRoot: stagingRoot,
         documentsDirectory: documentsDirectory,
       );
@@ -39,8 +40,9 @@ class RestoreRecoveryPreflightGuard {
       documentsDirectory: documentsDirectory,
     );
     if (items.isNotEmpty) {
-      final details = items.map((item) =>
-          '${item.profileId.value}: ${item.status.name}').join('; ');
+      final details = items
+          .map((item) => '${item.profileId.value}: ${item.status.name}')
+          .join('; ');
       throw StateError(
         'A previous restore recovery item needs review before another restore can start. $details',
       );

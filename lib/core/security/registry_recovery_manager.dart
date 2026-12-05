@@ -19,7 +19,8 @@ class RegistryRecoveryManager {
     PendingRecoveryKeyStore? pendingKeyStore,
   })  : _keyStore = keyStore,
         _directoryOverride = directory,
-        _pendingKeyStore = pendingKeyStore ?? FlutterSecurePendingRecoveryKeyStore();
+        _pendingKeyStore =
+            pendingKeyStore ?? FlutterSecurePendingRecoveryKeyStore();
 
   final WritableRegistryEncryptionKeyProvider _keyStore;
   final Directory? _directoryOverride;
@@ -42,7 +43,8 @@ class RegistryRecoveryManager {
     await directory.create(recursive: true);
     final envelopeFile = File(path.join(directory.path, _fileName));
     if (await envelopeFile.exists()) {
-      throw StateError('A recovery key is already configured. Resume setup or recover it.');
+      throw StateError(
+          'A recovery key is already configured. Resume setup or recover it.');
     }
 
     final registryKey = await _keyStore.getOrCreateKey();
@@ -65,7 +67,12 @@ class RegistryRecoveryManager {
         nonce: nonce,
         aad: _aad,
       );
-      final bytes = <int>[..._aad, ...box.nonce, ...box.mac.bytes, ...box.cipherText];
+      final bytes = <int>[
+        ..._aad,
+        ...box.nonce,
+        ...box.mac.bytes,
+        ...box.cipherText
+      ];
       await temp.writeAsBytes(bytes, flush: true);
       if (await envelopeFile.exists()) {
         throw StateError('A recovery envelope already exists.');
@@ -127,9 +134,11 @@ class RegistryRecoveryManager {
     await directory.create(recursive: true);
     final destination = File(path.join(directory.path, _fileName));
     if (await destination.exists()) {
-      throw StateError('A recovery envelope already exists. Resolve it explicitly.');
+      throw StateError(
+          'A recovery envelope already exists. Resolve it explicitly.');
     }
-    final temp = File(path.join(directory.path, 'registry_recovery.import.tmp'));
+    final temp =
+        File(path.join(directory.path, 'registry_recovery.import.tmp'));
     try {
       await temp.writeAsBytes(bytes, flush: true);
       // Re-read the staged bytes before atomic rename to detect I/O truncation.

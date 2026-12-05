@@ -32,7 +32,8 @@ void main() {
       expect(androidActivity, contains('restore_staging'));
     });
 
-    test('does not claim documents directory equals filesDir without proof', () {
+    test('does not claim documents directory equals filesDir without proof',
+        () {
       expect(design, contains('does not itself prove'));
       expect(design, contains('must not submit absolute paths'));
     });

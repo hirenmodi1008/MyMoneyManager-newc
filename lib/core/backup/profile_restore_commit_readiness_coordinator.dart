@@ -65,7 +65,8 @@ class ProfileDatabaseRestoreKeyLookup implements RestoreDatabaseKeyLookup {
   Future<List<int>> unwrapKey({
     required ProfileId profileId,
     required String verifiedMasterPassword,
-  }) => envelopes.unwrapDatabaseKey(
+  }) =>
+      envelopes.unwrapDatabaseKey(
         profileId: profileId,
         verifiedMasterPassword: verifiedMasterPassword,
       );
@@ -94,7 +95,8 @@ class BackupRestoreStagedDataVerifier implements RestoreStagedDataVerifier {
     required ProfileId profileId,
     required List<int> databaseKey,
     required List<int> receiptKey,
-  }) => verifier.verify(
+  }) =>
+      verifier.verify(
         stagingDirectory: stagingDirectory,
         expectedProfileId: profileId,
         databaseKey: databaseKey,
@@ -114,7 +116,8 @@ class ProfileRestoreExecutionCommitExecutor implements RestoreCommitExecutor {
     required List<int> databaseKey,
     required List<int> receiptKey,
     required BackupRestoreIntegrityReport verifiedReport,
-  }) => coordinator.execute(
+  }) =>
+      coordinator.execute(
         profileId: profileId,
         stagingDirectory: stagingDirectory,
         documentsDirectory: documentsDirectory,
@@ -161,7 +164,8 @@ class ProfileRestoreCommitReadinessCoordinator {
     }
     final profileCount = await _profileLookup.countProfile(profileId);
     if (profileCount != 1) {
-      throw StateError('Target profile must exist exactly once in the local registry.');
+      throw StateError(
+          'Target profile must exist exactly once in the local registry.');
     }
     if (!await _databaseKeyLookup.hasKey(profileId)) {
       throw StateError('The target profile database key is not installed.');
@@ -189,7 +193,8 @@ class ProfileRestoreCommitReadinessCoordinator {
       );
       if (report.profileId != profileId ||
           report.attachmentCount != report.verifiedAttachmentCount) {
-        throw StateError('Staged backup verification is incomplete for the target profile.');
+        throw StateError(
+            'Staged backup verification is incomplete for the target profile.');
       }
 
       await _commitExecutor.execute(

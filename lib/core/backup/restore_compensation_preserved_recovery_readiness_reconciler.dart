@@ -44,7 +44,8 @@ class PreservedRecoveryReadinessReport {
   bool get canUnlockProfile => false;
   bool get canDeleteArtifacts => false;
   bool get requiresManualReview =>
-      status != PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated;
+      status !=
+      PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated;
 }
 
 /// Cross-checks the immutable preservation plan, executor receipt,
@@ -70,8 +71,10 @@ class RestoreCompensationPreservedRecoveryReadinessReconciler {
 
     if (preservedArtifacts.profileId != plan.profileId.value ||
         preservedArtifacts.transactionFileName != plan.transactionFileName ||
-        !_sameFingerprint(preservedArtifacts.sourceFingerprint, plan.liveFingerprint)) {
-      reasons.add('Preservation executor receipt does not match the immutable live-generation plan.');
+        !_sameFingerprint(
+            preservedArtifacts.sourceFingerprint, plan.liveFingerprint)) {
+      reasons.add(
+          'Preservation executor receipt does not match the immutable live-generation plan.');
     }
 
     if (!authentication.verified ||
@@ -79,29 +82,46 @@ class RestoreCompensationPreservedRecoveryReadinessReconciler {
         authentication.transactionFileName != plan.transactionFileName ||
         authentication.databaseSha256 != plan.liveFingerprint.databaseSha256 ||
         authentication.databaseLength != plan.liveFingerprint.databaseLength ||
-        authentication.receiptFileCount != plan.liveFingerprint.receiptFileCount ||
-        authentication.receiptTotalBytes != plan.liveFingerprint.receiptTotalBytes ||
-        authentication.receiptManifestSha256 != plan.liveFingerprint.receiptManifestSha256 ||
+        authentication.receiptFileCount !=
+            plan.liveFingerprint.receiptFileCount ||
+        authentication.receiptTotalBytes !=
+            plan.liveFingerprint.receiptTotalBytes ||
+        authentication.receiptManifestSha256 !=
+            plan.liveFingerprint.receiptManifestSha256 ||
         authentication.authenticatedAttachmentCount !=
             authentication.authenticatedReceiptCount) {
-      reasons.add('Preserved artifact authentication does not match the original live-generation fingerprints.');
+      reasons.add(
+          'Preserved artifact authentication does not match the original live-generation fingerprints.');
     }
 
-    if (preservedArtifacts.databaseSha256 != plan.liveFingerprint.databaseSha256 ||
-        preservedArtifacts.databaseLength != plan.liveFingerprint.databaseLength ||
-        preservedArtifacts.receiptFileCount != plan.liveFingerprint.receiptFileCount ||
-        preservedArtifacts.receiptTotalBytes != plan.liveFingerprint.receiptTotalBytes) {
-      reasons.add('Preservation executor output metadata differs from the original live generation.');
+    if (preservedArtifacts.databaseSha256 !=
+            plan.liveFingerprint.databaseSha256 ||
+        preservedArtifacts.databaseLength !=
+            plan.liveFingerprint.databaseLength ||
+        preservedArtifacts.receiptFileCount !=
+            plan.liveFingerprint.receiptFileCount ||
+        preservedArtifacts.receiptTotalBytes !=
+            plan.liveFingerprint.receiptTotalBytes) {
+      reasons.add(
+          'Preservation executor output metadata differs from the original live generation.');
     }
 
-    if (_overlap(preservedArtifacts.databasePath, preservedArtifacts.receiptsBundlePath) ||
-        _overlap(preservedArtifacts.databasePath, plan.liveFingerprint.databasePath) ||
-        _overlap(preservedArtifacts.databasePath, plan.liveFingerprint.receiptDirectoryPath) ||
-        _overlap(preservedArtifacts.receiptsBundlePath, plan.liveFingerprint.databasePath) ||
-        _overlap(preservedArtifacts.receiptsBundlePath, plan.liveFingerprint.receiptDirectoryPath) ||
-        _overlap(authentication.extractedReceiptDirectoryPath, plan.liveFingerprint.databasePath) ||
-        _overlap(authentication.extractedReceiptDirectoryPath, plan.liveFingerprint.receiptDirectoryPath)) {
-      reasons.add('Preserved or extracted artifacts overlap canonical source paths.');
+    if (_overlap(preservedArtifacts.databasePath,
+            preservedArtifacts.receiptsBundlePath) ||
+        _overlap(preservedArtifacts.databasePath,
+            plan.liveFingerprint.databasePath) ||
+        _overlap(preservedArtifacts.databasePath,
+            plan.liveFingerprint.receiptDirectoryPath) ||
+        _overlap(preservedArtifacts.receiptsBundlePath,
+            plan.liveFingerprint.databasePath) ||
+        _overlap(preservedArtifacts.receiptsBundlePath,
+            plan.liveFingerprint.receiptDirectoryPath) ||
+        _overlap(authentication.extractedReceiptDirectoryPath,
+            plan.liveFingerprint.databasePath) ||
+        _overlap(authentication.extractedReceiptDirectoryPath,
+            plan.liveFingerprint.receiptDirectoryPath)) {
+      reasons.add(
+          'Preserved or extracted artifacts overlap canonical source paths.');
     }
 
     final journalIssue = _validateJournal(plan, journalSnapshots);
@@ -111,8 +131,10 @@ class RestoreCompensationPreservedRecoveryReadinessReconciler {
         ? PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated
         : PreservedRecoveryReadinessStatus.manualReviewRequired;
 
-    if (status == PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated) {
-      reasons.add('Live-generation preservation and authentication are reconciled. This is evidence only; selected-generation installation still requires a separate authorization and implementation.');
+    if (status ==
+        PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated) {
+      reasons.add(
+          'Live-generation preservation and authentication are reconciled. This is evidence only; selected-generation installation still requires a separate authorization and implementation.');
     }
 
     return PreservedRecoveryReadinessReport(
@@ -123,7 +145,8 @@ class RestoreCompensationPreservedRecoveryReadinessReconciler {
       databaseSha256: preservedArtifacts.databaseSha256,
       receiptsBundleSha256: preservedArtifacts.receiptsBundleSha256,
       receiptManifestSha256: authentication.receiptManifestSha256,
-      journalPhase: journalSnapshots.isEmpty ? null : journalSnapshots.last.phase,
+      journalPhase:
+          journalSnapshots.isEmpty ? null : journalSnapshots.last.phase,
       journalSnapshotCount: journalSnapshots.length,
       reasons: List.unmodifiable(reasons),
     );
@@ -182,7 +205,8 @@ class RestoreCompensationPreservedRecoveryReadinessReconciler {
       }
       if (index > 0) {
         final previous = snapshots[index - 1];
-        if (item.completedOperations.length < previous.completedOperations.length) {
+        if (item.completedOperations.length <
+            previous.completedOperations.length) {
           return 'Transaction journal completed-operation history moved backwards.';
         }
       }

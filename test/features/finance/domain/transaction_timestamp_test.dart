@@ -23,7 +23,8 @@ void main() {
       );
     });
 
-    test('combines selected date and time without changing either component', () {
+    test('combines selected date and time without changing either component',
+        () {
       final selected = TransactionTimestamp.combineLocalDateAndTime(
         date: DateTime(2026, 12, 3),
         timeSource: DateTime(2020, 1, 1, 17, 46, 32, 123, 456),
@@ -303,7 +304,8 @@ void main() {
       expect(displayed.toUtc(), DateTime.utc(2026, 12, 3, 12, 16));
     });
 
-    test('returns null for missing, malformed, or timezone-free timestamps', () {
+    test('returns null for missing, malformed, or timezone-free timestamps',
+        () {
       expect(TransactionTimestamp.parseForDeviceDisplay(null), isNull);
       expect(TransactionTimestamp.parseForDeviceDisplay(''), isNull);
       expect(TransactionTimestamp.parseForDeviceDisplay('not-a-date'), isNull);
@@ -336,8 +338,7 @@ void main() {
         '123456',
       ]) {
         final value = '2026-12-03T12:16:00.$fraction' 'Z';
-        final displayed =
-            TransactionTimestamp.parseForDeviceDisplay(value);
+        final displayed = TransactionTimestamp.parseForDeviceDisplay(value);
 
         expect(displayed, isNotNull, reason: 'Should accept $value');
         expect(
@@ -357,7 +358,8 @@ void main() {
       );
     });
 
-    test('equivalent UTC and India-offset timestamps identify same instant', () {
+    test('equivalent UTC and India-offset timestamps identify same instant',
+        () {
       final utc = TransactionTimestamp.parseForDeviceDisplay(
         '2026-12-03T12:16:00Z',
       );

@@ -25,7 +25,8 @@ class SelectedGenerationJournalAppendResult {
 
   bool get appendAttempted => true;
   bool get appendAndReadBackVerified =>
-      status == SelectedGenerationJournalAppendStatus.appendedAndReadBackVerified;
+      status ==
+      SelectedGenerationJournalAppendStatus.appendedAndReadBackVerified;
   bool get canInstallSelectedGeneration => false;
   bool get canReplaceCanonicalFiles => false;
   bool get canRollback => false;
@@ -54,7 +55,8 @@ class RestoreCompensationSelectedGenerationJournalAppendExecutor {
     if (snapshots.length != authorization.expectedSnapshotCount ||
         snapshots.length != preparation.expectedSnapshotCount ||
         snapshots.length != 5) {
-      throw StateError('Journal head changed; the authorized append cannot be replayed.');
+      throw StateError(
+          'Journal head changed; the authorized append cannot be replayed.');
     }
 
     final previous = snapshots.last;
@@ -71,7 +73,8 @@ class RestoreCompensationSelectedGenerationJournalAppendExecutor {
             CompensationTransactionOperation.preserveLiveDatabase ||
         previous.completedOperations[1] !=
             CompensationTransactionOperation.preserveLiveReceipts) {
-      throw StateError('Journal head no longer matches the authorized preservation boundary.');
+      throw StateError(
+          'Journal head no longer matches the authorized preservation boundary.');
     }
 
     final proposed = CompensationTransactionJournal.decode(
@@ -94,7 +97,8 @@ class RestoreCompensationSelectedGenerationJournalAppendExecutor {
         proposed.inFlightOperation !=
             CompensationTransactionOperation.installSelectedReceipts ||
         proposed.completedOperations.length != 2) {
-      throw StateError('Proposed journal intent is not the exact next installation intent.');
+      throw StateError(
+          'Proposed journal intent is not the exact next installation intent.');
     }
 
     // From this point onward the outcome may be ambiguous if the platform
@@ -117,7 +121,8 @@ class RestoreCompensationSelectedGenerationJournalAppendExecutor {
       if (readBack.length != 6 ||
           readBack.last.encode() != proposedEncoded ||
           readBack[4].encode() != previousEncoded ||
-          readBack.last.phase != CompensationTransactionPhase.liveReceiptsPreserved ||
+          readBack.last.phase !=
+              CompensationTransactionPhase.liveReceiptsPreserved ||
           readBack.last.inFlightOperation !=
               CompensationTransactionOperation.installSelectedReceipts ||
           readBack.last.completedOperations.length != 2 ||
@@ -129,7 +134,8 @@ class RestoreCompensationSelectedGenerationJournalAppendExecutor {
         );
       }
       return const SelectedGenerationJournalAppendResult(
-        status: SelectedGenerationJournalAppendStatus.appendedAndReadBackVerified,
+        status:
+            SelectedGenerationJournalAppendStatus.appendedAndReadBackVerified,
         snapshotCount: 6,
         detailCode: 'APPEND_READBACK_VERIFIED',
       );
@@ -170,17 +176,20 @@ class RestoreCompensationSelectedGenerationJournalAppendExecutor {
         authorization.transactionFileName != journalStore.transactionFileName ||
         authorization.profileId != preparation.profileId ||
         authorization.transactionFileName != preparation.transactionFileName ||
-        authorization.expectedSnapshotCount != preparation.expectedSnapshotCount ||
+        authorization.expectedSnapshotCount !=
+            preparation.expectedSnapshotCount ||
         authorization.expectedPreviousSnapshotSha256 !=
             preparation.expectedPreviousSnapshotSha256 ||
         authorization.proposedInFlightSnapshotSha256 !=
             preparation.proposedInFlightSnapshotSha256 ||
-        authorization.evidenceBindingSha256 != preparation.evidenceBindingSha256 ||
+        authorization.evidenceBindingSha256 !=
+            preparation.evidenceBindingSha256 ||
         !_isSha256(authorization.expectedPreviousSnapshotSha256) ||
         !_isSha256(authorization.proposedInFlightSnapshotSha256) ||
         !_isSha256(authorization.evidenceBindingSha256) ||
         !_isSha256(authorization.authorizationDigest)) {
-      throw StateError('Journal append authorization or preparation is invalid.');
+      throw StateError(
+          'Journal append authorization or preparation is invalid.');
     }
     return canonical;
   }

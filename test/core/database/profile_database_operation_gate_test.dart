@@ -5,7 +5,9 @@ import 'package:my_money_manager/core/database/profile_database_operation_gate.d
 
 void main() {
   group('ProfileDatabaseOperationGate', () {
-    test('waits for an in-flight transaction before closing the native database', () async {
+    test(
+        'waits for an in-flight transaction before closing the native database',
+        () async {
       final gate = ProfileDatabaseOperationGate();
       final operation = Completer<void>();
       var nativeClosed = false;
@@ -55,7 +57,8 @@ void main() {
       expect(gate.isClosed, isTrue);
     });
 
-    test('releases the operation slot when a database operation fails', () async {
+    test('releases the operation slot when a database operation fails',
+        () async {
       final gate = ProfileDatabaseOperationGate();
 
       await expectLater(
@@ -97,7 +100,8 @@ void main() {
       expect(gate.isClosed, isTrue);
     });
 
-    test('a failed in-flight operation still releases its slot before close', () async {
+    test('a failed in-flight operation still releases its slot before close',
+        () async {
       final gate = ProfileDatabaseOperationGate();
       final failWork = Completer<void>();
       final operation = gate.run<void>(() async {
@@ -114,7 +118,9 @@ void main() {
       expect(gate.isClosed, isTrue);
     });
 
-    test('native close failure leaves the gate closed to work but allows close retry', () async {
+    test(
+        'native close failure leaves the gate closed to work but allows close retry',
+        () async {
       final gate = ProfileDatabaseOperationGate();
       var closeCalls = 0;
 

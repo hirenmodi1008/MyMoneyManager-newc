@@ -81,24 +81,27 @@ class RestoreCompensationSelectedGenerationInstallationGate {
     required String typedConfirmation,
     required bool acknowledgeIrreversibleRisk,
     required Future<bool> Function() isDatabaseSessionClosed,
-    required Future<SelectedGenerationInstallationFreshEvidence>
-        Function() revalidateSelectedGeneration,
+    required Future<SelectedGenerationInstallationFreshEvidence> Function()
+        revalidateSelectedGeneration,
   }) async {
     if (!_validPlan(plan) ||
         !_validReadiness(plan, readiness) ||
         !_matchesChoice(plan, selectedGeneration) ||
         !selectedGeneration.fullyAuthenticated) {
-      return _blocked(plan, 'Initial preservation, readiness, or selected-generation evidence is incomplete.');
+      return _blocked(plan,
+          'Initial preservation, readiness, or selected-generation evidence is incomplete.');
     }
 
     final phrase = requiredPhrase(plan.profileId);
     if (typedConfirmation != phrase || !acknowledgeIrreversibleRisk) {
-      return _blocked(plan, 'The exact profile-bound confirmation phrase and irreversible-risk acknowledgement are required.');
+      return _blocked(plan,
+          'The exact profile-bound confirmation phrase and irreversible-risk acknowledgement are required.');
     }
 
     try {
       if (!await isDatabaseSessionClosed()) {
-        return _blocked(plan, 'The profile database session is not confirmed closed.');
+        return _blocked(
+            plan, 'The profile database session is not confirmed closed.');
       }
 
       final fresh = await revalidateSelectedGeneration();
@@ -113,7 +116,8 @@ class RestoreCompensationSelectedGenerationInstallationGate {
             fresh.selectedGeneration,
             fresh.selectedFingerprint,
           )) {
-        return _blocked(plan, 'Fresh selected-generation authentication or fingerprint comparison failed.');
+        return _blocked(plan,
+            'Fresh selected-generation authentication or fingerprint comparison failed.');
       }
 
       return SelectedGenerationInstallationAuthorization(
@@ -125,7 +129,8 @@ class RestoreCompensationSelectedGenerationInstallationGate {
         choice: plan.choice,
         planSha256: plan.planSha256,
         approvedPhrase: phrase,
-        summary: 'Explicit selection, fresh authentication, preservation readiness, closed-session check, and risk acknowledgement passed. This receipt permits preparation of a separate installation protocol only. No canonical file was changed, installed, rolled back, unlocked, or deleted.',
+        summary:
+            'Explicit selection, fresh authentication, preservation readiness, closed-session check, and risk acknowledgement passed. This receipt permits preparation of a separate installation protocol only. No canonical file was changed, installed, rolled back, unlocked, or deleted.',
       );
     } catch (_) {
       return _blocked(plan, 'Fresh selected-generation checks failed closed.');
@@ -181,8 +186,7 @@ class RestoreCompensationSelectedGenerationInstallationGate {
     CompensationArtifactFingerprint fingerprint,
   ) =>
       authentication.databasePath == fingerprint.databasePath &&
-      authentication.receiptDirectoryPath ==
-          fingerprint.receiptDirectoryPath;
+      authentication.receiptDirectoryPath == fingerprint.receiptDirectoryPath;
 
   bool _sameFingerprint(
     CompensationArtifactFingerprint a,

@@ -137,7 +137,8 @@ class ProfileBackupExportCoordinator {
         destinationPath: databaseFile.path,
       );
       if (!await databaseFile.exists() || await databaseFile.length() == 0) {
-        throw StateError('Encrypted profile database export is missing or empty.');
+        throw StateError(
+            'Encrypted profile database export is missing or empty.');
       }
 
       final entries = <String, List<int>>{
@@ -215,8 +216,7 @@ class ProfileBackupExportCoordinator {
 
       final relative = p.relative(entity.path, from: receiptRoot.path);
       final normalized = relative.split(p.separator).join('/');
-      final archiveName =
-          'private_receipts/${profileId.value}/$normalized';
+      final archiveName = 'private_receipts/${profileId.value}/$normalized';
       final bytes = await File(entity.path).readAsBytes();
       if (bytes.isEmpty) {
         throw StateError('An encrypted receipt file is empty.');
@@ -248,9 +248,10 @@ class ProfileBackupExportCoordinator {
     final prefix = 'private_receipts/${profileId.value}/';
     if (!normalized.startsWith(prefix) ||
         normalized.split('/').any(
-          (part) => part.isEmpty || part == '.' || part == '..',
-        )) {
-      throw StateError('Database contains an unsafe or cross-profile receipt path.');
+              (part) => part.isEmpty || part == '.' || part == '..',
+            )) {
+      throw StateError(
+          'Database contains an unsafe or cross-profile receipt path.');
     }
     return normalized;
   }

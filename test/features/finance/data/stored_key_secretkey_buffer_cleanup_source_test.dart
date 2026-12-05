@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('decoded stored key working buffer is cleared after SecretKey creation', () {
+  test('decoded stored key working buffer is cleared after SecretKey creation',
+      () {
     final source = File(
       'lib/features/finance/data/encrypted_attachment_service.dart',
     ).readAsStringSync();

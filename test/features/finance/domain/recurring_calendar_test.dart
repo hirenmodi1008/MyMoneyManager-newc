@@ -3,7 +3,8 @@ import 'package:my_money_manager/features/finance/domain/recurring_calendar.dart
 
 void main() {
   group('RecurringCalendar', () {
-    test('daily recurrence preserves UTC mode and complete clock precision', () {
+    test('daily recurrence preserves UTC mode and complete clock precision',
+        () {
       final due = DateTime.utc(2026, 12, 5, 23, 58, 41, 234, 567);
       final next = RecurringCalendar.nextOccurrence(due, 'daily');
 

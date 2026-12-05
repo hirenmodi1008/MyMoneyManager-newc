@@ -65,7 +65,8 @@ class MasterPasswordRotationCoordinator {
       );
     }
     final profiles = await _registry.listProfiles(includeArchived: true);
-    final registryIds = profiles.map((profile) => ProfileId(profile.id)).toSet();
+    final registryIds =
+        profiles.map((profile) => ProfileId(profile.id)).toSet();
     final envelopeIds = await inventory.listProfileIdsWithEnvelopes();
     return ProfileKeyInventoryAudit(
       registryProfileIds: registryIds,

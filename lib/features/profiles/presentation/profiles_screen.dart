@@ -62,10 +62,13 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               labelText: 'Master password',
               suffixIcon: IconButton(
                 onPressed: () => setDialogState(() => obscure = !obscure),
-                icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                icon: Icon(obscure
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined),
               ),
             ),
-            onSubmitted: (_) => Navigator.of(dialogContext).pop(controller.text),
+            onSubmitted: (_) =>
+                Navigator.of(dialogContext).pop(controller.text),
           ),
           actions: [
             TextButton(
@@ -133,7 +136,8 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
           autofocus: true,
           textCapitalization: TextCapitalization.words,
           decoration: const InputDecoration(labelText: 'Profile name'),
-          onSubmitted: (_) => Navigator.of(dialogContext).pop(nameController.text),
+          onSubmitted: (_) =>
+              Navigator.of(dialogContext).pop(nameController.text),
         ),
         actions: [
           TextButton(
@@ -141,7 +145,8 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(nameController.text),
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(nameController.text),
             child: const Text('Next'),
           ),
         ],
@@ -186,7 +191,8 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       if (!mounted) return;
       setState(() {
         _working = false;
-        _error = 'Profile creation failed: $error. If the profile was registered, it may need retry or cleanup.';
+        _error =
+            'Profile creation failed: $error. If the profile was registered, it may need retry or cleanup.';
       });
       await _load();
     }
@@ -201,9 +207,12 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text('Profiles', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text('Profiles',
+                style: theme.textTheme.headlineMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            const Text('Each profile has its own encrypted database and isolated financial data.'),
+            const Text(
+                'Each profile has its own encrypted database and isolated financial data.'),
             const SizedBox(height: 18),
             if (_loading) const Center(child: CircularProgressIndicator()),
             if (_error != null) ...[
@@ -220,18 +229,24 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               const Card(
                 child: Padding(
                   padding: EdgeInsets.all(18),
-                  child: Text('No profiles yet. Create your first profile after setting up a master password.'),
+                  child: Text(
+                      'No profiles yet. Create your first profile after setting up a master password.'),
                 ),
               ),
             for (final profile in _profiles)
               Card(
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: Color(profile.colorValue).withValues(alpha: 0.14),
-                    child: Icon(IconData(profile.iconCodePoint, fontFamily: 'MaterialIcons')),
+                    backgroundColor:
+                        Color(profile.colorValue).withValues(alpha: 0.14),
+                    child: Icon(IconData(profile.iconCodePoint,
+                        fontFamily: 'MaterialIcons')),
                   ),
-                  title: Text(profile.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(_activeProfileId == profile.id ? 'Currently open' : 'Encrypted profile'),
+                  title: Text(profile.name,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(_activeProfileId == profile.id
+                      ? 'Currently open'
+                      : 'Encrypted profile'),
                   trailing: _activeProfileId == profile.id
                       ? Icon(Icons.verified, color: theme.colorScheme.primary)
                       : const Icon(Icons.lock_open_outlined),
@@ -288,14 +303,18 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               title: const Text('Offline Recovery Key'),
               subtitle: const Text('Set up or restore registry recovery'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).pushNamed('/security/recovery'),
+              onTap: () =>
+                  Navigator.of(context).pushNamed('/security/recovery'),
             ),
             ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.sync_lock_outlined)),
+              leading:
+                  const CircleAvatar(child: Icon(Icons.sync_lock_outlined)),
               title: const Text('Profile Key Migration'),
-              subtitle: const Text('Inspect migration status and retry failures'),
+              subtitle:
+                  const Text('Inspect migration status and retry failures'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).pushNamed('/security/migration'),
+              onTap: () =>
+                  Navigator.of(context).pushNamed('/security/migration'),
             ),
           ],
         ),

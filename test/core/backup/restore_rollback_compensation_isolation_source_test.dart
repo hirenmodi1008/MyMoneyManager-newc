@@ -15,8 +15,14 @@ void main() {
     final compensation = source.substring(catchStart, catchEnd);
 
     expect(compensation, contains('attemptCompensation'));
-    expect(compensation, contains('await attemptCompensation(() => _databaseFactory.restoreEncryptedDatabase'));
-    expect(compensation, contains('await attemptCompensation(() => _databaseFactory.delete(profileId))'));
+    expect(
+        compensation,
+        contains(
+            'await attemptCompensation(() => _databaseFactory.restoreEncryptedDatabase'));
+    expect(
+        compensation,
+        contains(
+            'await attemptCompensation(() => _databaseFactory.delete(profileId))'));
     expect(compensation, contains('if (rollbackReceiptsInstalled)'));
     expect(compensation, contains('if (currentReceiptsMoved)'));
     expect(compensation, contains('compensationErrors.add(compensationError)'));
@@ -31,6 +37,9 @@ void main() {
     expect(source, contains('final Object originalError;'));
     expect(source, contains('final List<Object> compensationErrors;'));
     expect(source, contains('Error.throwWithStackTrace('));
-    expect(source, contains('Preserve all recovery artifacts and keep the profile locked.'));
+    expect(
+        source,
+        contains(
+            'Preserve all recovery artifacts and keep the profile locked.'));
   });
 }

@@ -48,7 +48,8 @@ void main() {
     verifiedAttachmentCount: 0,
   );
 
-  Future<void> run({required _Lifecycle lifecycle, required _Committer committer}) {
+  Future<void> run(
+      {required _Lifecycle lifecycle, required _Committer committer}) {
     return ProfileRestoreExecutionCoordinator(
       sessionLifecycle: lifecycle,
       committer: committer,

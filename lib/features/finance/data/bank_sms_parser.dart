@@ -43,7 +43,8 @@ class BankSmsParser {
   BankSmsParseResult parseDetailed(String message) {
     final raw = message.trim();
     if (raw.isEmpty) return const BankSmsParseResult.rejected('empty_message');
-    if (raw.length > 5000) return const BankSmsParseResult.rejected('message_too_long');
+    if (raw.length > 5000)
+      return const BankSmsParseResult.rejected('message_too_long');
 
     final lower = raw.toLowerCase();
     // Reject messages that describe credentials, balances, bills, or failed
@@ -63,7 +64,8 @@ class BankSmsParser {
       r'\b(credited|credit(?:ed)?|received|deposited|deposit|refund(ed)?|cashback|credit\s+txn)\b',
     ).hasMatch(lower);
     if (debit == credit) {
-      return const BankSmsParseResult.rejected('ambiguous_transaction_direction');
+      return const BankSmsParseResult.rejected(
+          'ambiguous_transaction_direction');
     }
 
     // Prefer an amount explicitly tied to the transaction action. This avoids
@@ -83,14 +85,15 @@ class BankSmsParser {
     if (amountMatch == null) {
       return const BankSmsParseResult.rejected('transaction_amount_not_found');
     }
-    final amountText =
-        (amountMatch.group(1) ?? amountMatch.group(2) ?? '').replaceAll(',', '');
+    final amountText = (amountMatch.group(1) ?? amountMatch.group(2) ?? '')
+        .replaceAll(',', '');
     final parts = amountText.split('.');
     final whole = int.tryParse(parts.first);
     if (whole == null || whole <= 0 || whole > (1 << 52)) {
       return const BankSmsParseResult.rejected('invalid_transaction_amount');
     }
-    final fraction = parts.length == 1 ? 0 : int.tryParse(parts[1].padRight(2, '0'));
+    final fraction =
+        parts.length == 1 ? 0 : int.tryParse(parts[1].padRight(2, '0'));
     if (fraction == null) {
       return const BankSmsParseResult.rejected('invalid_transaction_amount');
     }
@@ -135,7 +138,8 @@ class BankSmsParser {
       month = int.tryParse(iso.group(2)!);
       day = int.tryParse(iso.group(3)!);
     } else {
-      final numeric = RegExp(r'\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b').firstMatch(raw);
+      final numeric =
+          RegExp(r'\b(\d{1,2})[/-](\d{1,2})[/-](20\d{2})\b').firstMatch(raw);
       if (numeric != null) {
         // Indian bank SMS commonly uses DD/MM/YYYY or DD-MM-YYYY.
         day = int.tryParse(numeric.group(1)!);
@@ -150,8 +154,18 @@ class BankSmsParser {
           day = int.tryParse(named.group(1)!);
           year = int.tryParse(named.group(3)!);
           const months = {
-            'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
-            'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12,
+            'jan': 1,
+            'feb': 2,
+            'mar': 3,
+            'apr': 4,
+            'may': 5,
+            'jun': 6,
+            'jul': 7,
+            'aug': 8,
+            'sep': 9,
+            'oct': 10,
+            'nov': 11,
+            'dec': 12,
           };
           month = months[named.group(2)!.toLowerCase()];
         }
@@ -186,5 +200,4 @@ class BankSmsParser {
     }
     return parsed;
   }
-
 }

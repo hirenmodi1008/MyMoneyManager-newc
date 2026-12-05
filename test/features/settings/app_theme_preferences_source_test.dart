@@ -2,8 +2,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('device theme preference validates and persists System, Light and Dark', () {
-    final source = File('lib/core/preferences/app_theme_preferences.dart').readAsStringSync();
+  test('device theme preference validates and persists System, Light and Dark',
+      () {
+    final source = File('lib/core/preferences/app_theme_preferences.dart')
+        .readAsStringSync();
     expect(source, contains("'app_theme_mode'"));
     expect(source, contains("['system', 'light', 'dark']"));
     expect(source, contains('supportedModes.contains(value)'));

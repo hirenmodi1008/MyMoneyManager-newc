@@ -43,11 +43,15 @@ class _ProfileRestoreRecoveryScreenState
   List<_RecoveryReview> _reviews = const [];
   List<RecoveryMarkerItem> _markers = const [];
   final Map<String, RestoreRollbackAuthenticationReport> _preservedReports = {};
-  final Map<String, PreservedGenerationAuditIntegrityReport> _auditIntegrityReports = {};
+  final Map<String, PreservedGenerationAuditIntegrityReport>
+      _auditIntegrityReports = {};
   final Map<String, RollbackReadinessEvidence> _rollbackReadinessReports = {};
-  final Map<String, RestoreCompensationGenerationComparison> _compensationComparisons = {};
-  final Map<String, NativeJournalPreparationReport> _journalPreparationReports = {};
-  final Map<String, RestoreCompensationTransactionPreflightReport> _preflightReports = {};
+  final Map<String, RestoreCompensationGenerationComparison>
+      _compensationComparisons = {};
+  final Map<String, NativeJournalPreparationReport> _journalPreparationReports =
+      {};
+  final Map<String, RestoreCompensationTransactionPreflightReport>
+      _preflightReports = {};
   final Map<String, PreservedLiveGenerationArtifacts> _preservationReports = {};
   List<_CompensationJournalReview> _compensationJournalReviews = const [];
 
@@ -121,8 +125,8 @@ class _ProfileRestoreRecoveryScreenState
   Future<List<_CompensationJournalReview>>
       _inspectCompensationTransactionJournals() async {
     try {
-      final stagingPath =
-          await RestoreCompensationNativeCapabilityProbe().getStagingDirectoryPath();
+      final stagingPath = await RestoreCompensationNativeCapabilityProbe()
+          .getStagingDirectoryPath();
       if (stagingPath == null || stagingPath.trim().isEmpty) {
         return const [];
       }
@@ -232,8 +236,7 @@ class _ProfileRestoreRecoveryScreenState
                 icon: Icon(obscure ? Icons.visibility : Icons.visibility_off),
               ),
             ),
-            onSubmitted: (value) =>
-                Navigator.of(dialogContext).pop(value),
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
           ),
           actions: [
             TextButton(
@@ -241,8 +244,7 @@ class _ProfileRestoreRecoveryScreenState
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(controller.text),
+              onPressed: () => Navigator.of(dialogContext).pop(controller.text),
               child: const Text('Continue'),
             ),
           ],
@@ -266,12 +268,14 @@ class _ProfileRestoreRecoveryScreenState
     try {
       final scope = ProfileAccessScope.of(context);
       if (scope.databaseSession.activeProfileId != marker.profileId) {
-        throw StateError('Select and unlock this profile before checking rollback readiness.');
+        throw StateError(
+            'Select and unlock this profile before checking rollback readiness.');
       }
       if (!await scope.credentials.verify(password)) {
         throw StateError('Master password verification failed.');
       }
-      databaseKey = List<int>.from(await scope.databaseKeyEnvelopes.unwrapDatabaseKey(
+      databaseKey =
+          List<int>.from(await scope.databaseKeyEnvelopes.unwrapDatabaseKey(
         profileId: marker.profileId,
         verifiedMasterPassword: password,
       ));
@@ -282,7 +286,8 @@ class _ProfileRestoreRecoveryScreenState
       final documents = await getApplicationDocumentsDirectory();
       final stagingRoot = await getTemporaryDirectory();
       final databaseRoot = await cipher.getDatabasesPath();
-      final databasePath = p.join(databaseRoot, 'p_${marker.profileId.value}.db');
+      final databasePath =
+          p.join(databaseRoot, 'p_${marker.profileId.value}.db');
       final receiptPath = p.join(
         documents.path,
         'private_receipts',
@@ -300,8 +305,8 @@ class _ProfileRestoreRecoveryScreenState
           .bytes
           .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
           .join();
-      final evidence = await RestoreCompensationRollbackReadinessVerifier()
-          .verify(
+      final evidence =
+          await RestoreCompensationRollbackReadinessVerifier().verify(
         profileId: marker.profileId,
         markerPath: marker.markerPath,
         expectedMarkerDigest: markerDigest,
@@ -320,14 +325,14 @@ class _ProfileRestoreRecoveryScreenState
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Rollback readiness check failed: $error. No files were changed.';
+        _error =
+            'Rollback readiness check failed: $error. No files were changed.';
       });
     } finally {
       databaseKey?.fillRange(0, databaseKey.length, 0);
       receiptKey?.fillRange(0, receiptKey.length, 0);
     }
   }
-
 
   Future<void> _reviewCompensationGeneration(RecoveryMarkerItem marker) async {
     if (_loading ||
@@ -419,7 +424,8 @@ class _ProfileRestoreRecoveryScreenState
         _loading = false;
       });
 
-      if (!comparison.requiresExplicitUserChoice || comparison.authenticatedChoices.isEmpty) {
+      if (!comparison.requiresExplicitUserChoice ||
+          comparison.authenticatedChoices.isEmpty) {
         return;
       }
 
@@ -440,7 +446,8 @@ class _ProfileRestoreRecoveryScreenState
                     const SizedBox(height: 12),
                     for (final candidate in candidates) ...[
                       Text(
-                        candidate.kind == CompensationGenerationKind.liveGeneration
+                        candidate.kind ==
+                                CompensationGenerationKind.liveGeneration
                             ? 'Live generation'
                             : 'Preserved current generation',
                         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -451,15 +458,20 @@ class _ProfileRestoreRecoveryScreenState
                         RadioListTile<CompensationRecoveryGenerationChoice>(
                           contentPadding: EdgeInsets.zero,
                           title: Text(
-                            candidate.kind == CompensationGenerationKind.liveGeneration
+                            candidate.kind ==
+                                    CompensationGenerationKind.liveGeneration
                                 ? 'Select live generation'
                                 : 'Select preserved current generation',
                           ),
-                          value: candidate.kind == CompensationGenerationKind.liveGeneration
-                              ? CompensationRecoveryGenerationChoice.liveGeneration
-                              : CompensationRecoveryGenerationChoice.preservedCurrentGeneration,
+                          value: candidate.kind ==
+                                  CompensationGenerationKind.liveGeneration
+                              ? CompensationRecoveryGenerationChoice
+                                  .liveGeneration
+                              : CompensationRecoveryGenerationChoice
+                                  .preservedCurrentGeneration,
                           groupValue: choice,
-                          onChanged: (value) => setDialogState(() => choice = value),
+                          onChanged: (value) =>
+                              setDialogState(() => choice = value),
                         ),
                       const SizedBox(height: 8),
                     ],
@@ -508,11 +520,11 @@ class _ProfileRestoreRecoveryScreenState
       final report = await coordinator.authorizeAndPrepare(
         reviewedComparison: comparison,
         explicitChoice: selected,
-        transactionFileName:
-            'recovery_$fileToken.txn.jsonl',
+        transactionFileName: 'recovery_$fileToken.txn.jsonl',
       );
       if (!report.verified) {
-        throw StateError('Native journal preparation report did not pass verification.');
+        throw StateError(
+            'Native journal preparation report did not pass verification.');
       }
       if (mounted) {
         setState(() {
@@ -591,9 +603,9 @@ class _ProfileRestoreRecoveryScreenState
                         confirmationController.text ==
                             'PRESERVE CURRENT DATA ${marker.profileId.value}'
                     ? () => Navigator.of(dialogContext).pop((
-                        confirmationController.text,
-                        acknowledgeRisk,
-                      ))
+                          confirmationController.text,
+                          acknowledgeRisk,
+                        ))
                     : null,
                 child: const Text('Preserve current data'),
               ),
@@ -636,8 +648,10 @@ class _ProfileRestoreRecoveryScreenState
       if (!preservationAuthorization.canBeginPreservation) {
         throw StateError(preservationAuthorization.summary);
       }
-      if (await readDigest(marker.markerPath) != preservationPlan.markerDigest) {
-        throw StateError('Recovery marker changed immediately before preservation.');
+      if (await readDigest(marker.markerPath) !=
+          preservationPlan.markerDigest) {
+        throw StateError(
+            'Recovery marker changed immediately before preservation.');
       }
 
       final journalStore = NativeDurableCompensationTransactionJournalStore(
@@ -645,7 +659,8 @@ class _ProfileRestoreRecoveryScreenState
       );
       final preflightReader = RestoreCompensationTransactionPreflight();
       final preservedArtifacts =
-          await RestoreCompensationLiveGenerationPreservationExecutor().preserve(
+          await RestoreCompensationLiveGenerationPreservationExecutor()
+              .preserve(
         plan: preservationPlan,
         authorization: preservationAuthorization,
         journalStore: journalStore,
@@ -678,7 +693,8 @@ class _ProfileRestoreRecoveryScreenState
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Generation review or preservation failed: $error. Canonical database and receipt files were not replaced. If staging began, retain all journal and staging artifacts for manual review.';
+        _error =
+            'Generation review or preservation failed: $error. Canonical database and receipt files were not replaced. If staging began, retain all journal and staging artifacts for manual review.';
       });
     } finally {
       databaseKey?.fillRange(0, databaseKey.length, 0);
@@ -692,7 +708,8 @@ class _ProfileRestoreRecoveryScreenState
     if (!review.restorePrevious.canProceed ||
         item.status != RestoreRecoveryStatus.journalNeedsManualRecovery ||
         item.hadDatabase != true) {
-      setState(() => _error = 'Previous-generation recovery is not eligible for this journal.');
+      setState(() => _error =
+          'Previous-generation recovery is not eligible for this journal.');
       return;
     }
 
@@ -726,18 +743,22 @@ class _ProfileRestoreRecoveryScreenState
         stagingRoot: await getTemporaryDirectory(),
         documentsDirectory: await getApplicationDocumentsDirectory(),
       );
-      final current = currentItems.where(
-        (candidate) => candidate.profileId == item.profileId,
-      ).toList();
+      final current = currentItems
+          .where(
+            (candidate) => candidate.profileId == item.profileId,
+          )
+          .toList();
       if (current.length != 1 ||
           current.single.journalPath != item.journalPath ||
           current.single.rollbackDatabasePath != item.rollbackDatabasePath ||
           current.single.rollbackReceiptsPath != item.rollbackReceiptsPath ||
           current.single.phase != item.phase) {
-        throw StateError('Recovery journal changed after the screen was scanned. Rescan before continuing.');
+        throw StateError(
+            'Recovery journal changed after the screen was scanned. Rescan before continuing.');
       }
 
-      databaseKey = List<int>.from(await scope.databaseKeyEnvelopes.unwrapDatabaseKey(
+      databaseKey =
+          List<int>.from(await scope.databaseKeyEnvelopes.unwrapDatabaseKey(
         profileId: item.profileId,
         verifiedMasterPassword: password,
       ));
@@ -756,7 +777,8 @@ class _ProfileRestoreRecoveryScreenState
       );
       if (!rollbackReport.fullyAuthenticated ||
           rollbackReport.profileId != item.profileId) {
-        throw StateError('Previous database and receipts did not pass full cryptographic authentication.');
+        throw StateError(
+            'Previous database and receipts did not pass full cryptographic authentication.');
       }
 
       if (!mounted) return;
@@ -791,7 +813,8 @@ class _ProfileRestoreRecoveryScreenState
 
       await scope.databaseSession.closeAll();
       if (scope.databaseSession.openProfileIds.isNotEmpty) {
-        throw StateError('A profile database session is still open. Recovery was stopped.');
+        throw StateError(
+            'A profile database session is still open. Recovery was stopped.');
       }
 
       // Re-inspect after closing handles, then require the same journal and
@@ -802,16 +825,22 @@ class _ProfileRestoreRecoveryScreenState
         stagingRoot: await getTemporaryDirectory(),
         documentsDirectory: await getApplicationDocumentsDirectory(),
       );
-      final finalMatches = finalItems.where(
-        (candidate) => candidate.profileId == item.profileId,
-      ).toList();
+      final finalMatches = finalItems
+          .where(
+            (candidate) => candidate.profileId == item.profileId,
+          )
+          .toList();
       if (finalMatches.length != 1 ||
           finalMatches.single.journalPath != item.journalPath ||
-          finalMatches.single.databaseRollbackExists != item.databaseRollbackExists ||
-          finalMatches.single.receiptRollbackExists != item.receiptRollbackExists ||
+          finalMatches.single.databaseRollbackExists !=
+              item.databaseRollbackExists ||
+          finalMatches.single.receiptRollbackExists !=
+              item.receiptRollbackExists ||
           finalMatches.single.databaseExists != item.databaseExists ||
-          finalMatches.single.liveReceiptDirectoryExists != item.liveReceiptDirectoryExists) {
-        throw StateError('Recovery artifacts changed before execution. No recovery files were moved.');
+          finalMatches.single.liveReceiptDirectoryExists !=
+              item.liveReceiptDirectoryExists) {
+        throw StateError(
+            'Recovery artifacts changed before execution. No recovery files were moved.');
       }
 
       final result = await RestoreRollbackExecutor(
@@ -851,7 +880,8 @@ class _ProfileRestoreRecoveryScreenState
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Recovery did not complete: $error. Preserve all recovery files and review the journal before retrying.';
+        _error =
+            'Recovery did not complete: $error. Preserve all recovery files and review the journal before retrying.';
       });
     } finally {
       databaseKey?.fillRange(0, databaseKey.length, 0);
@@ -898,9 +928,11 @@ class _ProfileRestoreRecoveryScreenState
         stagingRoot: stagingRoot,
         documentsDirectory: documents,
       );
-      final matches = freshMarkers.where(
-        (candidate) => candidate.markerPath == marker.markerPath,
-      ).toList();
+      final matches = freshMarkers
+          .where(
+            (candidate) => candidate.markerPath == marker.markerPath,
+          )
+          .toList();
       if (matches.length != 1 ||
           matches.single.status != RecoveryMarkerStatus.cleanupCompleted ||
           matches.single.profileId != marker.profileId ||
@@ -1004,8 +1036,8 @@ class _ProfileRestoreRecoveryScreenState
       final auditFile = File(
         '${documents.path}/private_restore_audit/profile_${marker.profileId.value}.jsonl',
       );
-      final report =
-          await PreservedGenerationAuthenticationAuditVerifier().verify(auditFile);
+      final report = await PreservedGenerationAuthenticationAuditVerifier()
+          .verify(auditFile);
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -1060,16 +1092,21 @@ class _ProfileRestoreRecoveryScreenState
         stagingRoot: stagingRoot,
         documentsDirectory: documents,
       );
-      final matches = currentMarkers.where(
-        (candidate) => candidate.markerPath == marker.markerPath,
-      ).toList();
+      final matches = currentMarkers
+          .where(
+            (candidate) => candidate.markerPath == marker.markerPath,
+          )
+          .toList();
       if (matches.length != 1 ||
-          matches.single.status != RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup ||
+          matches.single.status !=
+              RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup ||
           matches.single.profileId != marker.profileId) {
-        throw StateError('Recovery marker changed since review. Rescan before cleanup.');
+        throw StateError(
+            'Recovery marker changed since review. Rescan before cleanup.');
       }
 
-      databaseKey = List<int>.from(await scope.databaseKeyEnvelopes.unwrapDatabaseKey(
+      databaseKey =
+          List<int>.from(await scope.databaseKeyEnvelopes.unwrapDatabaseKey(
         profileId: marker.profileId,
         verifiedMasterPassword: password,
       ));
@@ -1086,7 +1123,8 @@ class _ProfileRestoreRecoveryScreenState
 
       // Authenticate the current live generation before asking for destructive
       // cleanup confirmation. This is a fresh check, not trust in marker text.
-      final liveReport = await RestoreRollbackCryptoAuthenticator().authenticate(
+      final liveReport =
+          await RestoreRollbackCryptoAuthenticator().authenticate(
         expectedProfileId: marker.profileId,
         rollbackDatabasePath: liveDatabasePath,
         rollbackReceiptDirectoryPath: liveReceiptPath,
@@ -1099,7 +1137,8 @@ class _ProfileRestoreRecoveryScreenState
           marker.verifiedTableCounts.entries.any(
             (entry) => liveReport.tableCounts[entry.key] != entry.value,
           )) {
-        throw StateError('Live profile does not match the verified recovery marker.');
+        throw StateError(
+            'Live profile does not match the verified recovery marker.');
       }
 
       if (!mounted) return;
@@ -1137,7 +1176,8 @@ class _ProfileRestoreRecoveryScreenState
       sessionClosedForCleanup = true;
       if (scope.databaseSession.openProfileIds.isNotEmpty ||
           scope.databaseFactory.openHandlesCount != 0) {
-        throw StateError('A database handle remains open. Cleanup was stopped.');
+        throw StateError(
+            'A database handle remains open. Cleanup was stopped.');
       }
 
       final lockDirectory = Directory(
@@ -1167,13 +1207,15 @@ class _ProfileRestoreRecoveryScreenState
       if (!result.deletedPreviousDatabase ||
           !result.deletedPreviousReceipts ||
           !result.deletedOriginalJournal) {
-        throw StateError('Cleanup did not confirm deletion of every superseded artifact.');
+        throw StateError(
+            'Cleanup did not confirm deletion of every superseded artifact.');
       }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Verified recovery cleanup completed for ${marker.profileId.value}. Preserved current-generation copies remain available.'),
+          content: Text(
+              'Verified recovery cleanup completed for ${marker.profileId.value}. Preserved current-generation copies remain available.'),
         ),
       );
       await _scan();
@@ -1268,7 +1310,8 @@ class _ProfileRestoreRecoveryScreenState
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
-                child: Text('No pending restore journals were found. A new backup restore can proceed through its normal verification steps.'),
+                child: Text(
+                    'No pending restore journals were found. A new backup restore can proceed through its normal verification steps.'),
               ),
             ),
           for (final review in _reviews) ...[
@@ -1283,7 +1326,8 @@ class _ProfileRestoreRecoveryScreenState
             const SizedBox(height: 20),
             Text(
               'Compensation transaction journals',
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -1304,7 +1348,8 @@ class _ProfileRestoreRecoveryScreenState
                       Text('Profile: ${journal.profileId}'),
                       Text('Journal snapshots: ${journal.snapshotCount}'),
                       Text('Latest phase: ${journal.phase}'),
-                      Text('In-flight operation: ${journal.inFlightOperation ?? 'None recorded'}'),
+                      Text(
+                          'In-flight operation: ${journal.inFlightOperation ?? 'None recorded'}'),
                       if (journal.manualReviewRequired)
                         const Text(
                           'MANUAL REVIEW REQUIRED. This listing is not recovery approval.',
@@ -1320,7 +1365,8 @@ class _ProfileRestoreRecoveryScreenState
             const SizedBox(height: 20),
             Text(
               'Recovery markers and cleanup',
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -1340,7 +1386,8 @@ class _ProfileRestoreRecoveryScreenState
               onVerifyAuditLog: () => _verifyPreservedAuditLog(marker),
               rollbackReadiness: _rollbackReadinessReports[marker.markerPath],
               onVerifyRollbackReadiness: () => _verifyRollbackReadiness(marker),
-              compensationComparison: _compensationComparisons[marker.markerPath],
+              compensationComparison:
+                  _compensationComparisons[marker.markerPath],
               onReviewCompensation: () => _reviewCompensationGeneration(marker),
               journalPreparation: _journalPreparationReports[marker.markerPath],
               preflightReport: _preflightReports[marker.markerPath],
@@ -1437,23 +1484,31 @@ class _RecoveryMarkerCard extends StatelessWidget {
             Row(
               children: [
                 Icon(
-                  completed ? Icons.verified : (canCleanup ? Icons.cleaning_services : Icons.warning_amber_rounded),
+                  completed
+                      ? Icons.verified
+                      : (canCleanup
+                          ? Icons.cleaning_services
+                          : Icons.warning_amber_rounded),
                   color: completed
                       ? theme.colorScheme.primary
-                      : (canCleanup ? theme.colorScheme.tertiary : theme.colorScheme.error),
+                      : (canCleanup
+                          ? theme.colorScheme.tertiary
+                          : theme.colorScheme.error),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Profile: ${marker.profileId.value}',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text('Marker status: ${marker.status.name}'),
-            Text('Authenticated receipts recorded: ${marker.verifiedAttachmentCount ?? 'Unknown'}'),
+            Text(
+                'Authenticated receipts recorded: ${marker.verifiedAttachmentCount ?? 'Unknown'}'),
             if (marker.cleanupCompletedAtUtc != null) ...[
               const SizedBox(height: 6),
               Text(
@@ -1474,11 +1529,13 @@ class _RecoveryMarkerCard extends StatelessWidget {
             ],
             const SizedBox(height: 8),
             Text(marker.explanation),
-            if (marker.status == RecoveryMarkerStatus.compensationNeedsManualReview) ...[
+            if (marker.status ==
+                RecoveryMarkerStatus.compensationNeedsManualReview) ...[
               const Divider(height: 24),
               Text(
                 'Compensation generation review',
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               SizedBox(
@@ -1492,15 +1549,18 @@ class _RecoveryMarkerCard extends StatelessWidget {
               if (compensationComparison != null) ...[
                 const SizedBox(height: 8),
                 Text(compensationComparison!.summary),
-                Text('Authenticated choices: ${compensationComparison!.authenticatedChoices.map((choice) => choice.name).join(', ')}'),
+                Text(
+                    'Authenticated choices: ${compensationComparison!.authenticatedChoices.map((choice) => choice.name).join(', ')}'),
                 const Text(
                   'Count differences are informational only. No generation is selected automatically.',
                 ),
               ],
               if (journalPreparation != null) ...[
                 const SizedBox(height: 8),
-                Text('Prepared journal: ${journalPreparation!.transactionFileName}'),
-                Text('Read-back snapshots: ${journalPreparation!.snapshotCount}'),
+                Text(
+                    'Prepared journal: ${journalPreparation!.transactionFileName}'),
+                Text(
+                    'Read-back snapshots: ${journalPreparation!.snapshotCount}'),
                 Text(
                   journalPreparation!.verified
                       ? 'Fresh authorization and native journal read-back passed. Only current-generation staging preservation is enabled; selected-generation installation remains disabled.'
@@ -1515,10 +1575,14 @@ class _RecoveryMarkerCard extends StatelessWidget {
                   'Artifact preservation preflight',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                Text('Live database SHA-256: ${preflightReport!.liveFingerprint.databaseSha256}'),
-                Text('Live receipts: ${preflightReport!.liveFingerprint.receiptFileCount} files / ${preflightReport!.liveFingerprint.receiptTotalBytes} bytes'),
-                Text('Preserved database SHA-256: ${preflightReport!.preservedFingerprint.databaseSha256}'),
-                Text('Preserved receipts: ${preflightReport!.preservedFingerprint.receiptFileCount} files / ${preflightReport!.preservedFingerprint.receiptTotalBytes} bytes'),
+                Text(
+                    'Live database SHA-256: ${preflightReport!.liveFingerprint.databaseSha256}'),
+                Text(
+                    'Live receipts: ${preflightReport!.liveFingerprint.receiptFileCount} files / ${preflightReport!.liveFingerprint.receiptTotalBytes} bytes'),
+                Text(
+                    'Preserved database SHA-256: ${preflightReport!.preservedFingerprint.databaseSha256}'),
+                Text(
+                    'Preserved receipts: ${preflightReport!.preservedFingerprint.receiptFileCount} files / ${preflightReport!.preservedFingerprint.receiptTotalBytes} bytes'),
                 Text(
                   preflightReport!.summary,
                   style: const TextStyle(fontWeight: FontWeight.w700),
@@ -1534,16 +1598,24 @@ class _RecoveryMarkerCard extends StatelessWidget {
               const Divider(height: 24),
               Text(
                 'Live generation preservation',
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
-              Text('Preserved database: ${preservedLiveGeneration!.databasePath}'),
-              Text('Database bytes: ${preservedLiveGeneration!.databaseLength}'),
-              Text('Database SHA-256: ${preservedLiveGeneration!.databaseSha256}'),
-              Text('Preserved receipt bundle: ${preservedLiveGeneration!.receiptsBundlePath}'),
-              Text('Receipt bundle bytes: ${preservedLiveGeneration!.receiptsBundleLength}'),
-              Text('Receipt bundle SHA-256: ${preservedLiveGeneration!.receiptsBundleSha256}'),
-              Text('Receipt files: ${preservedLiveGeneration!.receiptFileCount}'),
+              Text(
+                  'Preserved database: ${preservedLiveGeneration!.databasePath}'),
+              Text(
+                  'Database bytes: ${preservedLiveGeneration!.databaseLength}'),
+              Text(
+                  'Database SHA-256: ${preservedLiveGeneration!.databaseSha256}'),
+              Text(
+                  'Preserved receipt bundle: ${preservedLiveGeneration!.receiptsBundlePath}'),
+              Text(
+                  'Receipt bundle bytes: ${preservedLiveGeneration!.receiptsBundleLength}'),
+              Text(
+                  'Receipt bundle SHA-256: ${preservedLiveGeneration!.receiptsBundleSha256}'),
+              Text(
+                  'Receipt files: ${preservedLiveGeneration!.receiptFileCount}'),
               const SizedBox(height: 6),
               const Text(
                 'Both live-generation resources were copied to app-private staging and verified. Selected-generation installation, rollback execution, profile unlock and artifact cleanup remain disabled.',
@@ -1552,7 +1624,8 @@ class _RecoveryMarkerCard extends StatelessWidget {
             const Divider(height: 24),
             Text(
               'Rollback readiness verification',
-              style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             SizedBox(
@@ -1565,14 +1638,20 @@ class _RecoveryMarkerCard extends StatelessWidget {
             ),
             if (rollbackReadiness != null) ...[
               const SizedBox(height: 8),
-              Text('Database authentication: ${rollbackReadiness!.databaseAuthenticated ? 'PASS' : 'FAIL'}'),
-              Text('Receipt authentication: ${rollbackReadiness!.receiptsAuthenticated ? 'PASS' : 'FAIL'}'),
-              Text('Database length: ${rollbackReadiness!.databaseLength} bytes'),
+              Text(
+                  'Database authentication: ${rollbackReadiness!.databaseAuthenticated ? 'PASS' : 'FAIL'}'),
+              Text(
+                  'Receipt authentication: ${rollbackReadiness!.receiptsAuthenticated ? 'PASS' : 'FAIL'}'),
+              Text(
+                  'Database length: ${rollbackReadiness!.databaseLength} bytes'),
               Text('Database SHA-256: ${rollbackReadiness!.databaseSha256}'),
               Text('Receipt files: ${rollbackReadiness!.receiptCount}'),
-              Text('Receipt manifest SHA-256: ${rollbackReadiness!.receiptManifestSha256}'),
-              Text('Journal durable persistence: ${rollbackReadiness!.journalDurablyPersisted ? 'PASS' : 'NOT VERIFIED'}'),
-              Text('Staging isolation: ${rollbackReadiness!.stagingIsolated ? 'PASS' : 'FAIL'}'),
+              Text(
+                  'Receipt manifest SHA-256: ${rollbackReadiness!.receiptManifestSha256}'),
+              Text(
+                  'Journal durable persistence: ${rollbackReadiness!.journalDurablyPersisted ? 'PASS' : 'NOT VERIFIED'}'),
+              Text(
+                  'Staging isolation: ${rollbackReadiness!.stagingIsolated ? 'PASS' : 'FAIL'}'),
               const SizedBox(height: 6),
               Text(
                 rollbackReadiness!.complete
@@ -1591,7 +1670,8 @@ class _RecoveryMarkerCard extends StatelessWidget {
               const Divider(height: 24),
               Text(
                 'Preserved current generation',
-                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                style: theme.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               if (preservedReport == null)
@@ -1611,10 +1691,14 @@ class _RecoveryMarkerCard extends StatelessWidget {
                       'Cryptographic authentication passed during this screen session.',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    Text('SQLCipher integrity: ${preservedReport!.databaseIntegrityPassed ? 'PASS' : 'FAIL'}'),
-                    Text('Foreign-key check: ${preservedReport!.foreignKeyCheckPassed ? 'PASS' : 'FAIL'}'),
-                    Text('Authenticated receipts: ${preservedReport!.authenticatedReceiptCount}/${preservedReport!.attachmentCount}'),
-                    Text('Verified table counts: ${preservedReport!.tableCounts.length}'),
+                    Text(
+                        'SQLCipher integrity: ${preservedReport!.databaseIntegrityPassed ? 'PASS' : 'FAIL'}'),
+                    Text(
+                        'Foreign-key check: ${preservedReport!.foreignKeyCheckPassed ? 'PASS' : 'FAIL'}'),
+                    Text(
+                        'Authenticated receipts: ${preservedReport!.authenticatedReceiptCount}/${preservedReport!.attachmentCount}'),
+                    Text(
+                        'Verified table counts: ${preservedReport!.tableCounts.length}'),
                   ],
                 ),
               const SizedBox(height: 6),
@@ -1637,8 +1721,10 @@ class _RecoveryMarkerCard extends StatelessWidget {
                         : theme.colorScheme.error,
                   ),
                 ),
-                Text('Legacy records (not retroactively authenticated): ${auditIntegrityReport!.legacyPrefixRecordCount}'),
-                Text('Hash-linked records: ${auditIntegrityReport!.chainedRecordCount}'),
+                Text(
+                    'Legacy records (not retroactively authenticated): ${auditIntegrityReport!.legacyPrefixRecordCount}'),
+                Text(
+                    'Hash-linked records: ${auditIntegrityReport!.chainedRecordCount}'),
                 if (auditIntegrityReport!.problem != null)
                   Text(auditIntegrityReport!.problem!),
               ],
@@ -1654,7 +1740,8 @@ class _RecoveryMarkerCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: loading ? null : onCleanup,
                   icon: const Icon(Icons.delete_sweep_outlined),
-                  label: const Text('Verify live profile and clean old recovery files'),
+                  label: const Text(
+                      'Verify live profile and clean old recovery files'),
                 ),
               ),
               const SizedBox(height: 6),
@@ -1743,7 +1830,8 @@ class _RecoveryItemCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: loading ? null : onRecoverPrevious,
                   icon: const Icon(Icons.restore),
-                  label: const Text('Authenticate and restore previous generation'),
+                  label: const Text(
+                      'Authenticate and restore previous generation'),
                 ),
               ),
             const Text(
@@ -1786,9 +1874,8 @@ class _DecisionSummary extends StatelessWidget {
             Text(
               ready ? 'Preflight ready' : 'Blocked',
               style: TextStyle(
-                color: ready
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.error,
+                color:
+                    ready ? theme.colorScheme.primary : theme.colorScheme.error,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -1801,10 +1888,10 @@ class _DecisionSummary extends StatelessWidget {
   }
 }
 
-
 String _elapsedSince(DateTime completedUtc, DateTime nowUtc) {
   final elapsed = nowUtc.toUtc().difference(completedUtc.toUtc());
-  if (elapsed.isNegative) return 'Timestamp is in the future; manual review required';
+  if (elapsed.isNegative)
+    return 'Timestamp is in the future; manual review required';
   final days = elapsed.inDays;
   final hours = elapsed.inHours.remainder(24);
   final minutes = elapsed.inMinutes.remainder(60);

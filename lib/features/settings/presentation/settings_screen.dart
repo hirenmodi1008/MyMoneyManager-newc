@@ -32,15 +32,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final pattern = await DateFormatPreferences.load();
       final locale = await AppLanguagePreferences.load();
       final themeMode = await AppThemePreferences.load();
-      if (mounted) setState(() { _pattern = pattern; _languageCode = locale.languageCode; _themeMode = AppThemePreferences.valueOf(themeMode); _loading = false; });
+      if (mounted)
+        setState(() {
+          _pattern = pattern;
+          _languageCode = locale.languageCode;
+          _themeMode = AppThemePreferences.valueOf(themeMode);
+          _loading = false;
+        });
     } catch (error) {
-      if (mounted) setState(() { _loading = false; _error = error.toString(); });
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _error = error.toString();
+        });
     }
   }
 
   Future<void> _selectLanguage(String? value) async {
     if (value == null || value == _languageCode) return;
-    setState(() { _languageCode = value; _saving = true; _error = null; });
+    setState(() {
+      _languageCode = value;
+      _saving = true;
+      _error = null;
+    });
     try {
       await AppLanguagePreferences.save(value);
     } catch (error) {
@@ -52,7 +66,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _selectTheme(String? value) async {
     if (value == null || value == _themeMode) return;
-    setState(() { _themeMode = value; _saving = true; _error = null; });
+    setState(() {
+      _themeMode = value;
+      _saving = true;
+      _error = null;
+    });
     try {
       await AppThemePreferences.save(value);
     } catch (error) {
@@ -64,7 +82,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _select(String? value) async {
     if (value == null || value == _pattern) return;
-    setState(() { _pattern = value; _saving = true; _error = null; });
+    setState(() {
+      _pattern = value;
+      _saving = true;
+      _error = null;
+    });
     try {
       await DateFormatPreferences.save(value);
     } catch (error) {
@@ -83,13 +105,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(tr('Bank SMS import'), style: Theme.of(context).textTheme.titleLarge),
+          Text(tr('Bank SMS import'),
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           Card(
             child: ListTile(
               leading: const Icon(Icons.sms_outlined),
               title: Text(tr('Import transaction from SMS')),
-              subtitle: Text(tr('Paste a bank SMS and review the detected transaction. No inbox permission is needed.')),
+              subtitle: Text(tr(
+                  'Paste a bank SMS and review the detected transaction. No inbox permission is needed.')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/transactions/import-sms'),
             ),
@@ -98,7 +122,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ListTile(
               leading: const Icon(Icons.file_upload_outlined),
               title: Text(tr('Import TrackWallet CSV')),
-              subtitle: Text(tr('Preview and import transactions from a CSV export.')),
+              subtitle: Text(
+                  tr('Preview and import transactions from a CSV export.')),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/transactions/import-trackwallet'),
             ),
@@ -115,7 +140,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 24),
           Text(tr('Language'), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          Text(tr('Language applies across the app and is saved on this device.')),
+          Text(tr(
+              'Language applies across the app and is saved on this device.')),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: _languageCode,
@@ -130,7 +156,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 24),
           Text(tr('Appearance'), style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          Text(tr('Choose System, Light or Dark appearance. This preference is saved on this device and is independent of the selected finance profile.')),
+          Text(tr(
+              'Choose System, Light or Dark appearance. This preference is saved on this device and is independent of the selected finance profile.')),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             value: _themeMode,
@@ -143,9 +170,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: _saving ? null : _selectTheme,
           ),
           const SizedBox(height: 24),
-          Text(tr('Date format'), style: Theme.of(context).textTheme.titleLarge),
+          Text(tr('Date format'),
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
-          Text(tr('Choose how dates appear in the app. This preference is stored on this device and is independent of the selected finance profile.')),
+          Text(tr(
+              'Choose how dates appear in the app. This preference is stored on this device and is independent of the selected finance profile.')),
           const SizedBox(height: 16),
           if (_loading)
             const Center(child: CircularProgressIndicator())
@@ -154,9 +183,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: _pattern,
               decoration: InputDecoration(labelText: tr('Display format')),
               items: const [
-                DropdownMenuItem(value: 'dd/MM/yyyy', child: Text('DD/MM/YYYY')),
-                DropdownMenuItem(value: 'MM/dd/yyyy', child: Text('MM/DD/YYYY')),
-                DropdownMenuItem(value: 'yyyy-MM-dd', child: Text('YYYY-MM-DD')),
+                DropdownMenuItem(
+                    value: 'dd/MM/yyyy', child: Text('DD/MM/YYYY')),
+                DropdownMenuItem(
+                    value: 'MM/dd/yyyy', child: Text('MM/DD/YYYY')),
+                DropdownMenuItem(
+                    value: 'yyyy-MM-dd', child: Text('YYYY-MM-DD')),
               ],
               onChanged: _saving ? null : _select,
             ),
@@ -167,14 +199,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               subtitle: Text(DateFormatPreferences.format(sample, _pattern),
                   style: Theme.of(context).textTheme.headlineSmall),
               trailing: _saving
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.check_circle_outline),
             ),
           ),
-          if (_error != null) Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(_error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
         ],
       ),
     );

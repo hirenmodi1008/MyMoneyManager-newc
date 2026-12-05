@@ -7,7 +7,8 @@ import 'registry_encryption_key_provider.dart';
 
 /// Registry key stored using the platform secure-storage plugin
 /// (Android Keystore-backed storage / iOS Keychain).
-class FlutterSecureRegistryKeyProvider implements WritableRegistryEncryptionKeyProvider {
+class FlutterSecureRegistryKeyProvider
+    implements WritableRegistryEncryptionKeyProvider {
   FlutterSecureRegistryKeyProvider({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();
 
@@ -21,7 +22,8 @@ class FlutterSecureRegistryKeyProvider implements WritableRegistryEncryptionKeyP
   @override
   Future<void> storeKey(List<int> keyBytes) async {
     if (keyBytes.length != 32) {
-      throw ArgumentError.value(keyBytes.length, 'keyBytes', 'Registry key must be 256 bits.');
+      throw ArgumentError.value(
+          keyBytes.length, 'keyBytes', 'Registry key must be 256 bits.');
     }
     await _storage.write(key: _keyName, value: base64UrlEncode(keyBytes));
     final persisted = await _storage.read(key: _keyName);
@@ -41,7 +43,8 @@ class FlutterSecureRegistryKeyProvider implements WritableRegistryEncryptionKeyP
       return List<int>.unmodifiable(decoded);
     }
     final random = Random.secure();
-    final bytes = List<int>.generate(32, (_) => random.nextInt(256), growable: false);
+    final bytes =
+        List<int>.generate(32, (_) => random.nextInt(256), growable: false);
     await _storage.write(key: _keyName, value: base64UrlEncode(bytes));
     // Read-after-write prevents continuing if secure storage did not persist it.
     final persisted = await _storage.read(key: _keyName);
