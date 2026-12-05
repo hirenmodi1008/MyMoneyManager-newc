@@ -24,7 +24,7 @@ class ProfileDatabaseVerificationItem {
 
   final String profileId;
   final String profileName;
-  final var status = ProfileDatabaseVerificationStatus.failed;
+  final ProfileDatabaseVerificationStatus status;
   final String? error;
 }
 
@@ -104,7 +104,7 @@ class ProfileDatabaseKeyVerifier {
     for (var index = 0; index < profiles.length; index++) {
       final profile = profiles[index];
       final id = ProfileId(profile.id);
-      ProfileDatabaseVerificationStatus status;
+      var status = ProfileDatabaseVerificationStatus.failed;
       String? error;
       ProfileDatabaseHandle? handle;
       List<int>? databaseKey;
