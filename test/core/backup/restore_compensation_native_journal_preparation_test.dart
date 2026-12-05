@@ -8,7 +8,7 @@ void main() {
       transactionFileName: 'profile_txn.txn.jsonl',
       profileId: 'profile_1',
       markerPath: '/private/marker.json',
-      markerDigest: 'a' * 64,
+      markerDigest: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       snapshotCount: 1,
       durableNativeCapabilities: true,
     );
@@ -17,7 +17,7 @@ void main() {
       transactionFileName: 'profile_txn.txn.jsonl',
       profileId: 'profile_1',
       markerPath: '/private/marker.json',
-      markerDigest: 'a' * 64,
+      markerDigest: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
       snapshotCount: 2,
       durableNativeCapabilities: true,
     );

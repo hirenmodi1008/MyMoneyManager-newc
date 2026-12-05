@@ -10,7 +10,7 @@ void main() {
     CompensationGenerationKind kind,
     CompensationGenerationStatus status, {
     Map<String, int> counts = const {'money_transactions': 4},
-    String markerDigest = 'a' * 64,
+    String markerDigest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
   }) =>
       CompensationGenerationAuthentication(
         kind: kind,

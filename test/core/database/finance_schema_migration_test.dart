@@ -115,8 +115,9 @@ void main() {
 
       expect(
         database.statements.any(
-          sql.contains(
-              'ALTER TABLE budgets ADD COLUMN currency_code TEXT NOT NULL DEFAULT'),
+          (sql) => sql.contains(
+            'ALTER TABLE budgets ADD COLUMN currency_code TEXT NOT NULL DEFAULT',
+          ),
         ),
         isTrue,
       );
