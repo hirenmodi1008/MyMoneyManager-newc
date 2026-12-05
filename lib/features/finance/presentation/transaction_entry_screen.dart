@@ -38,7 +38,7 @@ class _TransactionEntryScreenState extends State<TransactionEntryScreen> {
   List<Map<String, Object?>> _accounts = [], _categories = [];
   bool _loading = true, _saving = false;
   String _datePattern = DateFormatPreferences.defaultPattern;
-  String? _error;
+  String? _loadError;
   String _id(String prefix) =>
       '${prefix}_${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32).toRadixString(16)}';
 
@@ -135,13 +135,13 @@ class _TransactionEntryScreenState extends State<TransactionEntryScreen> {
           _category =
               categories.isEmpty ? null : categories.first['id'] as String;
         _loading = false;
-        _error = null;
+        _loadError = null;
       });
     } catch (e) {
       if (mounted)
         setState(() {
           _loading = false;
-          _error = e.toString();
+          _loadError = e.toString();
         });
     }
   }
@@ -638,10 +638,10 @@ class _TransactionEntryScreenState extends State<TransactionEntryScreen> {
                     decoration: InputDecoration(
                         labelText: context.tr('Reference / UTR (optional)'),
                         border: const OutlineInputBorder())),
-                if (_error != null)
+                if (_loadError != null)
                   Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(_error!, style: TextStyle(color: cs.error))),
+                      child: Text(_loadError!, style: TextStyle(color: cs.error))),
                 const SizedBox(height: 22),
                 FilledButton.icon(
                     onPressed: _saving ? null : _save,
