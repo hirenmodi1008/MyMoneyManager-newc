@@ -227,7 +227,7 @@ class TrackWalletCsvImporter {
     // commas and changing the imported financial amount.
     const groupedInteger =
         r'(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})';
-    if (!RegExp('^$groupedInteger(?:\\.\\d{1,2})?$').hasMatch(clean)) {
+    if (!RegExp('^$groupedInteger(?:\\.\\d{1,2})?\$').hasMatch(clean)) {
       throw const FormatException(
         'Amount is not a valid number with up to 2 decimals and valid digit grouping.',
       );
