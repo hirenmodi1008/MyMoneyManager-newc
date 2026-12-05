@@ -312,6 +312,9 @@ void main() {
         'queued budget alert is retained without rescheduling while OS still has it',
         () {
       const ruleId = 'budget:food:2026-12-01:80';
+      final notificationId = NotificationSchedulePlanner.stableNotificationId(
+        'reminder:profile-a:$ruleId',
+      );
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
         now: now,
@@ -339,9 +342,6 @@ void main() {
 
     test('queued budget alert is not recreated after OS no longer has it', () {
       const ruleId = 'budget:food:2026-12-01:80';
-      final notificationId = NotificationSchedulePlanner.stableNotificationId(
-        'reminder:profile-a:$ruleId',
-      );
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
         now: now,
