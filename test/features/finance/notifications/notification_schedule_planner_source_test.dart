@@ -24,7 +24,19 @@ void main() {
   test('planner creates optional local daily summary and validates HH:mm', () {
     final source = File(path).readAsStringSync();
     expect(source, contains("preferences['daily_summary_enabled']"));
-    expect(source, contains("RegExp(r'^([01]\\d|2[0-3]):([0-5]\\d)$')"));
+    expect(source, contains(r"""RegExp(r'^([01]\d|2[0-3]):([0-5]\d)
+    expect(source, contains("'daily_summary_time'"));
+  });
+
+  test('notification payload contains IDs only, not financial values', () {
+    final source = File(path).readAsStringSync();
+    expect(source, contains("'profile_id': profileId, 'rule_id': ruleId"));
+    expect(source, isNot(contains("'amount_minor'")));
+    expect(source, isNot(contains("'account_id'")));
+    expect(source, contains('abstract interface class NotificationPlatformGateway'));
+  });
+}
+)"""));
     expect(source, contains("'daily_summary_time'"));
   });
 
