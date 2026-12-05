@@ -28,8 +28,6 @@ enum ReceiptsInspectionFailure {
   platformUnavailable,
 }
 
-/// A filesystem identity is meaningful only when it came from fstat on an
-/// opened descriptor, not from a prior path-based stat/lstat call.
 class ReceiptsDirectoryObjectIdentity {
   const ReceiptsDirectoryObjectIdentity({
     required this.deviceId,
@@ -44,8 +42,6 @@ class ReceiptsDirectoryObjectIdentity {
   bool get isUsable => deviceId >= 0 && inode > 0;
 }
 
-/// Evidence for one directory entry, obtained relative to an already-open
-/// parent descriptor with no-follow semantics.
 class ReceiptsDescriptorRelativeEntryEvidence {
   const ReceiptsDescriptorRelativeEntryEvidence({
     required this.name,
@@ -53,7 +49,7 @@ class ReceiptsDescriptorRelativeEntryEvidence {
     required this.identity,
     required this.parentDescriptorIdentity,
     required this.openedWithNoFollow,
-    required this inspectedRelativeToPinnedParent,
+    required this.verifiedFromPinnedParent,
   });
 
   final String name;
@@ -61,7 +57,7 @@ class ReceiptsDescriptorRelativeEntryEvidence {
   final ReceiptsDirectoryObjectIdentity? identity;
   final ReceiptsDirectoryObjectIdentity parentDescriptorIdentity;
   final bool openedWithNoFollow;
-  final bool inspectedRelativeToPinnedParent;
+  final bool verifiedFromPinnedParent;
 
   bool get isVerifiedRealDirectory =>
       kind == ReceiptsInspectionEntryKind.directory &&
@@ -69,11 +65,9 @@ class ReceiptsDescriptorRelativeEntryEvidence {
       identity?.isUsable == true &&
       parentDescriptorIdentity.isUsable &&
       openedWithNoFollow &&
-      inspectedRelativeToPinnedParent;
+      verifiedFromPinnedParent;
 }
 
-/// Combined inspection evidence for the trusted profile receipts root and the
-/// generated staging child. Paths are intentionally not accepted as inputs.
 class ReceiptsDescriptorRelativeInspectionReport {
   const ReceiptsDescriptorRelativeInspectionReport({
     required this.profileId,
@@ -123,13 +117,9 @@ class ReceiptsDescriptorRelativeInspectionReport {
   bool get canExecuteDirectoryTransaction => false;
 }
 
-/// Requirements for a future native implementation. This is not a runtime
-/// capability probe and does not assert that the APIs exist on either platform.
 class ReceiptsDescriptorRelativeInspectionContract {
   const ReceiptsDescriptorRelativeInspectionContract();
 
-  /// Trusted Android root sources for a future implementation. These are
-  /// design requirements, not currently available native capabilities.
   List<String> get requiredAndroidTrustedRootSources => const [
         'Context-derived application documents directory for private_receipts/<profile UUIDv4>',
         'Context-derived noBackupFilesDir for restore_staging/<generated extracted directory>',
