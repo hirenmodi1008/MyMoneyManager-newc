@@ -131,7 +131,7 @@ class TrackWalletCsvImporter {
               'Transfer rows require explicit From Account and To Account columns.');
         }
         if (kind == 'transfer' &&
-            sourceAccountName.toLowerCase() ==
+            sourceAccountName!.toLowerCase() ==
                 destinationAccountName!.toLowerCase()) {
           throw const FormatException(
               'Transfer source and destination accounts must be different.');
