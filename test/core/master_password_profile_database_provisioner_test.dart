@@ -117,28 +117,42 @@ class _MemoryHandle implements ProfileDatabaseHandle {
   @override
   Future<void> close() async {}
   @override
-
   Future<void> verifyIntegrity() async {}
   @override
   Future<int> insert(String table, Map<String, Object?> values) async => 1;
   @override
-  Future<List<Map<String, Object?>>> query(String table, {
-    List<String>? columns, String? where, List<Object?>? whereArgs,
-    String? orderBy, int? limit,
-  }) async => [];
+  Future<List<Map<String, Object?>>> query(
+    String table, {
+    List<String>? columns,
+    String? where,
+    List<Object?>? whereArgs,
+    String? orderBy,
+    int? limit,
+  }) async =>
+      [];
   @override
-  Future<int> update(String table, Map<String, Object?> values, {
-    required String where, required List<Object?> whereArgs,
-  }) async => 0;
+  Future<int> update(
+    String table,
+    Map<String, Object?> values, {
+    required String where,
+    required List<Object?> whereArgs,
+  }) async =>
+      0;
   @override
-  Future<int> delete(String table, {
-    required String where, required List<Object?> whereArgs,
-  }) async => 0;
+  Future<int> delete(
+    String table, {
+    required String where,
+    required List<Object?> whereArgs,
+  }) async =>
+      0;
   @override
   Future<void> execute(String sql, [List<Object?>? arguments]) async {}
   @override
   Future<List<Map<String, Object?>>> rawQuery(String sql,
-    [List<Object?>? arguments]) async => [];
+          [List<Object?>? arguments]) async =>
+      [];
   @override
-  Future<T> transaction<T>(Future<T> Function(ProfileDatabaseHandle txn) action) => action(this);
+  Future<T> transaction<T>(
+          Future<T> Function(ProfileDatabaseHandle txn) action) =>
+      action(this);
 }
