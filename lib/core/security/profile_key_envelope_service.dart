@@ -264,8 +264,7 @@ class ProfileKeyEnvelopeService {
   Future<Set<ProfileId>?> listProfileIdsWithEnvelopes() async {
     final store = _envelopeStore;
     if (store is! ProfileKeyEnvelopeInventory) return null;
-    return (store as ProfileKeyEnvelopeInventory)
-        .listProfileIdsWithEnvelopes();
+    return (store as ProfileKeyEnvelopeInventory).listProfileIdsWithEnvelopes();
   }
 
   Future<List<int>> _deriveWrappingKey(String password) async {

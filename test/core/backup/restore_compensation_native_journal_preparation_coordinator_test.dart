@@ -8,7 +8,8 @@ import '../../../lib/core/profiles/profile_id.dart';
 
 void main() {
   const profile = ProfileId('profile-1');
-  const digest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const digest =
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
   CompensationGenerationAuthentication report(
     CompensationGenerationKind kind, {
