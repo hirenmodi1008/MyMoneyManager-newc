@@ -133,7 +133,7 @@ class RestoreRollbackReceiptInventoryBuilder {
         throw StateError('A rollback receipt changed size during inventory.');
       }
       sink.close();
-      final digest = await sink.hash;
+      final digest = await sink.hash();
       files.add(RestoreReceiptFileRecord(
         relativePath: relative,
         length: actualLength,
