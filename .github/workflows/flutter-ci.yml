@@ -71,7 +71,7 @@ jobs:
           dart --version
           java -version
       - name: Run Flutter checks and Android build
-        run: ./scripts/verify_flutter.sh --android
+        run: bash ./scripts/verify_flutter.sh --android
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -101,7 +101,7 @@ jobs:
           xcodebuild -version
           pod --version
       - name: Run Flutter checks and iOS simulator build
-        run: ./scripts/verify_flutter.sh --ios
+        run: bash ./scripts/verify_flutter.sh --ios
       - name: Upload iOS simulator app
         uses: actions/upload-artifact@v4
         with:
