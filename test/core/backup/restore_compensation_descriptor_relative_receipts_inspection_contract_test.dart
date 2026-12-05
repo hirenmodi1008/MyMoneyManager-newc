@@ -18,7 +18,7 @@ ReceiptsDescriptorRelativeEntryEvidence _directoryEvidence(
     ),
     parentDescriptorIdentity: parent,
     openedWithNoFollow: true,
-    inspectedRelativeToPinnedParent: true,
+    verifiedFromPinnedParent: true,
   );
 }
 
@@ -42,7 +42,7 @@ void main() {
         entryKind: ReceiptsInspectionEntryKind.directory,
       ),
       openedWithNoFollow: false,
-      inspectedRelativeToPinnedParent: false,
+      verifiedFromPinnedParent: false,
     );
     expect(pathBasedOnly.isVerifiedRealDirectory, isFalse);
   });
