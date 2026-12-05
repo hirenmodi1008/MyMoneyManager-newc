@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+TARGET="${1:---checks}"
+case "$TARGET" in
+  --checks|--android|--ios|--all) ;;
+  *)
+    echo "Usage: $0 [--checks|--android|--ios|--all]" >&2
+    exit 2
+    ;;
+esac
+
+if ! command -v flutter >/dev/null 2>&1 || ! command -v dart >/dev/null 2>&1; then
+  echo "Flutter and Dart must be on PATH. Run ./scripts/setup_flutter.sh first." >&2
+  exit 10
+fi
+
+EXPECTED_VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/.flutter-version")"
+ACTUAL_VERSION="$(flutter --version --machine | python3 -c 'import json,sys; print(json.load(sys.stdin)["frameworkVersion"])')"
+if [ "$ACTUAL_VERSION" != "$EXPECTED_VERSION" ]; then
+  echo "Flutter version mismatch: expected $EXPECTED_VERSION, found $ACTUAL_VERSION." >&2
+  exit 11
+fi
+
+flutter --version
+dart --version
+flutter pub get
+
+FORMAT_PATHS=(lib test)
+if [ -d integration_test ]; then
+  FORMAT_PATHS+=(integration_test)
+fi
+dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}"
+flutter analyze --fatal-infos
+flutter test --reporter expanded
+
+ensure_android_wrapper() {
+  local wrapper="$ROOT_DIR/android/gradlew"
+  local wrapper_jar="$ROOT_DIR/android/gradle/wrapper/gradle-wrapper.jar"
+  if [ -x "$wrapper" ] && [ -f "$wrapper_jar" ]; then
+    return
+  fi
+
+  echo "Android Gradle wrapper files are missing; generating canonical wrapper files from the pinned Flutter SDK template."
+  local temp_dir
+  temp_dir="$(mktemp -d)"
+  trap 'rm -rf "$temp_dir"' RETURN
+  flutter create --platforms=android --project-name mmm_wrapper "$temp_dir/wrapper_project"
+  mkdir -p "$ROOT_DIR/android/gradle/wrapper"
+  cp "$temp_dir/wrapper_project/android/gradlew" "$wrapper"
+  cp "$temp_dir/wrapper_project/android/gradle/wrapper/gradle-wrapper.jar" "$wrapper_jar"
+  if [ -f "$temp_dir/wrapper_project/android/gradlew.bat" ]; then
+    cp "$temp_dir/wrapper_project/android/gradlew.bat" "$ROOT_DIR/android/gradlew.bat"
+  fi
+  chmod +x "$wrapper"
+  rm -rf "$temp_dir"
+  trap - RETURN
+}
+
+build_android() {
+  local sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+  if [ -z "$sdk" ] || [ ! -d "$sdk" ]; then
+    echo "Android build requested but ANDROID_SDK_ROOT/ANDROID_HOME is not configured to an existing SDK directory." >&2
+    exit 20
+  fi
+  if ! command -v java >/dev/null 2>&1; then
+    echo "Android build requested but Java is missing from PATH." >&2
+    exit 21
+  fi
+  ensure_android_wrapper
+  flutter build apk --debug
+}
+
+build_ios() {
+  if [ "$(uname -s)" != "Darwin" ] || ! command -v xcodebuild >/dev/null 2>&1; then
+    echo "iOS simulator build requires macOS and Xcode command-line tools." >&2
+    exit 30
+  fi
+  if ! command -v pod >/dev/null 2>&1; then
+    echo "iOS simulator build requires CocoaPods." >&2
+    exit 31
+  fi
+  flutter build ios --simulator --no-codesign
+}
+
+case "$TARGET" in
+  --android) build_android ;;
+  --ios) build_ios ;;
+  --all) build_android; build_ios ;;
+  --checks) echo "Flutter checks passed. No platform build was requested." ;;
+esac

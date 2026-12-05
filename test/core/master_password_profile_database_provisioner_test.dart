@@ -1,0 +1,117 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:my_money_manager/core/database/master_password_profile_database_provisioner.dart';
+import 'package:my_money_manager/core/database/profile_database.dart';
+import 'package:my_money_manager/core/profiles/profile_id.dart';
+import 'package:my_money_manager/core/security/master_credential_service.dart';
+import 'package:my_money_manager/core/security/master_credential_store.dart';
+import 'package:my_money_manager/core/security/profile_key_envelope_service.dart';
+
+void main() {
+  test('creates and opens database using wrapped key, not raw key storage', () async {
+    final credentialStore = _MemoryCredentialStore();
+    final credentials = MasterCredentialService(store: credentialStore);
+    await credentials.setMasterPassword('correct horse battery');
+    final envelopeStore = _MemoryEnvelopeStore();
+    final envelopes = ProfileKeyEnvelopeService(
+      credentialStore: credentialStore,
+      envelopeStore: envelopeStore,
+    );
+    final db = _MemoryDatabaseFactory();
+    final provisioner = MasterPasswordProfileDatabaseProvisioner(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: db,
+    );
+    final id = ProfileId('profile-test');
+
+    final created = await provisioner.create(
+      profileId: id,
+      verifiedMasterPassword: 'correct horse battery',
+    );
+    expect(created.ownerProfileId, id);
+    expect(await envelopes.contains(id), isTrue);
+
+    await created.close();
+    final opened = await provisioner.open(
+      profileId: id,
+      masterPassword: 'correct horse battery',
+    );
+    expect(opened.ownerProfileId, id);
+  });
+
+  test('rejects wrong master password before database access', () async {
+    final credentialStore = _MemoryCredentialStore();
+    final credentials = MasterCredentialService(store: credentialStore);
+    await credentials.setMasterPassword('correct horse battery');
+    final db = _MemoryDatabaseFactory();
+    final provisioner = MasterPasswordProfileDatabaseProvisioner(
+      credentials: credentials,
+      envelopes: ProfileKeyEnvelopeService(
+        credentialStore: credentialStore,
+        envelopeStore: _MemoryEnvelopeStore(),
+      ),
+      databaseFactory: db,
+    );
+    await expectLater(
+      provisioner.open(profileId: ProfileId('p'), masterPassword: 'incorrect'),
+      throwsStateError,
+    );
+    expect(db.openCalls, 0);
+  });
+}
+
+class _MemoryCredentialStore implements MasterCredentialStore {
+  String? record;
+  @override
+  Future<String?> readRecord() async => record;
+  @override
+  Future<void> writeRecord(String value) async => record = value;
+  @override
+  Future<void> deleteRecord() async => record = null;
+}
+
+class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
+  final Map<String, String> records = {};
+  @override
+  Future<bool> contains(ProfileId id) async => records.containsKey(id.value);
+  @override
+  Future<void> delete(ProfileId id) async => records.remove(id.value);
+  @override
+  Future<String?> read(ProfileId id) async => records[id.value];
+  @override
+  Future<void> write(ProfileId id, String value) async => records[id.value] = value;
+}
+
+class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
+  final Map<String, List<int>> keys = {};
+  int openCalls = 0;
+  @override
+  Future<void> createEmpty(ProfileId id, List<int> key) async {
+    keys[id.value] = List.of(key);
+  }
+  @override
+  Future<void> delete(ProfileId id) async {
+    keys.remove(id.value);
+  }
+  @override
+  Future<ProfileDatabaseHandle> open(ProfileId id, List<int> key) async {
+    openCalls++;
+    final expected = keys[id.value];
+    if (expected == null || base64Encode(expected) != base64Encode(key)) {
+      throw StateError('Database key mismatch.');
+    }
+    return _MemoryHandle(id);
+  }
+}
+
+class _MemoryHandle implements ProfileDatabaseHandle {
+  _MemoryHandle(this.ownerProfileId);
+  @override
+  final ProfileId ownerProfileId;
+  @override
+  Future<void> close() async {}
+  @override
+  Future<void> verifyIntegrity() async {}
+}

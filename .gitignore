@@ -1,0 +1,44 @@
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+build/
+coverage/
+*.iml
+.idea/
+.vscode/
+android/.gradle/
+android/local.properties
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+secrets/
+credentials/
+
+# Local databases and private backups
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.backup
+*.bak
+
+# Local signing and service credentials
+google-services.json
+GoogleService-Info.plist
+
+# Generated Python cache
+__pycache__/
+*.py[cod]

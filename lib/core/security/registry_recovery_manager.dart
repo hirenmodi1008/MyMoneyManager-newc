@@ -1,0 +1,266 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:path/path.dart' as path;
+import 'package:path_provider/path_provider.dart';
+
+import 'registry_encryption_key_provider.dart';
+import 'pending_recovery_key_store.dart';
+
+/// Creates and consumes an offline recovery key for the encrypted profile
+/// registry. The recovery key is a random 256-bit secret, not a password.
+/// The UI must display the pending value and clear it only after acknowledgement.
+class RegistryRecoveryManager {
+  RegistryRecoveryManager({
+    required WritableRegistryEncryptionKeyProvider keyStore,
+    Directory? directory,
+    PendingRecoveryKeyStore? pendingKeyStore,
+  })  : _keyStore = keyStore,
+        _directoryOverride = directory,
+        _pendingKeyStore = pendingKeyStore ?? FlutterSecurePendingRecoveryKeyStore();
+
+  final WritableRegistryEncryptionKeyProvider _keyStore;
+  final Directory? _directoryOverride;
+  final PendingRecoveryKeyStore _pendingKeyStore;
+  static const _fileName = 'profile_registry.recovery';
+  static const _magic = <int>[0x4d, 0x4d, 0x52, 0x4b]; // MMRK
+  static const _version = 1;
+  static const _nonceLength = 12;
+  static const _macLength = 16;
+  static const _aad = <int>[..._magic, _version];
+  final AesGcm _cipher = AesGcm.with256bits();
+
+  Future<Directory> _directory() async =>
+      _directoryOverride ?? await getApplicationSupportDirectory();
+
+  /// Creates a recovery key and persists an authenticated envelope.
+  /// The caller must show the returned secret once and never log it.
+  Future<String> createRecoveryKey() async {
+    final directory = await _directory();
+    await directory.create(recursive: true);
+    final envelopeFile = File(path.join(directory.path, _fileName));
+    if (await envelopeFile.exists()) {
+      throw StateError('A recovery key is already configured. Resume setup or recover it.');
+    }
+
+    final registryKey = await _keyStore.getOrCreateKey();
+    if (registryKey.length != 32) {
+      throw StateError('Registry key must be 256 bits.');
+    }
+    final random = Random.secure();
+    final recoveryBytes = List<int>.generate(32, (_) => random.nextInt(256));
+    final recoveryKey = base64UrlEncode(recoveryBytes).replaceAll('=', '');
+    final nonce = List<int>.generate(_nonceLength, (_) => random.nextInt(256));
+
+    // Persist the pending secret before committing the envelope. If the app is
+    // interrupted, setup can resume and display the same key until acknowledged.
+    await _pendingKeyStore.save(recoveryKey);
+    final temp = File(path.join(directory.path, 'registry_recovery.tmp'));
+    try {
+      final box = await _cipher.encrypt(
+        registryKey,
+        secretKey: SecretKey(recoveryBytes),
+        nonce: nonce,
+        aad: _aad,
+      );
+      final bytes = <int>[..._aad, ...box.nonce, ...box.mac.bytes, ...box.cipherText];
+      await temp.writeAsBytes(bytes, flush: true);
+      if (await envelopeFile.exists()) {
+        throw StateError('A recovery envelope already exists.');
+      }
+      await temp.rename(envelopeFile.path);
+      return recoveryKey;
+    } catch (_) {
+      await _pendingKeyStore.clear();
+      rethrow;
+    } finally {
+      if (await temp.exists()) await temp.delete();
+    }
+  }
+
+  /// Returns an unacknowledged key so setup can resume after interruption.
+  Future<String?> pendingRecoveryKey() => _pendingKeyStore.read();
+
+  /// Permanently removes the temporary copy after the user confirms an offline copy.
+  Future<void> acknowledgeRecoveryKey() => _pendingKeyStore.clear();
+
+  /// Returns the encrypted recovery envelope for inclusion in a future
+  /// encrypted app backup. The returned bytes contain no plaintext registry key.
+  Future<List<int>> exportRecoveryEnvelope() async {
+    final directory = await _directory();
+    final file = File(path.join(directory.path, _fileName));
+    if (!await file.exists()) {
+      throw StateError('No recovery envelope is configured.');
+    }
+    final bytes = await file.readAsBytes();
+    _validateEnvelopeStructure(bytes);
+    return List<int>.unmodifiable(bytes);
+  }
+
+  /// Confirms that first-time recovery can start without overwriting any
+  /// registry key or recovery envelope already present on this installation.
+  Future<void> assertNewDeviceInstallTargetIsEmpty() async {
+    if (await _keyStore.hasStoredKey()) {
+      throw StateError(
+        'A registry encryption key already exists. Refusing cross-device overwrite.',
+      );
+    }
+    final directory = await _directory();
+    final destination = File(path.join(directory.path, _fileName));
+    if (await destination.exists()) {
+      throw StateError(
+        'A registry recovery envelope already exists. Resolve it explicitly.',
+      );
+    }
+  }
+
+  /// Imports an encrypted recovery envelope from a trusted backup.
+  ///
+  /// This does not decrypt it or prove that the user's recovery key is correct.
+  /// Authentication is performed by [recoverWithKey]. Existing envelopes are
+  /// never overwritten automatically.
+  Future<void> importRecoveryEnvelope(List<int> bytes) async {
+    _validateEnvelopeStructure(bytes);
+    final directory = await _directory();
+    await directory.create(recursive: true);
+    final destination = File(path.join(directory.path, _fileName));
+    if (await destination.exists()) {
+      throw StateError('A recovery envelope already exists. Resolve it explicitly.');
+    }
+    final temp = File(path.join(directory.path, 'registry_recovery.import.tmp'));
+    try {
+      await temp.writeAsBytes(bytes, flush: true);
+      // Re-read the staged bytes before atomic rename to detect I/O truncation.
+      final staged = await temp.readAsBytes();
+      _validateEnvelopeStructure(staged);
+      if (await destination.exists()) {
+        throw StateError('A recovery envelope already exists.');
+      }
+      await temp.rename(destination.path);
+    } finally {
+      if (await temp.exists()) await temp.delete();
+    }
+  }
+
+  void _validateEnvelopeStructure(List<int> bytes) {
+    final expectedLength = _magic.length + 1 + _nonceLength + _macLength + 32;
+    if (bytes.length != expectedLength) {
+      throw const FormatException('Recovery envelope has an invalid length.');
+    }
+    for (var i = 0; i < _magic.length; i++) {
+      if (bytes[i] != _magic[i]) {
+        throw const FormatException('Recovery envelope header is invalid.');
+      }
+    }
+    if (bytes[_magic.length] != _version) {
+      throw const FormatException('Recovery envelope version is unsupported.');
+    }
+  }
+
+  /// Installs and authenticates a registry recovery envelope on a new
+  /// installation. This is intentionally a first-time operation: it refuses
+  /// to overwrite an existing secure registry key or recovery envelope.
+  ///
+  /// If authentication fails, the just-imported envelope is removed. The
+  /// registry key is stored only after AES-GCM authentication succeeds.
+  Future<void> installAndRecoverOnNewDevice({
+    required List<int> envelopeBytes,
+    required String recoveryKey,
+  }) async {
+    if (await _keyStore.hasStoredKey()) {
+      throw StateError(
+        'A registry encryption key already exists. Refusing cross-device overwrite.',
+      );
+    }
+    final directory = await _directory();
+    final destination = File(path.join(directory.path, _fileName));
+    if (await destination.exists()) {
+      throw StateError(
+        'A registry recovery envelope already exists. Resolve it explicitly.',
+      );
+    }
+
+    await importRecoveryEnvelope(envelopeBytes);
+    try {
+      await recoverWithKey(recoveryKey);
+    } catch (_) {
+      if (await destination.exists()) {
+        await destination.delete();
+      }
+      rethrow;
+    }
+    if (!await _keyStore.hasStoredKey()) {
+      throw StateError('Registry recovery key was not persisted.');
+    }
+  }
+
+  /// Authenticates an encrypted recovery envelope without persisting the
+  /// recovered registry key. The caller owns the returned mutable 32-byte
+  /// buffer and must clear it after its read-only validation operation.
+  Future<List<int>> decryptRecoveryEnvelope({
+    required List<int> envelopeBytes,
+    required String recoveryKey,
+  }) async {
+    _validateEnvelopeStructure(envelopeBytes);
+    final recoveryBytes = _decodeRecoveryKey(recoveryKey);
+    try {
+      final nonceStart = _magic.length + 1;
+      final macStart = nonceStart + _nonceLength;
+      final cipherStart = macStart + _macLength;
+      final clear = await _cipher.decrypt(
+        SecretBox(
+          envelopeBytes.sublist(cipherStart),
+          nonce: envelopeBytes.sublist(nonceStart, macStart),
+          mac: Mac(envelopeBytes.sublist(macStart, cipherStart)),
+        ),
+        secretKey: SecretKey(recoveryBytes),
+        aad: _aad,
+      );
+      if (clear.length != 32) {
+        clear.fillRange(0, clear.length, 0);
+        throw const FormatException(
+          'Recovered registry key has an invalid length.',
+        );
+      }
+      return clear;
+    } finally {
+      recoveryBytes.fillRange(0, recoveryBytes.length, 0);
+    }
+  }
+
+  /// Restores the registry key into platform-protected secure storage.
+  Future<void> recoverWithKey(String recoveryKey) async {
+    final directory = await _directory();
+    final file = File(path.join(directory.path, _fileName));
+    if (!await file.exists()) {
+      throw StateError('Recovery information is not available on this device.');
+    }
+    final clear = await decryptRecoveryEnvelope(
+      envelopeBytes: await file.readAsBytes(),
+      recoveryKey: recoveryKey,
+    );
+    try {
+      await _keyStore.storeKey(clear);
+    } finally {
+      clear.fillRange(0, clear.length, 0);
+    }
+  }
+
+  List<int> _decodeRecoveryKey(String value) {
+    final normalized = value.trim();
+    if (normalized.contains('=') || normalized.length != 43) {
+      throw const FormatException('Recovery key format is invalid.');
+    }
+    try {
+      final decoded = base64Url.decode('$normalized=');
+      if (decoded.length != 32) {
+        throw const FormatException('Recovery key must contain 256 bits.');
+      }
+      return decoded;
+    } on FormatException {
+      throw const FormatException('Recovery key format is invalid.');
+    }
+  }
+}

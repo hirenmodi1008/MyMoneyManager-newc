@@ -1,0 +1,68 @@
+name: Flutter CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Flutter checks and Android debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .flutter-version
+          channel: stable
+          cache: true
+      - name: Verify toolchain
+        run: |
+          flutter --version
+          dart --version
+          java -version
+      - name: Run Flutter checks and Android build
+        run: ./scripts/verify_flutter.sh --android
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-money-manager-android-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: Flutter checks and iOS simulator build
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: .flutter-version
+          channel: stable
+          cache: true
+      - name: Verify toolchain
+        run: |
+          flutter --version
+          dart --version
+          xcodebuild -version
+          pod --version
+      - name: Run Flutter checks and iOS simulator build
+        run: ./scripts/verify_flutter.sh --ios
+      - name: Upload iOS simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-money-manager-ios-simulator
+          path: build/ios/iphonesimulator/Runner.app
+          if-no-files-found: error
+          retention-days: 14

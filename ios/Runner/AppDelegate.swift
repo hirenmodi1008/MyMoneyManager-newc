@@ -1,0 +1,606 @@
+import Flutter
+import UIKit
+import UserNotifications
+import Darwin
+
+@main
+@objc class AppDelegate: FlutterAppDelegate {
+  private struct HeldProfileReceiptsLock {
+    let profileId: String
+    let fileDescriptor: Int32
+  }
+
+  private var heldProfileReceiptsLocks: [String: HeldProfileReceiptsLock] = [:]
+  private let heldProfileReceiptsLocksGuard = NSLock()
+
+  private func validateProfileTransactionIdentifiers(
+    profileId: String,
+    transactionId: String
+  ) throws {
+    let profilePattern = "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    let transactionPattern = "^[A-Za-z0-9_-]{1,120}$"
+    guard profileId.range(of: profilePattern, options: .regularExpression) != nil else {
+      throw NSError(domain: "RestoreFilesystem", code: 50, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid canonical profile identifier"
+      ])
+    }
+    guard transactionId.range(of: transactionPattern, options: .regularExpression) != nil else {
+      throw NSError(domain: "RestoreFilesystem", code: 51, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid generated transaction identifier"
+      ])
+    }
+  }
+
+  private func acquireProfileReceiptsTransactionLock(
+    profileId: String,
+    transactionId: String
+  ) throws -> Bool {
+    try validateProfileTransactionIdentifiers(
+      profileId: profileId,
+      transactionId: transactionId
+    )
+
+    heldProfileReceiptsLocksGuard.lock()
+    defer { heldProfileReceiptsLocksGuard.unlock() }
+    guard heldProfileReceiptsLocks[transactionId] == nil else {
+      throw NSError(domain: "RestoreFilesystem", code: 52, userInfo: [
+        NSLocalizedDescriptionKey: "Transaction lock is already held in this process"
+      ])
+    }
+
+    let directory = try restoreStagingDirectory()
+    let lockURL = directory.appendingPathComponent(
+      "profile_" + profileId + ".transaction.lock",
+      isDirectory: false
+    )
+    let fd = open(
+      lockURL.path,
+      O_CREAT | O_RDWR | O_NOFOLLOW,
+      mode_t(S_IRUSR | S_IWUSR)
+    )
+    guard fd >= 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+
+    var lockInfo = stat()
+    guard fstat(fd, &lockInfo) == 0 else {
+      let validationError = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+      close(fd)
+      throw validationError
+    }
+    guard (lockInfo.st_mode & S_IFMT) == S_IFREG else {
+      close(fd)
+      throw POSIXError(.EINVAL)
+    }
+
+    guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+      let lockError = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+      close(fd)
+      throw lockError
+    }
+
+    do {
+      try syncDirectory(directory)
+      heldProfileReceiptsLocks[transactionId] = HeldProfileReceiptsLock(
+        profileId: profileId,
+        fileDescriptor: fd
+      )
+      return true
+    } catch {
+      _ = flock(fd, LOCK_UN)
+      close(fd)
+      throw error
+    }
+  }
+
+  private func releaseProfileReceiptsTransactionLock(
+    profileId: String,
+    transactionId: String
+  ) throws -> Bool {
+    try validateProfileTransactionIdentifiers(
+      profileId: profileId,
+      transactionId: transactionId
+    )
+
+    heldProfileReceiptsLocksGuard.lock()
+    defer { heldProfileReceiptsLocksGuard.unlock() }
+    guard let held = heldProfileReceiptsLocks[transactionId],
+          held.profileId == profileId else {
+      throw NSError(domain: "RestoreFilesystem", code: 53, userInfo: [
+        NSLocalizedDescriptionKey: "Matching profile transaction lock is not held"
+      ])
+    }
+
+    let unlockResult = flock(held.fileDescriptor, LOCK_UN)
+    let unlockError = errno
+    let closeResult = close(held.fileDescriptor)
+    heldProfileReceiptsLocks.removeValue(forKey: transactionId)
+
+    guard unlockResult == 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: unlockError) ?? .EIO)
+    }
+    guard closeResult == 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    return true
+  }
+
+  private func restoreStagingDirectory() throws -> URL {
+    let base = try FileManager.default.url(
+      for: .applicationSupportDirectory,
+      in: .userDomainMask,
+      appropriateFor: nil,
+      create: true
+    )
+    let directory = base.appendingPathComponent("RestoreStaging", isDirectory: true)
+    if !FileManager.default.fileExists(atPath: directory.path) {
+      try FileManager.default.createDirectory(
+        at: directory,
+        withIntermediateDirectories: false,
+        attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+      )
+    }
+    let values = try directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+    guard values.isDirectory == true, values.isSymbolicLink != true else {
+      throw NSError(domain: "RestoreFilesystem", code: 1, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid private restore staging directory"
+      ])
+    }
+    return directory.standardizedFileURL
+  }
+
+  private func validChild(_ name: String, suffix: String, in directory: URL) throws -> URL {
+    let pattern = "^[A-Za-z0-9_-]{1,120}" + NSRegularExpression.escapedPattern(for: suffix) + "$"
+    guard name.range(of: pattern, options: .regularExpression) != nil else {
+      throw NSError(domain: "RestoreFilesystem", code: 2, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid generated staging filename"
+      ])
+    }
+    return directory.appendingPathComponent(name, isDirectory: false)
+  }
+
+  private func syncDirectory(_ directory: URL) throws {
+    let fd = open(directory.path, O_RDONLY)
+    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    defer { close(fd) }
+    guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+  }
+
+  private func entryFacts(_ url: URL) -> (exists: Bool, regular: Bool) {
+    var info = stat()
+    if lstat(url.path, &info) == 0 {
+      return (true, (info.st_mode & S_IFMT) == S_IFREG)
+    }
+    if errno == ENOENT {
+      return (false, false)
+    }
+    return (true, false)
+  }
+
+  private func inspectStagedPromotion(_ sourceName: String, _ destinationName: String) throws -> [String: Bool] {
+    let directory = try restoreStagingDirectory()
+    let source = try validChild(sourceName, suffix: ".stage", in: directory)
+    let destination = try validChild(destinationName, suffix: ".ready", in: directory)
+    let sourceFacts = entryFacts(source)
+    let destinationFacts = entryFacts(destination)
+    return [
+      "sourceExists": sourceFacts.exists,
+      "sourceRegular": sourceFacts.regular,
+      "destinationExists": destinationFacts.exists,
+      "destinationRegular": destinationFacts.regular
+    ]
+  }
+
+  private func promoteStagedFile(_ sourceName: String, _ destinationName: String) throws -> Bool {
+    let directory = try restoreStagingDirectory()
+    let source = try validChild(sourceName, suffix: ".stage", in: directory)
+    let destination = try validChild(destinationName, suffix: ".ready", in: directory)
+
+    var sourceInfo = stat()
+    guard lstat(source.path, &sourceInfo) == 0,
+          (sourceInfo.st_mode & S_IFMT) == S_IFREG else {
+      throw NSError(domain: "RestoreFilesystem", code: 3, userInfo: [
+        NSLocalizedDescriptionKey: "Staged source must be a regular non-symlink file"
+      ])
+    }
+    var destinationInfo = stat()
+    guard lstat(destination.path, &destinationInfo) != 0 && errno == ENOENT else {
+      throw NSError(domain: "RestoreFilesystem", code: 4, userInfo: [
+        NSLocalizedDescriptionKey: "Destination already exists or cannot be inspected"
+      ])
+    }
+
+    let sourceFD = open(source.path, O_RDONLY | O_NOFOLLOW)
+    guard sourceFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    defer { close(sourceFD) }
+    guard fsync(sourceFD) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+
+    let renameResult = source.path.withCString { sourcePath in
+      destination.path.withCString { destinationPath in
+        renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))
+      }
+    }
+    guard renameResult == 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    try syncDirectory(directory)
+    return true
+  }
+
+
+  private func validJournalName(_ name: String) -> Bool {
+    return name.range(of: "^[A-Za-z0-9_-]{1,120}\\.txn\\.jsonl$", options: .regularExpression) != nil
+  }
+
+  private func withJournalLock<T>(_ name: String, _ body: (URL) throws -> T) throws -> T {
+    let directory = try restoreStagingDirectory()
+    guard validJournalName(name) else {
+      throw NSError(domain: "RestoreFilesystem", code: 20, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid transaction journal filename"
+      ])
+    }
+    let lockURL = directory.appendingPathComponent("restore-journal.lock")
+    let lockFD = open(lockURL.path, O_CREAT | O_RDWR | O_NOFOLLOW, mode_t(S_IRUSR | S_IWUSR))
+    guard lockFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    defer { close(lockFD) }
+    guard flock(lockFD, LOCK_EX) == 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    defer { _ = flock(lockFD, LOCK_UN) }
+    let journalURL = directory.appendingPathComponent(name)
+    return try body(journalURL)
+  }
+
+  private func writeAll(_ data: Data, to fd: Int32) throws {
+    try data.withUnsafeBytes { raw in
+      guard let base = raw.baseAddress else { return }
+      var offset = 0
+      while offset < data.count {
+        let written = Darwin.write(fd, base.advanced(by: offset), data.count - offset)
+        if written < 0 {
+          if errno == EINTR { continue }
+          throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        if written == 0 { throw POSIXError(.EIO) }
+        offset += written
+      }
+    }
+  }
+
+  private func syncStagedFile(_ name: String) throws -> Bool {
+    guard name.range(of: "^[A-Za-z0-9_-]{1,120}\\.stage$", options: .regularExpression) != nil else {
+      throw NSError(domain: "RestoreFilesystem", code: 31, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid staged filename"
+      ])
+    }
+    let directory = try restoreStagingDirectory()
+    let url = directory.appendingPathComponent(name, isDirectory: false)
+    var info = stat()
+    guard lstat(url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else {
+      throw NSError(domain: "RestoreFilesystem", code: 32, userInfo: [
+        NSLocalizedDescriptionKey: "Staged file is missing or unsafe"
+      ])
+    }
+    let fd = open(url.path, O_RDONLY | O_NOFOLLOW)
+    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    defer { close(fd) }
+    guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    try syncDirectory(directory)
+    return true
+  }
+
+  private func syncReceiptTreeEntry(
+    _ url: URL,
+    fileCount: inout Int,
+    directoryCount: inout Int,
+    totalBytes: inout Int64
+  ) throws {
+    var info = stat()
+    guard lstat(url.path, &info) == 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    let kind = info.st_mode & S_IFMT
+    if kind == S_IFREG {
+      fileCount += 1
+      totalBytes += Int64(info.st_size)
+      guard fileCount <= 10000 && totalBytes <= 2 * 1024 * 1024 * 1024 else {
+        throw NSError(domain: "RestoreFilesystem", code: 41, userInfo: [
+          NSLocalizedDescriptionKey: "Extracted receipt tree exceeds native sync limits"
+        ])
+      }
+      let fd = open(url.path, O_RDONLY | O_NOFOLLOW)
+      guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      defer { close(fd) }
+      guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      return
+    }
+    if kind == S_IFDIR {
+      directoryCount += 1
+      let children = try FileManager.default.contentsOfDirectory(
+        at: url,
+        includingPropertiesForKeys: nil,
+        options: []
+      )
+      for child in children {
+        try syncReceiptTreeEntry(
+          child,
+          fileCount: &fileCount,
+          directoryCount: &directoryCount,
+          totalBytes: &totalBytes
+        )
+      }
+      let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+      guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      defer { close(fd) }
+      guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      return
+    }
+    throw NSError(domain: "RestoreFilesystem", code: 42, userInfo: [
+      NSLocalizedDescriptionKey: "Extracted receipt tree contains a symlink or special entry"
+    ])
+  }
+
+  private func syncExtractedReceiptTree(_ name: String) throws -> [String: Any] {
+    guard name.range(
+      of: "^[A-Za-z0-9_-]{1,80}_receipts_extracted$",
+      options: .regularExpression
+    ) != nil else {
+      throw NSError(domain: "RestoreFilesystem", code: 40, userInfo: [
+        NSLocalizedDescriptionKey: "Invalid extracted receipt directory name"
+      ])
+    }
+    let staging = try restoreStagingDirectory()
+    let tree = staging.appendingPathComponent(name, isDirectory: true)
+    var rootInfo = stat()
+    guard lstat(tree.path, &rootInfo) == 0,
+          (rootInfo.st_mode & S_IFMT) == S_IFDIR else {
+      throw NSError(domain: "RestoreFilesystem", code: 43, userInfo: [
+        NSLocalizedDescriptionKey: "Extracted receipt root is not a real directory"
+      ])
+    }
+    var fileCount = 0
+    var directoryCount = 0
+    var totalBytes: Int64 = 0
+    try syncReceiptTreeEntry(
+      tree,
+      fileCount: &fileCount,
+      directoryCount: &directoryCount,
+      totalBytes: &totalBytes
+    )
+    try syncDirectory(staging)
+    return [
+      "fileCount": fileCount,
+      "directoryCount": directoryCount,
+      "totalBytes": totalBytes
+    ]
+  }
+
+  private func createDurableJournal(_ name: String, _ contents: String) throws -> Bool {
+    return try withJournalLock(name) { url in
+      guard contents.hasSuffix("\n"),
+            let data = contents.data(using: .utf8),
+            !data.isEmpty, data.count <= 16 * 1024 else {
+        throw NSError(domain: "RestoreFilesystem", code: 21, userInfo: [
+          NSLocalizedDescriptionKey: "Invalid initial transaction journal snapshot"
+        ])
+      }
+      let fd = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(S_IRUSR | S_IWUSR))
+      guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      defer { close(fd) }
+      try writeAll(data, to: fd)
+      guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      try syncDirectory(try restoreStagingDirectory())
+      return true
+    }
+  }
+
+  private func appendDurableJournal(_ name: String, _ expectedPreviousSnapshot: String, _ contents: String) throws -> Bool {
+    return try withJournalLock(name) { url in
+      var info = stat()
+      guard lstat(url.path, &info) == 0,
+            (info.st_mode & S_IFMT) == S_IFREG,
+            contents.hasSuffix("\n"),
+            let data = contents.data(using: .utf8),
+            !data.isEmpty, data.count <= 16 * 1024 else {
+        throw NSError(domain: "RestoreFilesystem", code: 22, userInfo: [
+          NSLocalizedDescriptionKey: "Transaction journal is missing, unsafe, or snapshot invalid"
+        ])
+      }
+      let readFD = open(url.path, O_RDONLY | O_NOFOLLOW)
+      guard readFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      var existing = Data()
+      var readBuffer = [UInt8](repeating: 0, count: 64 * 1024)
+      while true {
+        let count = readBuffer.withUnsafeMutableBytes { rawBuffer in\n          Darwin.read(readFD, rawBuffer.baseAddress, rawBuffer.count)\n        }
+        if count < 0 {
+          if errno == EINTR { continue }
+          close(readFD)
+          throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        if count == 0 { break }
+        readBuffer.withUnsafeBufferPointer { bufferPointer in\n          if let base = bufferPointer.baseAddress { existing.append(base, count: count) }\n        }
+        if existing.count > 1024 * 1024 {
+          close(readFD)
+          throw NSError(domain: "RestoreFilesystem", code: 28, userInfo: [
+            NSLocalizedDescriptionKey: "Transaction journal exceeds 1 MiB"
+          ])
+        }
+      }
+      close(readFD)
+      guard let existingText = String(data: existing, encoding: .utf8),
+            existingText.hasSuffix("\n"),
+            String(existingText.dropLast().split(separator: "\n").last ?? "") == expectedPreviousSnapshot else {
+        throw NSError(domain: "RestoreFilesystem", code: 29, userInfo: [
+          NSLocalizedDescriptionKey: "Transaction journal changed before append"
+        ])
+      }
+      let fd = open(url.path, O_WRONLY | O_APPEND | O_NOFOLLOW)
+      guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      defer { close(fd) }
+      try writeAll(data, to: fd)
+      guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      try syncDirectory(try restoreStagingDirectory())
+      return true
+    }
+  }
+
+  private func readDurableJournal(_ name: String) throws -> FlutterStandardTypedData {
+    return try withJournalLock(name) { url in
+      var info = stat()
+      guard lstat(url.path, &info) == 0,
+            (info.st_mode & S_IFMT) == S_IFREG,
+            info.st_size <= 1024 * 1024 else {
+        throw NSError(domain: "RestoreFilesystem", code: 23, userInfo: [
+          NSLocalizedDescriptionKey: "Transaction journal is missing, unsafe, or exceeds 1 MiB"
+        ])
+      }
+      let fd = open(url.path, O_RDONLY | O_NOFOLLOW)
+      guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      defer { close(fd) }
+      var data = Data()
+      var buffer = [UInt8](repeating: 0, count: 64 * 1024)
+      while true {
+        let count = buffer.withUnsafeMutableBytes { rawBuffer in\n          Darwin.read(fd, rawBuffer.baseAddress, rawBuffer.count)\n        }
+        if count < 0 {
+          if errno == EINTR { continue }
+          throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        if count == 0 { break }
+        buffer.withUnsafeBufferPointer { bufferPointer in\n          if let base = bufferPointer.baseAddress { data.append(base, count: count) }\n        }
+        if data.count > 1024 * 1024 {
+          throw NSError(domain: "RestoreFilesystem", code: 24, userInfo: [
+            NSLocalizedDescriptionKey: "Transaction journal exceeds 1 MiB"
+          ])
+        }
+      }
+      return FlutterStandardTypedData(bytes: data)
+    }
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+  ) -> Bool {
+    UNUserNotificationCenter.current().delegate = self
+    GeneratedPluginRegistrant.register(with: self)
+
+    if let controller = window?.rootViewController as? FlutterViewController {
+      let channel = FlutterMethodChannel(
+        name: "com.hirenmodi1008/money_manager/restore_fs",
+        binaryMessenger: controller.binaryMessenger
+      )
+      channel.setMethodCallHandler { [weak self] call, result in
+        guard let self = self else {
+          result(FlutterError(code: "RESTORE_FS_UNAVAILABLE", message: "Native handler unavailable", details: nil))
+          return
+        }
+        do {
+          switch call.method {
+          case "getRestoreStagingDirectory":
+            result(try self.restoreStagingDirectory().path)
+          case "acquireProfileReceiptsTransactionLock":
+            guard let args = call.arguments as? [String: Any],
+                  let profileId = args["profileId"] as? String,
+                  let transactionId = args["transactionId"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 54, userInfo: [
+                NSLocalizedDescriptionKey: "Missing profile transaction lock arguments"
+              ])
+            }
+            result(try self.acquireProfileReceiptsTransactionLock(
+              profileId: profileId,
+              transactionId: transactionId
+            ))
+          case "releaseProfileReceiptsTransactionLock":
+            guard let args = call.arguments as? [String: Any],
+                  let profileId = args["profileId"] as? String,
+                  let transactionId = args["transactionId"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 55, userInfo: [
+                NSLocalizedDescriptionKey: "Missing profile transaction lock arguments"
+              ])
+            }
+            result(try self.releaseProfileReceiptsTransactionLock(
+              profileId: profileId,
+              transactionId: transactionId
+            ))
+          case "createDurableTransactionJournal":
+            guard let args = call.arguments as? [String: Any],
+                  let name = args["name"] as? String,
+                  let contents = args["contents"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 25, userInfo: [
+                NSLocalizedDescriptionKey: "Missing journal arguments"
+              ])
+            }
+            result(try self.createDurableJournal(name, contents))
+          case "appendDurableTransactionJournal":
+            guard let args = call.arguments as? [String: Any],
+                  let name = args["name"] as? String,
+                  let previous = args["expectedPreviousSnapshot"] as? String,
+                  let contents = args["contents"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 26, userInfo: [
+                NSLocalizedDescriptionKey: "Missing journal arguments"
+              ])
+            }
+            result(try self.appendDurableJournal(name, previous, contents))
+          case "readDurableTransactionJournal":
+            guard let args = call.arguments as? [String: Any],
+                  let name = args["name"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 27, userInfo: [
+                NSLocalizedDescriptionKey: "Missing journal name"
+              ])
+            }
+            result(try self.readDurableJournal(name))
+          case "syncStagedFile":
+            guard let args = call.arguments as? [String: Any],
+                  let name = args["name"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 33, userInfo: [
+                NSLocalizedDescriptionKey: "Missing staged filename"
+              ])
+            }
+            result(try self.syncStagedFile(name))
+          case "syncExtractedReceiptTree":
+            guard let args = call.arguments as? [String: Any],
+                  let name = args["name"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 44, userInfo: [
+                NSLocalizedDescriptionKey: "Missing extracted receipt directory name"
+              ])
+            }
+            result(try self.syncExtractedReceiptTree(name))
+          case "inspectStagedPromotion":
+            guard let args = call.arguments as? [String: Any],
+                  let source = args["sourceName"] as? String,
+                  let destination = args["destinationName"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 6, userInfo: [
+                NSLocalizedDescriptionKey: "Missing staging filename arguments"
+              ])
+            }
+            result(try self.inspectStagedPromotion(source, destination))
+          case "promoteStagedFileNoReplace":
+            guard let args = call.arguments as? [String: Any],
+                  let source = args["sourceName"] as? String,
+                  let destination = args["destinationName"] as? String else {
+              throw NSError(domain: "RestoreFilesystem", code: 5, userInfo: [
+                NSLocalizedDescriptionKey: "Missing staging filename arguments"
+              ])
+            }
+            result(try self.promoteStagedFile(source, destination))
+          case "getRestoreFilesystemCapabilities":
+            result([
+              "platform": "ios",
+              "platformVersion": UIDevice.current.systemVersion,
+              "nativeBridgeAvailable": true,
+              "atomicNoReplaceRename": true,
+              "durableFileSync": true,
+              "durableDirectorySync": true,
+              "nativeExclusiveLock": true
+            ])
+          default:
+            result(FlutterMethodNotImplemented)
+          }
+        } catch {
+          result(FlutterError(code: "RESTORE_FS_OPERATION_FAILED", message: error.localizedDescription, details: nil))
+        }
+      }
+    }
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+}

@@ -1,0 +1,90 @@
+import '../../features/profiles/domain/profile.dart';
+import 'profile_exceptions.dart';
+import 'profile_id.dart';
+
+/// Persistence contract. Implementations must encrypt registry contents at rest.
+abstract interface class ProfileRegistryStore {
+  Future<List<FinanceProfile>> readAll();
+  Future<void> writeAll(List<FinanceProfile> profiles);
+}
+
+/// Profile lifecycle and selection rules. Storage is injected so a plaintext
+/// or in-memory implementation cannot accidentally be mistaken for production.
+class ProfileRegistry {
+  ProfileRegistry(this._store);
+  final ProfileRegistryStore _store;
+  String? _activeProfileId;
+
+  String? get activeProfileId => _activeProfileId;
+
+  Future<List<FinanceProfile>> listProfiles({bool includeArchived = false}) async {
+    final profiles = await _store.readAll();
+    return profiles.where((p) => includeArchived || !p.isArchived).toList(growable: false);
+  }
+
+  Future<FinanceProfile> create({
+    required String name,
+    int iconCodePoint = 0xe491,
+    int colorValue = 0xff6750a4,
+    DateTime? now,
+  }) async {
+    final normalized = name.trim();
+    if (normalized.isEmpty) throw ArgumentError.value(name, 'name', 'Name cannot be empty');
+    final profiles = await _store.readAll();
+    if (profiles.any((p) => !p.isArchived && p.name.toLowerCase() == normalized.toLowerCase())) {
+      throw DuplicateProfileNameException(normalized);
+    }
+    final profile = FinanceProfile(
+      id: ProfileId.generate().value,
+      name: normalized,
+      createdAt: now ?? DateTime.now().toUtc(),
+      iconCodePoint: iconCodePoint,
+      colorValue: colorValue,
+    );
+    await _store.writeAll([...profiles, profile]);
+    _activeProfileId ??= profile.id;
+    return profile;
+  }
+
+  Future<void> select(String profileId) async {
+    final profiles = await _store.readAll();
+    final exists = profiles.any((p) => p.id == profileId && !p.isArchived);
+    if (!exists) throw ProfileNotFoundException(profileId);
+    _activeProfileId = profileId;
+  }
+
+  Future<void> rename(String profileId, String newName) async {
+    final normalized = newName.trim();
+    if (normalized.isEmpty) throw ArgumentError.value(newName, 'newName', 'Name cannot be empty');
+    final profiles = await _store.readAll();
+    if (profiles.any((p) => p.id != profileId && !p.isArchived && p.name.toLowerCase() == normalized.toLowerCase())) {
+      throw DuplicateProfileNameException(normalized);
+    }
+    var found = false;
+    final updated = profiles.map((p) {
+      if (p.id != profileId) return p;
+      found = true;
+      return p.copyWith(name: normalized);
+    }).toList(growable: false);
+    if (!found) throw ProfileNotFoundException(profileId);
+    await _store.writeAll(updated);
+  }
+
+  Future<void> archive(String profileId) async {
+    final profiles = await _store.readAll();
+    final activeCount = profiles.where((p) => !p.isArchived).length;
+    final target = profiles.where((p) => p.id == profileId).firstOrNull;
+    if (target == null) throw ProfileNotFoundException(profileId);
+    if (!target.isArchived && activeCount <= 1) {
+      throw StateError('At least one active profile must remain.');
+    }
+    await _store.writeAll(profiles.map((p) => p.id == profileId ? p.copyWith(isArchived: true) : p).toList(growable: false));
+    if (_activeProfileId == profileId) {
+      _activeProfileId = profiles.where((p) => p.id != profileId && !p.isArchived).firstOrNull?.id;
+    }
+  }
+}
+
+extension _FirstOrNull<T> on Iterable<T> {
+  T? get firstOrNull => isEmpty ? null : first;
+}

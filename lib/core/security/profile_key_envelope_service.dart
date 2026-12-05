@@ -1,0 +1,290 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+
+import '../profiles/profile_id.dart';
+import 'master_credential_store.dart';
+
+/// Encrypts each profile's random SQLCipher key with a key derived from the
+/// configured master password. Callers MUST verify the password first.
+/// This is an envelope primitive; it is not yet wired into app-wide unlock.
+class ProfileKeyEnvelopeService {
+  ProfileKeyEnvelopeService({
+    required MasterCredentialStore credentialStore,
+    required ProfileKeyEnvelopeStore envelopeStore,
+    Pbkdf2? pbkdf2,
+    AesGcm? aead,
+    Random? random,
+  })  : _credentialStore = credentialStore,
+        _envelopeStore = envelopeStore,
+        _pbkdf2 = pbkdf2 ?? Pbkdf2(macAlgorithm: Hmac.sha256(), iterations: 310000, bits: 256),
+        _aead = aead ?? AesGcm.with256bits(),
+        _random = random ?? Random.secure();
+
+  final MasterCredentialStore _credentialStore;
+  final ProfileKeyEnvelopeStore _envelopeStore;
+  final Pbkdf2 _pbkdf2;
+  final AesGcm _aead;
+  final Random _random;
+
+  static const _version = 1;
+  static const _iterations = 310000;
+
+  Future<void> wrapDatabaseKey({
+    required ProfileId profileId,
+    required List<int> databaseKey,
+    required String verifiedMasterPassword,
+  }) async {
+    if (databaseKey.length != 32) {
+      throw ArgumentError('SQLCipher database keys must be 32 bytes.');
+    }
+    if (await _envelopeStore.contains(profileId)) {
+      throw StateError('A wrapped key already exists for this profile.');
+    }
+    final wrappingKey = await _deriveWrappingKey(verifiedMasterPassword);
+    final nonce = List<int>.generate(12, (_) => _random.nextInt(256));
+    final aad = _aad(profileId);
+    final box = await _aead.encrypt(databaseKey,
+        secretKey: SecretKey(wrappingKey), nonce: nonce, aad: aad);
+    final record = <String, Object>{
+      'v': _version,
+      'nonce': base64UrlEncode(nonce),
+      'ciphertext': base64UrlEncode(box.cipherText),
+      'mac': base64UrlEncode(box.mac.bytes),
+    };
+    await _envelopeStore.write(profileId, base64UrlEncode(utf8.encode(jsonEncode(record))));
+  }
+
+  /// Returns key bytes only in memory. Wrong password, tampering, or profile
+  /// substitution fails AES-GCM authentication.
+  Future<List<int>> unwrapDatabaseKey({
+    required ProfileId profileId,
+    required String verifiedMasterPassword,
+  }) async {
+    final encoded = await _envelopeStore.read(profileId);
+    if (encoded == null) throw StateError('No wrapped key exists for this profile.');
+    try {
+      final decoded = jsonDecode(utf8.decode(base64Url.decode(encoded)));
+      if (decoded is! Map<String, dynamic> || decoded['v'] != _version ||
+          decoded['nonce'] is! String || decoded['ciphertext'] is! String || decoded['mac'] is! String) {
+        throw const FormatException('Invalid key envelope.');
+      }
+      final nonce = base64Url.decode(decoded['nonce'] as String);
+      final cipherText = base64Url.decode(decoded['ciphertext'] as String);
+      final mac = base64Url.decode(decoded['mac'] as String);
+      if (nonce.length != 12 || cipherText.length != 32 || mac.length != 16) {
+        throw const FormatException('Invalid key envelope lengths.');
+      }
+      final key = await _deriveWrappingKey(verifiedMasterPassword);
+      final clear = await _aead.decrypt(
+        SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
+        secretKey: SecretKey(key),
+        aad: _aad(profileId),
+      );
+      if (clear.length != 32) throw const FormatException('Invalid database key length.');
+      return List<int>.unmodifiable(clear);
+    } on SecretBoxAuthenticationError {
+      throw StateError('Master password is incorrect or the key envelope was modified.');
+    } on FormatException {
+      rethrow;
+    }
+  }
+
+  /// Exports a portable database-key envelope whose KDF salt is stored inside
+  /// the envelope. Unlike the device-local envelope, this can be opened on a
+  /// second installation using the same master password.
+  Future<String> exportPortableDatabaseKeyEnvelope({
+    required ProfileId profileId,
+    required String verifiedMasterPassword,
+  }) async {
+    final databaseKey = List<int>.from(await unwrapDatabaseKey(
+      profileId: profileId,
+      verifiedMasterPassword: verifiedMasterPassword,
+    ));
+    try {
+      final salt = List<int>.generate(32, (_) => _random.nextInt(256));
+      final nonce = List<int>.generate(12, (_) => _random.nextInt(256));
+      final wrappingKey = await _derivePortableWrappingKey(
+        verifiedMasterPassword,
+        salt,
+      );
+      try {
+        final box = await _aead.encrypt(
+          databaseKey,
+          secretKey: SecretKey(wrappingKey),
+          nonce: nonce,
+          aad: utf8.encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
+        );
+        return base64UrlEncode(utf8.encode(jsonEncode({
+          'v': 1,
+          'profile': profileId.value,
+          'kdf': 'pbkdf2-hmac-sha256',
+          'iterations': _iterations,
+          'salt': base64UrlEncode(salt),
+          'nonce': base64UrlEncode(nonce),
+          'ciphertext': base64UrlEncode(box.cipherText),
+          'mac': base64UrlEncode(box.mac.bytes),
+        })));
+      } finally {
+        wrappingKey.fillRange(0, wrappingKey.length, 0);
+      }
+    } finally {
+      databaseKey.fillRange(0, databaseKey.length, 0);
+    }
+  }
+
+  /// Opens a portable database-key envelope without writing it to local secure
+  /// storage. The caller owns and must clear the returned transient key bytes.
+  Future<List<int>> unwrapPortableDatabaseKeyEnvelope({
+    required ProfileId profileId,
+    required String envelope,
+    required String verifiedMasterPassword,
+  }) async {
+    try {
+      final decoded = jsonDecode(utf8.decode(base64Url.decode(envelope)));
+      if (decoded is! Map<String, dynamic> ||
+          decoded['v'] != 1 ||
+          decoded['profile'] != profileId.value ||
+          decoded['kdf'] != 'pbkdf2-hmac-sha256' ||
+          decoded['iterations'] != _iterations ||
+          decoded['salt'] is! String ||
+          decoded['nonce'] is! String ||
+          decoded['ciphertext'] is! String ||
+          decoded['mac'] is! String) {
+        throw const FormatException('Invalid or incompatible portable database-key envelope.');
+      }
+      final salt = base64Url.decode(decoded['salt'] as String);
+      final nonce = base64Url.decode(decoded['nonce'] as String);
+      final ciphertext = base64Url.decode(decoded['ciphertext'] as String);
+      final mac = base64Url.decode(decoded['mac'] as String);
+      if (salt.length != 32 || nonce.length != 12 ||
+          ciphertext.length != 32 || mac.length != 16) {
+        throw const FormatException('Invalid portable database-key envelope lengths.');
+      }
+      final wrappingKey = await _derivePortableWrappingKey(
+        verifiedMasterPassword,
+        salt,
+      );
+      try {
+        final clear = await _aead.decrypt(
+          SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
+          secretKey: SecretKey(wrappingKey),
+          aad: utf8.encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
+        );
+        if (clear.length != 32) {
+          clear.fillRange(0, clear.length, 0);
+          throw const FormatException('Portable database key must be 256 bits.');
+        }
+        final result = List<int>.from(clear);
+        clear.fillRange(0, clear.length, 0);
+        return result;
+      } finally {
+        wrappingKey.fillRange(0, wrappingKey.length, 0);
+      }
+    } on SecretBoxAuthenticationError {
+      throw StateError('Master password is incorrect or portable database-key envelope was modified.');
+    }
+  }
+
+  /// Installs a portable database-key envelope into this device's local
+  /// secure envelope store. The destination must have a configured master
+  /// credential, and callers must verify [verifiedMasterPassword] first.
+  ///
+  /// Existing local envelopes are never overwritten. The portable key exists
+  /// only transiently in memory and is cleared after the local envelope write.
+  Future<void> importPortableDatabaseKeyEnvelope({
+    required ProfileId profileId,
+    required String envelope,
+    required String verifiedMasterPassword,
+  }) async {
+    if (verifiedMasterPassword.isEmpty) {
+      throw ArgumentError('A verified master password is required.');
+    }
+    if (await _envelopeStore.contains(profileId)) {
+      throw StateError(
+        'A local database-key envelope already exists. Refusing to overwrite it.',
+      );
+    }
+    final databaseKey = await unwrapPortableDatabaseKeyEnvelope(
+      profileId: profileId,
+      envelope: envelope,
+      verifiedMasterPassword: verifiedMasterPassword,
+    );
+    try {
+      // wrapDatabaseKey derives against this installation's credential record,
+      // so the imported key becomes usable by the normal local unlock flow.
+      await wrapDatabaseKey(
+        profileId: profileId,
+        databaseKey: databaseKey,
+        verifiedMasterPassword: verifiedMasterPassword,
+      );
+    } finally {
+      databaseKey.fillRange(0, databaseKey.length, 0);
+    }
+  }
+
+  Future<List<int>> _derivePortableWrappingKey(
+    String password,
+    List<int> salt,
+  ) async {
+    final base = await _pbkdf2.deriveKey(
+      secretKey: SecretKey(utf8.encode(password)),
+      nonce: salt,
+    );
+    final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
+    final separated = await hkdf.deriveKey(
+      secretKey: base,
+      nonce: const [],
+      info: utf8.encode('MyMoneyManager/portable-profile-db-key-wrap/v1'),
+    );
+    return separated.extractBytes();
+  }
+
+  Future<void> delete(ProfileId profileId) => _envelopeStore.delete(profileId);
+  Future<bool> contains(ProfileId profileId) => _envelopeStore.contains(profileId);
+
+  /// Returns envelope ids when the backing store supports inventory.
+  /// A null result means enumeration is not supported by this store.
+  Future<Set<ProfileId>?> listProfileIdsWithEnvelopes() async {
+    final store = _envelopeStore;
+    if (store is! ProfileKeyEnvelopeInventory) return null;
+    return store.listProfileIdsWithEnvelopes();
+  }
+
+  Future<List<int>> _deriveWrappingKey(String password) async {
+    final encoded = await _credentialStore.readRecord();
+    if (encoded == null) throw StateError('Master password is not configured.');
+    final decoded = jsonDecode(utf8.decode(base64Url.decode(encoded)));
+    if (decoded is! Map<String, dynamic> || decoded['v'] != 1 ||
+        decoded['kdf'] != 'pbkdf2-hmac-sha256' || decoded['iterations'] != _iterations || decoded['salt'] is! String) {
+      throw StateError('Master credential record is invalid or unsupported.');
+    }
+    final salt = base64Url.decode(decoded['salt'] as String);
+    if (salt.length != 32) throw StateError('Master credential salt is invalid.');
+    final base = await _pbkdf2.deriveKey(secretKey: SecretKey(utf8.encode(password)), nonce: salt);
+    final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
+    final separated = await hkdf.deriveKey(
+      secretKey: base,
+      nonce: const [],
+      info: utf8.encode('MyMoneyManager/profile-db-key-wrap/v1'),
+    );
+    return separated.extractBytes();
+  }
+
+  List<int> _aad(ProfileId id) => utf8.encode('MMM|profile-db-key|v$_version|${id.value}');
+}
+
+abstract interface class ProfileKeyEnvelopeStore {
+  Future<String?> read(ProfileId profileId);
+  Future<void> write(ProfileId profileId, String envelope);
+  Future<void> delete(ProfileId profileId);
+  Future<bool> contains(ProfileId profileId);
+}
+
+/// Optional capability for stores that can enumerate wrapped-key records.
+/// Kept separate so test and custom stores are not forced to implement a
+/// platform-specific listing operation.
+abstract interface class ProfileKeyEnvelopeInventory {
+  Future<Set<ProfileId>> listProfileIdsWithEnvelopes();
+}

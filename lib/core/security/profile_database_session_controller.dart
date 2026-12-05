@@ -1,0 +1,230 @@
+import '../database/profile_database.dart';
+import '../database/sqlcipher_profile_database_factory.dart';
+import '../profiles/profile_id.dart';
+import 'master_credential_service.dart';
+import 'profile_key_envelope_service.dart';
+
+/// Owns database handles for the current authenticated app session.
+///
+/// A profile database is opened only after the master password is verified and
+/// its profile-bound AES-GCM key envelope is successfully unwrapped.
+class ProfileDatabaseSessionController {
+  ProfileDatabaseSessionController({
+    required MasterCredentialService credentials,
+    required ProfileKeyEnvelopeService envelopes,
+    required SqlCipherProfileDatabaseFactory databaseFactory,
+  })  : _credentials = credentials,
+        _envelopes = envelopes,
+        _databaseFactory = databaseFactory;
+
+  final MasterCredentialService _credentials;
+  final ProfileKeyEnvelopeService _envelopes;
+  final SqlCipherProfileDatabaseFactory _databaseFactory;
+  final Map<String, ProfileDatabaseHandle> _handles = {};
+
+  bool _closing = false;
+  int _lifecycleGeneration = 0;
+  Future<void>? _closeAllOperation;
+  ProfileId? _activeProfileId;
+  ProfileId? _openingProfileId;
+  Future<ProfileDatabaseHandle>? _openingOperation;
+
+  ProfileId? get activeProfileId => _activeProfileId;
+
+  /// The currently selected profile's live database handle, if unlocked.
+  ProfileDatabaseHandle? get activeDatabaseHandle {
+    final id = _activeProfileId;
+    if (id == null) return null;
+    final handle = _handles[id.value];
+    if (handle != null) assertProfileOwnership(requested: id, handle: handle);
+    return handle;
+  }
+
+  List<ProfileId> get openProfileIds => _handles.values
+      .map((handle) => handle.ownerProfileId)
+      .toList(growable: false);
+
+  Future<ProfileDatabaseHandle> openProfile({
+    required ProfileId profileId,
+    required String masterPassword,
+  }) {
+    if (_closing) {
+      return Future.error(StateError('Database session is closing.'));
+    }
+
+    // Coalesce duplicate requests for the same profile. Reject a concurrent
+    // request for a different profile rather than allowing two databases to
+    // race for the single active-profile slot.
+    final pending = _openingOperation;
+    if (pending != null) {
+      if (_openingProfileId == profileId) return pending;
+      return Future.error(StateError(
+        'Another profile is currently opening. Wait for it to finish before switching.',
+      ));
+    }
+
+    _openingProfileId = profileId;
+    late final Future<ProfileDatabaseHandle> tracked;
+    tracked = _openProfileInternal(
+      profileId: profileId,
+      masterPassword: masterPassword,
+    ).whenComplete(() {
+      if (identical(_openingOperation, tracked)) {
+        _openingOperation = null;
+        _openingProfileId = null;
+      }
+    });
+    _openingOperation = tracked;
+    return tracked;
+  }
+
+  Future<ProfileDatabaseHandle> _openProfileInternal({
+    required ProfileId profileId,
+    required String masterPassword,
+  }) async {
+    if (_activeProfileId != null && _activeProfileId != profileId) {
+      throw StateError(
+        'A different profile is already active. Use switchProfile to change profiles.',
+      );
+    }
+    if (_closing) {
+      throw StateError('Database session is closing.');
+    }
+    // Any lock/close operation invalidates work that has not yet reached the
+    // native database factory. This prevents a delayed credential or envelope
+    // operation from reopening a database after the app has locked.
+    final generation = _lifecycleGeneration;
+    void ensureCurrentSession() {
+      if (_closing || generation != _lifecycleGeneration) {
+        throw StateError('Database opening was cancelled by a session lifecycle change.');
+      }
+    }
+    final valid = await _credentials.verify(masterPassword);
+    ensureCurrentSession();
+    if (!valid) {
+      throw StateError('Master password verification failed.');
+    }
+
+    final existing = _handles[profileId.value];
+    if (existing != null) {
+      assertProfileOwnership(requested: profileId, handle: existing);
+      return existing;
+    }
+
+    final unwrapped = await _envelopes.unwrapDatabaseKey(
+      profileId: profileId,
+      verifiedMasterPassword: masterPassword,
+    );
+    ensureCurrentSession();
+    // Make a mutable transient copy so this Dart-side copy can be cleared
+    // immediately after the native SQLCipher open call returns.
+    final transientKey = List<int>.from(unwrapped);
+    try {
+      final handle = await _databaseFactory.open(profileId, transientKey);
+      assertProfileOwnership(requested: profileId, handle: handle);
+      if (_closing || generation != _lifecycleGeneration) {
+        await handle.close();
+        throw StateError('Database session was locked while opening a profile.');
+      }
+      _handles[profileId.value] = handle;
+      _activeProfileId = profileId;
+      return handle;
+    } finally {
+      transientKey.fillRange(0, transientKey.length, 0);
+    }
+  }
+
+  Future<void> closeProfile(ProfileId profileId) async {
+    if (_openingProfileId == profileId && _openingOperation != null) {
+      await closeAll();
+      return;
+    }
+    final handle = _handles.remove(profileId.value);
+    if (handle != null) await handle.close();
+    if (_activeProfileId == profileId) _activeProfileId = null;
+  }
+
+  /// Ensures only one profile database is active at a time.
+  Future<ProfileDatabaseHandle> switchProfile({
+    required ProfileId profileId,
+    required String masterPassword,
+  }) async {
+    final pending = _openingOperation;
+    if (pending != null && _openingProfileId != profileId) {
+      // Let the current open settle first. A failed/cancelled open leaves no
+      // active handle, so switching may continue safely.
+      try {
+        await pending;
+      } catch (_) {}
+    }
+    if (_activeProfileId != null && _activeProfileId != profileId) {
+      await closeAll();
+    }
+    return openProfile(profileId: profileId, masterPassword: masterPassword);
+  }
+
+  /// Registers a handle returned by the profile provisioner in this session.
+  void adoptCreatedHandle(ProfileDatabaseHandle handle) {
+    if (_closing) {
+      throw StateError('Database session is closing.');
+    }
+    final id = handle.ownerProfileId;
+    if (_activeProfileId != null && _activeProfileId != id) {
+      throw StateError(
+        'A different profile is already active. Close the current session before adopting a new profile.',
+      );
+    }
+    final previous = _handles[id.value];
+    if (previous != null && !identical(previous, handle)) {
+      throw StateError('A different database handle is already registered.');
+    }
+    _handles[id.value] = handle;
+    _activeProfileId = id;
+  }
+
+  /// Called whenever the app session locks. Closes all active handles.
+  Future<void> closeAll() {
+    final active = _closeAllOperation;
+    if (active != null) return active;
+
+    _closing = true;
+    _lifecycleGeneration++;
+    // Detach an invalidated credential/envelope operation immediately. Its
+    // captured generation prevents it from adopting a late native handle, but
+    // it must not block a fresh open after this close operation completes.
+    _openingOperation = null;
+    _openingProfileId = null;
+    late final Future<void> tracked;
+    tracked = _closeAllInternal().whenComplete(() {
+      if (identical(_closeAllOperation, tracked)) {
+        _closeAllOperation = null;
+        _closing = false;
+      }
+    });
+    _closeAllOperation = tracked;
+    return tracked;
+  }
+
+  Future<void> _closeAllInternal() async {
+    final handles = _handles.values.toList(growable: false);
+    _handles.clear();
+    _activeProfileId = null;
+    Object? firstError;
+    for (final handle in handles) {
+      try {
+        await handle.close();
+      } catch (error) {
+        firstError ??= error;
+      }
+    }
+    try {
+      // The factory waits for its own in-flight native opens and mutations.
+      await _databaseFactory.closeAll();
+    } catch (error) {
+      firstError ??= error;
+    }
+    if (firstError != null) {
+      throw StateError('One or more profile databases could not be closed: $firstError');
+    }
+  }
+}
