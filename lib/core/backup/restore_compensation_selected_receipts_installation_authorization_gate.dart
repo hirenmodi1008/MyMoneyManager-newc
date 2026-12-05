@@ -315,7 +315,7 @@ class RestoreCompensationSelectedReceiptsInstallationAuthorizationGate {
       sink.add(chunk);
     }
     sink.close();
-    final digest = await sink.hash;
+    final digest = await sink.hash();
     final actual = digest.bytes
         .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
         .join();
