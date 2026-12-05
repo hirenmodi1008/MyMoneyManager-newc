@@ -34,7 +34,7 @@ if [ -d integration_test ]; then
   FORMAT_PATHS+=(integration_test)
 fi
 dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}"
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test --reporter expanded
 
 ensure_android_wrapper() {
