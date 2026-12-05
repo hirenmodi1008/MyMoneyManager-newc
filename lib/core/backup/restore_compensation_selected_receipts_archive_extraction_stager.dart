@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+
+import 'exclusive_file_writer.dart';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -240,7 +242,7 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
               'Receipt extraction target already exists.');
         }
 
-        final output = await target.open(mode: FileMode.writeOnlyExclusive);
+        final output = openExclusiveFileForWrite(target);
         final sink = _sha256.newHashSink();
         var remaining = fileLength;
         try {
