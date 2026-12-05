@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_money_manager/main.dart';
+import 'package:my_money_manager/app/app.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {

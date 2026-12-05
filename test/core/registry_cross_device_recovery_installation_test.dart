@@ -165,6 +165,6 @@ void main() {
       ),
       throwsA(isA<StateError>()),
     );
-    expect(await occupiedDestination.hasStoredKey(), isFalse);
+    expect(await emptyStore.hasStoredKey(), isFalse);
   });
 }

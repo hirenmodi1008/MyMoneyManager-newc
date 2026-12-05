@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/widgets.dart';
+import 'package:local_auth/local_auth.dart';
 import 'package:my_money_manager/core/security/app_session_manager.dart';
 import 'package:my_money_manager/core/security/biometric_auth_service.dart';
 import 'package:my_money_manager/core/security/master_credential_service.dart';

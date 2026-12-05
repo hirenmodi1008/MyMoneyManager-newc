@@ -16,9 +16,9 @@ void main() {
     expect(operationStart, greaterThan(catchStart));
     final intent = source.substring(catchStart, operationStart);
     expect(intent,
-        contains('restore_compensation_${profileId.value}_$token.json'));
+        contains(r'restore_compensation_${profileId.value}_$token.json'));
     expect(intent, contains("'status': 'compensation_in_progress'"));
-    expect(intent, contains('FileMode.writeOnlyExclusive'));
+    expect(intent, contains('create(exclusive: true)'));
     expect(intent, contains('flush: true'));
   });
 
