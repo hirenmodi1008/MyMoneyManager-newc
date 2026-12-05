@@ -45,11 +45,11 @@ final appRouter = GoRouter(
         GoRoute(
             path: '/budgets',
             pageBuilder: (context, state) =>
-                _page(state, const BudgetsScreen())),
+                _page(state, BudgetsScreen())),
         GoRoute(
             path: '/reports',
             pageBuilder: (context, state) =>
-                _page(state, const ReportsScreen())),
+                _page(state, ReportsScreen())),
         GoRoute(
             path: '/integrity',
             pageBuilder: (context, state) =>
@@ -61,11 +61,11 @@ final appRouter = GoRouter(
         GoRoute(
             path: '/recurring',
             pageBuilder: (context, state) =>
-                _page(state, const RecurringScreen())),
+                _page(state, RecurringScreen())),
         GoRoute(
             path: '/notifications/settings',
             pageBuilder: (context, state) =>
-                _page(state, const NotificationSettingsScreen())),
+                _page(state, NotificationSettingsScreen())),
         GoRoute(
             path: '/notifications/diagnostics',
             pageBuilder: (context, state) =>
@@ -93,7 +93,7 @@ final appRouter = GoRouter(
         GoRoute(
             path: '/transactions/import-trackwallet',
             pageBuilder: (context, state) =>
-                _page(state, const TrackWalletImportScreen())),
+                _page(state, TrackWalletImportScreen())),
         GoRoute(
             path: '/transactions/import-trackwallet-pdf',
             pageBuilder: (context, state) =>
