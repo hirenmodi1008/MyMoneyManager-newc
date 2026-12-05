@@ -262,7 +262,7 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
           await output.close();
         }
         sink.close();
-        await sink.hash;
+        await sink.hash();
         if (await target.length() != fileLength ||
             await FileSystemEntity.type(target.path, followLinks: false) !=
                 FileSystemEntityType.file) {
@@ -388,7 +388,7 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
       sink.add(utf8.encode('$relative\u0000$length\u0000${facts.$2}\n'));
     }
     sink.close();
-    final digest = await sink.hash;
+    final digest = await sink.hash();
     return (
       files.length,
       total,
@@ -403,7 +403,7 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
       sink.add(chunk);
     }
     sink.close();
-    final hash = await sink.hash;
+    final hash = await sink.hash();
     return (
       length,
       hash.bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join(),
