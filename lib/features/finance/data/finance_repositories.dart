@@ -134,7 +134,7 @@ class FinancialIntegrityFinding {
   final String message;
 }
 
-class FinancialIntegrityAuditRepository extends _ProfileRepository {
+final class FinancialIntegrityAuditRepository extends _ProfileRepository {
   FinancialIntegrityAuditRepository(super.profileId, super.database);
 
   /// Read-only integrity audit. It never repairs or mutates financial records.
@@ -604,7 +604,7 @@ class FinancialIntegrityAuditRepository extends _ProfileRepository {
   }
 }
 
-class AccountRepository extends _ProfileRepository {
+final class AccountRepository extends _ProfileRepository {
   AccountRepository(super.profileId, super.database);
 
   Future<void> create(AccountRecord account) async {
@@ -793,7 +793,7 @@ class AccountRepository extends _ProfileRepository {
   }
 }
 
-class CategoryRepository extends _ProfileRepository {
+final class CategoryRepository extends _ProfileRepository {
   CategoryRepository(super.profileId, super.database);
 
   Future<void> create(CategoryRecord category) async {
@@ -911,7 +911,7 @@ class CategoryRepository extends _ProfileRepository {
   }
 }
 
-class BudgetRepository extends _ProfileRepository {
+final class BudgetRepository extends _ProfileRepository {
   BudgetRepository(super.profileId, super.database);
 
   Future<void> create({
@@ -1064,7 +1064,7 @@ class BudgetRepository extends _ProfileRepository {
   Future<void> archive(String id) => setArchived(id, true);
 }
 
-class TransactionRepository extends _ProfileRepository {
+final class TransactionRepository extends _ProfileRepository {
   TransactionRepository(super.profileId, super.database);
 
   /// Ledger settlement finance rows are controlled by LedgerRepository.
@@ -1987,7 +1987,7 @@ class TransactionRepository extends _ProfileRepository {
 /// Profile-scoped bank-SMS import attempt history. Successful rows are
 /// committed atomically with their transactions; failed rows contain only
 /// aggregate counts and a generic failure code, never SMS or financial data.
-class BankSmsImportHistoryRepository extends _ProfileRepository {
+final class BankSmsImportHistoryRepository extends _ProfileRepository {
   BankSmsImportHistoryRepository(super.profileId, super.database);
 
   Future<void> recordFailure({
