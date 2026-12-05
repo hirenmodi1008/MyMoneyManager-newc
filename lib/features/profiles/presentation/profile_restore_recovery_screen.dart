@@ -265,8 +265,11 @@ class _ProfileRestoreRecoveryScreenState
     });
     List<int>? databaseKey;
     List<int>? receiptKey;
+    var sessionClosedForCleanup = false;
+    ProfileAccessScope? cleanupScope;
     try {
       final scope = ProfileAccessScope.of(context);
+      cleanupScope = scope;
       if (scope.databaseSession.activeProfileId != marker.profileId) {
         throw StateError(
             'Select and unlock this profile before checking rollback readiness.');
