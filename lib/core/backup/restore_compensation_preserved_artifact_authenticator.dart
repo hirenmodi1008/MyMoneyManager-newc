@@ -251,7 +251,7 @@ class RestoreCompensationPreservedArtifactAuthenticator {
             FileSystemEntityType.notFound) {
           throw const FormatException('Receipt bundle target already exists.');
         }
-        final output = openExclusiveFileForWrite(target);
+        final output = await openExclusiveFileForWrite(target);
         try {
           var remaining = fileLength;
           while (remaining > 0) {
