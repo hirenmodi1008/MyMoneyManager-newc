@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../../core/profiles/profile_access_scope.dart';
@@ -1757,8 +1758,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 100),
                     children: [
                       TextField(
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.search),
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
                           labelText:
                               context.tr('Search person, company or note'),
                           border: OutlineInputBorder(),
@@ -1921,7 +1922,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                           'Total recorded payments / receipts')),
                                       trailing: Text(
                                         _currencyMoney(
-                                            item['currency_code'] as String? ??
+                                            entry['currency_code'] as String? ??
                                                 'INR',
                                             settlementTotal),
                                         style: const TextStyle(
