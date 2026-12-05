@@ -24,7 +24,7 @@ class ProfileDatabaseVerificationItem {
 
   final String profileId;
   final String profileName;
-  final ProfileDatabaseVerificationStatus status;
+  final var status = ProfileDatabaseVerificationStatus.failed;
   final String? error;
 }
 
