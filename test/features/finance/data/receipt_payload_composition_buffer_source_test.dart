@@ -25,9 +25,9 @@ void main() {
     final helper = source.substring(start, end);
     final catchBlock = helper.indexOf('} catch (_) {');
     final clear = helper.indexOf('payload.fillRange(0, payload.length, 0);', catchBlock);
-    final rethrow = helper.indexOf('rethrow;', clear);
+    final rethrowIndex = helper.indexOf('rethrow;', clear);
     expect(catchBlock, isNonNegative);
     expect(clear, greaterThan(catchBlock));
-    expect(rethrow, greaterThan(clear));
+    expect(rethrowIndex, greaterThan(clear));
   });
 }
