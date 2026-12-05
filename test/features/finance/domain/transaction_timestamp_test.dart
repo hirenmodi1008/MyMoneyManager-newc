@@ -342,7 +342,8 @@ void main() {
 
         expect(displayed, isNotNull, reason: 'Should accept $value');
         expect(
-          displayed!.toUtc().microsecond,
+          displayed!.toUtc().millisecond * 1000 +
+              displayed.toUtc().microsecond,
           int.parse(fraction.padRight(6, '0')),
           reason: 'Should preserve microseconds for $value',
         );

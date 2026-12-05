@@ -5,9 +5,21 @@ import 'package:my_money_manager/features/finance/data/finance_repositories.dart
 
 class _FakeDatabase implements ProfileDatabaseHandle {
   _FakeDatabase(this.ownerProfileId,
-      {this.accounts = const {},
-      this.categories = const {},
-      this.transactions = const {}});
+      {Map<String, Map<String, Object?>> accounts = const {},
+      Map<String, Map<String, Object?>> categories = const {},
+      Map<String, Map<String, Object?>> transactions = const {}})
+      : accounts = {
+          for (final entry in accounts.entries)
+            entry.key: Map<String, Object?>.from(entry.value),
+        },
+        categories = {
+          for (final entry in categories.entries)
+            entry.key: Map<String, Object?>.from(entry.value),
+        },
+        transactions = {
+          for (final entry in transactions.entries)
+            entry.key: Map<String, Object?>.from(entry.value),
+        };
 
   @override
   final ProfileId ownerProfileId;

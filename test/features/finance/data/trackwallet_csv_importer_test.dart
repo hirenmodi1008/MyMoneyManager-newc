@@ -4,10 +4,16 @@ import 'package:my_money_manager/features/finance/data/trackwallet_csv_importer.
 void main() {
   const importer = TrackWalletCsvImporter();
 
-  CsvImportResult parseAmount(String amount) => importer.parse(
-        'Date,Amount,Type,Description\n'
-        '2026-06-01,$amount,Expense,Test\n',
-      );
+  CsvImportResult parseAmount(String amount) {
+    // Commas inside a monetary amount must be quoted as one CSV field.
+    final csvAmount = amount.contains(',') || amount.contains('"')
+        ? '"' + amount.replaceAll('"', '""') + '"'
+        : amount;
+    return importer.parse(
+      'Date,Amount,Type,Description\n'
+      '2026-06-01,$csvAmount,Expense,Test\n',
+    );
+  }
 
   group('TrackWallet CSV amount parsing', () {
     test('accepts ungrouped, Western and Indian digit grouping', () {
