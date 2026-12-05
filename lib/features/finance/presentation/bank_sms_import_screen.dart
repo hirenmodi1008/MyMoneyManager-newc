@@ -26,7 +26,6 @@ class _SmsReviewItem {
     required this.kind,
     this.merchant,
     this.reference,
-    this.categoryId,
     this.include = true,
   });
 
