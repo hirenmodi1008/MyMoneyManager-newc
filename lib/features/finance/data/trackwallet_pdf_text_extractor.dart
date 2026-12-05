@@ -22,7 +22,7 @@ class TrackWalletPdfTextExtractor {
     if (document.length <= 0 || document.length > maxPages) {
       throw const FormatException('PDF must contain between 1 and 100 pages.');
     }
-    final extracted = await document.text;
+    final extracted = await document.text ?? '';
     if (extracted.trim().isEmpty) {
       throw const FormatException(
         'No selectable text was found. This may be a scanned/image-only PDF.',
@@ -30,15 +30,15 @@ class TrackWalletPdfTextExtractor {
     }
     if (extracted.length > maxExtractedCharacters) {
       throw const FormatException(
-          'Extracted PDF text exceeds the 2 MB preview limit.');
+        'Extracted PDF text exceeds the 2 MB preview limit.',
+      );
     }
+    final title = document.info.title?.trim();
     return TrackWalletPdfTextResult(
       pageCount: document.length,
       characterCount: extracted.length,
       text: extracted,
-      title: document.info.title.trim().isEmpty
-          ? null
-          : document.info.title.trim(),
+      title: title == null || title.isEmpty ? null : title,
     );
   }
 }
