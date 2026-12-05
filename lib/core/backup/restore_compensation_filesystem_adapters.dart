@@ -282,7 +282,7 @@ class VerifiedFileStagingAdapter {
         sink.add(chunk);
       }
       sink.close();
-      final hash = await sink.hash;
+      final hash = await sink.hash();
       final digest = hash.bytes
           .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
           .join();
@@ -377,7 +377,7 @@ class VerifiedFileStagingAdapter {
         );
       }
       copiedHashSink.close();
-      final copiedHash = await copiedHashSink.hash;
+      final copiedHash = await copiedHashSink.hash();
       final copiedDigest = copiedHash.bytes
           .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
           .join();
@@ -443,7 +443,7 @@ class VerifiedFileStagingAdapter {
         sink.add(chunk);
       }
       sink.close();
-      final hash = await sink.hash;
+      final hash = await sink.hash();
       final digest = hash.bytes
           .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
           .join();
@@ -505,7 +505,7 @@ class VerifiedFileStagingAdapter {
         sink.add(chunk);
       }
       sink.close();
-      final hash = await sink.hash;
+      final hash = await sink.hash();
       final digest = hash.bytes
           .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
           .join();
