@@ -95,7 +95,6 @@ class AppStrings {
       'Original SMS': 'મૂળ SMS',
       'Recent SMS import attempts': 'તાજેતરના SMS ઇમ્પોર્ટ પ્રયાસો',
       'No SMS import attempts yet.': 'હજુ કોઈ SMS ઇમ્પોર્ટ પ્રયાસ નથી.',
-      'Duplicate': 'ડુપ્લિકેટ',
       'Repeated reference in this pasted batch':
           'આ પેસ્ટ કરેલી બેચમાં રેફરન્સ ફરી આવ્યું છે',
       'This bank reference already exists in your transactions':
@@ -258,7 +257,6 @@ class AppStrings {
       'Next year': 'આગળનું વર્ષ',
       'Record': 'રેકોર્ડ',
       'Month': 'મહિનો',
-      'Currency': 'ચલણ',
       'Metric': 'માપદંડ',
       'Category / Budget': 'કેટેગરી / બજેટ',
       'All': 'બધા',
@@ -340,7 +338,6 @@ class AppStrings {
       'Cash': 'રોકડ',
       'Savings': 'બચત',
       'Other': 'અન્ય',
-      'Add': 'ઉમેરો',
       'Category name': 'કેટેગરીનું નામ',
       'Transaction saved.': 'ટ્રાન્ઝેક્શન સેવ થયું.',
       'Select transaction date': 'ટ્રાન્ઝેક્શનની તારીખ પસંદ કરો',
@@ -353,7 +350,6 @@ class AppStrings {
       'Could not complete:': 'પૂર્ણ થઈ શક્યું નહીં:',
       'Select \$label': '\$label પસંદ કરો',
       'Add \$_kind category': '\$_kind કેટેગરી ઉમેરો',
-      'Transaction history': 'ટ્રાન્ઝેક્શન ઇતિહાસ',
       'Transaction details': 'ટ્રાન્ઝેક્શનની વિગતો',
       'Type': 'પ્રકાર',
       'Account': 'એકાઉન્ટ',
@@ -430,7 +426,6 @@ class AppStrings {
       'Transfer': 'ટ્રાન્સફર',
       'Quick actions': 'ઝડપી ક્રિયાઓ',
       'Accounts': 'એકાઉન્ટ્સ',
-      'Categories': 'કેટેગરીઝ',
       'Notifications': 'નોટિફિકેશન્સ',
       'Budgets': 'બજેટ',
       'Reports': 'રિપોર્ટ્સ',
@@ -442,7 +437,6 @@ class AppStrings {
       'No transactions yet. Add your first income or expense.':
           'હજુ કોઈ ટ્રાન્ઝેક્શન નથી. તમારી પહેલી આવક અથવા ખર્ચ ઉમેરો.',
       'Quick entry': 'ઝડપી એન્ટ્રી',
-      'Settings': 'સેટિંગ્સ',
       'Refresh dashboard': 'ડેશબોર્ડ રિફ્રેશ કરો',
       'Previous month': 'પહેલાનો મહિનો',
       'Next month': 'આગળનો મહિનો',
@@ -450,13 +444,6 @@ class AppStrings {
           'નાણાકીય સારાંશ જોવા પ્રોફાઇલ પસંદ કરીને અનલોક કરો.',
       'Balances are shown separately by currency. No currency conversion is applied.':
           'બેલેન્સ દરેક ચલણ પ્રમાણે અલગ બતાવાય છે. ચલણ રૂપાંતર કરવામાં આવતું નથી.',
-      'Account': 'એકાઉન્ટ',
-      'Add account': 'એકાઉન્ટ ઉમેરો',
-      'Account name': 'એકાઉન્ટનું નામ',
-      'Account type': 'એકાઉન્ટનો પ્રકાર',
-      'Bank': 'બેંક',
-      'Cash': 'રોકડ',
-      'Savings': 'બચત',
       'Opening balance (₹)': 'શરૂઆતનું બેલેન્સ (₹)',
       'Opening': 'શરૂઆતનું',
       'Cancel': 'રદ કરો',
@@ -470,7 +457,6 @@ class AppStrings {
       'Archived accounts stay in history but cannot be selected for new transactions.':
           'આર્કાઇવ એકાઉન્ટ ઇતિહાસમાં રહેશે, પરંતુ નવા ટ્રાન્ઝેક્શન માટે પસંદ કરી શકાશે નહીં.',
       'Archive': 'આર્કાઇવ કરો',
-      'Archived': 'આર્કાઇવ કરેલું',
       'No transactions for this account.':
           'આ એકાઉન્ટ માટે કોઈ ટ્રાન્ઝેક્શન નથી.',
       'Tap to view history': 'ઇતિહાસ જોવા ટેપ કરો',
@@ -522,8 +508,6 @@ class AppStrings {
       'Bulk action failed. No selected transactions were moved.':
           'Bulk कार्रवाई विफल हुई। कोई भी चुना गया लेन-देन नहीं हटाया गया।',
       'Account activity': 'खाते की गतिविधि',
-      'Transfer in': 'ट्रांसफर प्राप्त',
-      'Transfer out': 'ट्रांसफर भेजा',
       'Transactions': 'लेन-देन',
       'Enter a valid three-letter currency code.':
           'मान्य तीन अक्षरों वाला मुद्रा कोड दर्ज करें।',
@@ -564,7 +548,6 @@ class AppStrings {
       'Original SMS': 'मूल SMS',
       'Recent SMS import attempts': 'हाल के SMS इम्पोर्ट प्रयास',
       'No SMS import attempts yet.': 'अभी तक कोई SMS इम्पोर्ट प्रयास नहीं है।',
-      'Duplicate': 'डुप्लिकेट',
       'Repeated reference in this pasted batch':
           'इस पेस्ट किए गए बैच में रेफरेंस दोहराया गया है',
       'This bank reference already exists in your transactions':
@@ -729,7 +712,6 @@ class AppStrings {
       'Next year': 'अगला वर्ष',
       'Record': 'रिकॉर्ड',
       'Month': 'महीना',
-      'Currency': 'मुद्रा',
       'Metric': 'मापदंड',
       'Category / Budget': 'श्रेणी / बजट',
       'All': 'सभी',
@@ -811,7 +793,6 @@ class AppStrings {
       'Cash': 'नकद',
       'Savings': 'बचत',
       'Other': 'अन्य',
-      'Add': 'जोड़ें',
       'Category name': 'श्रेणी का नाम',
       'Transaction saved.': 'लेनदेन सेव हो गया।',
       'Select transaction date': 'लेनदेन की तारीख चुनें',
@@ -825,7 +806,6 @@ class AppStrings {
       'Could not complete:': 'पूरा नहीं हो सका:',
       'Select \$label': '\$label चुनें',
       'Add \$_kind category': '\$_kind श्रेणी जोड़ें',
-      'Transaction history': 'लेनदेन इतिहास',
       'Transaction details': 'लेनदेन का विवरण',
       'Type': 'प्रकार',
       'Account': 'अकाउंट',
@@ -901,7 +881,6 @@ class AppStrings {
       'Transfer': 'ट्रांसफर',
       'Quick actions': 'त्वरित कार्य',
       'Accounts': 'अकाउंट',
-      'Categories': 'श्रेणियाँ',
       'Notifications': 'सूचनाएँ',
       'Budgets': 'बजट',
       'Reports': 'रिपोर्ट',
@@ -920,13 +899,6 @@ class AppStrings {
           'वित्तीय सारांश देखने के लिए प्रोफ़ाइल चुनकर अनलॉक करें।',
       'Balances are shown separately by currency. No currency conversion is applied.':
           'बैलेंस हर मुद्रा के अनुसार अलग दिखाया जाता है। मुद्रा रूपांतरण नहीं किया जाता।',
-      'Account': 'अकाउंट',
-      'Add account': 'अकाउंट जोड़ें',
-      'Account name': 'अकाउंट का नाम',
-      'Account type': 'अकाउंट का प्रकार',
-      'Bank': 'बैंक',
-      'Cash': 'नकद',
-      'Savings': 'बचत',
       'Opening balance (₹)': 'शुरुआती बैलेंस (₹)',
       'Opening': 'शुरुआती',
       'Cancel': 'रद्द करें',
@@ -940,7 +912,6 @@ class AppStrings {
       'Archived accounts stay in history but cannot be selected for new transactions.':
           'आर्काइव अकाउंट इतिहास में रहेंगे, लेकिन नए लेनदेन के लिए चुने नहीं जा सकेंगे।',
       'Archive': 'आर्काइव करें',
-      'Archived': 'आर्काइव किया गया',
       'No transactions for this account.':
           'इस अकाउंट के लिए कोई लेनदेन नहीं है।',
       'Tap to view history': 'इतिहास देखने के लिए टैप करें',
