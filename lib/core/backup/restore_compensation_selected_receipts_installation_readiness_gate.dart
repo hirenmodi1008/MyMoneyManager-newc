@@ -445,7 +445,7 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
       sink.add(chunk);
     }
     sink.close();
-    return (length, _hex((await sink.hash).bytes));
+    return (length, _hex((await sink.hash()).bytes));
   }
 
   Future<(int, int, String)> _manifest(Directory root) async {
@@ -483,7 +483,7 @@ class RestoreCompensationSelectedReceiptsInstallationReadinessGate {
       sink.add(utf8.encode('$relative\u0000$length\u0000${fileFacts.$2}\n'));
     }
     sink.close();
-    return (files.length, total, _hex((await sink.hash).bytes));
+    return (files.length, total, _hex((await sink.hash()).bytes));
   }
 
   Future<String> _digest(String value) async =>
