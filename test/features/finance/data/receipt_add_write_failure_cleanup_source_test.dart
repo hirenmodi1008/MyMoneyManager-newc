@@ -13,11 +13,11 @@ void main() {
     final write = method.indexOf('await destination.writeAsBytes(payload, flush: true);');
     final catchBlock = method.indexOf('} catch (_) {', write);
     final cleanup = method.indexOf('await _bestEffortDeleteReceiptFile(destination);', catchBlock);
-    final rethrow = method.indexOf('rethrow;', cleanup);
+    final rethrowIndex = method.indexOf('rethrow;', cleanup);
     expect(write, isNonNegative);
     expect(catchBlock, greaterThan(write));
     expect(cleanup, greaterThan(catchBlock));
-    expect(rethrow, greaterThan(cleanup));
+    expect(rethrowIndex, greaterThan(cleanup));
   });
 
   test('cleanup helper does not follow a symbolic link', () {
