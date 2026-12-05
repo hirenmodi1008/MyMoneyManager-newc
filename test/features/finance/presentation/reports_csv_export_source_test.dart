@@ -11,7 +11,7 @@ void main() {
     expect(source, contains("'record_type'"));
     expect(source, contains("'net_cash_flow'"));
     expect(source, contains("('net_cash_flow', income - expense, null)"));
-    expect(source, contains('_decimalAmount(item.$2)'));
+    expect(source, contains('_decimalAmount(item.\$2)'));
     expect(source, contains("'expense_category'"));
     expect(source, contains("'transaction_count'"));
     expect(source, contains('_expensesByCurrency[currency]'));
