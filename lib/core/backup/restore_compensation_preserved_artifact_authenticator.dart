@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+
+import 'exclusive_file_writer.dart';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -249,7 +251,7 @@ class RestoreCompensationPreservedArtifactAuthenticator {
             FileSystemEntityType.notFound) {
           throw const FormatException('Receipt bundle target already exists.');
         }
-        final output = await target.open(mode: FileMode.writeOnlyExclusive);
+        final output = openExclusiveFileForWrite(target);
         try {
           var remaining = fileLength;
           while (remaining > 0) {
