@@ -7,19 +7,57 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: flutter-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  format:
+    name: Dart formatting gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      commit_sha: ${{ steps.source.outputs.commit_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.5'
+          channel: stable
+          cache: true
+      - name: Apply Dart formatting
+        run: dart format lib test integration_test
+      - name: Commit formatter-only changes on branch pushes
+        if: github.event_name == 'push'
+        run: |
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lib test integration_test
+            git commit -m "Apply Dart formatter"
+            git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+          fi
+      - name: Require clean formatting for pull requests
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code
+      - name: Publish exact source revision
+        id: source
+        run: echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   android:
     name: Flutter checks and Android debug APK
+    needs: format
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.format.outputs.commit_sha }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.38.5'
@@ -42,10 +80,13 @@ jobs:
 
   ios:
     name: Flutter checks and iOS simulator build
+    needs: format
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.format.outputs.commit_sha }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.38.5'
