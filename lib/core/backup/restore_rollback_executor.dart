@@ -252,6 +252,7 @@ class RestoreRollbackExecutor {
         // Persist intent before the first compensation operation. If the
         // process dies during compensation, startup inspection can detect
         // this journal and require manual recovery rather than unlocking.
+        await compensationJournal.create(exclusive: true);
         await compensationJournal.writeAsString(
             jsonEncode({
               'v': 1,
@@ -264,7 +265,7 @@ class RestoreRollbackExecutor {
                   currentReceiptsMoved ? displacedReceipts.path : null,
               'planned_compensations': plannedCompensations,
             }),
-            mode: FileMode.writeOnlyExclusive,
+            mode: FileMode.writeOnly,
             flush: true);
         compensationJournalCreated = true;
       } catch (journalError) {
