@@ -285,7 +285,7 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
       sink.add(chunk);
     }
     sink.close();
-    return (length, _hex((await sink.hash).bytes));
+    return (length, _hex((await sink.hash()).bytes));
   }
 
   Future<(int, int, String)> _manifest(Directory root) async {
@@ -324,7 +324,7 @@ class RestoreCompensationSelectedReceiptsExecutorPreflight {
       sink.add(utf8.encode('$relative\u0000$length\u0000${facts.$2}\n'));
     }
     sink.close();
-    return (files.length, total, _hex((await sink.hash).bytes));
+    return (files.length, total, _hex((await sink.hash()).bytes));
   }
 
   Future<String> _digest(String value) async =>
