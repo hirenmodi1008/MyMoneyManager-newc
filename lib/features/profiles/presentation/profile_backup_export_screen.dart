@@ -417,7 +417,8 @@ class _ProfileBackupExportScreenState extends State<ProfileBackupExportScreen> {
           _status = 'Encrypted backup saved successfully.';
         });
       }
-    } catch (error) {
+    } catch (caughtError) {
+      var error = caughtError;
       if (databaseClosed) {
         try {
           await scope.databaseSession.openProfile(
