@@ -1101,7 +1101,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                       child: Text(context.tr('Select one currency to filter by amount.'), style: Theme.of(context).textTheme.bodySmall),
                     )),
                   if ((_minAmount.isNotEmpty && _parseMinor(_minAmount) == null) || (_maxAmount.isNotEmpty && _parseMinor(_maxAmount) == null))
-                    const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(top: 8), child: Text('Enter valid amounts with up to 2 decimal places.', style: TextStyle(color: Colors.red))),
+                    const Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(top: 8), child: Text('Enter valid amounts with up to 2 decimal places.', style: TextStyle(color: Colors.red)))),
                 ],
               ),
             ),
