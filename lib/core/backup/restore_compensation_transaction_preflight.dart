@@ -296,7 +296,7 @@ class RestoreCompensationTransactionPreflight {
       sink.add(utf8.encode('$relative\u0000$length\u0000$digest\n'));
     }
     sink.close();
-    final manifest = await sink.hash;
+    final manifest = await sink.hash();
     return CompensationArtifactFingerprint(
       databasePath: databasePath,
       databaseLength: dbLength,
@@ -314,7 +314,7 @@ class RestoreCompensationTransactionPreflight {
       sink.add(chunk);
     }
     sink.close();
-    return _hex((await sink.hash).bytes);
+    return _hex((await sink.hash()).bytes);
   }
 
   String _hex(List<int> bytes) =>
