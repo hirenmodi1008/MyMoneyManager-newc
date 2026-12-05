@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+
+import 'exclusive_file_writer.dart';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -93,7 +95,7 @@ class FileCompensationTransactionJournalStore
           );
         }
         final handle =
-            await _journalFile.open(mode: FileMode.writeOnlyExclusive);
+            openExclusiveFileForWrite(_journalFile);
         try {
           await handle.writeString('${journal.encode()}\n');
           await handle.flush();
@@ -354,7 +356,7 @@ class VerifiedFileStagingAdapter {
       }
       await input.setPosition(0);
       final stagedOutput =
-          await destination.open(mode: FileMode.writeOnlyExclusive);
+          openExclusiveFileForWrite(destination);
       output = stagedOutput;
       while (true) {
         final chunk = await input.read(64 * 1024);
