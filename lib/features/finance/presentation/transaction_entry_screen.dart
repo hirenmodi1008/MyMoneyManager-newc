@@ -641,7 +641,8 @@ class _TransactionEntryScreenState extends State<TransactionEntryScreen> {
                 if (_loadError != null)
                   Padding(
                       padding: const EdgeInsets.only(top: 12),
-                      child: Text(_loadError!, style: TextStyle(color: cs.error))),
+                      child:
+                          Text(_loadError!, style: TextStyle(color: cs.error))),
                 const SizedBox(height: 22),
                 FilledButton.icon(
                     onPressed: _saving ? null : _save,
