@@ -64,7 +64,7 @@ class BackupRestoreStager {
         if (segments.any((segment) => segment.isEmpty || segment == '.' || segment == '..')) {
           throw const FormatException('Backup contains an unsafe relative path.');
         }
-        final destinationPath = p.normalize(p.join(stageDirectory.path, ...segments));
+        final destinationPath = p.normalize(p.joinAll([stageDirectory.path, ...segments]));
         final relative = p.relative(destinationPath, from: stageDirectory.path);
         if (relative == '..' ||
             relative.startsWith('..${p.separator}') ||
