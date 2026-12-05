@@ -3,7 +3,7 @@ import 'package:my_money_manager/core/backup/restore_compensation_android_docume
 
 void main() {
   group('Flutter-only Android documents directory parity probe', () {
-    const probe = RestoreCompensationAndroidDocumentsDirectoryParityProbe();
+    final probe = RestoreCompensationAndroidDocumentsDirectoryParityProbe();
 
     test('rejects a relative candidate', () async {
       await expectLater(
