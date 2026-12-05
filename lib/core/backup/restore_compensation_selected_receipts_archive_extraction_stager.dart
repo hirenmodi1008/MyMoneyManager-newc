@@ -242,7 +242,7 @@ class RestoreCompensationSelectedReceiptsArchiveExtractionStager {
               'Receipt extraction target already exists.');
         }
 
-        final output = openExclusiveFileForWrite(target);
+        final output = await openExclusiveFileForWrite(target);
         final sink = _sha256.newHashSink();
         var remaining = fileLength;
         try {
