@@ -205,11 +205,11 @@ class RestoreCompensationSelectedReceiptsInstallationApprovalGate {
         fileSink.add(chunk);
       }
       fileSink.close();
-      final fileDigest = _hex((await fileSink.hash).bytes);
+      final fileDigest = _hex((await fileSink.hash()).bytes);
       sink.add(utf8.encode('$relative\u0000$length\u0000$fileDigest\n'));
     }
     sink.close();
-    return (files.length, total, _hex((await sink.hash).bytes));
+    return (files.length, total, _hex((await sink.hash()).bytes));
   }
 
   Future<String> _digest(String value) async =>
