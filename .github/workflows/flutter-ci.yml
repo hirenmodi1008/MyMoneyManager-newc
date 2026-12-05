@@ -30,6 +30,8 @@ jobs:
           flutter-version: '3.38.5'
           channel: stable
           cache: true
+      - name: Resolve Flutter dependencies
+        run: flutter pub get
       - name: Apply Dart formatting
         run: dart format lib test integration_test
       - name: Commit formatter-only changes on branch pushes
