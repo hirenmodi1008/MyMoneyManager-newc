@@ -305,7 +305,7 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
     }
 
     sink.close();
-    final digest = await sink.hash;
+    final digest = await sink.hash();
     final hex =
         digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
     return (length, hex);
@@ -323,7 +323,7 @@ class RestoreCompensationSelectedGenerationFinalIntegrityVerifier {
       ));
     }
     sink.close();
-    final digest = await sink.hash;
+    final digest = await sink.hash();
     return digest.bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 }
