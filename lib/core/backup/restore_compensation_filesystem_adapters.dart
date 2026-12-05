@@ -94,8 +94,7 @@ class FileCompensationTransactionJournalStore
             'Transaction journal already exists or is an unexpected filesystem entry.',
           );
         }
-        final handle =
-            openExclusiveFileForWrite(_journalFile);
+        final handle = openExclusiveFileForWrite(_journalFile);
         try {
           await handle.writeString('${journal.encode()}\n');
           await handle.flush();
@@ -355,8 +354,7 @@ class VerifiedFileStagingAdapter {
         );
       }
       await input.setPosition(0);
-      final stagedOutput =
-          openExclusiveFileForWrite(destination);
+      final stagedOutput = openExclusiveFileForWrite(destination);
       output = stagedOutput;
       while (true) {
         final chunk = await input.read(64 * 1024);

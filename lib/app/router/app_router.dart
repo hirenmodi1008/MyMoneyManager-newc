@@ -44,12 +44,10 @@ final appRouter = GoRouter(
                 _page(state, const SettingsScreen())),
         GoRoute(
             path: '/budgets',
-            pageBuilder: (context, state) =>
-                _page(state, BudgetsScreen())),
+            pageBuilder: (context, state) => _page(state, BudgetsScreen())),
         GoRoute(
             path: '/reports',
-            pageBuilder: (context, state) =>
-                _page(state, ReportsScreen())),
+            pageBuilder: (context, state) => _page(state, ReportsScreen())),
         GoRoute(
             path: '/integrity',
             pageBuilder: (context, state) =>
@@ -60,8 +58,7 @@ final appRouter = GoRouter(
                 _page(state, const LedgerScreen())),
         GoRoute(
             path: '/recurring',
-            pageBuilder: (context, state) =>
-                _page(state, RecurringScreen())),
+            pageBuilder: (context, state) => _page(state, RecurringScreen())),
         GoRoute(
             path: '/notifications/settings',
             pageBuilder: (context, state) =>
