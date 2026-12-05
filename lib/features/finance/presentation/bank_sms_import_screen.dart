@@ -679,7 +679,7 @@ class _BankSmsImportScreenState extends State<BankSmsImportScreen> {
                       maxLines: 10,
                       maxLength: 50000,
                       autocorrect: false,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: context.tr('Bank SMS messages'),
                         hintText:
                             'Paste SMS 1\\n\\nPaste SMS 2\\n\\nPaste SMS 3',
