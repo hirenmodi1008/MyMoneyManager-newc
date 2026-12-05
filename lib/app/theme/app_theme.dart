@@ -36,7 +36,7 @@ abstract final class AppTheme {
         centerTitle: false,
         elevation: 0,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         color: brightness == Brightness.light
             ? Colors.white
