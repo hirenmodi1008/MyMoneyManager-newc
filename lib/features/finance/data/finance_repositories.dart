@@ -1097,6 +1097,28 @@ final class TransactionRepository extends _ProfileRepository {
   /// uniqueness, foreign-key, or audit-event insertion, the database rolls
   /// back the entire batch. Importers should use this instead of repeated
   /// [create] calls when partial imports would be misleading.
+  void _validateTransactionShape(MoneyTransactionRecord transaction) {
+    if (transaction.id.trim().isEmpty) {
+      throw ArgumentError('Transaction ID is required.');
+    }
+    if (transaction.amountMinor <= 0) {
+      throw ArgumentError('Transaction amount must be positive.');
+    }
+    if (!{'income', 'expense', 'transfer'}.contains(transaction.kind)) {
+      throw ArgumentError('Unsupported transaction kind.');
+    }
+    if (transaction.kind == 'transfer') {
+      if (transaction.destinationAccountId == null ||
+          transaction.destinationAccountId == transaction.accountId ||
+          transaction.categoryId != null) {
+        throw ArgumentError(
+            'Transfer requires two different accounts and no category.');
+      }
+    } else if (transaction.destinationAccountId != null) {
+      throw ArgumentError('Income/expense cannot have a destination account.');
+    }
+  }
+
   Future<void> createMany(
     List<MoneyTransactionRecord> transactions, {
     Map<String, Object?>? importSummary,
@@ -1105,6 +1127,13 @@ final class TransactionRepository extends _ProfileRepository {
     if (transactions.isEmpty) return;
     if (transactions.length > 5000) {
       throw ArgumentError('A transaction batch cannot exceed 5,000 rows.');
+    }
+
+    // Reject malformed transaction shapes before opening a database
+    // transaction. Account/category existence and uniqueness remain checked
+    // inside the transaction to avoid races between validation and insert.
+    for (final transaction in transactions) {
+      _validateTransactionShape(transaction);
     }
 
     await database.transaction((txn) async {
@@ -1685,7 +1714,9 @@ final class TransactionRepository extends _ProfileRepository {
         whereArgs: [id],
         limit: 1,
       );
-      if (rows.isEmpty) throw StateError('Active transaction not found.');
+      if (rows.isEmpty || rows.first['is_deleted'] == 1) {
+        throw StateError('Active transaction not found.');
+      }
       await _ensureNotLedgerSettlementLinked(txn, id);
       final now = DateTime.now().toUtc().toIso8601String();
       await txn.update(
