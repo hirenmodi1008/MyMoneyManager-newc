@@ -381,7 +381,549 @@ class RestoreRecoveryMarkerReconciler {
       final profileId = ProfileId(id);
       final filename = p.basename(file.path);
       final expectedFilename = RegExp(
-        r'^restore_recovery_${RegExp.escape(profileId.value)}_[A-Za-z0-9_-]{1,128}\.json\.pending,
+        r'^restore_recovery_${RegExp.escape(profileId.value)}_[A-Za-z0-9_-]{1,128}\.json\.pending
+      );
+      if (!expectedFilename.hasMatch(filename)) {
+        return const _PendingMarkerDetails(
+          profileId: ProfileId('unknown'),
+          summary:
+              'filename or recovery token does not match the expected safe format',
+        );
+      }
+      return _PendingMarkerDetails(
+        profileId: profileId,
+        summary:
+            'bounded JSON and filename identity checks passed; authenticity and referenced paths remain unverified',
+      );
+    } catch (error) {
+      return _PendingMarkerDetails(
+        profileId: const ProfileId('unknown'),
+        summary: 'pending JSON could not be safely inspected: $error',
+      );
+    }
+  }
+
+  Future<RecoveryMarkerItem> _inspectMarker(
+    File marker,
+    Directory stagingRoot,
+    Directory documentsDirectory,
+  ) async {
+    ProfileId? profileId;
+    try {
+      // Revalidate immediately before opening. This narrows the window in
+      // which a regular directory entry could be replaced with a symlink
+      // after the no-follow directory scan. Dart's File API does not provide
+      // an atomic O_NOFOLLOW open, so this is not a complete TOCTOU defense.
+      final markerType = await FileSystemEntity.type(
+        marker.path,
+        followLinks: false,
+      );
+      if (markerType != FileSystemEntityType.file) {
+        throw FileSystemException(
+          'Durable recovery marker is no longer a regular file.',
+          marker.path,
+        );
+      }
+      // Durable markers are expected to be small metadata files. Bound the
+      // read so a corrupt or replaced file cannot trigger an unbounded
+      // allocation during recovery inspection.
+      final handle = await marker.open(mode: FileMode.read);
+      late final List<int> markerBytes;
+      try {
+        markerBytes = await handle.read(64 * 1024 + 1);
+      } finally {
+        await handle.close();
+      }
+      if (markerBytes.length > 64 * 1024) {
+        throw const FormatException(
+          'Recovery marker exceeds the 64 KiB inspection limit.',
+        );
+      }
+      final decoded = jsonDecode(utf8.decode(markerBytes));
+      const requiredMarkerFields = <String>{
+        'v',
+        'profile_id',
+        'status',
+        'original_journal_path',
+        'preserved_current_database_path',
+        'preserved_current_receipts_path',
+        'verified_attachment_count',
+        'verified_table_counts',
+      };
+      const cleanupMarkerFields = <String>{
+        'deleted_previous_database',
+        'deleted_previous_receipts',
+        'deleted_original_journal',
+        'cleanup_completed_utc',
+      };
+      if (decoded is! Map<String, dynamic> ||
+          !decoded.keys.toSet().containsAll(requiredMarkerFields) ||
+          decoded.keys.any((key) =>
+              !requiredMarkerFields.contains(key) &&
+              !cleanupMarkerFields.contains(key)) ||
+          decoded['v'] != 1 ||
+          decoded['profile_id'] is! String ||
+          !{'rollback_applied_verified', 'cleanup_completed'}
+              .contains(decoded['status']) ||
+          decoded['original_journal_path'] is! String ||
+          decoded['preserved_current_database_path'] != null &&
+              decoded['preserved_current_database_path'] is! String ||
+          decoded['preserved_current_receipts_path'] != null &&
+              decoded['preserved_current_receipts_path'] is! String ||
+          decoded['verified_attachment_count'] is! int ||
+          (decoded['verified_attachment_count'] as int) < 0 ||
+          decoded['verified_table_counts'] is! Map) {
+        throw const FormatException(
+            'Recovery marker fields or schema are invalid.');
+      }
+      final cleanupStatus = decoded['status'] == 'cleanup_completed';
+      if (cleanupStatus != cleanupMarkerFields.every(decoded.containsKey) ||
+          (!cleanupStatus && cleanupMarkerFields.any(decoded.containsKey))) {
+        throw const FormatException(
+            'Cleanup marker fields do not match its status.');
+      }
+      const cleanupBooleanFields = <String>{
+        'deleted_previous_database',
+        'deleted_previous_receipts',
+        'deleted_original_journal',
+      };
+      if (cleanupBooleanFields.any((field) =>
+              decoded.containsKey(field) && decoded[field] is! bool) ||
+          cleanupStatus &&
+              (decoded['cleanup_completed_utc'] is! String ||
+                  !_isExplicitUtcTimestamp(
+                      decoded['cleanup_completed_utc'] as String))) {
+        throw const FormatException('Cleanup completion metadata is invalid.');
+      }
+
+      final embeddedProfileId = decoded['profile_id'] as String;
+      // Durable markers must enforce the same path-safe profile identity
+      // contract as pending markers before using the value in path checks.
+      if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(embeddedProfileId)) {
+        throw const FormatException(
+            'Embedded profile ID contains unsafe characters.');
+      }
+      profileId = ProfileId(embeddedProfileId);
+
+      // Validate the complete basename, not just its prefix. This prevents
+      // unexpected suffixes and malformed/empty recovery tokens from being
+      // treated as valid durable marker identities.
+      final filename = p.basename(marker.path);
+      final expectedPrefix = 'restore_recovery_${profileId.value}_';
+      if (!filename.startsWith(expectedPrefix) || !filename.endsWith('.json')) {
+        throw const FormatException(
+            'Marker filename does not match the expected profile/token format.');
+      }
+      final token = filename.substring(
+        expectedPrefix.length,
+        filename.length - '.json'.length,
+      );
+      if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(token)) {
+        throw const FormatException(
+            'Recovery marker token is missing or contains unsafe characters.');
+      }
+
+      final rawJournalPath = decoded['original_journal_path'] as String;
+      final journalPath = _absoluteNormalizedPath(rawJournalPath);
+      if (!_isWithinAbsoluteRoot(stagingRoot.path, rawJournalPath) ||
+          p.basename(journalPath) != 'restore_commit_${profileId.value}.json') {
+        throw const FormatException(
+            'Original restore journal path is unexpected.');
+      }
+
+      final currentDb = decoded['preserved_current_database_path'];
+      final currentReceipts = decoded['preserved_current_receipts_path'];
+      String? currentDbPath;
+      String? currentReceiptsPath;
+      if (currentDb != null) {
+        if (currentDb is! String)
+          throw const FormatException('Invalid preserved DB path.');
+        currentDbPath = _absoluteNormalizedPath(currentDb);
+        if (!_isWithinAbsoluteRoot(stagingRoot.path, currentDb) ||
+            !p.basename(currentDbPath).startsWith('recovery_current_')) {
+          throw const FormatException(
+              'Preserved DB path is outside expected staging area.');
+        }
+      }
+      if (currentReceipts != null) {
+        if (currentReceipts is! String)
+          throw const FormatException('Invalid preserved receipts path.');
+        currentReceiptsPath = _absoluteNormalizedPath(currentReceipts);
+        final expectedLive = _absoluteNormalizedPath(p.join(
+          documentsDirectory.path,
+          'private_receipts',
+          profileId.value,
+        ));
+        if (!p.isAbsolute(currentReceipts) ||
+            p.dirname(currentReceiptsPath) != p.dirname(expectedLive) ||
+            !p
+                .basename(currentReceiptsPath)
+                .startsWith('${p.basename(expectedLive)}.recovery-') ||
+            !p.basename(currentReceiptsPath).endsWith('.displaced')) {
+          throw const FormatException(
+              'Preserved receipts path is outside expected location.');
+        }
+      }
+
+      final countsRaw = decoded['verified_table_counts'] as Map;
+      final counts = <String, int>{};
+      for (final entry in countsRaw.entries) {
+        if (entry.key is! String ||
+            !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,127}$')
+                .hasMatch(entry.key as String) ||
+            entry.value is! int ||
+            (entry.value as int) < 0) {
+          throw const FormatException('Invalid verified table counts.');
+        }
+        counts[entry.key as String] = entry.value as int;
+      }
+
+      // Inspect artifact types without following symbolic links. A symlink
+      // must never satisfy the presence check for a preserved database,
+      // receipt directory, or restore journal.
+      final journalType = await FileSystemEntity.type(
+        journalPath,
+        followLinks: false,
+      );
+      final journalExists = journalType != FileSystemEntityType.notFound;
+      final dbType = currentDbPath == null
+          ? FileSystemEntityType.notFound
+          : await FileSystemEntity.type(currentDbPath, followLinks: false);
+      final receiptsType = currentReceiptsPath == null
+          ? FileSystemEntityType.notFound
+          : await FileSystemEntity.type(currentReceiptsPath,
+              followLinks: false);
+      final dbExists =
+          currentDbPath == null || dbType == FileSystemEntityType.file;
+      final receiptsExists = currentReceiptsPath == null ||
+          receiptsType == FileSystemEntityType.directory;
+      final journalIsRegularFile = journalType == FileSystemEntityType.file;
+      final cleanupCompleted = decoded['status'] == 'cleanup_completed';
+
+      // A completed marker is accepted only when the executor recorded all
+      // three intended deletions and the original journal is actually absent.
+      // This is consistency checking, not cryptographic proof of deletion.
+      if (cleanupCompleted &&
+          (decoded['deleted_previous_database'] != true ||
+              decoded['deleted_previous_receipts'] != true ||
+              decoded['deleted_original_journal'] != true ||
+              journalExists)) {
+        throw const FormatException(
+          'Cleanup-completed marker does not match its deletion record or journal state.',
+        );
+      }
+
+      final status = cleanupCompleted
+          ? RecoveryMarkerStatus.cleanupCompleted
+          : (journalIsRegularFile && dbExists && receiptsExists
+              ? RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup
+              : RecoveryMarkerStatus.artifactsChanged);
+      return RecoveryMarkerItem(
+        profileId: profileId,
+        status: status,
+        markerPath: marker.path,
+        originalJournalPath: journalPath,
+        preservedCurrentDatabasePath: currentDbPath,
+        preservedCurrentReceiptsPath: currentReceiptsPath,
+        verifiedAttachmentCount: decoded['verified_attachment_count'] as int,
+        verifiedTableCounts: Map.unmodifiable(counts),
+        cleanupCompletedAtUtc: cleanupCompleted
+            ? DateTime.parse(decoded['cleanup_completed_utc'] as String).toUtc()
+            : null,
+        explanation: status == RecoveryMarkerStatus.cleanupCompleted
+            ? 'Cleanup is recorded as completed. The live profile must still pass normal authentication before use.'
+            : (status == RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup
+                ? 'Rollback marker and referenced preservation artifacts are present. Re-authenticate the live profile before considering cleanup.'
+                : 'One or more referenced artifacts are missing. Preserve remaining files and require manual review.'),
+      );
+    } catch (error) {
+      return RecoveryMarkerItem(
+        profileId: profileId ?? ProfileId('unknown'),
+        status: RecoveryMarkerStatus.markerInvalid,
+        markerPath: marker.path,
+        originalJournalPath: null,
+        preservedCurrentDatabasePath: null,
+        preservedCurrentReceiptsPath: null,
+        verifiedAttachmentCount: null,
+        verifiedTableCounts: const {},
+        explanation:
+            'Recovery marker is invalid or untrusted: $error. Do not delete related artifacts.',
+      );
+    }
+  }
+}
+,
+      );
+      if (!expectedFilename.hasMatch(filename)) {
+        return const _PendingMarkerDetails(
+          profileId: ProfileId('unknown'),
+          summary:
+              'filename or recovery token does not match the expected safe format',
+        );
+      }
+      return _PendingMarkerDetails(
+        profileId: profileId,
+        summary:
+            'bounded JSON and filename identity checks passed; authenticity and referenced paths remain unverified',
+      );
+    } catch (error) {
+      return _PendingMarkerDetails(
+        profileId: const ProfileId('unknown'),
+        summary: 'pending JSON could not be safely inspected: $error',
+      );
+    }
+  }
+
+  Future<RecoveryMarkerItem> _inspectMarker(
+    File marker,
+    Directory stagingRoot,
+    Directory documentsDirectory,
+  ) async {
+    ProfileId? profileId;
+    try {
+      // Revalidate immediately before opening. This narrows the window in
+      // which a regular directory entry could be replaced with a symlink
+      // after the no-follow directory scan. Dart's File API does not provide
+      // an atomic O_NOFOLLOW open, so this is not a complete TOCTOU defense.
+      final markerType = await FileSystemEntity.type(
+        marker.path,
+        followLinks: false,
+      );
+      if (markerType != FileSystemEntityType.file) {
+        throw FileSystemException(
+          'Durable recovery marker is no longer a regular file.',
+          marker.path,
+        );
+      }
+      // Durable markers are expected to be small metadata files. Bound the
+      // read so a corrupt or replaced file cannot trigger an unbounded
+      // allocation during recovery inspection.
+      final handle = await marker.open(mode: FileMode.read);
+      late final List<int> markerBytes;
+      try {
+        markerBytes = await handle.read(64 * 1024 + 1);
+      } finally {
+        await handle.close();
+      }
+      if (markerBytes.length > 64 * 1024) {
+        throw const FormatException(
+          'Recovery marker exceeds the 64 KiB inspection limit.',
+        );
+      }
+      final decoded = jsonDecode(utf8.decode(markerBytes));
+      const requiredMarkerFields = <String>{
+        'v',
+        'profile_id',
+        'status',
+        'original_journal_path',
+        'preserved_current_database_path',
+        'preserved_current_receipts_path',
+        'verified_attachment_count',
+        'verified_table_counts',
+      };
+      const cleanupMarkerFields = <String>{
+        'deleted_previous_database',
+        'deleted_previous_receipts',
+        'deleted_original_journal',
+        'cleanup_completed_utc',
+      };
+      if (decoded is! Map<String, dynamic> ||
+          !decoded.keys.toSet().containsAll(requiredMarkerFields) ||
+          decoded.keys.any((key) =>
+              !requiredMarkerFields.contains(key) &&
+              !cleanupMarkerFields.contains(key)) ||
+          decoded['v'] != 1 ||
+          decoded['profile_id'] is! String ||
+          !{'rollback_applied_verified', 'cleanup_completed'}
+              .contains(decoded['status']) ||
+          decoded['original_journal_path'] is! String ||
+          decoded['preserved_current_database_path'] != null &&
+              decoded['preserved_current_database_path'] is! String ||
+          decoded['preserved_current_receipts_path'] != null &&
+              decoded['preserved_current_receipts_path'] is! String ||
+          decoded['verified_attachment_count'] is! int ||
+          (decoded['verified_attachment_count'] as int) < 0 ||
+          decoded['verified_table_counts'] is! Map) {
+        throw const FormatException(
+            'Recovery marker fields or schema are invalid.');
+      }
+      final cleanupStatus = decoded['status'] == 'cleanup_completed';
+      if (cleanupStatus != cleanupMarkerFields.every(decoded.containsKey) ||
+          (!cleanupStatus && cleanupMarkerFields.any(decoded.containsKey))) {
+        throw const FormatException(
+            'Cleanup marker fields do not match its status.');
+      }
+      const cleanupBooleanFields = <String>{
+        'deleted_previous_database',
+        'deleted_previous_receipts',
+        'deleted_original_journal',
+      };
+      if (cleanupBooleanFields.any((field) =>
+              decoded.containsKey(field) && decoded[field] is! bool) ||
+          cleanupStatus &&
+              (decoded['cleanup_completed_utc'] is! String ||
+                  !_isExplicitUtcTimestamp(
+                      decoded['cleanup_completed_utc'] as String))) {
+        throw const FormatException('Cleanup completion metadata is invalid.');
+      }
+
+      final embeddedProfileId = decoded['profile_id'] as String;
+      // Durable markers must enforce the same path-safe profile identity
+      // contract as pending markers before using the value in path checks.
+      if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(embeddedProfileId)) {
+        throw const FormatException(
+            'Embedded profile ID contains unsafe characters.');
+      }
+      profileId = ProfileId(embeddedProfileId);
+
+      // Validate the complete basename, not just its prefix. This prevents
+      // unexpected suffixes and malformed/empty recovery tokens from being
+      // treated as valid durable marker identities.
+      final filename = p.basename(marker.path);
+      final expectedPrefix = 'restore_recovery_${profileId.value}_';
+      if (!filename.startsWith(expectedPrefix) || !filename.endsWith('.json')) {
+        throw const FormatException(
+            'Marker filename does not match the expected profile/token format.');
+      }
+      final token = filename.substring(
+        expectedPrefix.length,
+        filename.length - '.json'.length,
+      );
+      if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(token)) {
+        throw const FormatException(
+            'Recovery marker token is missing or contains unsafe characters.');
+      }
+
+      final rawJournalPath = decoded['original_journal_path'] as String;
+      final journalPath = _absoluteNormalizedPath(rawJournalPath);
+      if (!_isWithinAbsoluteRoot(stagingRoot.path, rawJournalPath) ||
+          p.basename(journalPath) != 'restore_commit_${profileId.value}.json') {
+        throw const FormatException(
+            'Original restore journal path is unexpected.');
+      }
+
+      final currentDb = decoded['preserved_current_database_path'];
+      final currentReceipts = decoded['preserved_current_receipts_path'];
+      String? currentDbPath;
+      String? currentReceiptsPath;
+      if (currentDb != null) {
+        if (currentDb is! String)
+          throw const FormatException('Invalid preserved DB path.');
+        currentDbPath = _absoluteNormalizedPath(currentDb);
+        if (!_isWithinAbsoluteRoot(stagingRoot.path, currentDb) ||
+            !p.basename(currentDbPath).startsWith('recovery_current_')) {
+          throw const FormatException(
+              'Preserved DB path is outside expected staging area.');
+        }
+      }
+      if (currentReceipts != null) {
+        if (currentReceipts is! String)
+          throw const FormatException('Invalid preserved receipts path.');
+        currentReceiptsPath = _absoluteNormalizedPath(currentReceipts);
+        final expectedLive = _absoluteNormalizedPath(p.join(
+          documentsDirectory.path,
+          'private_receipts',
+          profileId.value,
+        ));
+        if (!p.isAbsolute(currentReceipts) ||
+            p.dirname(currentReceiptsPath) != p.dirname(expectedLive) ||
+            !p
+                .basename(currentReceiptsPath)
+                .startsWith('${p.basename(expectedLive)}.recovery-') ||
+            !p.basename(currentReceiptsPath).endsWith('.displaced')) {
+          throw const FormatException(
+              'Preserved receipts path is outside expected location.');
+        }
+      }
+
+      final countsRaw = decoded['verified_table_counts'] as Map;
+      final counts = <String, int>{};
+      for (final entry in countsRaw.entries) {
+        if (entry.key is! String ||
+            !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,127}$')
+                .hasMatch(entry.key as String) ||
+            entry.value is! int ||
+            (entry.value as int) < 0) {
+          throw const FormatException('Invalid verified table counts.');
+        }
+        counts[entry.key as String] = entry.value as int;
+      }
+
+      // Inspect artifact types without following symbolic links. A symlink
+      // must never satisfy the presence check for a preserved database,
+      // receipt directory, or restore journal.
+      final journalType = await FileSystemEntity.type(
+        journalPath,
+        followLinks: false,
+      );
+      final journalExists = journalType != FileSystemEntityType.notFound;
+      final dbType = currentDbPath == null
+          ? FileSystemEntityType.notFound
+          : await FileSystemEntity.type(currentDbPath, followLinks: false);
+      final receiptsType = currentReceiptsPath == null
+          ? FileSystemEntityType.notFound
+          : await FileSystemEntity.type(currentReceiptsPath,
+              followLinks: false);
+      final dbExists =
+          currentDbPath == null || dbType == FileSystemEntityType.file;
+      final receiptsExists = currentReceiptsPath == null ||
+          receiptsType == FileSystemEntityType.directory;
+      final journalIsRegularFile = journalType == FileSystemEntityType.file;
+      final cleanupCompleted = decoded['status'] == 'cleanup_completed';
+
+      // A completed marker is accepted only when the executor recorded all
+      // three intended deletions and the original journal is actually absent.
+      // This is consistency checking, not cryptographic proof of deletion.
+      if (cleanupCompleted &&
+          (decoded['deleted_previous_database'] != true ||
+              decoded['deleted_previous_receipts'] != true ||
+              decoded['deleted_original_journal'] != true ||
+              journalExists)) {
+        throw const FormatException(
+          'Cleanup-completed marker does not match its deletion record or journal state.',
+        );
+      }
+
+      final status = cleanupCompleted
+          ? RecoveryMarkerStatus.cleanupCompleted
+          : (journalIsRegularFile && dbExists && receiptsExists
+              ? RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup
+              : RecoveryMarkerStatus.artifactsChanged);
+      return RecoveryMarkerItem(
+        profileId: profileId,
+        status: status,
+        markerPath: marker.path,
+        originalJournalPath: journalPath,
+        preservedCurrentDatabasePath: currentDbPath,
+        preservedCurrentReceiptsPath: currentReceiptsPath,
+        verifiedAttachmentCount: decoded['verified_attachment_count'] as int,
+        verifiedTableCounts: Map.unmodifiable(counts),
+        cleanupCompletedAtUtc: cleanupCompleted
+            ? DateTime.parse(decoded['cleanup_completed_utc'] as String).toUtc()
+            : null,
+        explanation: status == RecoveryMarkerStatus.cleanupCompleted
+            ? 'Cleanup is recorded as completed. The live profile must still pass normal authentication before use.'
+            : (status == RecoveryMarkerStatus.verifiedRollbackAwaitingCleanup
+                ? 'Rollback marker and referenced preservation artifacts are present. Re-authenticate the live profile before considering cleanup.'
+                : 'One or more referenced artifacts are missing. Preserve remaining files and require manual review.'),
+      );
+    } catch (error) {
+      return RecoveryMarkerItem(
+        profileId: profileId ?? ProfileId('unknown'),
+        status: RecoveryMarkerStatus.markerInvalid,
+        markerPath: marker.path,
+        originalJournalPath: null,
+        preservedCurrentDatabasePath: null,
+        preservedCurrentReceiptsPath: null,
+        verifiedAttachmentCount: null,
+        verifiedTableCounts: const {},
+        explanation:
+            'Recovery marker is invalid or untrusted: $error. Do not delete related artifacts.',
+      );
+    }
+  }
+}
+,
       );
       if (!expectedFilename.hasMatch(filename)) {
         return const _PendingMarkerDetails(
