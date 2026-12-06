@@ -83,6 +83,14 @@ build_ios() {
     echo "iOS simulator build requires CocoaPods." >&2
     exit 31
   fi
+  if [ ! -f "$ROOT_DIR/ios/Runner.xcodeproj/project.pbxproj" ]; then
+    echo "iOS Xcode project is missing; generating the standard iOS platform scaffold while preserving existing app sources."
+    flutter create --platforms=ios --project-name my_money_manager --org com.hirenmodi1008 "$ROOT_DIR"
+  fi
+  if [ ! -f "$ROOT_DIR/ios/Runner.xcodeproj/project.pbxproj" ]; then
+    echo "Flutter did not generate ios/Runner.xcodeproj/project.pbxproj." >&2
+    exit 32
+  fi
   flutter build ios --simulator --no-codesign
 }
 
