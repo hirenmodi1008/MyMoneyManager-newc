@@ -12,8 +12,10 @@ void main() {
       'lib/features/finance/data/recurring_repository.dart',
     ).readAsStringSync();
 
-    expect(screen,
-        contains("PopupMenuItem(value: 'edit', child: Text(context.tr('Edit')))"));
+    expect(
+        screen,
+        contains(
+            "PopupMenuItem(value: 'edit', child: Text(context.tr('Edit')))"));
     expect(screen, contains('await _repo!.updateDetails('));
     expect(repository, contains('Future<void> updateDetails('));
     expect(repository, contains("'title': title.trim()"));
@@ -31,9 +33,7 @@ void main() {
       'lib/features/finance/data/recurring_repository.dart',
     ).readAsStringSync();
 
-    expect(
-        screen,
-        contains("value: 'date'"));
+    expect(screen, contains("value: 'date'"));
     expect(screen, contains('await _repo!.updateNextDueAt('));
     expect(
         repository,
@@ -66,8 +66,6 @@ void main() {
         screen,
         contains(
             'This only updates the reminder. It will not create or record a transaction.'));
-    expect(
-        screen,
-        contains("value: 'advance'"));
+    expect(screen, contains("value: 'advance'"));
   });
 }

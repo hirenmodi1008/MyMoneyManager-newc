@@ -22,7 +22,8 @@ void main() {
     expect(source, contains('_ensureRealReceiptDirectory(transactionRoot)'));
   });
 
-  test('selected source reads are bounded and checked against advertised length',
+  test(
+      'selected source reads are bounded and checked against advertised length',
       () {
     expect(source, contains('maximumPlaintextBytes = 15 * 1024 * 1024'));
     expect(source, contains('handle.read(maximumPlaintextBytes + 1)'));
@@ -37,8 +38,10 @@ void main() {
   });
 
   test('receipt destination is checked as absent before writing', () {
-    expect(source,
-        contains('FileSystemEntity.type(destination.path, followLinks: false)'));
+    expect(
+        source,
+        contains(
+            'FileSystemEntity.type(destination.path, followLinks: false)'));
     expect(source, contains('FileSystemEntityType.notFound'));
   });
 }

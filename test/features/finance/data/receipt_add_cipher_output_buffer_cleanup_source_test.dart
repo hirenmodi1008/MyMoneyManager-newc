@@ -16,9 +16,7 @@ void main() {
     expect(method, contains('macBytes = box.mac.bytes;'));
     expect(method, contains('cipherText: encryptedBytes,'));
     expect(method, contains('mac: macBytes,'));
-    expect(
-        method,
-        contains('payload = _composeReceiptPayload('));
+    expect(method, contains('payload = _composeReceiptPayload('));
     final cleanup = method.substring(method.indexOf('    } finally {'));
     expect(cleanup,
         contains('encryptedBytes?.fillRange(0, encryptedBytes.length, 0);'));

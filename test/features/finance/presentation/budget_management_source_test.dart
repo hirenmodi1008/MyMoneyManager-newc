@@ -28,9 +28,7 @@ void main() {
     final repository = File(
       'lib/features/finance/data/finance_repositories.dart',
     ).readAsStringSync();
-    expect(
-        repository,
-        contains('if (amountMinor <= 0)'));
+    expect(repository, contains('if (amountMinor <= 0)'));
     expect(repository, contains("categories.first['kind'] != 'expense'"));
     expect(repository, contains("categories.first['is_archived'] == 1"));
   });

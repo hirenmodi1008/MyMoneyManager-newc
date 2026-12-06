@@ -21,9 +21,7 @@ void main() {
     });
 
     test('copies encryption output into the receipt payload', () {
-      expect(
-          method,
-          contains('payload = _composeReceiptPayload('));
+      expect(method, contains('payload = _composeReceiptPayload('));
       expect(method, contains('cipherText: encryptedBytes,'));
       expect(method, contains('mac: macBytes,'));
     });

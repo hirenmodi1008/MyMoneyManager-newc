@@ -19,8 +19,8 @@ void main() {
     final start = source.indexOf('Future<void> importPortableKeyEnvelope(');
     final guard =
         source.indexOf('_requireBoundedReceiptKeyEnvelope(envelope)', start);
-    final decode = source.indexOf(
-        'envelopeBytes = base64Url.decode(envelope)', start);
+    final decode =
+        source.indexOf('envelopeBytes = base64Url.decode(envelope)', start);
     expect(guard, greaterThan(start));
     expect(decode, greaterThan(guard));
   });
@@ -40,8 +40,8 @@ void main() {
         source.indexOf('Future<List<int>> decryptPortableReceiptKeyEnvelope(');
     final guard =
         source.indexOf('_requireBoundedReceiptKeyEnvelope(envelope)', start);
-    final decode = source.indexOf(
-        'envelopeBytes = base64Url.decode(envelope)', start);
+    final decode =
+        source.indexOf('envelopeBytes = base64Url.decode(envelope)', start);
     expect(guard, greaterThan(start));
     expect(decode, greaterThan(guard));
   });

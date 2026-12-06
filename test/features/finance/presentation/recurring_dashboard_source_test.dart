@@ -11,8 +11,10 @@ void main() {
         source, contains('final today = DateUtils.dateOnly(DateTime.now());'));
     expect(source, contains('DateUtils.dateOnly(due).isBefore(today)'));
     expect(source, contains("'_never_match_'") == false);
-    expect(source, contains("'Upcoming', Icons.event_available_outlined, upcoming"));
-    expect(source, contains("'Overdue', Icons.warning_amber_outlined, overdue"));
+    expect(source,
+        contains("'Upcoming', Icons.event_available_outlined, upcoming"));
+    expect(
+        source, contains("'Overdue', Icons.warning_amber_outlined, overdue"));
   });
 
   test('paused reminders are separated regardless of due date', () {

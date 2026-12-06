@@ -15,7 +15,8 @@ void main() {
     final cleanup = method.indexOf('clear.fillRange(0, clear.length, 0);');
     expect(copy, greaterThanOrEqualTo(0));
     expect(cleanup, greaterThan(copy));
-    expect(method, contains('try {\n        return Uint8List.fromList(clear);'));
+    expect(
+        method, contains('try {\n        return Uint8List.fromList(clear);'));
     expect(method,
         contains('finally {\n        clear.fillRange(0, clear.length, 0);'));
   });

@@ -13,8 +13,7 @@ void main() {
         source, contains('ButtonSegment(value: 6, label: Text(\'6 months\'))'));
     expect(source,
         contains('ButtonSegment(value: 12, label: Text(\'12 months\'))'));
-    expect(source,
-        contains('trendEnd.month - (_trendMonths - 1)'));
+    expect(source, contains('trendEnd.month - (_trendMonths - 1)'));
   });
 
   test('each trend month uses its own local calendar UTC half-open interval',
