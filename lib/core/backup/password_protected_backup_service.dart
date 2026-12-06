@@ -119,11 +119,20 @@ class PasswordProtectedBackupService {
   Future<List<int>> _deriveKey(String password, List<int> salt) async {
     final passwordBytes = utf8.encode(password);
     try {
-      final derived = await _derivation.deriveKey(
-        secretKey: SecretKey(passwordBytes),
-        nonce: salt,
-      );
-      return derived.extractBytes();
+      final passwordKey = SecretKey(passwordBytes);
+      try {
+        final derived = await _derivation.deriveKey(
+          secretKey: passwordKey,
+          nonce: salt,
+        );
+        try {
+          return List<int>.from(await derived.extractBytes());
+        } finally {
+          derived.destroy();
+        }
+      } finally {
+        passwordKey.destroy();
+      }
     } finally {
       passwordBytes.fillRange(0, passwordBytes.length, 0);
     }
