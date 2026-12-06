@@ -41,12 +41,18 @@ class EncryptedBackupContainer {
 
     final nonce = _randomNonce();
     final aad = _authenticatedHeader(profileBytes);
-    final box = await _cipher.encrypt(
-      payload,
-      secretKey: SecretKey(backupKey),
-      nonce: nonce,
-      aad: aad,
-    );
+    final secretKey = SecretKey(backupKey);
+    late final SecretBox box;
+    try {
+      box = await _cipher.encrypt(
+        payload,
+        secretKey: secretKey,
+        nonce: nonce,
+        aad: aad,
+      );
+    } finally {
+      secretKey.destroy();
+    }
 
     return Uint8List.fromList([
       ...aad,
@@ -97,16 +103,21 @@ class EncryptedBackupContainer {
     final macStart = nonceStart + _nonceLength;
     final cipherStart = macStart + _macLength;
     try {
-      final clear = await _cipher.decrypt(
-        SecretBox(
-          container.sublist(cipherStart),
-          nonce: container.sublist(nonceStart, macStart),
-          mac: Mac(container.sublist(macStart, cipherStart)),
-        ),
-        secretKey: SecretKey(backupKey),
-        aad: aad,
-      );
-      return Uint8List.fromList(clear);
+      final secretKey = SecretKey(backupKey);
+      try {
+        final clear = await _cipher.decrypt(
+          SecretBox(
+            container.sublist(cipherStart),
+            nonce: container.sublist(nonceStart, macStart),
+            mac: Mac(container.sublist(macStart, cipherStart)),
+          ),
+          secretKey: secretKey,
+          aad: aad,
+        );
+        return Uint8List.fromList(clear);
+      } finally {
+        secretKey.destroy();
+      }
     } on SecretBoxAuthenticationError {
       throw StateError('Backup key is incorrect or backup data was modified.');
     }
