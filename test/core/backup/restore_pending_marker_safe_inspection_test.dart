@@ -26,7 +26,6 @@ void main() {
       'v': 1,
       'profile_id': 'profile-abc',
       'status': 'cleanup_completed',
-      'original_journal_path': '/untrusted/path',
     }));
 
     final items = await RestoreRecoveryMarkerReconciler().inspect(
