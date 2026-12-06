@@ -651,7 +651,6 @@ class RestoreRecoveryMarkerReconciler {
       );
     }
   }
-}
 
   Future<RecoveryMarkerItem> _inspectMarker(
     File marker,
