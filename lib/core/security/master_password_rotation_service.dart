@@ -168,25 +168,52 @@ class MasterPasswordRotationService {
 
   Future<List<int>> _derive(String password, List<int> salt) async {
     final bytes = utf8.encode(password);
+    final passwordKey = SecretKey(bytes);
     try {
-      final key =
-          await _pbkdf2.deriveKey(secretKey: SecretKey(bytes), nonce: salt);
-      return key.extractBytes();
+      final derived = await _pbkdf2.deriveKey(
+        secretKey: passwordKey,
+        nonce: salt,
+      );
+      try {
+        return List<int>.from(await derived.extractBytes());
+      } finally {
+        derived.destroy();
+      }
     } finally {
+      passwordKey.destroy();
       bytes.fillRange(0, bytes.length, 0);
     }
   }
 
   Future<List<int>> _wrappingKey(String password, String record) async {
     final salt = base64Url.decode(_credential(record)['salt'] as String);
-    final base = await _pbkdf2.deriveKey(
-        secretKey: SecretKey(utf8.encode(password)), nonce: salt);
-    final result = await Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
-      secretKey: base,
-      nonce: const [],
-      info: utf8.encode('MyMoneyManager/profile-db-key-wrap/v1'),
-    );
-    return result.extractBytes();
+    final passwordBytes = utf8.encode(password);
+    final passwordKey = SecretKey(passwordBytes);
+    try {
+      final base = await _pbkdf2.deriveKey(
+        secretKey: passwordKey,
+        nonce: salt,
+      );
+      try {
+        final result =
+            await Hkdf(hmac: Hmac.sha256(), outputLength: 32).deriveKey(
+          secretKey: base,
+          nonce: const [],
+          info: utf8.encode('MyMoneyManager/profile-db-key-wrap/v1'),
+        );
+        try {
+          return List<int>.from(await result.extractBytes());
+        } finally {
+          result.destroy();
+        }
+      } finally {
+        base.destroy();
+      }
+    } finally {
+      passwordKey.destroy();
+      passwordBytes.fillRange(0, passwordBytes.length, 0);
+      salt.fillRange(0, salt.length, 0);
+    }
   }
 
   Map<String, dynamic> _credential(String record) {
