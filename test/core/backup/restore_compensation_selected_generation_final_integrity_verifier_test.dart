@@ -97,9 +97,11 @@ void main() {
 
     test('prefixes the evidence stream with an explicit field count', () {
       expect(
-          source,
-          contains(
-              'final fieldCountBytes = utf8.encode(canonicalEvidenceFields.length.toString());'));
+        source,
+        matches(RegExp(
+          r'final fieldCountBytes\s*=\s*utf8\.encode\(canonicalEvidenceFields\.length\.toString\(\)\);',
+        )),
+      );
       expect(
           source,
           contains(

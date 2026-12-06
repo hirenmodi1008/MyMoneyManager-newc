@@ -381,7 +381,7 @@ class RestoreRecoveryMarkerReconciler {
       final profileId = ProfileId(id);
       final filename = p.basename(file.path);
       final expectedFilename = RegExp(
-        r'^restore_recovery_${RegExp.escape(profileId.value)}_[A-Za-z0-9_-]{1,128}\.json\.pending$',
+        '^restore_recovery_${RegExp.escape(profileId.value)}_[A-Za-z0-9_-]{1,128}\\.json\\.pending$',
       );
       if (!expectedFilename.hasMatch(filename)) {
         return const _PendingMarkerDetails(

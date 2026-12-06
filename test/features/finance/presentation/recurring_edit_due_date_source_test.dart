@@ -41,7 +41,7 @@ void main() {
     expect(calendar, contains("'daily' => due.day + 1"));
     expect(calendar, contains("'weekly' => due.day + 7"));
     expect(calendar, contains("'monthly' || 'yearly' => _clampDay("));
-    expect(calendar, contains('due.day > lastDay ? lastDay : due.day'));
+    expect(calendar, contains('day > lastDay ? lastDay : day'));
   });
   test('advancing a reminder explicitly does not create a transaction', () {
     final screen =
