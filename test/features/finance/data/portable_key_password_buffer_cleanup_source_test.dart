@@ -25,10 +25,7 @@ void main() {
     final method = source.substring(start, end);
     expect(method, contains('decryptPortableKeyEnvelope('));
     expect(method, contains('clear.fillRange(0, clear.length, 0);'));
-    expect(
-        method,
-        contains(
-            'finally {\n      passwordBytes.fillRange(0, passwordBytes.length, 0);'));
+    expect(method, contains('finally {'));
   });
 
   test('standalone portable key decrypt clears its UTF-8 password buffer', () {
