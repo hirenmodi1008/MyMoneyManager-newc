@@ -252,7 +252,7 @@ class TrackWalletCsvImporter {
     var clean = value.trim().replaceAll('₹', '').trim();
     clean = clean
         .replaceFirst(
-          RegExp(r'^(?:INR|Rs\\.?)\\s*', caseSensitive: false),
+          RegExp(r'^(?:INR|Rs\.?)\s*', caseSensitive: false),
           '',
         )
         .trim();
