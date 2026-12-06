@@ -411,14 +411,18 @@ import Darwin
       var existing = Data()
       var readBuffer = [UInt8](repeating: 0, count: 64 * 1024)
       while true {
-        let count = readBuffer.withUnsafeMutableBytes { rawBuffer in\n          Darwin.read(readFD, rawBuffer.baseAddress, rawBuffer.count)\n        }
+        let count = readBuffer.withUnsafeMutableBytes { rawBuffer in
+          Darwin.read(readFD, rawBuffer.baseAddress, rawBuffer.count)
+        }
         if count < 0 {
           if errno == EINTR { continue }
           close(readFD)
           throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
         if count == 0 { break }
-        readBuffer.withUnsafeBufferPointer { bufferPointer in\n          if let base = bufferPointer.baseAddress { existing.append(base, count: count) }\n        }
+        readBuffer.withUnsafeBufferPointer { bufferPointer in
+          if let base = bufferPointer.baseAddress { existing.append(base, count: count) }
+        }
         if existing.count > 1024 * 1024 {
           close(readFD)
           throw NSError(domain: "RestoreFilesystem", code: 28, userInfo: [
@@ -460,13 +464,17 @@ import Darwin
       var data = Data()
       var buffer = [UInt8](repeating: 0, count: 64 * 1024)
       while true {
-        let count = buffer.withUnsafeMutableBytes { rawBuffer in\n          Darwin.read(fd, rawBuffer.baseAddress, rawBuffer.count)\n        }
+        let count = buffer.withUnsafeMutableBytes { rawBuffer in
+          Darwin.read(fd, rawBuffer.baseAddress, rawBuffer.count)
+        }
         if count < 0 {
           if errno == EINTR { continue }
           throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
         if count == 0 { break }
-        buffer.withUnsafeBufferPointer { bufferPointer in\n          if let base = bufferPointer.baseAddress { data.append(base, count: count) }\n        }
+        buffer.withUnsafeBufferPointer { bufferPointer in
+          if let base = bufferPointer.baseAddress { data.append(base, count: count) }
+        }
         if data.count > 1024 * 1024 {
           throw NSError(domain: "RestoreFilesystem", code: 24, userInfo: [
             NSLocalizedDescriptionKey: "Transaction journal exceeds 1 MiB"

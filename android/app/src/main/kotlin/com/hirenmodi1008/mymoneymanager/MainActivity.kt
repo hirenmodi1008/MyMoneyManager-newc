@@ -1,6 +1,6 @@
 package com.hirenmodi1008.mymoneymanager
 
-import android.os.Build
+import android.content.Intent
 import android.system.Os
 import android.system.OsConstants
 import io.flutter.embedding.android.FlutterActivity
@@ -9,9 +9,12 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
+
+private const val O_DIRECTORY_FLAG = 0x10000
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.hirenmodi1008/money_manager/restore_fs"
@@ -216,7 +219,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun syncDirectory(directory: File) {
-        val fd = Os.open(directory.path, OsConstants.O_RDONLY or OsConstants.O_DIRECTORY, 0)
+        val fd = Os.open(directory.path, OsConstants.O_RDONLY or O_DIRECTORY_FLAG, 0)
         try {
             Os.fsync(fd)
         } finally {
@@ -270,7 +273,9 @@ class MainActivity : FlutterActivity() {
         // to regular files on the same filesystem and is not advertised as rename.
         Os.link(source.path, destination.path)
         syncDirectory(directory)
-        Os.unlink(source.path)
+        if (!source.delete()) {
+            throw IOException("Unable to remove promoted staging source")
+        }
         syncDirectory(directory)
         return true
     }
@@ -322,7 +327,7 @@ class MainActivity : FlutterActivity() {
                 }
                 val fd = Os.open(
                     entry.path,
-                    OsConstants.O_RDONLY or OsConstants.O_DIRECTORY or OsConstants.O_NOFOLLOW,
+                    OsConstants.O_RDONLY or O_DIRECTORY_FLAG or OsConstants.O_NOFOLLOW,
                     0
                 )
                 try {

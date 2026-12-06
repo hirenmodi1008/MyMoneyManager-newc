@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.hirenmodi1008.mymoneymanager"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     defaultConfig {
