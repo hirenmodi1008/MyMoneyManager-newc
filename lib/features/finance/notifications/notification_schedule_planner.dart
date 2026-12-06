@@ -189,10 +189,6 @@ class NotificationSchedulePlanner {
           },
         ));
       }
-    } else {
-      // Keep the legacy ID managed so upgrades can remove the previous
-      // planner's single scheduled daily summary.
-      registerId('daily-summary:$profileId');
     }
 
     schedules.sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
