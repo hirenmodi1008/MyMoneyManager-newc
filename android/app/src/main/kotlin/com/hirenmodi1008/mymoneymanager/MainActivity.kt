@@ -1,0 +1,569 @@
+package com.hirenmodi1008.mymoneymanager
+
+import android.os.Build
+import android.system.Os
+import android.system.OsConstants
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets
+import java.util.concurrent.ConcurrentHashMap
+
+class MainActivity : FlutterActivity() {
+    private val channelName = "com.hirenmodi1008/money_manager/restore_fs"
+    private val quickEntryChannelName = "com.hirenmodi1008/money_manager/quick_entry"
+    private var quickEntryChannel: MethodChannel? = null
+
+    private fun quickEntryRouteFromIntent(): String? {
+        if (intent?.action != QuickEntryAppWidgetProvider.ACTION_QUICK_ENTRY) return null
+        val kind = intent?.getStringExtra(QuickEntryAppWidgetProvider.EXTRA_QUICK_ENTRY_KIND)
+        if (kind !in setOf("income", "expense", "transfer")) return null
+        return "/transaction/new/$kind"
+    }
+
+    private fun consumeQuickEntryRoute(): String? {
+        val route = quickEntryRouteFromIntent()
+        if (route != null) {
+            intent?.action = null
+            intent?.removeExtra(QuickEntryAppWidgetProvider.EXTRA_QUICK_ENTRY_KIND)
+        }
+        return route
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val route = quickEntryRouteFromIntent() ?: return
+        quickEntryChannel?.invokeMethod("openQuickEntry", route)
+    }
+
+    private external fun nativeInspectStagingPath(
+        trustedStagingRootPath: String,
+        generatedPathComponents: Array<String>
+    ): LongArray
+
+    /**
+     * Private native probe. It is deliberately not registered on MethodChannel
+     * until the JNI build and device tests have been completed.
+     */
+    @Suppress("unused")
+    private fun inspectStagingPathDescriptorRelative(
+        generatedPathComponents: Array<String>
+    ): LongArray {
+        if (generatedPathComponents.isEmpty() || generatedPathComponents.size > 32 ||
+            generatedPathComponents.any {
+                !Regex("^[A-Za-z0-9_-]{1,120}$").matches(it)
+            }) {
+            throw IllegalArgumentException("Invalid generated staging path components")
+        }
+        System.loadLibrary("money_manager_restore_fs")
+        return nativeInspectStagingPath(stagingDirectory().path, generatedPathComponents)
+    }
+
+
+    private external fun nativeCompareDocumentsDirectoryIdentity(
+        trustedContextDirectoryPath: String,
+        documentsCandidatePath: String
+    ): LongArray
+
+    /**
+     * Private, read-only parity probe. The candidate is the path returned by
+     * Dart's getApplicationDocumentsDirectory(). It is accepted only when its
+     * canonical path matches this Activity's Context-derived filesDir and its
+     * final entry is a real directory. This is intentionally not MethodChannel
+     * registered until Android runtime tests are available.
+     */
+    @Suppress("unused")
+    private fun inspectDocumentsDirectoryParity(
+        documentsCandidatePath: String
+    ): LongArray {
+        if (documentsCandidatePath.isBlank() ||
+            !File(documentsCandidatePath).isAbsolute) {
+            throw IllegalArgumentException("Documents candidate must be an absolute path")
+        }
+        val trustedDocumentsDirectory = filesDir.canonicalFile
+        val candidate = File(documentsCandidatePath)
+        if (candidate.canonicalFile != trustedDocumentsDirectory) {
+            throw IllegalArgumentException(
+                "Path-provider documents directory does not match Context filesDir"
+            )
+        }
+        val candidateStat = Os.lstat(candidate.path)
+        if ((candidateStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFDIR) {
+            throw IllegalStateException("Documents candidate is not a real directory")
+        }
+        try {
+            System.loadLibrary("money_manager_restore_fs")
+            return nativeCompareDocumentsDirectoryIdentity(
+                trustedDocumentsDirectory.path,
+                candidate.path
+            )
+        } catch (error: LinkageError) {
+            throw IllegalStateException("Native documents parity probe is unavailable", error)
+        }
+    }
+
+    private data class HeldProfileTransactionLock(
+        val profileId: String,
+        val stream: FileOutputStream,
+        val lock: java.nio.channels.FileLock
+    )
+
+    private val heldProfileTransactionLocks =
+        ConcurrentHashMap<String, HeldProfileTransactionLock>()
+
+    private fun validateProfileTransactionIdentifiers(profileId: String, transactionId: String) {
+        if (!Regex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+                .matches(profileId)) {
+            throw IllegalArgumentException("Invalid canonical profile identifier")
+        }
+        if (!Regex("^[A-Za-z0-9_-]{1,120}$").matches(transactionId)) {
+            throw IllegalArgumentException("Invalid generated transaction identifier")
+        }
+    }
+
+    @Synchronized
+    private fun acquireProfileTransactionLock(profileId: String, transactionId: String): Boolean {
+        validateProfileTransactionIdentifiers(profileId, transactionId)
+        if (heldProfileTransactionLocks.containsKey(transactionId)) {
+            throw IllegalStateException("Transaction lock is already held in this process")
+        }
+        val directory = stagingDirectory()
+        val lockFile = safeChild(directory, "profile_" + profileId, ".transaction.lock")
+        val lockFd = Os.open(
+            lockFile.path,
+            OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW,
+            0x180
+        )
+        val lockStat = try {
+            Os.fstat(lockFd)
+        } catch (error: Exception) {
+            Os.close(lockFd)
+            throw error
+        }
+        if ((lockStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+            Os.close(lockFd)
+            throw IllegalStateException("Profile transaction lock is not a regular file")
+        }
+        val stream = FileOutputStream(lockFd)
+        var acquiredLock: java.nio.channels.FileLock? = null
+        try {
+            val lock = stream.channel.tryLock()
+                ?: throw IllegalStateException("Profile transaction lock is held by another process")
+            acquiredLock = lock
+            syncDirectory(directory)
+            val held = HeldProfileTransactionLock(profileId, stream, lock)
+            if (heldProfileTransactionLocks.putIfAbsent(transactionId, held) != null) {
+                throw IllegalStateException("Transaction identifier is already locked")
+            }
+            return true
+        } catch (error: Exception) {
+            try { acquiredLock?.release() } catch (_: Exception) {}
+            stream.close()
+            throw error
+        }
+    }
+
+    @Synchronized
+    private fun releaseProfileTransactionLock(profileId: String, transactionId: String): Boolean {
+        validateProfileTransactionIdentifiers(profileId, transactionId)
+        val held = heldProfileTransactionLocks[transactionId]
+            ?: throw IllegalStateException("Transaction lock is not held by this process")
+        if (held.profileId != profileId) {
+            throw IllegalStateException("Profile does not match held transaction lock")
+        }
+        try {
+            held.lock.release()
+        } finally {
+            try {
+                held.stream.close()
+            } finally {
+                heldProfileTransactionLocks.remove(transactionId)
+            }
+        }
+        return true
+    }
+
+    private fun stagingDirectory(): File {
+        val directory = File(noBackupFilesDir, "restore_staging")
+        if (!directory.exists() && !directory.mkdir()) {
+            throw IllegalStateException("Unable to create private restore staging directory")
+        }
+        if (!directory.isDirectory || directory.canonicalFile.parentFile != noBackupFilesDir.canonicalFile) {
+            throw IllegalStateException("Invalid private restore staging directory")
+        }
+        return directory.canonicalFile
+    }
+
+    private fun safeChild(directory: File, name: String, suffix: String): File {
+        if (!Regex("^[A-Za-z0-9_-]{1,120}" + Regex.escape(suffix) + "$").matches(name)) {
+            throw IllegalArgumentException("Invalid generated staging filename")
+        }
+        val child = File(directory, name)
+        if (child.canonicalFile.parentFile != directory) {
+            throw IllegalArgumentException("Staging path escaped private directory")
+        }
+        return child
+    }
+
+    private fun isRegularFileNoFollow(file: File): Boolean {
+        val stat = Os.lstat(file.path)
+        return (stat.st_mode and OsConstants.S_IFMT) == OsConstants.S_IFREG
+    }
+
+    private fun syncDirectory(directory: File) {
+        val fd = Os.open(directory.path, OsConstants.O_RDONLY or OsConstants.O_DIRECTORY, 0)
+        try {
+            Os.fsync(fd)
+        } finally {
+            Os.close(fd)
+        }
+    }
+
+    private fun entryFacts(file: File): Map<String, Boolean> {
+        return try {
+            val stat = Os.lstat(file.path)
+            mapOf(
+                "exists" to true,
+                "regular" to ((stat.st_mode and OsConstants.S_IFMT) == OsConstants.S_IFREG)
+            )
+        } catch (error: android.system.ErrnoException) {
+            if (error.errno == OsConstants.ENOENT) {
+                mapOf("exists" to false, "regular" to false)
+            } else {
+                throw error
+            }
+        }
+    }
+
+    private fun inspectStagedPromotion(sourceName: String, destinationName: String): Map<String, Boolean> {
+        val directory = stagingDirectory()
+        val source = safeChild(directory, sourceName, ".stage")
+        val destination = safeChild(directory, destinationName, ".ready")
+        val sourceFacts = entryFacts(source)
+        val destinationFacts = entryFacts(destination)
+        return mapOf(
+            "sourceExists" to (sourceFacts["exists"] == true),
+            "sourceRegular" to (sourceFacts["regular"] == true),
+            "destinationExists" to (destinationFacts["exists"] == true),
+            "destinationRegular" to (destinationFacts["regular"] == true)
+        )
+    }
+
+    private fun promoteStagedFile(sourceName: String, destinationName: String): Boolean {
+        val directory = stagingDirectory()
+        val source = safeChild(directory, sourceName, ".stage")
+        val destination = safeChild(directory, destinationName, ".ready")
+        if (!isRegularFileNoFollow(source)) {
+            throw IllegalArgumentException("Staged source must be a regular file")
+        }
+        if (destination.exists() || runCatching { Os.lstat(destination.path) }.isSuccess) {
+            throw IllegalStateException("Destination already exists")
+        }
+
+        FileInputStream(source).use { it.fd.sync() }
+        // link() atomically creates destination only if absent. It is limited
+        // to regular files on the same filesystem and is not advertised as rename.
+        Os.link(source.path, destination.path)
+        syncDirectory(directory)
+        Os.unlink(source.path)
+        syncDirectory(directory)
+        return true
+    }
+
+
+    private fun syncStagedFile(name: String): Boolean {
+        if (!Regex("^[A-Za-z0-9_-]{1,120}\\.stage$").matches(name)) {
+            throw IllegalArgumentException("Invalid staged filename")
+        }
+        val directory = stagingDirectory()
+        val file = safeChild(directory, name, ".stage")
+        if (!isRegularFileNoFollow(file)) {
+            throw IllegalStateException("Staged file is missing or unsafe")
+        }
+        val fd = Os.open(file.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
+        FileInputStream(fd).use { input -> input.fd.sync() }
+        syncDirectory(directory)
+        return true
+    }
+
+    private data class ReceiptTreeSyncStats(
+        var fileCount: Int = 0,
+        var directoryCount: Int = 0,
+        var totalBytes: Long = 0
+    )
+
+    private fun syncReceiptTreeEntry(entry: File, stats: ReceiptTreeSyncStats) {
+        val stat = Os.lstat(entry.path)
+        when (stat.st_mode and OsConstants.S_IFMT) {
+            OsConstants.S_IFREG -> {
+                stats.fileCount += 1
+                stats.totalBytes += stat.st_size
+                if (stats.fileCount > 10000 || stats.totalBytes > 2L * 1024L * 1024L * 1024L) {
+                    throw IllegalStateException("Extracted receipt tree exceeds native sync limits")
+                }
+                val fd = Os.open(entry.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
+                try {
+                    Os.fsync(fd)
+                } finally {
+                    Os.close(fd)
+                }
+            }
+            OsConstants.S_IFDIR -> {
+                stats.directoryCount += 1
+                val children = entry.listFiles()
+                    ?: throw IllegalStateException("Unable to enumerate extracted receipt directory")
+                for (child in children) {
+                    syncReceiptTreeEntry(child, stats)
+                }
+                val fd = Os.open(
+                    entry.path,
+                    OsConstants.O_RDONLY or OsConstants.O_DIRECTORY or OsConstants.O_NOFOLLOW,
+                    0
+                )
+                try {
+                    Os.fsync(fd)
+                } finally {
+                    Os.close(fd)
+                }
+            }
+            else -> throw IllegalStateException("Extracted receipt tree contains a symlink or special entry")
+        }
+    }
+
+    private fun syncExtractedReceiptTree(directoryName: String): Map<String, Any> {
+        if (!Regex("^[A-Za-z0-9_-]{1,80}_receipts_extracted$").matches(directoryName)) {
+            throw IllegalArgumentException("Invalid extracted receipt directory name")
+        }
+        val root = stagingDirectory()
+        val tree = safeChild(root, directoryName, "_receipts_extracted")
+        val rootStat = Os.lstat(tree.path)
+        if ((rootStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFDIR) {
+            throw IllegalStateException("Extracted receipt root is not a real directory")
+        }
+        val stats = ReceiptTreeSyncStats()
+        syncReceiptTreeEntry(tree, stats)
+        syncDirectory(root)
+        return mapOf(
+            "fileCount" to stats.fileCount,
+            "directoryCount" to stats.directoryCount,
+            "totalBytes" to stats.totalBytes
+        )
+    }
+
+    private fun journalFile(directory: File, name: String): File {
+        if (!Regex("^[A-Za-z0-9_-]{1,120}\\.txn\\.jsonl$").matches(name)) {
+            throw IllegalArgumentException("Invalid transaction journal filename")
+        }
+        return safeChild(directory, name, ".txn.jsonl")
+    }
+
+    private fun withJournalLock(directory: File, name: String, action: (File) -> Any): Any {
+        val lock = safeChild(directory, "restore-journal.lock", ".lock")
+        val lockFacts = entryFacts(lock)
+        if (lockFacts["exists"] == true && lockFacts["regular"] != true) {
+            throw IllegalStateException("Transaction journal lock is not a regular file")
+        }
+        val lockFd = Os.open(
+            lock.path,
+            OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW,
+            0x180
+        )
+        FileOutputStream(lockFd).use { lockStream ->
+            lockStream.channel.lock().use {
+                return action(journalFile(directory, name))
+            }
+        }
+    }
+
+    private fun createDurableJournal(name: String, contents: String): Boolean {
+        val directory = stagingDirectory()
+        return withJournalLock(directory, name) { journal ->
+            val bytes = contents.toByteArray(StandardCharsets.UTF_8)
+            if (bytes.isEmpty() || bytes.size > 16 * 1024 || !contents.endsWith("\n")) {
+                throw IllegalArgumentException("Invalid initial journal snapshot")
+            }
+            val fd = Os.open(journal.path, OsConstants.O_WRONLY or OsConstants.O_CREAT or OsConstants.O_EXCL or OsConstants.O_NOFOLLOW, 0x180)
+            try {
+                FileOutputStream(fd).use { output ->
+                    output.write(bytes)
+                    output.fd.sync()
+                }
+                syncDirectory(directory)
+            } catch (error: Exception) {
+                // Preserve partial file as evidence. Never unlink or truncate.
+                throw error
+            }
+            true
+        } as Boolean
+    }
+
+    private fun readJournalBytesNoFollow(journal: File): ByteArray {
+        val fd = Os.open(journal.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
+        FileInputStream(fd).use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                output.write(buffer, 0, count)
+                if (output.size() > 1024 * 1024) {
+                    throw IllegalStateException("Transaction journal exceeds 1 MiB")
+                }
+            }
+            return output.toByteArray()
+        }
+    }
+
+    private fun appendDurableJournal(name: String, expectedPreviousSnapshot: String, contents: String): Boolean {
+        val directory = stagingDirectory()
+        return withJournalLock(directory, name) { journal ->
+            if (!isRegularFileNoFollow(journal)) {
+                throw IllegalStateException("Transaction journal is missing or unsafe")
+            }
+            val existing = readJournalBytesNoFollow(journal)
+            val existingText = String(existing, StandardCharsets.UTF_8)
+            if (!existingText.endsWith("\n") ||
+                existingText.substringBeforeLast("\n").substringAfterLast("\n") != expectedPreviousSnapshot) {
+                throw IllegalStateException("Transaction journal changed before append")
+            }
+            val bytes = contents.toByteArray(StandardCharsets.UTF_8)
+            if (bytes.isEmpty() || bytes.size > 16 * 1024 || !contents.endsWith("\n")) {
+                throw IllegalArgumentException("Invalid journal snapshot")
+            }
+            val fd = Os.open(journal.path, OsConstants.O_WRONLY or OsConstants.O_APPEND or OsConstants.O_NOFOLLOW, 0)
+            try {
+                FileOutputStream(fd).use { output ->
+                    output.write(bytes)
+                    output.fd.sync()
+                }
+                syncDirectory(directory)
+            } catch (error: Exception) {
+                throw error
+            }
+            true
+        } as Boolean
+    }
+
+    private fun readDurableJournal(name: String): ByteArray {
+        val directory = stagingDirectory()
+        return withJournalLock(directory, name) { journal ->
+            if (!isRegularFileNoFollow(journal)) {
+                throw IllegalStateException("Transaction journal is missing or unsafe")
+            }
+            readJournalBytesNoFollow(journal)
+        } as ByteArray
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        quickEntryChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            quickEntryChannelName
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "consumeQuickEntryRoute" -> result.success(consumeQuickEntryRoute())
+                    else -> result.notImplemented()
+                }
+            }
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                try {
+                    when (call.method) {
+                        "getRestoreStagingDirectory" -> result.success(stagingDirectory().path)
+                        "inspectAndroidDocumentsDirectoryParity" -> {
+                            val candidate = call.argument<String>("documentsCandidatePath")
+                                ?: throw IllegalArgumentException("Missing documentsCandidatePath")
+                            val values = inspectDocumentsDirectoryParity(candidate)
+                            if (values.size != 8) {
+                                throw IllegalStateException("Invalid native parity result")
+                            }
+                            result.success(mapOf(
+                                "status" to values[0].toInt(),
+                                "errorNumber" to values[1].toInt(),
+                                "trustedDeviceId" to values[2],
+                                "trustedInode" to values[3],
+                                "candidateDeviceId" to values[4],
+                                "candidateInode" to values[5],
+                                "sameDirectoryObject" to (values[6] == 1L),
+                                "comparisonAvailable" to (values[7] == 1L)
+                            ))
+                        }
+                        "acquireProfileReceiptsTransactionLock" -> {
+                            val profileId = call.argument<String>("profileId")
+                                ?: throw IllegalArgumentException("Missing profileId")
+                            val transactionId = call.argument<String>("transactionId")
+                                ?: throw IllegalArgumentException("Missing transactionId")
+                            result.success(acquireProfileTransactionLock(profileId, transactionId))
+                        }
+                        "releaseProfileReceiptsTransactionLock" -> {
+                            val profileId = call.argument<String>("profileId")
+                                ?: throw IllegalArgumentException("Missing profileId")
+                            val transactionId = call.argument<String>("transactionId")
+                                ?: throw IllegalArgumentException("Missing transactionId")
+                            result.success(releaseProfileTransactionLock(profileId, transactionId))
+                        }
+                        "createDurableTransactionJournal" -> {
+                            val name = call.argument<String>("name") ?: throw IllegalArgumentException("Missing journal name")
+                            val contents = call.argument<String>("contents") ?: throw IllegalArgumentException("Missing journal contents")
+                            result.success(createDurableJournal(name, contents))
+                        }
+                        "appendDurableTransactionJournal" -> {
+                            val name = call.argument<String>("name") ?: throw IllegalArgumentException("Missing journal name")
+                            val previous = call.argument<String>("expectedPreviousSnapshot") ?: throw IllegalArgumentException("Missing previous snapshot")
+                            val contents = call.argument<String>("contents") ?: throw IllegalArgumentException("Missing journal contents")
+                            result.success(appendDurableJournal(name, previous, contents))
+                        }
+                        "readDurableTransactionJournal" -> {
+                            val name = call.argument<String>("name") ?: throw IllegalArgumentException("Missing journal name")
+                            result.success(readDurableJournal(name))
+                        }
+                        "syncStagedFile" -> {
+                            val name = call.argument<String>("name")
+                                ?: throw IllegalArgumentException("Missing staged filename")
+                            result.success(syncStagedFile(name))
+                        }
+                        "syncExtractedReceiptTree" -> {
+                            val name = call.argument<String>("name")
+                                ?: throw IllegalArgumentException("Missing extracted receipt directory name")
+                            result.success(syncExtractedReceiptTree(name))
+                        }
+                        "inspectStagedPromotion" -> {
+                            val source = call.argument<String>("sourceName")
+                                ?: throw IllegalArgumentException("Missing sourceName")
+                            val destination = call.argument<String>("destinationName")
+                                ?: throw IllegalArgumentException("Missing destinationName")
+                            result.success(inspectStagedPromotion(source, destination))
+                        }
+                        "promoteStagedFileNoReplace" -> {
+                            val source = call.argument<String>("sourceName")
+                                ?: throw IllegalArgumentException("Missing sourceName")
+                            val destination = call.argument<String>("destinationName")
+                                ?: throw IllegalArgumentException("Missing destinationName")
+                            result.success(promoteStagedFile(source, destination))
+                        }
+                        "getRestoreFilesystemCapabilities" -> result.success(
+                            mapOf(
+                                "platform" to "android",
+                                "platformVersion" to Build.VERSION.RELEASE,
+                                "nativeBridgeAvailable" to true,
+                                "atomicNoReplaceRename" to false,
+                                "durableFileSync" to true,
+                                "durableDirectorySync" to true,
+                                "nativeExclusiveLock" to true
+                            )
+                        )
+                        else -> result.notImplemented()
+                    }
+                } catch (error: Exception) {
+                    result.error("RESTORE_FS_OPERATION_FAILED", error.message ?: "Filesystem operation failed", null)
+                }
+            }
+    }
+}

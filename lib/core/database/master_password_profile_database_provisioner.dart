@@ -1,0 +1,88 @@
+import 'dart:math';
+
+import '../profiles/profile_id.dart';
+import '../security/master_credential_service.dart';
+import '../security/profile_key_envelope_service.dart';
+import 'profile_database.dart';
+
+/// Creates and opens SQLCipher profiles using master-password-wrapped keys.
+/// Unlike the legacy ProfileKeyStore provisioner, this class never persists
+/// raw database-key bytes. The caller must keep the verified password only in
+/// memory and clear UI state after the operation completes.
+class MasterPasswordProfileDatabaseProvisioner {
+  MasterPasswordProfileDatabaseProvisioner({
+    required MasterCredentialService credentials,
+    required ProfileKeyEnvelopeService envelopes,
+    required ProfileDatabaseFactory databaseFactory,
+    Random? random,
+  })  : _credentials = credentials,
+        _envelopes = envelopes,
+        _databaseFactory = databaseFactory,
+        _random = random ?? Random.secure();
+
+  final MasterCredentialService _credentials;
+  final ProfileKeyEnvelopeService _envelopes;
+  final ProfileDatabaseFactory _databaseFactory;
+  final Random _random;
+
+  Future<ProfileDatabaseHandle> create({
+    required ProfileId profileId,
+    required String verifiedMasterPassword,
+  }) async {
+    if (!await _credentials.verify(verifiedMasterPassword)) {
+      throw StateError('Master password verification failed.');
+    }
+    if (await _envelopes.contains(profileId)) {
+      throw StateError(
+          'A wrapped database key already exists for this profile.');
+    }
+
+    final databaseKey =
+        List<int>.generate(32, (_) => _random.nextInt(256), growable: false);
+    var envelopeCreated = false;
+    try {
+      await _envelopes.wrapDatabaseKey(
+        profileId: profileId,
+        databaseKey: databaseKey,
+        verifiedMasterPassword: verifiedMasterPassword,
+      );
+      envelopeCreated = true;
+      await _databaseFactory.createEmpty(profileId, databaseKey);
+      final handle = await _databaseFactory.open(profileId, databaseKey);
+      assertProfileOwnership(requested: profileId, handle: handle);
+      return handle;
+    } catch (_) {
+      try {
+        await _databaseFactory.delete(profileId);
+      } catch (_) {
+        // Keep the envelope if database deletion failed: retaining the key
+        // gives recovery a chance if a partial database file remains.
+        rethrow;
+      }
+      if (envelopeCreated) await _envelopes.delete(profileId);
+      rethrow;
+    }
+  }
+
+  Future<ProfileDatabaseHandle> open({
+    required ProfileId profileId,
+    required String masterPassword,
+  }) async {
+    if (!await _credentials.verify(masterPassword)) {
+      throw StateError('Master password is incorrect.');
+    }
+    final key = await _envelopes.unwrapDatabaseKey(
+      profileId: profileId,
+      verifiedMasterPassword: masterPassword,
+    );
+    final handle = await _databaseFactory.open(profileId, key);
+    assertProfileOwnership(requested: profileId, handle: handle);
+    return handle;
+  }
+
+  Future<void> delete(ProfileId profileId) async {
+    // Preserve the wrapped key if DB deletion fails, avoiding data lockout.
+    await _databaseFactory.delete(profileId);
+    await _envelopes.delete(profileId);
+  }
+}
