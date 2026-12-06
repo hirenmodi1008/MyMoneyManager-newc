@@ -125,7 +125,8 @@ class ProfileKeyEnvelopeService {
             databaseKey,
             secretKey: wrappingSecret,
             nonce: nonce,
-            aad: utf8.encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
+            aad: utf8
+                .encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
           );
         } finally {
           wrappingSecret.destroy();
@@ -191,7 +192,8 @@ class ProfileKeyEnvelopeService {
           clear = await _aead.decrypt(
             SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
             secretKey: wrappingSecret,
-            aad: utf8.encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
+            aad: utf8
+                .encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
           );
         } finally {
           wrappingSecret.destroy();
