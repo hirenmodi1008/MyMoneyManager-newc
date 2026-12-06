@@ -72,12 +72,16 @@ class ProfileDatabaseKeyVerifier {
 
     final profiles =
         await _registry.listProfiles(includeArchived: includeArchived);
+    final allRegisteredProfiles = includeArchived
+        ? profiles
+        : await _registry.listProfiles(includeArchived: true);
     final items = <ProfileDatabaseVerificationItem>[];
     var verified = 0;
     var missing = 0;
     var orphaned = 0;
     var failed = 0;
-    final registeredIds = profiles.map((profile) => profile.id).toSet();
+    final registeredIds =
+        allRegisteredProfiles.map((profile) => profile.id).toSet();
 
     // Inventory is an optional store capability. When available, report
     // wrapped keys that have no corresponding registry entry instead of

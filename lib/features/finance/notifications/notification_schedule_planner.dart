@@ -37,8 +37,7 @@ class NotificationSchedulePlan {
 
   Set<int> get scheduledIds => schedules.map((item) => item.id).toSet();
   Set<int> get desiredIds => scheduledIds.union(retainedIds);
-  Set<int> get cancellationIds =>
-      managedIds.union(previouslyScheduledIds).difference(desiredIds);
+  Set<int> get cancellationIds => previouslyScheduledIds.difference(desiredIds);
 }
 
 class NotificationSchedulePlanner {

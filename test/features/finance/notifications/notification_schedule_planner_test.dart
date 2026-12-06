@@ -31,9 +31,14 @@ void main() {
     });
 
     test('disabled notifications and inactive rules are not scheduled', () {
+      final previouslyScheduledIds = {
+        NotificationSchedulePlanner.stableNotificationId('reminder:profile-a:disabled'),
+        NotificationSchedulePlanner.stableNotificationId('reminder:profile-a:paused'),
+      };
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
         now: now,
+        previouslyScheduledIds: previouslyScheduledIds,
         preferences: {
           'enabled': 0,
           'lead_minutes': 15,
@@ -53,8 +58,8 @@ void main() {
         ],
       );
       expect(plan.schedules, isEmpty);
-      expect(plan.managedIds, hasLength(3));
-      expect(plan.cancellationIds, plan.managedIds);
+      expect(plan.managedIds, hasLength(2));
+      expect(plan.cancellationIds, previouslyScheduledIds);
     });
 
     test('past reminder time is omitted from desired schedules', () {

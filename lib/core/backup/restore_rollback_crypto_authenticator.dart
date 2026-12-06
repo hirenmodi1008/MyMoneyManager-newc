@@ -172,6 +172,15 @@ class RestoreRollbackCryptoAuthenticator {
         }
 
         final receiptFile = File(p.join(receiptDirectory.path, relativePath));
+        final receiptType = await FileSystemEntity.type(
+          receiptFile.path,
+          followLinks: false,
+        );
+        if (receiptType != FileSystemEntityType.file) {
+          throw StateError(
+            'A previous-generation encrypted receipt is missing or is not a regular file.',
+          );
+        }
         await _requireReceiptPathHasRealDirectories(
           receiptDirectory,
           relativePath,
