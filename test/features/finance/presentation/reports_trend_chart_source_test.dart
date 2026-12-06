@@ -14,7 +14,7 @@ void main() {
     expect(source,
         contains('ButtonSegment(value: 12, label: Text(\'12 months\'))'));
     expect(source,
-        contains('DateTime(_month.year, _month.month - (_trendMonths - 1))'));
+        contains('trendEnd.month - (_trendMonths - 1)'));
   });
 
   test('each trend month uses its own local calendar UTC half-open interval',
@@ -23,11 +23,9 @@ void main() {
       'lib/features/finance/presentation/reports_screen.dart',
     ).readAsStringSync();
 
-    expect(
-        source,
-        contains(
-            'WHERE is_deleted = 0 AND occurred_at >= ? AND occurred_at < ?'));
-    expect(source, contains("[_utc(month), _utc(monthEnd)]"));
+    expect(source, contains('transactionRepository.cashFlowTotalsByCurrency('));
+    expect(source, contains('fromUtc: _utc(month)'));
+    expect(source, contains('toUtc: _utc(monthEnd)'));
     expect(source, contains("kind = 'income'"));
     expect(source, contains("kind = 'expense'"));
   });

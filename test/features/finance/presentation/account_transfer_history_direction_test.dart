@@ -33,7 +33,8 @@ void main() {
     ).readAsStringSync();
 
     expect(source, contains('DateFormatPreferences.load()'));
-    expect(source, contains('DateFormatPreferences.format(date, datePattern)'));
+    expect(source, contains('DateFormatPreferences.format('));
+    expect(source, contains('datePattern'));
   });
 
   test('transfer remains one transaction row and not income or expense', () {

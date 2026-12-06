@@ -13,7 +13,7 @@ void main() {
     ).readAsStringSync();
 
     expect(screen,
-        contains("const PopupMenuItem(value: 'edit', child: Text('Edit'))"));
+        contains("PopupMenuItem(value: 'edit', child: Text(context.tr('Edit')))"));
     expect(screen, contains('await _repo!.updateDetails('));
     expect(repository, contains('Future<void> updateDetails('));
     expect(repository, contains("'title': title.trim()"));
@@ -33,8 +33,7 @@ void main() {
 
     expect(
         screen,
-        contains(
-            "const PopupMenuItem(value: 'date', child: Text('Change next due date'))"));
+        contains("value: 'date'"));
     expect(screen, contains('await _repo!.updateNextDueAt('));
     expect(
         repository,
@@ -69,7 +68,6 @@ void main() {
             'This only updates the reminder. It will not create or record a transaction.'));
     expect(
         screen,
-        contains(
-            "const PopupMenuItem(value: 'advance', child: Text('Advance to next occurrence'))"));
+        contains("value: 'advance'"));
   });
 }

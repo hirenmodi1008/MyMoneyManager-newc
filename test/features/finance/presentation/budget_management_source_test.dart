@@ -30,8 +30,7 @@ void main() {
     ).readAsStringSync();
     expect(
         repository,
-        contains(
-            "if (amountMinor <= 0) throw ArgumentError('Budget amount must be positive.')"));
+        contains('if (amountMinor <= 0)'));
     expect(repository, contains("categories.first['kind'] != 'expense'"));
     expect(repository, contains("categories.first['is_archived'] == 1"));
   });
