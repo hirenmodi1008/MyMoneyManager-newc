@@ -10,7 +10,7 @@ void main() {
 
     expect(source, contains('if (rollbackDatabaseInstalled)'));
     expect(source, contains('else if (!hadCurrentDb)'));
-    expect(source, contains('await _databaseFactory.delete(profileId)'));
+    expect(source, contains('attemptCompensation(() => _databaseFactory.delete(profileId))'));
   });
 
   test('rollback failure restores saved current database when it existed', () {
@@ -19,7 +19,8 @@ void main() {
     ).readAsStringSync();
 
     expect(source,
-        contains('currentDbSaved && await File(currentDbPath).exists()'));
+        contains('if (currentDbSaved)'));
+    expect(source, contains('if (await File(currentDbPath).exists())'));
     expect(source, contains('sourcePath: currentDbPath'));
   });
 

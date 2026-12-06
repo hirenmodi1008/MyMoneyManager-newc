@@ -18,7 +18,7 @@ void main() {
       backupKey: key,
       payload: payload,
     );
-    expect(sealed, isNot(contains(1)));
+    expect(_containsSubsequence(sealed, payload), isFalse);
     final opened = await codec.open(
       container: sealed,
       expectedProfileId: profile,
@@ -96,4 +96,20 @@ void main() {
       throwsArgumentError,
     );
   });
+}
+
+
+bool _containsSubsequence(List<int> source, List<int> target) {
+  if (target.isEmpty || target.length > source.length) return false;
+  for (var start = 0; start <= source.length - target.length; start++) {
+    var matches = true;
+    for (var offset = 0; offset < target.length; offset++) {
+      if (source[start + offset] != target[offset]) {
+        matches = false;
+        break;
+      }
+    }
+    if (matches) return true;
+  }
+  return false;
 }

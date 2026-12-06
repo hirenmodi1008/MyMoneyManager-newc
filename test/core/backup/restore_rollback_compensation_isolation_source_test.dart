@@ -18,11 +18,11 @@ void main() {
     expect(
         compensation,
         contains(
-            'await attemptCompensation(() => _databaseFactory.restoreEncryptedDatabase'));
+            'attemptCompensation(() async {'));
     expect(
         compensation,
         contains(
-            'await attemptCompensation(() => _databaseFactory.delete(profileId))'));
+            'attemptCompensation(() => _databaseFactory.delete(profileId))'));
     expect(compensation, contains('if (rollbackReceiptsInstalled)'));
     expect(compensation, contains('if (currentReceiptsMoved)'));
     expect(compensation, contains('compensationErrors.add(compensationError)'));
