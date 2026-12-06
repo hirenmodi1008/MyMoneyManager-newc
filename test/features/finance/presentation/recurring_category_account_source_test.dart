@@ -11,7 +11,7 @@ void main() {
     expect(source, contains("whereArgs: ['income', 0]"));
     expect(source, contains("whereArgs: ['expense', 0]"));
     expect(source,
-        contains("decoration: const InputDecoration(labelText: 'Category')"));
+        contains("InputDecoration(labelText: 'Category')"));
   });
 
   test('transfer reminder selects a distinct destination account', () {
@@ -19,7 +19,8 @@ void main() {
       'lib/features/finance/presentation/recurring_screen.dart',
     ).readAsStringSync();
     expect(source, contains("labelText: 'Destination account'"));
-    expect(source, contains("where((a) => a['id'] != accountId"));
+    expect(source, contains("a['id'] != accountId"));
+    expect(source, contains("a['currency_code'] =="));
     expect(source, contains('destinationAccountId: destinationAccountId'));
   });
 
@@ -41,9 +42,8 @@ void main() {
       'lib/features/finance/data/recurring_repository.dart',
     ).readAsStringSync();
     expect(
-        source,
-        contains(
-            "sourceRows.first['currency_code'] != destinationRows.first['currency_code']"));
+        source, contains("sourceRows.first['currency_code'] !="));
+    expect(source, contains("destinationRows.first['currency_code']"));
     expect(source, contains("if (kind == 'transfer' && categoryId != null)"));
     expect(source,
         contains('Transfer destination does not exist or is archived.'));
@@ -54,7 +54,7 @@ void main() {
       'lib/features/finance/presentation/recurring_screen.dart',
     ).readAsStringSync();
     expect(source,
-        contains("labelText: 'Amount (\${_currencyForAccount(accountId)})'"));
+        contains("'Amount (\${_currencyForAccount(accountId)})'"));
     expect(source, contains('String _currencyForAccount(String accountId)'));
   });
 

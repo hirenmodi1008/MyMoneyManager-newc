@@ -14,10 +14,11 @@ void main() {
     final method = source.substring(start, end);
     expect(method, contains('encryptedBytes = box.cipherText;'));
     expect(method, contains('macBytes = box.mac.bytes;'));
+    expect(method, contains('cipherText: encryptedBytes,'));
+    expect(method, contains('mac: macBytes,'));
     expect(
         method,
-        contains(
-            'Uint8List.fromList([...nonce, ...encryptedBytes, ...macBytes])'));
+        contains('payload = _composeReceiptPayload('));
     final cleanup = method.substring(method.indexOf('    } finally {'));
     expect(cleanup,
         contains('encryptedBytes?.fillRange(0, encryptedBytes.length, 0);'));

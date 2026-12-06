@@ -23,7 +23,8 @@ void main() {
     final end = source.indexOf(
         'Future<String> exportRecoveryKeyProtectedEnvelope(', start);
     final method = source.substring(start, end);
-    expect(method, contains('secretKey: SecretKey(passwordBytes)'));
+    expect(method, contains('decryptPortableKeyEnvelope('));
+    expect(method, contains('clear.fillRange(0, clear.length, 0);'));
     expect(
         method,
         contains(

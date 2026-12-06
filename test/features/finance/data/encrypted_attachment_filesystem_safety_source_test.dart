@@ -29,8 +29,7 @@ void main() {
   test('remove validates path before deleting database row', () {
     final start = source.indexOf('Future<void> remove(');
     final resolve = source.indexOf('_resolveReceiptFile(', start);
-    final delete = source.indexOf(
-        "await database!.delete('transaction_attachments'", start);
+    final delete = source.indexOf('await txn.delete(', start);
     expect(resolve, greaterThan(-1));
     expect(delete, greaterThan(resolve));
   });

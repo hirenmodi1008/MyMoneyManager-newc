@@ -23,8 +23,9 @@ void main() {
     test('copies encryption output into the receipt payload', () {
       expect(
           method,
-          contains(
-              'payload = Uint8List.fromList([...nonce, ...encryptedBytes, ...macBytes]);'));
+          contains('payload = _composeReceiptPayload('));
+      expect(method, contains('cipherText: encryptedBytes,'));
+      expect(method, contains('mac: macBytes,'));
     });
 
     test('clears plaintext, AAD and encryption temporaries in finally', () {

@@ -13,7 +13,8 @@ void main() {
     expect(source, contains('requestNotificationsPermission()'));
     expect(source, contains('requestPermissions(alert: true'));
     expect(source, contains('AndroidScheduleMode.inexactAllowWhileIdle'));
-    expect(source, contains("'profile_id': profileId"));
+    expect(source, contains("decoded['profile_id'] == profileId"));
+    expect(source, contains('payload: jsonEncode(notification.payload)'));
     expect(source, contains('pendingNotificationRequests()'));
     expect(source, isNot(contains('amount_minor')));
     expect(source, isNot(contains('account_id')));

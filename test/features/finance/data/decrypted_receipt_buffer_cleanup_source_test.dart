@@ -15,15 +15,15 @@ void main() {
     final cleanup = method.indexOf('clear.fillRange(0, clear.length, 0);');
     expect(copy, greaterThanOrEqualTo(0));
     expect(cleanup, greaterThan(copy));
-    expect(method, contains('try {\n      return Uint8List.fromList(clear);'));
+    expect(method, contains('try {\n        return Uint8List.fromList(clear);'));
     expect(method,
-        contains('finally {\n      clear.fillRange(0, clear.length, 0);'));
+        contains('finally {\n        clear.fillRange(0, clear.length, 0);'));
   });
 
   test('cleanup applies even when creating the returned copy throws', () {
     expect(
         method,
         contains(
-            'try {\n      return Uint8List.fromList(clear);\n    } finally {'));
+            'try {\n        return Uint8List.fromList(clear);\n      } finally {'));
   });
 }

@@ -24,7 +24,7 @@ void main() {
 
     expect(source, contains('0xEF, 0xBB, 0xBF'));
     expect(source, contains('FilePicker.platform.saveFile('));
-    expect(source, contains("allowedExtensions: const ['csv']"));
+    expect(source, contains("allowedExtensions: ['csv']"));
     expect(source, contains('utf8.encode(_buildCsv())'));
   });
 

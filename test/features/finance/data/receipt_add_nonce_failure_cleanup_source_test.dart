@@ -29,6 +29,8 @@ void main() {
 
   test('encryption continues to use the generated nonce', () {
     expect(method, contains('nonce: nonce,'));
-    expect(method, contains('...nonce, ...encryptedBytes, ...macBytes'));
+    expect(method, contains('nonce: nonce,'));
+    expect(method, contains('cipherText: encryptedBytes,'));
+    expect(method, contains('mac: macBytes,'));
   });
 }

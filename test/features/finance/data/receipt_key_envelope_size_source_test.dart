@@ -20,7 +20,7 @@ void main() {
     final guard =
         source.indexOf('_requireBoundedReceiptKeyEnvelope(envelope)', start);
     final decode = source.indexOf(
-        'jsonDecode(utf8.decode(base64Url.decode(envelope)))', start);
+        'envelopeBytes = base64Url.decode(envelope)', start);
     expect(guard, greaterThan(start));
     expect(decode, greaterThan(guard));
   });
@@ -41,7 +41,7 @@ void main() {
     final guard =
         source.indexOf('_requireBoundedReceiptKeyEnvelope(envelope)', start);
     final decode = source.indexOf(
-        'jsonDecode(utf8.decode(base64Url.decode(envelope)))', start);
+        'envelopeBytes = base64Url.decode(envelope)', start);
     expect(guard, greaterThan(start));
     expect(decode, greaterThan(guard));
   });

@@ -60,7 +60,8 @@ void main() {
       'lib/features/finance/presentation/recurring_screen.dart',
     ).readAsStringSync();
 
-    expect(source, contains('notificationRuntime.refreshActiveProfile()'));
+    expect(source, contains('notificationRuntime'));
+    expect(source, contains('.refreshActiveProfile()'));
     expect(source, contains('await _refresh();'));
   });
 }
