@@ -24,7 +24,8 @@ void main() {
       'lib/features/profiles/presentation/profile_restore_recovery_screen.dart',
     ).readAsStringSync();
 
-    final cleanupStart = source.indexOf('Future<void> _cleanupVerifiedRollback(');
+    final cleanupStart =
+        source.indexOf('Future<void> _cleanupVerifiedRollback(');
     final cleanupSource = source.substring(cleanupStart);
     final auth = cleanupSource.indexOf('final liveReport =');
     final authenticate = cleanupSource.indexOf(

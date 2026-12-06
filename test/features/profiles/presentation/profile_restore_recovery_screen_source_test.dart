@@ -2,7 +2,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('recovery review requires authentication and explicit user confirmation', () {
+  test('recovery review requires authentication and explicit user confirmation',
+      () {
     final source = File(
             'lib/features/profiles/presentation/profile_restore_recovery_screen.dart')
         .readAsStringSync();
@@ -14,8 +15,12 @@ void main() {
         source,
         contains(
             'Choosing a generation does not restore it or unlock the profile.'));
-    expect(source, contains('Choosing a generation does not restore it or unlock the profile.'));
-    expect(source, contains('FreshAuthorizedNativeJournalPreparationCoordinator('));
+    expect(
+        source,
+        contains(
+            'Choosing a generation does not restore it or unlock the profile.'));
+    expect(source,
+        contains('FreshAuthorizedNativeJournalPreparationCoordinator('));
     expect(source, contains('PRESERVE CURRENT DATA'));
     expect(source, contains('await scope.credentials.verify(password)'));
   });

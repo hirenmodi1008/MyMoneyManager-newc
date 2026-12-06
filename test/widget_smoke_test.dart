@@ -7,7 +7,8 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: MyMoneyManagerApp()));
     await tester.pumpAndSettle();
     expect(find.text('My Money Manager'), findsOneWidget);
-    expect(find.text('Unlock to open your financial workspace.'), findsOneWidget);
+    expect(
+        find.text('Unlock to open your financial workspace.'), findsOneWidget);
     expect(find.text('Use master password'), findsOneWidget);
   });
 }
