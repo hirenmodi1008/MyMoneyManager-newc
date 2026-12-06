@@ -15,10 +15,7 @@ void main() {
     final compensation = source.substring(catchStart, catchEnd);
 
     expect(compensation, contains('attemptCompensation'));
-    expect(
-        compensation,
-        contains(
-            'attemptCompensation(() async {'));
+    expect(compensation, contains('attemptCompensation(() async {'));
     expect(
         compensation,
         contains(

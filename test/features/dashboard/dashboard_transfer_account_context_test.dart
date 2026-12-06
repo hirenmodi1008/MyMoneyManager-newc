@@ -10,10 +10,7 @@ void main() {
       'lib/features/dashboard/presentation/dashboard_screen.dart',
     ).readAsStringSync();
 
-    expect(
-        source,
-        contains(
-            "_accountNames[row['destination_account_id']]"));
+    expect(source, contains("_accountNames[row['destination_account_id']]"));
     expect(source,
         contains("kind == 'transfer' && destinationAccount.isNotEmpty"));
     expect(source, contains(r"'$account → $destinationAccount'"));

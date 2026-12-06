@@ -10,7 +10,10 @@ void main() {
 
     expect(source, contains('if (rollbackDatabaseInstalled)'));
     expect(source, contains('else if (!hadCurrentDb)'));
-    expect(source, contains('attemptCompensation(() => _databaseFactory.delete(profileId))'));
+    expect(
+        source,
+        contains(
+            'attemptCompensation(() => _databaseFactory.delete(profileId))'));
   });
 
   test('rollback failure restores saved current database when it existed', () {
@@ -18,8 +21,7 @@ void main() {
       'lib/core/backup/restore_rollback_executor.dart',
     ).readAsStringSync();
 
-    expect(source,
-        contains('if (currentDbSaved)'));
+    expect(source, contains('if (currentDbSaved)'));
     expect(source, contains('if (await File(currentDbPath).exists())'));
     expect(source, contains('sourcePath: currentDbPath'));
   });

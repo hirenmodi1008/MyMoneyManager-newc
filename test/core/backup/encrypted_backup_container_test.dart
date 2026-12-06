@@ -98,7 +98,6 @@ void main() {
   });
 }
 
-
 bool _containsSubsequence(List<int> source, List<int> target) {
   if (target.isEmpty || target.length > source.length) return false;
   for (var start = 0; start <= source.length - target.length; start++) {

@@ -25,7 +25,8 @@ void main() {
     ).readAsStringSync();
 
     final auth = source.indexOf('final liveReport =');
-    final authenticate = source.indexOf('await RestoreRollbackCryptoAuthenticator().authenticate(', auth);
+    final authenticate = source.indexOf(
+        'await RestoreRollbackCryptoAuthenticator().authenticate(', auth);
     final confirm = source
         .indexOf("title: const Text('Delete superseded recovery files?')");
     final execute = source.indexOf('cleanupVerifiedRollback(');

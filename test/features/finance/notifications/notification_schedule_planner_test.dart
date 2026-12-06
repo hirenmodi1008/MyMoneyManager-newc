@@ -32,8 +32,10 @@ void main() {
 
     test('disabled notifications and inactive rules are not scheduled', () {
       final previouslyScheduledIds = {
-        NotificationSchedulePlanner.stableNotificationId('reminder:profile-a:disabled'),
-        NotificationSchedulePlanner.stableNotificationId('reminder:profile-a:paused'),
+        NotificationSchedulePlanner.stableNotificationId(
+            'reminder:profile-a:disabled'),
+        NotificationSchedulePlanner.stableNotificationId(
+            'reminder:profile-a:paused'),
       };
       final plan = NotificationSchedulePlanner.build(
         profileId: 'profile-a',
