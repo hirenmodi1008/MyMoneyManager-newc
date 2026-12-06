@@ -118,12 +118,18 @@ class ProfileKeyEnvelopeService {
         salt,
       );
       try {
-        final box = await _aead.encrypt(
-          databaseKey,
-          secretKey: SecretKey(wrappingKey),
-          nonce: nonce,
-          aad: utf8.encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
-        );
+        final wrappingSecret = SecretKey(wrappingKey);
+        late final SecretBox box;
+        try {
+          box = await _aead.encrypt(
+            databaseKey,
+            secretKey: wrappingSecret,
+            nonce: nonce,
+            aad: utf8.encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
+          );
+        } finally {
+          wrappingSecret.destroy();
+        }
         return base64UrlEncode(utf8.encode(jsonEncode({
           'v': 1,
           'profile': profileId.value,
@@ -179,11 +185,17 @@ class ProfileKeyEnvelopeService {
         salt,
       );
       try {
-        final clear = await _aead.decrypt(
-          SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
-          secretKey: SecretKey(wrappingKey),
-          aad: utf8.encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
-        );
+        final wrappingSecret = SecretKey(wrappingKey);
+        late final List<int> clear;
+        try {
+          clear = await _aead.decrypt(
+            SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
+            secretKey: wrappingSecret,
+            aad: utf8.encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
+          );
+        } finally {
+          wrappingSecret.destroy();
+        }
         if (clear.length != 32) {
           clear.fillRange(0, clear.length, 0);
           throw const FormatException(
@@ -242,17 +254,34 @@ class ProfileKeyEnvelopeService {
     String password,
     List<int> salt,
   ) async {
-    final base = await _pbkdf2.deriveKey(
-      secretKey: SecretKey(utf8.encode(password)),
-      nonce: salt,
-    );
-    final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
-    final separated = await hkdf.deriveKey(
-      secretKey: base,
-      nonce: const [],
-      info: utf8.encode('MyMoneyManager/portable-profile-db-key-wrap/v1'),
-    );
-    return separated.extractBytes();
+    final passwordBytes = utf8.encode(password);
+    final passwordSecret = SecretKey(passwordBytes);
+    try {
+      final base = await _pbkdf2.deriveKey(
+        secretKey: passwordSecret,
+        nonce: salt,
+      );
+      try {
+        final separated = await Hkdf(
+          hmac: Hmac.sha256(),
+          outputLength: 32,
+        ).deriveKey(
+          secretKey: base,
+          nonce: const [],
+          info: utf8.encode('MyMoneyManager/portable-profile-db-key-wrap/v1'),
+        );
+        try {
+          return List<int>.from(await separated.extractBytes());
+        } finally {
+          separated.destroy();
+        }
+      } finally {
+        base.destroy();
+      }
+    } finally {
+      passwordSecret.destroy();
+      passwordBytes.fillRange(0, passwordBytes.length, 0);
+    }
   }
 
   Future<void> delete(ProfileId profileId) => _envelopeStore.delete(profileId);
@@ -281,15 +310,35 @@ class ProfileKeyEnvelopeService {
     final salt = base64Url.decode(decoded['salt'] as String);
     if (salt.length != 32)
       throw StateError('Master credential salt is invalid.');
-    final base = await _pbkdf2.deriveKey(
-        secretKey: SecretKey(utf8.encode(password)), nonce: salt);
-    final hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
-    final separated = await hkdf.deriveKey(
-      secretKey: base,
-      nonce: const [],
-      info: utf8.encode('MyMoneyManager/profile-db-key-wrap/v1'),
-    );
-    return separated.extractBytes();
+    final passwordBytes = utf8.encode(password);
+    final passwordSecret = SecretKey(passwordBytes);
+    try {
+      final base = await _pbkdf2.deriveKey(
+        secretKey: passwordSecret,
+        nonce: salt,
+      );
+      try {
+        final separated = await Hkdf(
+          hmac: Hmac.sha256(),
+          outputLength: 32,
+        ).deriveKey(
+          secretKey: base,
+          nonce: const [],
+          info: utf8.encode('MyMoneyManager/profile-db-key-wrap/v1'),
+        );
+        try {
+          return List<int>.from(await separated.extractBytes());
+        } finally {
+          separated.destroy();
+        }
+      } finally {
+        base.destroy();
+      }
+    } finally {
+      passwordSecret.destroy();
+      passwordBytes.fillRange(0, passwordBytes.length, 0);
+      salt.fillRange(0, salt.length, 0);
+    }
   }
 
   List<int> _aad(ProfileId id) =>
