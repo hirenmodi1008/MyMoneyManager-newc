@@ -24,13 +24,15 @@ void main() {
       'lib/features/profiles/presentation/profile_restore_recovery_screen.dart',
     ).readAsStringSync();
 
-    final auth = source.indexOf(
-        'final liveReport = await RestoreRollbackCryptoAuthenticator().authenticate(');
+    final auth = source.indexOf('final liveReport =');
+    final authenticate = source.indexOf('await RestoreRollbackCryptoAuthenticator().authenticate(', auth);
     final confirm = source
         .indexOf("title: const Text('Delete superseded recovery files?')");
     final execute = source.indexOf('cleanupVerifiedRollback(');
     expect(auth, greaterThanOrEqualTo(0));
-    expect(confirm, greaterThan(auth));
+    expect(auth, greaterThanOrEqualTo(0));
+    expect(authenticate, greaterThan(auth));
+    expect(confirm, greaterThan(authenticate));
     expect(execute, greaterThan(confirm));
   });
 

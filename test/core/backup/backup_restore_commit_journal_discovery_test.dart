@@ -236,6 +236,7 @@ void main() {
       expect(items, hasLength(1));
       expect(items.single.status, RestoreRecoveryStatus.journalInvalid);
       expect(items.single.profileId.value, 'unknown');
+      await journal.delete();
     }
   });
 

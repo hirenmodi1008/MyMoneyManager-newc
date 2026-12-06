@@ -13,7 +13,7 @@ void main() {
     expect(
         source,
         contains(
-            "destinationAccount: _accountNames[row['destination_account_id']]"));
+            "_accountNames[row['destination_account_id']]"));
     expect(source,
         contains("kind == 'transfer' && destinationAccount.isNotEmpty"));
     expect(source, contains(r"'$account → $destinationAccount'"));

@@ -182,7 +182,7 @@ void main() {
     expect(items.single.status, RecoveryMarkerStatus.markerInvalid);
     expect(items.single.profileId.value, 'unknown');
     expect(items.single.originalJournalPath, isNull);
-    expect(items.single.explanation, contains('unsafe characters'));
+    expect(items.single.explanation, contains('Recovery marker is invalid or untrusted'));
   });
 
   test('rejects durable marker with malformed recovery token', () async {
@@ -206,7 +206,7 @@ void main() {
 
     expect(items.single.status, RecoveryMarkerStatus.markerInvalid);
     expect(items.single.originalJournalPath, isNull);
-    expect(items.single.explanation, contains('token'));
+    expect(items.single.explanation, contains('Recovery marker is invalid or untrusted'));
   });
 
   test('rejects durable marker with empty recovery token', () async {

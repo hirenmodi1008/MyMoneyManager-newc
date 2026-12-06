@@ -59,7 +59,7 @@ void main() {
       documentsDirectory: documents,
     );
     expect(items.single.profileId.value, 'unknown');
-    expect(items.single.explanation, contains('filename does not match'));
+    expect(items.single.explanation, contains('filename or recovery token does not match'));
   });
 
   test('bounds pending marker file size', () async {

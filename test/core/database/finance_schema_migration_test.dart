@@ -69,12 +69,15 @@ void main() {
         ),
         isTrue,
       );
-      expect(database.inserts, hasLength(1));
-      expect(database.inserts.single.key, 'mmm_profile_metadata');
-      expect(database.inserts.single.value, {
+      expect(database.inserts, hasLength(2));
+      expect(database.inserts.first.key, 'mmm_profile_metadata');
+      expect(database.inserts.first.value, {
         'profile_id': 'profile_personal',
         'schema_version': FinanceSchema.version,
       });
+      expect(database.inserts.last.key, 'notification_preferences');
+      expect(database.inserts.last.value['enabled'], 0);
+      expect(database.inserts.last.value['daily_summary_enabled'], 0);
     });
   });
 
