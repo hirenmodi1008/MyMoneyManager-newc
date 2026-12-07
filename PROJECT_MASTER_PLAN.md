@@ -300,3 +300,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - Configuration latest commit: `b26d0a66c01d4e8c5afdef7d80f9c55a165dac46`; M209 report subsequently records setup details.
 - No Codemagic run has been started or verified. User must manually start workflow `my-money-manager-cloud-build` on branch `main` after confirming free allowance and no paid overage. Inspect logs and artifacts before marking any M209 gate passed.
 - M209 remains **OPEN**; do not begin M210.
+
+
+### Secure Codemagic status bridge (2026-12-07)
+
+- Added `scripts/report_codemagic_status.py` and wired it into `codemagic.yaml` publishing scripts. Successful full verification creates a marker; the post-build reporter writes a minimal status record, commit, build ID, artifact names and build URL to `build-status/codemagic-latest.json` in this private repository.
+- Reporter reads `GITHUB_STATUS_TOKEN` from Codemagic secure environment only; token is not committed or printed. Reporting failure is non-fatal and cannot hide the app build result.
+- Python syntax validated. End-to-end callback not yet verified. User must create a GitHub fine-grained PAT scoped only to this repository with Contents read/write and add it as secure Codemagic variable `GITHUB_STATUS_TOKEN`. Do not share token in chat.
+- Once one build publishes the status file, ChatGPT can read the result through the existing GitHub connector. M209 remains open; no build gates are marked passed based on this bridge code alone.
