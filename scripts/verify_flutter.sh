@@ -90,12 +90,35 @@ build_ios() {
     exit 31
   fi
   if [ ! -f "$ROOT_DIR/ios/Runner.xcodeproj/project.pbxproj" ]; then
-    echo "iOS Xcode project is missing; generating the standard iOS platform scaffold while preserving existing app sources."
-    flutter create --platforms=ios --project-name my_money_manager --org com.hirenmodi1008 "$ROOT_DIR"
+    echo "iOS Xcode project is missing; generating the standard iOS platform scaffold while preserving the tracked CocoaPods configuration."
+    # flutter create can overwrite ios/Podfile with its template (currently
+    # targeting iOS 13). Preserve the repository's Podfile so its iOS 15
+    # platform and post_install pod-target alignment survive scaffold creation.
+    podfile_backup="$(mktemp)"
+    if [ -f "$ROOT_DIR/ios/Podfile" ]; then
+      cp "$ROOT_DIR/ios/Podfile" "$podfile_backup"
+    else
+      rm -f "$podfile_backup"
+      echo "Tracked ios/Podfile is required to preserve the supported deployment target." >&2
+      exit 34
+    fi
+    if ! flutter create --platforms=ios --project-name my_money_manager --org com.hirenmodi1008 "$ROOT_DIR"; then
+      cp "$podfile_backup" "$ROOT_DIR/ios/Podfile"
+      rm -f "$podfile_backup"
+      echo "Flutter iOS scaffold generation failed." >&2
+      exit 32
+    fi
+    cp "$podfile_backup" "$ROOT_DIR/ios/Podfile"
+    rm -f "$podfile_backup"
   fi
   if [ ! -f "$ROOT_DIR/ios/Runner.xcodeproj/project.pbxproj" ]; then
     echo "Flutter did not generate ios/Runner.xcodeproj/project.pbxproj." >&2
     exit 32
+  fi
+
+  if ! grep -qE "^platform :ios, ['\"]15\\.0['\"]" "$ROOT_DIR/ios/Podfile"; then
+    echo "Restored ios/Podfile does not declare the required iOS 15.0 platform." >&2
+    exit 35
   fi
 
   # Xcode 27.2 supports iOS Simulator deployment targets from iOS 15.0.
