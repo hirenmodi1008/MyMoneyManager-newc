@@ -204,3 +204,32 @@ A direct count of the Run #113 iOS job analyzer output confirms **518 info diagn
 
 - Do not infer success from source correction. Run one Codemagic build against latest `main` when the user is ready and free quota is confirmed.
 - Review the C++/NDK build output first. Then verify Android APK artifact and iOS Simulator artifact. If Android still fails, preserve the full NDK diagnostics before making another change.
+
+
+## Latest Codemagic report: Android passes, iOS simulator fails (2026-12-08)
+
+### Verified from the newly uploaded 175-page build report
+
+- Flutter formatting completed with no changed files (341 formatted Dart files in the run).
+- Native restore filesystem inspector host tests all passed (safe components, nested traversal, symlink rejection, descriptor identity, filesystem comparison, pinned-root replacement checks).
+- Flutter test suite: **803 tests passed**.
+- Android debug APK: **built successfully** at `build/app/outputs/flutter-apk/app-debug.apk` after the JNI/core correction.
+- iOS Simulator: failed during Xcode build. The report shows repeated Xcode Target Integrity diagnostics because `IPHONEOS_DEPLOYMENT_TARGET` was set to **13.0**, while the installed Xcode 27.2 reports its supported range as **15.0 to 27.2.x**. The captured Flutter output does not expose the underlying compiler diagnostic, so the deployment-target mismatch is a confirmed compatibility issue but is not yet proven to be the only fatal cause.
+- The combined script stops at the iOS failure. The iOS artifact is not verified. Android APK build output is confirmed, but artifact upload/download verification is still required.
+
+### iOS compatibility and diagnostics correction
+
+- Commit `e51ba396eeef6c2254e3f916c3324fccefa8db79`: changed tracked `ios/Podfile` platform and all CocoaPods target deployment settings from iOS 13.0 to iOS 15.0, matching the Xcode 27.2 supported minimum.
+- Commit `2e51c9e6e7d7e00c5edbaa012fae4671929e794f`: added a generated Runner Xcode project deployment-target alignment step to `scripts/verify_flutter.sh` and enabled verbose Flutter iOS build output so the next report captures the real Xcode compiler/linker error if another issue remains.
+- Commit `421838dff0bd60ccbdc809f1094ca0eb5c69506a`: corrected the Python regex replacement syntax in that generated-project patch.
+- These are source-level corrections only. They have not yet been validated by a new Codemagic run. Do not mark the iOS gate passed until a new run produces and uploads `Runner.app`.
+
+### Current M209 gate status
+
+- Dart formatting: passed in the latest uploaded run.
+- Flutter analyzer: completed under the configured `--no-fatal-infos` policy; no fatal analyzer failure is reported in this run.
+- Flutter tests: 803 passed.
+- Android debug APK build: passed.
+- iOS Simulator build: failed; deployment target corrected, verbose diagnostics enabled; rerun pending.
+- Android APK and iOS Simulator artifact upload/download verification: pending.
+- M209 remains open.
