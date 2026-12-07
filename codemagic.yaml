@@ -5,6 +5,8 @@ workflows:
     instance_type: mac_mini_m2
 
     environment:
+      groups:
+        - Github
       flutter: 3.38.5
       xcode: latest
 
