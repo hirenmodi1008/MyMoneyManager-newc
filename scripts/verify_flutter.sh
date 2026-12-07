@@ -97,7 +97,34 @@ build_ios() {
     echo "Flutter did not generate ios/Runner.xcodeproj/project.pbxproj." >&2
     exit 32
   fi
-  flutter build ios --simulator --no-codesign
+
+  # Xcode 27.2 supports iOS Simulator deployment targets from iOS 15.0.
+  # Flutter's generated project template may still default the Runner target
+  # to 13.0, so align the generated project with the tracked Podfile.
+  python3 - "$ROOT_DIR/ios/Runner.xcodeproj/project.pbxproj" <<'PY'
+import pathlib
+import re
+import sys
+
+project = pathlib.Path(sys.argv[1])
+source = project.read_text(encoding="utf-8")
+updated, count = re.subn(
+    r"(IPHONEOS_DEPLOYMENT_TARGET = )13\.0(;)",
+    r"\\g<1>15.0\\g<2>",
+    source,
+)
+if count == 0 and "IPHONEOS_DEPLOYMENT_TARGET = 15.0;" not in updated:
+    raise SystemExit("Could not locate the generated iOS deployment target setting.")
+project.write_text(updated, encoding="utf-8")
+print(f"Aligned {count} generated Xcode deployment target setting(s) to iOS 15.0.")
+PY
+
+  if grep -q "IPHONEOS_DEPLOYMENT_TARGET = 13.0;" "$ROOT_DIR/ios/Runner.xcodeproj/project.pbxproj"; then
+    echo "Generated Runner project still contains an unsupported iOS 13.0 deployment target." >&2
+    exit 33
+  fi
+
+  flutter build ios --simulator --no-codesign --verbose
 }
 
 case "$TARGET" in
