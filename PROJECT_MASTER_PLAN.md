@@ -280,3 +280,13 @@ Milestone count is not a completion percentage. No feature is considered product
 - Android APK and iOS simulator build commands were not reached because `flutter test` failed first. No build artifacts were produced or uploaded.
 - Latest code commit at this update: `9194b5ef72ebd57c3514b1a5124b337bc67d1c0c`. No successful rerun or artifact evidence is recorded yet.
 - M209 remains OPEN. Next: obtain a hosted workflow run against the latest `main` commit, inspect whether the dependency and key-buffer fixes pass, then continue the remaining runtime and source-contract failures. Do not begin M210.
+
+
+### M209 continuation work log (2026-12-07)
+
+- User confirmed they have no Mac and currently do not have a PC available; they use an Android phone. Continue existing repository work through the connected GitHub integration. Hosted GitHub macOS is suitable for iOS Simulator builds; local Windows/macOS is not required for ordinary source edits. Physical iOS device signing/testing is a separate requirement.
+- Inspected Run #113: formatter succeeded; iOS simulator job succeeded and uploaded `my-money-manager-ios-simulator` (artifact ID `16009110820`); both platform test runs passed **803 tests**. Android debug APK job failed during Kotlin compilation because `Build.VERSION.RELEASE` was unresolved after its import had been removed. No Android APK artifact was uploaded.
+- Fixed the Android source by restoring `import android.os.Build`; verified the import in current repository source. This is not yet Android-build verified.
+- GitHub Actions account reached its included 2,000-minute monthly quota (GitHub email says reset 2027-01-01). To avoid further automatic minute consumption, workflow triggers were changed to manual `workflow_dispatch` only. No new run has been started.
+- Current main source commit after the correction: `1ce04e51ea4ddf80da98909483c5554e08421022`. M209 report records exact run evidence, artifact metadata, quota blocker and remaining gates.
+- M209 remains **IN PROGRESS / BLOCKED**. Do not start M210. After quota reset, manually run one integrated workflow against current main and verify Android APK plus iOS simulator artifact on that exact revision before closing M209.
