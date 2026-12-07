@@ -9,9 +9,10 @@ workflows:
       xcode: latest
 
     scripts:
-      - name: Prepare Android SDK path
+      - name: Run Flutter checks and build Android plus iOS Simulator
         script: |
           set -euo pipefail
+
           ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
           if [ ! -d "$ANDROID_SDK_ROOT" ]; then
             echo "Android SDK directory not found: $ANDROID_SDK_ROOT" >&2
@@ -20,13 +21,13 @@ workflows:
           export ANDROID_SDK_ROOT
           export ANDROID_HOME="$ANDROID_SDK_ROOT"
           printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+
           java -version
           flutter --version
+          dart --version
           xcodebuild -version
+          pod --version
 
-      - name: Run formatting, analyzer, tests and both platform builds
-        script: |
-          set -euo pipefail
           bash ./scripts/verify_flutter.sh --all
 
     artifacts:
