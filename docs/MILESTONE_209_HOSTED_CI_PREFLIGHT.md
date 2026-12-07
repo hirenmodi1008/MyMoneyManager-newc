@@ -130,7 +130,7 @@ Trigger a hosted workflow against the latest `main` commit `9194b5ef72ebd57c3514
 - [x] Flutter 3.38.5 toolchain setup observed in hosted jobs.
 - [x] Dart formatting gate passed on Run #113.
 - [x] Full Flutter tests: 803 passed on both platform jobs in Run #113.
-- [ ] Analyzer: the verification script uses `flutter analyze --no-fatal-infos`; a clean zero-warning/error analyzer result must be recorded from the hosted logs before this gate is closed.
+- [x] Analyzer: Run #113 log recorded **518 info diagnostics, 0 warnings, 0 errors**. The script uses `flutter analyze --no-fatal-infos`; info diagnostics remain and are not represented as a zero-diagnostic result.
 - [ ] Android debug APK build and upload: blocked by account Actions-minute quota; missing Build import has been corrected in current main but awaits a new build.
 - [x] iOS Simulator build and artifact upload succeeded on Run #113 source commit. The current latest source commit has not yet been rebuilt for iOS.
 - [ ] Final artifact verification on the latest source revision, including Android APK and iOS Simulator app.
@@ -140,3 +140,8 @@ Trigger a hosted workflow against the latest `main` commit `9194b5ef72ebd57c3514
 GitHub emailed that the account used 2,000/2,000 included Actions minutes, with the displayed reset date of 2027-01-01. No additional workflow was dispatched. Push/PR triggers are disabled, so ordinary repository commits will not automatically consume Actions minutes. After the quota resets, manually run the workflow once against current `main`, inspect both jobs and both artifacts, and only then close M209. Do not mark Android as passed based on the source correction alone.
 
 The user does not have a PC or Mac. Continue repository-level work through the available GitHub integration and use hosted macOS for simulator builds. The user can install the verified Android APK on their phone when the artifact is available. Physical iOS device validation/signing remains outside this hosted simulator gate and requires suitable Apple signing/device access.
+
+
+### Analyzer log count clarification (2026-12-07)
+
+A direct count of the Run #113 iOS job analyzer output confirms **518 info diagnostics, 0 warning diagnostics and 0 error diagnostics**. The analyzer command exited successfully under the configured `--no-fatal-infos` policy. The analyzer gate for the stated zero-warning/zero-error requirement is therefore passed, but the project still has 518 informational lints to clean up in a future quality pass; this is not a zero-issues analyzer result.
