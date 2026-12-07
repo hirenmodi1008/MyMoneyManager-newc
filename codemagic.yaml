@@ -1,0 +1,35 @@
+workflows:
+  my-money-manager-cloud-build:
+    name: My Money Manager - Flutter checks, Android APK and iOS Simulator
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: 3.38.5
+      xcode: latest
+
+    scripts:
+      - name: Prepare Android SDK path
+        script: |
+          set -euo pipefail
+          ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
+          if [ ! -d "$ANDROID_SDK_ROOT" ]; then
+            echo "Android SDK directory not found: $ANDROID_SDK_ROOT" >&2
+            exit 20
+          fi
+          export ANDROID_SDK_ROOT
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+          java -version
+          flutter --version
+          xcodebuild -version
+
+      - name: Run formatting, analyzer, tests and both platform builds
+        script: |
+          set -euo pipefail
+          bash ./scripts/verify_flutter.sh --all
+
+    artifacts:
+      - build/app/outputs/flutter-apk/app-debug.apk
+      - build/ios/iphonesimulator/Runner.app
+      - build/**/outputs/**/*.apk
