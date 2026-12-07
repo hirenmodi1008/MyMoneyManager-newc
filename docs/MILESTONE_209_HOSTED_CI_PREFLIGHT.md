@@ -158,3 +158,13 @@ A direct count of the Run #113 iOS job analyzer output confirms **518 info diagn
 - Configuration file verified on `main`: https://github.com/hirenmodi1008/MyMoneyManager/blob/main/codemagic.yaml . Latest configuration commit: `b26d0a66c01d4e8c5afdef7d80f9c55a165dac46`.
 - **No Codemagic build has been started or verified yet.** The next action is for the user to select the connected app, select branch `main`, choose workflow `my-money-manager-cloud-build`, and click Start new build. Review the actual logs and artifact list before changing any M209 gate status. Confirm the account's remaining free build allowance before starting; do not enable paid overage.
 - M209 remains OPEN until the latest source revision passes all required gates and both artifacts are verified.
+
+
+## Secure Codemagic-to-GitHub status bridge (2026-12-07)
+
+- Added `scripts/report_codemagic_status.py`. It reads `GITHUB_STATUS_TOKEN` only from the Codemagic process environment, never prints or stores the token, and writes a minimal build record to private-repository path `build-status/codemagic-latest.json` using GitHub Contents API.
+- Record fields: provider, repository, branch, source commit, Codemagic build ID/project ID/workflow/build number, success/failure marker, artifact names (not download URLs), build URL and UTC report time.
+- Updated `codemagic.yaml`: after `scripts/verify_flutter.sh --all` succeeds it creates a success marker; a Codemagic publishing script runs the status reporter on completion. The reporter is deliberately non-fatal if the optional secret is not configured or reporting fails, so it cannot mask a real app build result.
+- Python syntax was validated locally in the assistant runtime. GitHub source changes are committed; no Codemagic run has yet verified the callback end-to-end.
+- User setup still required: create a GitHub fine-grained personal access token restricted to repository `hirenmodi1008/MyMoneyManager` with **Contents: Read and write** only; add it in Codemagic as a masked/secure environment variable named `GITHUB_STATUS_TOKEN` (prefer a private variable group assigned to this workflow). Never paste the token into ChatGPT or commit it. No Codemagic API token is required for this bridge.
+- Once configured, the next Codemagic build's publishing step will update `build-status/codemagic-latest.json`. ChatGPT can then read that status file through the existing GitHub connection. Until the first callback is verified, status reporting remains unverified.
