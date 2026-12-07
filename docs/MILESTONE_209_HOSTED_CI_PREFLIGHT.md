@@ -104,3 +104,39 @@ When a GitHub repository becomes available, push/import this project and run `.g
 ### Next action
 
 Trigger a hosted workflow against the latest `main` commit `9194b5ef72ebd57c3514b1a5124b337bc67d1c0c`, then inspect exact job logs. The current repository connector exposes run inspection and rerun operations but no workflow-dispatch action; the old run #80 cannot validate commits created after it. Until a new run is available, leave all affected gates unverified and keep M209 open.
+
+
+## Hosted CI continuation update (2026-12-07)
+
+**Status remains IN PROGRESS / BLOCKED.** The repository is accessible through the GitHub integration; the user's available device is an Android phone and they do not have a Mac. The project remains Flutter for Android/iOS. A local Windows PC is not required for repository edits or hosted macOS simulator builds, but a Mac is required for local Xcode/device-signing work.
+
+### Run #113 verified evidence
+
+- Run: https://github.com/hirenmodi1008/MyMoneyManager/actions/runs/47698553442
+- Source commit: `6389a8a47fd5d9ee616fc17e227f7d52fdd751eb`.
+- Dart formatting gate: **success**.
+- Flutter checks and iOS simulator build: **success**. The log completed the full Flutter test suite with **803 tests passed**, built the iOS Simulator app and uploaded artifact `my-money-manager-ios-simulator` (artifact ID `16009110820`, 66,586,108 bytes; expires 2026-12-20).
+- Flutter checks and Android debug APK: **failure**. The full Flutter test suite completed with **803 tests passed**, then Kotlin compilation failed at `MainActivity.kt:559` because `Build.VERSION.RELEASE` was referenced after the `android.os.Build` import had been removed. Android artifact upload was skipped. No Android APK was produced.
+
+### Corrections after Run #113
+
+- Commit `6bb32d4c93e74acedb1958a2551cf1cf159a6138`: changed `.github/workflows/flutter-ci.yml` to manual `workflow_dispatch` only, disabling push and pull-request triggers to prevent automatic Actions-minute consumption while the account is at its 2,000-minute monthly limit.
+- Commit `1ce04e51ea4ddf80da98909483c5554e08421022`: restored the missing `import android.os.Build` in `MainActivity.kt`.
+- Verified the current `main` branch points to `1ce04e51ea4ddf80da98909483c5554e08421022`; verified the Build import exists and the workflow has only the manual trigger.
+- These are source/repository verifications only. No post-fix Android compilation has run yet.
+
+### Current M209 gate status
+
+- [x] Flutter 3.38.5 toolchain setup observed in hosted jobs.
+- [x] Dart formatting gate passed on Run #113.
+- [x] Full Flutter tests: 803 passed on both platform jobs in Run #113.
+- [ ] Analyzer: the verification script uses `flutter analyze --no-fatal-infos`; a clean zero-warning/error analyzer result must be recorded from the hosted logs before this gate is closed.
+- [ ] Android debug APK build and upload: blocked by account Actions-minute quota; missing Build import has been corrected in current main but awaits a new build.
+- [x] iOS Simulator build and artifact upload succeeded on Run #113 source commit. The current latest source commit has not yet been rebuilt for iOS.
+- [ ] Final artifact verification on the latest source revision, including Android APK and iOS Simulator app.
+
+### Actions quota and next safe step
+
+GitHub emailed that the account used 2,000/2,000 included Actions minutes, with the displayed reset date of 2027-01-01. No additional workflow was dispatched. Push/PR triggers are disabled, so ordinary repository commits will not automatically consume Actions minutes. After the quota resets, manually run the workflow once against current `main`, inspect both jobs and both artifacts, and only then close M209. Do not mark Android as passed based on the source correction alone.
+
+The user does not have a PC or Mac. Continue repository-level work through the available GitHub integration and use hosted macOS for simulator builds. The user can install the verified Android APK on their phone when the artifact is available. Physical iOS device validation/signing remains outside this hosted simulator gate and requires suitable Apple signing/device access.
