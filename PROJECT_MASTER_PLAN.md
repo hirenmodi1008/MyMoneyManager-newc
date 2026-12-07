@@ -326,3 +326,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - Added `tools/native_inspector_host_tests/run_host_tests.sh` to `scripts/verify_flutter.sh` so the native core host tests run during future full verification.
 - Source consistency checked. No new Codemagic build has yet validated this correction. Android APK and iOS Simulator artifacts remain unverified; M209 remains open.
 - Relevant commits: `0c00328676c7ee91726b66cfacdabcb9424ffbe9`, `099774f1cf352d10ee49082788c1738ccde5c8d3`; detailed evidence in `docs/MILESTONE_209_HOSTED_CI_PREFLIGHT.md`.
+
+
+### Latest Codemagic status (2026-12-08)
+
+- New uploaded 175-page Codemagic report confirms native host tests passed, Flutter tests **803/803 passed**, and Android debug APK built successfully at `build/app/outputs/flutter-apk/app-debug.apk`.
+- iOS Simulator build still fails. Captured diagnostics repeatedly identify iOS deployment target 13.0 as outside the installed Xcode 27.2 supported range (15.0+). The report does not expose the underlying compiler/linker diagnostic, so this is a confirmed compatibility mismatch, not yet proven to be the only fatal cause.
+- Raised `ios/Podfile` platform and CocoaPods deployment targets to iOS 15.0; added generated Runner project target alignment and verbose Xcode build output for the next run. Commits: `e51ba396eeef6c2254e3f916c3324fccefa8db79`, `2e51c9e6e7d7e00c5edbaa012fae4671929e794f`, `421838dff0bd60ccbdc809f1094ca0eb5c69506a`.
+- Latest source corrections have not yet been verified by a subsequent Codemagic run. iOS Simulator and artifact upload/download verification remain pending. M209 remains open.
