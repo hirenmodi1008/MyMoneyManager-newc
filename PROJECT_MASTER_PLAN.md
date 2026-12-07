@@ -308,3 +308,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - Reporter reads `GITHUB_STATUS_TOKEN` from Codemagic secure environment only; token is not committed or printed. Reporting failure is non-fatal and cannot hide the app build result.
 - Python syntax validated. End-to-end callback not yet verified. User must create a GitHub fine-grained PAT scoped only to this repository with Contents read/write and add it as secure Codemagic variable `GITHUB_STATUS_TOKEN`. Do not share token in chat.
 - Once one build publishes the status file, ChatGPT can read the result through the existing GitHub connector. M209 remains open; no build gates are marked passed based on this bridge code alone.
+
+
+### M209 Codemagic native Android C++ failure correction (2026-12-07)
+
+- Reviewed the user's full Codemagic PDF report for build `6b16e111519fdb66d5c54884`: all 803 Flutter tests passed; Android native C++ compilation failed with 17 errors because `restore_fs_inspector.cpp` used a removed flattened InspectionResult API while `restore_fs_inspector_core.h` exposes vector-based ComponentEvidence and `InspectDirectoryPathAt`.
+- Updated the JNI adapter to consume the current `components.front()` evidence (child, entry, parent_after) and call `InspectDirectoryPathAt`; added vector include. No guard or validation was weakened.
+- Correction commit `774db7acd8f3d69ef06d8f6a8118f7ed40ad69f8`; source re-fetched and obsolete API references confirmed absent.
+- This correction is not build-verified. Run Codemagic once against latest main and verify Android APK plus iOS Simulator artifacts. M209 remains **OPEN**; do not proceed to M210.
