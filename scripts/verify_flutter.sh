@@ -27,6 +27,12 @@ fi
 
 flutter --version
 dart --version
+
+if [ -f "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh" ]; then
+  echo "Running native restore filesystem inspector host tests."
+  bash "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh"
+fi
+
 flutter pub get
 
 FORMAT_PATHS=(lib test)
