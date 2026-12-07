@@ -22,6 +22,7 @@ workflows:
           export ANDROID_HOME="$ANDROID_SDK_ROOT"
           printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
 
+          rm -f "$HOME/MMM_BUILD_SUCCEEDED"
           java -version
           flutter --version
           dart --version
