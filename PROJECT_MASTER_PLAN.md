@@ -290,3 +290,13 @@ Milestone count is not a completion percentage. No feature is considered product
 - GitHub Actions account reached its included 2,000-minute monthly quota (GitHub email says reset 2027-01-01). To avoid further automatic minute consumption, workflow triggers were changed to manual `workflow_dispatch` only. No new run has been started.
 - Current main source commit after the correction: `1ce04e51ea4ddf80da98909483c5554e08421022`. M209 report records exact run evidence, artifact metadata, quota blocker and remaining gates.
 - M209 remains **IN PROGRESS / BLOCKED**. Do not start M210. After quota reset, manually run one integrated workflow against current main and verify Android APK plus iOS simulator artifact on that exact revision before closing M209.
+
+
+### M209 Codemagic cloud-build setup (2026-12-07)
+
+- User connected the existing GitHub repository to Codemagic. Added and verified root `codemagic.yaml` in the existing `main` branch; no PC or Mac is needed for repository configuration.
+- Added manual workflow `my-money-manager-cloud-build` using Flutter 3.38.5 and Codemagic macOS `mac_mini_m2`. It runs the shared `scripts/verify_flutter.sh --all` path and collects Android debug APK plus iOS Simulator Runner.app artifacts.
+- Android SDK variables and `android/local.properties` are set in the same script shell before the shared verification script runs. No automatic triggers are configured.
+- Configuration latest commit: `b26d0a66c01d4e8c5afdef7d80f9c55a165dac46`; M209 report subsequently records setup details.
+- No Codemagic run has been started or verified. User must manually start workflow `my-money-manager-cloud-build` on branch `main` after confirming free allowance and no paid overage. Inspect logs and artifacts before marking any M209 gate passed.
+- M209 remains **OPEN**; do not begin M210.
