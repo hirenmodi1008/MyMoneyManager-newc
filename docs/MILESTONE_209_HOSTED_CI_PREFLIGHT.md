@@ -145,3 +145,16 @@ The user does not have a PC or Mac. Continue repository-level work through the a
 ### Analyzer log count clarification (2026-12-07)
 
 A direct count of the Run #113 iOS job analyzer output confirms **518 info diagnostics, 0 warning diagnostics and 0 error diagnostics**. The analyzer command exited successfully under the configured `--no-fatal-infos` policy. The analyzer gate for the stated zero-warning/zero-error requirement is therefore passed, but the project still has 518 informational lints to clean up in a future quality pass; this is not a zero-issues analyzer result.
+
+
+## Codemagic cloud-build setup (2026-12-07)
+
+- User confirmed the existing GitHub repository has been connected to Codemagic. Added a root-level `codemagic.yaml` to the existing repository; no new project or branch was created.
+- Workflow ID: `my-money-manager-cloud-build`; display name: `My Money Manager - Flutter checks, Android APK and iOS Simulator`.
+- Pinned Flutter: `3.38.5`; Xcode: `latest`; build instance: `mac_mini_m2`; maximum duration: 120 minutes.
+- Workflow invokes the repository's existing `scripts/verify_flutter.sh --all`, so formatting, analyzer, complete Flutter tests, Android debug APK and iOS Simulator build use the same verification path. It collects the Android APK and iOS Simulator `Runner.app` artifacts.
+- Android SDK environment and `android/local.properties` are prepared in the same shell step before verification. Existing script generates missing Gradle wrapper and iOS Xcode project scaffolding when needed, preserving current sources.
+- No automatic triggering block is configured; start the workflow manually in Codemagic to avoid accidental builds.
+- Configuration file verified on `main`: https://github.com/hirenmodi1008/MyMoneyManager/blob/main/codemagic.yaml . Latest configuration commit: `b26d0a66c01d4e8c5afdef7d80f9c55a165dac46`.
+- **No Codemagic build has been started or verified yet.** The next action is for the user to select the connected app, select branch `main`, choose workflow `my-money-manager-cloud-build`, and click Start new build. Review the actual logs and artifact list before changing any M209 gate status. Confirm the account's remaining free build allowance before starting; do not enable paid overage.
+- M209 remains OPEN until the latest source revision passes all required gates and both artifacts are verified.
