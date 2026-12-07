@@ -316,3 +316,13 @@ Milestone count is not a completion percentage. No feature is considered product
 - Updated the JNI adapter to consume the current `components.front()` evidence (child, entry, parent_after) and call `InspectDirectoryPathAt`; added vector include. No guard or validation was weakened.
 - Correction commit `774db7acd8f3d69ef06d8f6a8118f7ed40ad69f8`; source re-fetched and obsolete API references confirmed absent.
 - This correction is not build-verified. Run Codemagic once against latest main and verify Android APK plus iOS Simulator artifacts. M209 remains **OPEN**; do not proceed to M210.
+
+
+### Codemagic C++/JNI failure correction (2026-12-07)
+
+- Reviewed the complete 160-page Codemagic report for build `6b16e111519fdb66d5c54884`. Formatting completed (341 files, no changes), all **803 Flutter tests passed**, and Android NDK compilation then failed with 17 C++ errors in the JNI filesystem inspector.
+- Root cause: JNI adapter had drifted from its native core header (obsolete result fields and nonexistent `InspectDirectoryChildAt` function) and exported `nativeInspectStagingChild(String,String)` while Kotlin declared `nativeInspectStagingPath(String,Array<String>)`.
+- Corrected `android/app/src/main/cpp/restore_fs_inspector.cpp` to match Kotlin's JNI method/signature, validate/convert the relative component array and call the existing descriptor-relative `InspectDirectoryPathAt` core. Result mapping now uses the core's component evidence.
+- Added `tools/native_inspector_host_tests/run_host_tests.sh` to `scripts/verify_flutter.sh` so the native core host tests run during future full verification.
+- Source consistency checked. No new Codemagic build has yet validated this correction. Android APK and iOS Simulator artifacts remain unverified; M209 remains open.
+- Relevant commits: `0c00328676c7ee91726b66cfacdabcb9424ffbe9`, `099774f1cf352d10ee49082788c1738ccde5c8d3`; detailed evidence in `docs/MILESTONE_209_HOSTED_CI_PREFLIGHT.md`.
