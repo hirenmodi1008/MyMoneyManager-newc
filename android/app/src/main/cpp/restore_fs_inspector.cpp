@@ -15,21 +15,22 @@ namespace {
 
 jlongArray MakeResult(JNIEnv* env,
                       const money_manager_restore_fs::InspectionResult& report) {
-  const bool has_child = !report.components.empty();
-  const auto* evidence = has_child ? &report.components.front() : nullptr;
+  const bool has_components = !report.components.empty();
+  const auto* terminal = has_components ? &report.components.back() : nullptr;
+  const auto* root_evidence = has_components ? &report.components.front() : nullptr;
   const jlong values[12] = {
       static_cast<jlong>(report.status),
       static_cast<jlong>(report.error_number),
       report.has_root_stat ? static_cast<jlong>(report.root_stat.st_dev) : -1,
       report.has_root_stat ? static_cast<jlong>(report.root_stat.st_ino) : -1,
-      has_child ? static_cast<jlong>(evidence->child.st_dev) : -1,
-      has_child ? static_cast<jlong>(evidence->child.st_ino) : -1,
-      has_child ? static_cast<jlong>(evidence->child.st_mode) : 0,
-      has_child ? static_cast<jlong>(evidence->entry.st_dev) : -1,
-      has_child ? static_cast<jlong>(evidence->entry.st_ino) : -1,
-      has_child ? static_cast<jlong>(evidence->entry.st_mode) : 0,
-      has_child ? static_cast<jlong>(evidence->parent_after.st_dev) : -1,
-      has_child ? static_cast<jlong>(evidence->parent_after.st_ino) : -1,
+      has_components ? static_cast<jlong>(terminal->child.st_dev) : -1,
+      has_components ? static_cast<jlong>(terminal->child.st_ino) : -1,
+      has_components ? static_cast<jlong>(terminal->child.st_mode) : 0,
+      has_components ? static_cast<jlong>(terminal->entry.st_dev) : -1,
+      has_components ? static_cast<jlong>(terminal->entry.st_ino) : -1,
+      has_components ? static_cast<jlong>(terminal->entry.st_mode) : 0,
+      has_components ? static_cast<jlong>(root_evidence->parent_after.st_dev) : -1,
+      has_components ? static_cast<jlong>(root_evidence->parent_after.st_ino) : -1,
   };
   jlongArray result = env->NewLongArray(12);
   if (result != nullptr) env->SetLongArrayRegion(result, 0, 12, values);
@@ -47,34 +48,50 @@ money_manager_restore_fs::InspectionResult ErrorResult(
 }  // namespace
 
 extern "C" JNIEXPORT jlongArray JNICALL
-Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectStagingChild(
-    JNIEnv* env, jobject /* thiz */, jstring root_path, jstring child_name) {
-  if (root_path == nullptr || child_name == nullptr) {
+Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectStagingPath(
+    JNIEnv* env, jobject /* thiz */, jstring root_path,
+    jobjectArray path_components) {
+  if (root_path == nullptr || path_components == nullptr) {
+    return MakeResult(env, ErrorResult(
+        money_manager_restore_fs::Status::kInvalidName, EINVAL));
+  }
+
+  const jsize component_count = env->GetArrayLength(path_components);
+  if (component_count <= 0 || component_count > 32) {
     return MakeResult(env, ErrorResult(
         money_manager_restore_fs::Status::kInvalidName, EINVAL));
   }
 
   const char* root_chars = env->GetStringUTFChars(root_path, nullptr);
   if (root_chars == nullptr) return nullptr;
-  const char* child_chars = env->GetStringUTFChars(child_name, nullptr);
-  if (child_chars == nullptr) {
-    env->ReleaseStringUTFChars(root_path, root_chars);
-    return nullptr;
-  }
-
   const std::string root(root_chars);
-  const std::string child(child_chars);
   env->ReleaseStringUTFChars(root_path, root_chars);
-  env->ReleaseStringUTFChars(child_name, child_chars);
-
-  if (root.empty() || root.front() != '/' ||
-      !money_manager_restore_fs::IsSingleSafeComponent(child)) {
+  if (root.empty() || root.front() != '/') {
     return MakeResult(env, ErrorResult(
         money_manager_restore_fs::Status::kInvalidName, EINVAL));
   }
 
-  // The root path comes from MainActivity's private Context-derived helper.
-  // It is not supplied by Dart or by a MethodChannel caller.
+  std::vector<std::string> components;
+  components.reserve(static_cast<size_t>(component_count));
+  for (jsize index = 0; index < component_count; ++index) {
+    auto component = static_cast<jstring>(
+        env->GetObjectArrayElement(path_components, index));
+    if (component == nullptr) {
+      return MakeResult(env, ErrorResult(
+          money_manager_restore_fs::Status::kInvalidName, EINVAL));
+    }
+    const char* chars = env->GetStringUTFChars(component, nullptr);
+    if (chars == nullptr) {
+      env->DeleteLocalRef(component);
+      return nullptr;
+    }
+    components.emplace_back(chars);
+    env->ReleaseStringUTFChars(component, chars);
+    env->DeleteLocalRef(component);
+  }
+
+  // The root path is derived from MainActivity's private Context helper.
+  // Every relative component is revalidated by the native traversal core.
   const int root_fd = open(root.c_str(),
       O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
   if (root_fd < 0) {
@@ -83,8 +100,7 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectStagingChild(
   }
 
   const auto report =
-      money_manager_restore_fs::InspectDirectoryPathAt(
-          root_fd, std::vector<std::string>{child});
+      money_manager_restore_fs::InspectDirectoryPathAt(root_fd, components);
   close(root_fd);
   return MakeResult(env, report);
 }
