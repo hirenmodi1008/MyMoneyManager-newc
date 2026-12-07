@@ -30,6 +30,18 @@ workflows:
 
           bash ./scripts/verify_flutter.sh --all
 
+      - name: Mark complete verification success
+        script: |
+          set -euo pipefail
+          touch "$HOME/MMM_BUILD_SUCCEEDED"
+
+    publishing:
+      scripts:
+        - name: Report build status to private GitHub repository
+          script: |
+            set +e
+            python3 scripts/report_codemagic_status.py
+
     artifacts:
       - build/app/outputs/flutter-apk/app-debug.apk
       - build/ios/iphonesimulator/Runner.app
