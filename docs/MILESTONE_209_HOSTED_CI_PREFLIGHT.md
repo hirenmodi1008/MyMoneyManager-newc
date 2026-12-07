@@ -168,3 +168,13 @@ A direct count of the Run #113 iOS job analyzer output confirms **518 info diagn
 - Python syntax was validated locally in the assistant runtime. GitHub source changes are committed; no Codemagic run has yet verified the callback end-to-end.
 - User setup still required: create a GitHub fine-grained personal access token restricted to repository `hirenmodi1008/MyMoneyManager` with **Contents: Read and write** only; add it in Codemagic as a masked/secure environment variable named `GITHUB_STATUS_TOKEN` (prefer a private variable group assigned to this workflow). Never paste the token into ChatGPT or commit it. No Codemagic API token is required for this bridge.
 - Once configured, the next Codemagic build's publishing step will update `build-status/codemagic-latest.json`. ChatGPT can then read that status file through the existing GitHub connection. Until the first callback is verified, status reporting remains unverified.
+
+
+## Codemagic build failure diagnosis and source correction (2026-12-07)
+
+- User uploaded the full Codemagic report PDF for build `6b16e111519fdb66d5c54884`. The log confirms all **803 Flutter tests passed**. Android `assembleDebug` then failed during native C++ compilation in `android/app/src/main/cpp/restore_fs_inspector.cpp` (17 compile errors).
+- Root cause: the JNI adapter was written against an obsolete flattened `InspectionResult` shape (`has_child_stat`, `child_stat`, `has_entry_stat`, `entry_stat`, `has_root_stat_after`, `root_stat_after`) and called removed `InspectDirectoryChildAt`. The current `restore_fs_inspector_core.h` instead returns a vector of `ComponentEvidence` via `InspectDirectoryPathAt`.
+- Corrected `restore_fs_inspector.cpp` to read the first component's `child`, `entry`, and `parent_after` evidence, preserve the root stat mapping, and call `InspectDirectoryPathAt(root_fd, std::vector<std::string>{child})`. Added the required `<vector>` include. No security checks were bypassed or removed.
+- Correction commit: `774db7acd8f3d69ef06d8f6a8118f7ed40ad69f8`. Re-fetched the committed source and confirmed obsolete field/function references are absent and the current evidence model is used.
+- **Not yet compiled or runtime-tested.** A new Codemagic run is required to verify Android C++ compilation. The report available for this run does not establish a successful iOS build; the script stopped at Android failure. Do not mark Android or iOS gates passed based on this source correction.
+- Next step: run the existing Codemagic workflow once against the corrected latest `main`, inspect complete logs, and verify APK and iOS Simulator artifacts.
