@@ -110,7 +110,7 @@ project = pathlib.Path(sys.argv[1])
 source = project.read_text(encoding="utf-8")
 updated, count = re.subn(
     r"(IPHONEOS_DEPLOYMENT_TARGET = )13\.0(;)",
-    r"\\g<1>15.0\\g<2>",
+    r"\g<1>15.0\g<2>",
     source,
 )
 if count == 0 and "IPHONEOS_DEPLOYMENT_TARGET = 15.0;" not in updated:
