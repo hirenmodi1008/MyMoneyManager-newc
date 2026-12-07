@@ -178,3 +178,29 @@ A direct count of the Run #113 iOS job analyzer output confirms **518 info diagn
 - Correction commit: `774db7acd8f3d69ef06d8f6a8118f7ed40ad69f8`. Re-fetched the committed source and confirmed obsolete field/function references are absent and the current evidence model is used.
 - **Not yet compiled or runtime-tested.** A new Codemagic run is required to verify Android C++ compilation. The report available for this run does not establish a successful iOS build; the script stopped at Android failure. Do not mark Android or iOS gates passed based on this source correction.
 - Next step: run the existing Codemagic workflow once against the corrected latest `main`, inspect complete logs, and verify APK and iOS Simulator artifacts.
+
+
+## Codemagic build failure analysis and native JNI correction (2026-12-07)
+
+### Uploaded report evidence
+
+- Build ID shown in Codemagic report: `6b16e111519fdb66d5c54884` (the queued build later ran and failed).
+- Flutter formatting completed: 341 files, 0 changed.
+- Flutter analyzer ran with configured `--no-fatal-infos` policy.
+- Full Flutter test suite: **803 tests passed**.
+- Android debug APK build failed in CMake/Ninja while compiling `android/app/src/main/cpp/restore_fs_inspector.cpp` for `arm64-v8a`.
+- Compiler reported **17 errors**: JNI adapter referenced obsolete/nonexistent `InspectionResult` fields (`has_child_stat`, `child_stat`, `has_entry_stat`, `entry_stat`, `has_root_stat_after`, `root_stat_after`) and nonexistent core API `InspectDirectoryChildAt`. The current core API exposes `InspectDirectoryPathAt(root_fd, vector<string>)` and stores evidence in `InspectionResult.components`.
+- Kotlin declares native method `nativeInspectStagingPath(String, Array<String>)`, but C++ exported `nativeInspectStagingChild(String, String)`. This was an additional JNI symbol/signature mismatch discovered during source review; compilation alone would not detect it.
+- Build ended with `BUILD FAILED` and Gradle `assembleDebug` exit code 1. Since the shared script runs Android before iOS under `set -e`, the iOS Simulator build was not reached in this run. No successful APK or iOS artifact is confirmed for this run.
+
+### Source corrections committed
+
+- Commit `0c00328676c7ee91726b66cfacdabcb9424ffbe9`: updated JNI adapter to export the exact Kotlin method name/signature `nativeInspectStagingPath(String, String[])`; converts and bounds-checks up to 32 path components; delegates traversal to the existing `InspectDirectoryPathAt` core API; maps returned component evidence into the established 12-value result array. Removed obsolete core field/function references.
+- Commit `099774f1cf352d10ee49082788c1738ccde5c8d3`: added existing native filesystem inspector host-test runner to `scripts/verify_flutter.sh` so future integrated checks exercise safe-component validation, nested traversal, symlink rejection, descriptor identity and filesystem comparison.
+- Repository source check confirms Kotlin and JNI native method names now match and obsolete struct references are absent.
+- **Not yet Android-build verified.** The next Codemagic build must compile the NDK target and produce the APK before this gate can be marked passed.
+
+### Next build instructions
+
+- Do not infer success from source correction. Run one Codemagic build against latest `main` when the user is ready and free quota is confirmed.
+- Review the C++/NDK build output first. Then verify Android APK artifact and iOS Simulator artifact. If Android still fails, preserve the full NDK diagnostics before making another change.
