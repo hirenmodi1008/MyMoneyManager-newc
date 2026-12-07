@@ -3,6 +3,7 @@
 #include <cerrno>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -14,19 +15,21 @@ namespace {
 
 jlongArray MakeResult(JNIEnv* env,
                       const money_manager_restore_fs::InspectionResult& report) {
+  const bool has_child = !report.components.empty();
+  const auto* evidence = has_child ? &report.components.front() : nullptr;
   const jlong values[12] = {
       static_cast<jlong>(report.status),
       static_cast<jlong>(report.error_number),
       report.has_root_stat ? static_cast<jlong>(report.root_stat.st_dev) : -1,
       report.has_root_stat ? static_cast<jlong>(report.root_stat.st_ino) : -1,
-      report.has_child_stat ? static_cast<jlong>(report.child_stat.st_dev) : -1,
-      report.has_child_stat ? static_cast<jlong>(report.child_stat.st_ino) : -1,
-      report.has_child_stat ? static_cast<jlong>(report.child_stat.st_mode) : 0,
-      report.has_entry_stat ? static_cast<jlong>(report.entry_stat.st_dev) : -1,
-      report.has_entry_stat ? static_cast<jlong>(report.entry_stat.st_ino) : -1,
-      report.has_entry_stat ? static_cast<jlong>(report.entry_stat.st_mode) : 0,
-      report.has_root_stat_after ? static_cast<jlong>(report.root_stat_after.st_dev) : -1,
-      report.has_root_stat_after ? static_cast<jlong>(report.root_stat_after.st_ino) : -1,
+      has_child ? static_cast<jlong>(evidence->child.st_dev) : -1,
+      has_child ? static_cast<jlong>(evidence->child.st_ino) : -1,
+      has_child ? static_cast<jlong>(evidence->child.st_mode) : 0,
+      has_child ? static_cast<jlong>(evidence->entry.st_dev) : -1,
+      has_child ? static_cast<jlong>(evidence->entry.st_ino) : -1,
+      has_child ? static_cast<jlong>(evidence->entry.st_mode) : 0,
+      has_child ? static_cast<jlong>(evidence->parent_after.st_dev) : -1,
+      has_child ? static_cast<jlong>(evidence->parent_after.st_ino) : -1,
   };
   jlongArray result = env->NewLongArray(12);
   if (result != nullptr) env->SetLongArrayRegion(result, 0, 12, values);
@@ -80,7 +83,8 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectStagingChild(
   }
 
   const auto report =
-      money_manager_restore_fs::InspectDirectoryChildAt(root_fd, child);
+      money_manager_restore_fs::InspectDirectoryPathAt(
+          root_fd, std::vector<std::string>{child});
   close(root_fd);
   return MakeResult(env, report);
 }
