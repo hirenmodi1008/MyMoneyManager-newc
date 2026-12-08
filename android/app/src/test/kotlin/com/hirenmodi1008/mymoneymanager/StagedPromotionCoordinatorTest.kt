@@ -16,14 +16,26 @@ class StagedPromotionCoordinatorTest {
         initialSource: PromotionFileIdentity,
         private val failOnDirectorySync: Int? = null,
         private val failBeforeUnlink: Boolean = false,
-        private val openedIdentity: PromotionFileIdentity? = null
+        private val openedIdentity: PromotionFileIdentity? = null,
+        private val destinationInspectionIdentity: PromotionFileIdentity? = null,
+        private val sourceIdentityOnSecondInspection: PromotionFileIdentity? = null
     ) : PromotionFileOperations {
         val entries = linkedMapOf(sourcePath to initialSource)
         val calls = mutableListOf<String>()
         private var directorySyncCount = 0
+        private var sourceInspectionCount = 0
 
         override fun inspectRegularFile(path: String): PromotionFileIdentity {
             calls += "inspect:$path"
+            if (path == sourcePath) {
+                sourceInspectionCount += 1
+                if (sourceInspectionCount == 2 && sourceIdentityOnSecondInspection != null) {
+                    return sourceIdentityOnSecondInspection
+                }
+            }
+            if (path == destinationPath && destinationInspectionIdentity != null) {
+                return destinationInspectionIdentity
+            }
             return entries[path] ?: throw IllegalStateException("Missing entry: $path")
         }
 
@@ -60,6 +72,7 @@ class StagedPromotionCoordinatorTest {
 
         companion object {
             const val sourcePath = "/private/staging/item.stage"
+            const val destinationPath = "/private/staging/item.ready"
         }
     }
 
@@ -163,4 +176,34 @@ class StagedPromotionCoordinatorTest {
         assertEquals(identity, operations.entries[destination])
         assertEquals(1, operations.calls.count { it.startsWith("sync:") })
     }
+    @Test
+    fun destinationIdentityMismatchStopsBeforeDirectorySyncAndUnlink() {
+        val unexpected = PromotionFileIdentity(device = 7L, inode = 123L)
+        val operations = FakeOperations(identity, destinationInspectionIdentity = unexpected)
+
+        assertThrows(IllegalStateException::class.java) {
+            StagedPromotionCoordinator(operations).promote(source, destination, directory)
+        }
+
+        assertEquals(identity, operations.entries[source])
+        assertEquals(identity, operations.entries[destination])
+        assertTrue(operations.calls.none { it.startsWith("sync:") })
+        assertTrue(operations.calls.none { it.startsWith("unlink:") })
+    }
+
+    @Test
+    fun sourceIdentityChangeBeforeUnlinkStopsWithoutRemovingEitherName() {
+        val replacement = PromotionFileIdentity(device = 7L, inode = 222L)
+        val operations = FakeOperations(identity, sourceIdentityOnSecondInspection = replacement)
+
+        assertThrows(IllegalStateException::class.java) {
+            StagedPromotionCoordinator(operations).promote(source, destination, directory)
+        }
+
+        assertEquals(identity, operations.entries[source])
+        assertEquals(identity, operations.entries[destination])
+        assertEquals(1, operations.calls.count { it.startsWith("sync:") })
+        assertTrue(operations.calls.none { it.startsWith("unlink:") })
+    }
+
 }
