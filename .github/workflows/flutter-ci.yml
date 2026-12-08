@@ -27,57 +27,86 @@ concurrency:
 
 jobs:
   format:
-    name: Dart formatting gate
+    name: Flutter setup, dependencies and Dart formatting
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    outputs:
-      commit_sha: ${{ steps.source.outputs.commit_sha }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
-      - uses: subosito/flutter-action@v2
+
+      - name: Set up pinned Flutter SDK
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.38.5'
           channel: stable
           cache: true
-      - name: Resolve Flutter dependencies
-        run: flutter pub get
-      - name: Verify Dart formatting with retained diagnostics
-        id: dart_format
+
+      - name: Capture toolchain, dependency and formatting diagnostics
+        id: checks
+        shell: bash
         run: |
-          FORMAT_PATHS=(lib test)
-          if [ -d integration_test ]; then
-            FORMAT_PATHS+=(integration_test)
-          fi
           set +e
-          dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}" > "$RUNNER_TEMP/dart-format.log" 2>&1
-          FORMAT_EXIT=$?
-          cat "$RUNNER_TEMP/dart-format.log"
-          printf '\\nformatter_exit_code=%s\\n' "$FORMAT_EXIT" >> "$RUNNER_TEMP/dart-format.log"
-          exit "$FORMAT_EXIT"
-      - name: Upload formatter diagnostics
-        if: always() && steps.dart_format.outcome != 'skipped'
+          LOG="$RUNNER_TEMP/flutter-format-diagnostics.log"
+          : > "$LOG"
+          STATUS=0
+
+          {
+            echo "=== Repository revision ==="
+            git rev-parse HEAD
+            echo "=== Flutter executable ==="
+            command -v flutter
+            echo "=== Dart executable ==="
+            command -v dart
+            echo "=== Flutter version ==="
+            flutter --version
+            echo "=== Dart version ==="
+            dart --version
+          } >> "$LOG" 2>&1
+          TOOLCHAIN_STATUS=$?
+          echo "toolchain_exit_code=$TOOLCHAIN_STATUS" >> "$LOG"
+          if [ "$TOOLCHAIN_STATUS" -ne 0 ]; then STATUS=$TOOLCHAIN_STATUS; fi
+
+          if [ "$STATUS" -eq 0 ]; then
+            echo "=== flutter pub get ===" >> "$LOG"
+            flutter pub get >> "$LOG" 2>&1
+            PUB_STATUS=$?
+            echo "pub_get_exit_code=$PUB_STATUS" >> "$LOG"
+            if [ "$PUB_STATUS" -ne 0 ]; then STATUS=$PUB_STATUS; fi
+          fi
+
+          if [ "$STATUS" -eq 0 ]; then
+            FORMAT_PATHS=(lib test)
+            if [ -d integration_test ]; then FORMAT_PATHS+=(integration_test); fi
+            echo "=== dart format ===" >> "$LOG"
+            dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}" >> "$LOG" 2>&1
+            FORMAT_STATUS=$?
+            echo "dart_format_exit_code=$FORMAT_STATUS" >> "$LOG"
+            if [ "$FORMAT_STATUS" -ne 0 ]; then STATUS=$FORMAT_STATUS; fi
+          fi
+
+          cat "$LOG"
+          echo "exit_code=$STATUS" >> "$GITHUB_OUTPUT"
+          exit "$STATUS"
+
+      - name: Upload formatting diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dart-format-diagnostics
-          path: ${{ runner.temp }}/dart-format.log
+          name: flutter-format-diagnostics
+          path: ${{ runner.temp }}/flutter-format-diagnostics.log
           if-no-files-found: warn
           retention-days: 14
-      - name: Publish exact source revision
-        id: source
-        run: echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   android:
     name: Flutter checks and Android debug APK
-    needs: format
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.format.outputs.commit_sha }}
+          ref: ${{ github.sha }}
       - name: Set up Java 17 for Android Gradle
         uses: actions/setup-java@v4
         with:
@@ -96,6 +125,7 @@ jobs:
       - name: Run Flutter checks and Android build
         run: bash ./scripts/verify_flutter.sh --android
       - name: Upload Android debug APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: my-money-manager-android-debug
@@ -105,13 +135,12 @@ jobs:
 
   ios:
     name: Flutter checks and iOS simulator build
-    needs: format
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.format.outputs.commit_sha }}
+          ref: ${{ github.sha }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.38.5'
@@ -126,6 +155,7 @@ jobs:
       - name: Run Flutter checks and iOS simulator build
         run: bash ./scripts/verify_flutter.sh --ios
       - name: Upload iOS simulator app
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: my-money-manager-ios-simulator
