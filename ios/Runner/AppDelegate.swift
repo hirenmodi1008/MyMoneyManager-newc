@@ -4,6 +4,7 @@ import UserNotifications
 import Darwin
 
 
+// BEGIN RESTORE JOURNAL WRITE COORDINATOR
 // Injectable journal append coordinator. Production supplies Darwin operations;
 // host tests can inject short writes and sync failures.
 struct RestoreDurableJournalWriteCoordinator {
@@ -33,6 +34,7 @@ struct RestoreDurableJournalWriteCoordinator {
     try syncParentDirectory()
   }
 }
+// END RESTORE JOURNAL WRITE COORDINATOR
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
