@@ -42,6 +42,51 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertIn("(lockInfo.st_mode & S_IFMT) == S_IFREG", lock_section)
         self.assertIn("flock(lockFD, LOCK_EX)", lock_section)
 
+    def test_ios_write_all_handles_short_writes_eintr_and_zero_write(self):
+        source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        start = source.index("private func writeAll")
+        end = source.index("private func syncStagedFile", start)
+        write_section = source[start:end]
+        self.assertIn("while offset < data.count", write_section)
+        self.assertIn("if errno == EINTR { continue }", write_section)
+        self.assertIn("if written == 0 { throw POSIXError(.EIO) }", write_section)
+        self.assertIn("offset += written", write_section)
+
+    def test_ios_append_orders_complete_write_file_sync_then_directory_sync(self):
+        source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        start = source.index("private func appendDurableJournal")
+        end = source.index("private func readDurableJournal", start)
+        append_section = source[start:end]
+        self.assertLess(append_section.index("try writeAll(data, to: fd)"), append_section.index("fsync(fd)"))
+        self.assertLess(append_section.index("fsync(fd)"), append_section.index("syncDirectory(try restoreStagingDirectory())"))
+        self.assertIn("defer { close(fd) }", append_section)
+
+    def test_android_append_orders_write_file_sync_then_directory_sync(self):
+        source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
+        start = source.index("private fun appendDurableJournal")
+        end = source.index("private fun readDurableJournal", start)
+        append_section = source[start:end]
+        self.assertLess(append_section.index("output.write(bytes)"), append_section.index("output.fd.sync()"))
+        self.assertLess(append_section.index("output.fd.sync()"), append_section.index("syncDirectory(directory)"))
+        self.assertIn("FileOutputStream(fd).use", append_section)
+
+    def test_append_failure_paths_do_not_truncate_or_delete_journal(self):
+        android = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
+        ios = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        android_start = android.index("private fun appendDurableJournal")
+        android_end = android.index("private fun readDurableJournal", android_start)
+        ios_start = ios.index("private func appendDurableJournal")
+        ios_end = ios.index("private func readDurableJournal", ios_start)
+        android_append = android[android_start:android_end]
+        ios_append = ios[ios_start:ios_end]
+        for section in (android_append, ios_append):
+            self.assertNotIn("O_TRUNC", section)
+            self.assertNotIn("unlink(", section)
+            self.assertNotIn("delete(", section)
+        self.assertIn("catch (error: Exception)", android_append)
+        self.assertIn("throw error", android_append)
+        self.assertIn("try writeAll(data, to: fd)", ios_append)
+
     def test_dart_store_uses_native_channel_and_rejects_partial_records(self):
         source = (ROOT / "lib/core/backup/restore_compensation_native_capabilities.dart").read_text()
         self.assertIn("NativeDurableCompensationTransactionJournalStore", source)
