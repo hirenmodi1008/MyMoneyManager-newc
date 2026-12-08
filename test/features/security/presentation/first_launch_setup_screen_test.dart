@@ -180,6 +180,30 @@ void main() {
     expect(editable.controller.text, 'First-passphrase-202');
   });
 
+  testWidgets('erased password can be replaced without stale characters', (tester) async {
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    final passwordField =
+        find.byKey(const ValueKey('first-launch-master-password'));
+
+    await tester.enterText(passwordField, 'Old-password-123');
+    await tester.tap(passwordField);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+
+    await tester.testTextInput.enterText('New-password-456');
+    await tester.pump();
+
+    final editable = tester.widget<EditableText>(
+      find.descendant(
+        of: passwordField,
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(editable.controller.text, 'New-password-456');
+    expect(find.text('16 characters'), findsOneWidget);
+    expect(find.text('15 characters'), findsNothing);
+  });
+
   testWidgets('mismatched passwords are rejected without saving a credential',
       (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
