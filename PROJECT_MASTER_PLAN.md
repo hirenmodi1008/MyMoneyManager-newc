@@ -459,6 +459,13 @@ Milestone count is not a completion percentage. No feature is considered product
   `fsync`. This narrows path-substitution risk for each opened entry, but the
   recursive traversal remains path-based. Swift compile/runtime race tests
   remain unverified.
+- CI formatter follow-up: the workflow previously passed `integration_test`
+  unconditionally to `dart format`, while the repository verification script
+  treats that directory as optional. The workflow now builds the formatter path
+  list dynamically and includes `integration_test` only when the directory
+  exists. This corrects the configuration mismatch, but the earlier CI failure
+  cause remains unconfirmed because job logs were unavailable. The updated
+  workflow still requires a fresh successful run for validation.
 - First PR-triggered CI attempt was observed as run `48023696244` and ended
   in failure at the Dart formatting gate; dependent Android/iOS jobs were
   skipped. GitHub connector returned no step details and the job-log endpoint
