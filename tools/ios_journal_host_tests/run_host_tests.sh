@@ -16,8 +16,9 @@ end = source.index(end_marker, start)
 coordinator = source[start:end].strip()
 if "struct RestoreDurableJournalWriteCoordinator" not in coordinator:
     raise SystemExit("Production coordinator declaration was not extracted")
+platform_import = "import Darwin" if sys.platform == "darwin" else "import Glibc"
 pathlib.Path(sys.argv[2]).write_text(
-    "import Foundation" + chr(10) + "import Darwin" + chr(10)*2 + coordinator + chr(10),
+    "import Foundation" + chr(10) + platform_import + chr(10)*2 + coordinator + chr(10),
     encoding="utf-8",
 )
 PY
