@@ -45,11 +45,18 @@ def main() -> int:
     try:
         raw_artifacts = os.environ.get("CM_ARTIFACT_LINKS", "[]")
         artifacts = json.loads(raw_artifacts) if raw_artifacts else []
-        artifact_names = [
-            str(item.get("name", ""))
+        artifact_details = [
+            {
+                "name": str(item.get("name", "")),
+                "type": str(item.get("type", "")),
+                "url": str(item.get("url", "")),
+                "md5": str(item.get("md5", "")),
+            }
             for item in artifacts
             if isinstance(item, dict) and item.get("name")
         ]
+        artifact_names = [item["name"] for item in artifact_details]
+        artifact_urls = {item["name"]: item["url"] for item in artifact_details if item["url"]}
 
         document = {
             "provider": "Codemagic",
@@ -62,6 +69,8 @@ def main() -> int:
             "build_number": os.environ.get("BUILD_NUMBER", ""),
             "status": status,
             "artifact_names": artifact_names,
+            "artifacts": artifact_details,
+            "artifact_urls": artifact_urls,
             "build_url": (
                 "https://codemagic.io/app/"
                 + os.environ.get("CM_PROJECT_ID", "")
