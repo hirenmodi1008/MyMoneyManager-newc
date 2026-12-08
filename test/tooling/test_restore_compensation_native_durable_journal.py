@@ -34,6 +34,16 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertIn("readDurableTransactionJournal", source)
         self.assertIn("partial final record", source.lower())
 
+    def test_android_hard_link_promotion_does_not_claim_atomic_rename(self):
+        source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
+        self.assertIn("Os.link(source.path, destination.path)", source)
+        self.assertIn('"atomicNoReplaceRename" to false', source)
+
+    def test_ios_exclusive_rename_capability_matches_renamex_np(self):
+        source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        self.assertIn("renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))", source)
+        self.assertIn('"atomicNoReplaceRename": true', source)
+
     def test_execution_approval_still_fails_closed_until_production_wiring(self):
         source = (ROOT / "lib/core/backup/restore_compensation_rollback_readiness_verifier.dart").read_text()
         self.assertIn("journalDurablyPersisted: false", source)
