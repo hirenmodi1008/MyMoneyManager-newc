@@ -17,13 +17,14 @@ class AppLockScreen extends StatefulWidget {
 
 class _AppLockScreenState extends State<AppLockScreen> {
   final _password = TextEditingController();
-  bool _obscure = true;
+  final ValueNotifier<bool> _obscure = ValueNotifier(true);
   bool _showPasswordFallback = false;
   String? _message;
 
   @override
   void dispose() {
     _password.dispose();
+    _obscure.dispose();
     super.dispose();
   }
 
@@ -121,22 +122,25 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 ),
                 if (_showPasswordFallback) ...[
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _password,
-                    obscureText: _obscure,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    autofillHints: const [AutofillHints.password],
-                    smartDashesType: SmartDashesType.disabled,
-                    smartQuotesType: SmartQuotesType.disabled,
-                    onSubmitted: (_) => _unlockPassword(),
-                    decoration: InputDecoration(
-                      labelText: 'Master password',
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _obscure,
+                    builder: (context, obscure, _) => TextField(
+                      controller: _password,
+                      obscureText: obscure,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: const [AutofillHints.password],
+                      smartDashesType: SmartDashesType.disabled,
+                      smartQuotesType: SmartQuotesType.disabled,
+                      onSubmitted: (_) => _unlockPassword(),
+                      decoration: InputDecoration(
+                        labelText: 'Master password',
+                        suffixIcon: IconButton(
+                          onPressed: () => _obscure.value = !obscure,
+                          icon: Icon(obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                        ),
                       ),
                     ),
                   ),
