@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_money_manager/core/security/app_session_manager.dart';
@@ -123,6 +124,20 @@ void main() {
       find.widgetWithText(FilledButton, 'Create master password'),
     );
     expect(button.onPressed, isNotNull);
+  });
+
+  testWidgets('master password field accepts backspace editing', (tester) async {
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    final passwordField =
+        find.byKey(const ValueKey('first-launch-master-password'));
+
+    await tester.enterText(passwordField, 'First-passphrase-2026');
+    await tester.tap(passwordField);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.pump();
+
+    final field = tester.widget<TextField>(passwordField);
+    expect(field.controller?.text, 'First-passphrase-202');
   });
 
   testWidgets('mismatched passwords are rejected without saving a credential',
