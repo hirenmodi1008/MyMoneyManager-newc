@@ -169,6 +169,12 @@ class MainActivity : FlutterActivity() {
             val lock = stream.channel.tryLock()
                 ?: throw IllegalStateException("Profile transaction lock is held by another process")
             acquiredLock = lock
+            val lockedPathStat = Os.lstat(lockFile.path)
+            if ((lockedPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                lockedPathStat.st_dev != lockStat.st_dev ||
+                lockedPathStat.st_ino != lockStat.st_ino) {
+                throw IllegalStateException("Profile transaction lock path changed while acquiring lock")
+            }
             syncDirectory(directory)
             val held = HeldProfileTransactionLock(profileId, stream, lock)
             if (heldProfileTransactionLocks.putIfAbsent(transactionId, held) != null) {
