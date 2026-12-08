@@ -113,3 +113,24 @@ Do not enable cloud sync or label it end-to-end encrypted until the key lifecycl
 ## 8. Current verification status
 
 This document is an architecture decision and acceptance specification, not an implementation or test result. The latest source inspection confirms the password verifier is not itself a database encryption key. Flutter/Dart tests, Android/iOS builds and Pixel device keyboard testing remain unverified.
+## 9. Additional source audit: recovery and biometrics are not yet full-profile unlock
+
+Direct inspection of RegistryRecoveryManager confirms that the current 43-character offline recovery secret encrypts and restores only the encrypted profile-registry key. Its recovery envelope is a separate `profile_registry.recovery` file. This recovery key does not, by itself, unwrap any per-profile SQLCipher database key.
+
+Per-profile SQLCipher keys are separately wrapped by ProfileKeyEnvelopeService under the Master Password-derived wrapping key. Portable database-key envelope export/import exists, but it requires the matching Master Password and is not the same thing as the registry recovery key.
+
+Therefore the onboarding must not label the existing registry recovery key as a universal app/profile recovery key. Before promising full new-device recovery, define and test a user-held recovery mechanism that can recover both (a) the registry encryption key and (b) each required profile database key, without giving the backend plaintext keys. The two recovery materials may be presented as one carefully designed recovery package only after the cryptographic format and lifecycle are implemented and tested. Existing recovery envelopes must not be silently replaced.
+
+Direct inspection of BiometricAuthService and MasterCredentialScreen confirms that biometrics currently report device authentication status only. The master credential screen explicitly states that secure database-key unlocking is not connected. AppSessionManager can mark the UI session unlocked after biometric success, but that alone does not unwrap the SQLCipher key. Therefore onboarding may offer biometrics only with accurate wording until a device-bound key-release design is implemented and audited. Do not claim that fingerprint alone can unlock encrypted finance data.
+
+Current first-launch UI is not yet the requested guided wizard: it shows welcome text and Master Password fields, then routes to `/profiles?firstRun=1`. ProfilesScreen creates the first encrypted profile and then routes directly to Dashboard. Recovery setup, biometric enrollment, Google account, backup/sync consent and first-use guide are not yet integrated into that path. The architecture implementation gate must add explicit step state and safe resume without changing the existing configured-install lock or recovery-required routing.
+
+## 10. Source-traced current flow
+
+- Fresh install: AppSessionGate checks whether a Master Password verifier exists; if not, it checks for an existing encrypted profile registry. Only an empty/fresh target reaches FirstLaunchSetupScreen.
+- Master Password: FirstLaunchSetupScreen creates the verifier and unlocks the UI session. It does not create a profile SQLCipher database key.
+- First profile: ProfilesScreen creates a registry entry, then MasterPasswordProfileDatabaseProvisioner generates a random 32-byte SQLCipher key, wraps it with ProfileKeyEnvelopeService, creates the encrypted DB and adopts its handle.
+- Existing profile: ProfilesScreen asks for the Master Password; ProfileDatabaseSessionController verifies it, unwraps the profile-bound key and opens the SQLCipher database.
+- Password rotation: MasterPasswordRotationCoordinator inventories registered profiles and delegates journaled envelope re-wrapping. Recovery of a pending rotation is attempted before profile unlock.
+- Registry recovery: RecoveryKeyScreen and RegistryRecoveryManager recover the registry encryption key only; profile database keys remain a separate recovery concern.
+- Biometrics: current BiometricAuthService authenticates the device user but does not release or unwrap SQLCipher profile keys.
