@@ -74,6 +74,7 @@ void main() {
         home: AppSessionGate(
           credentials: credentials,
           session: session,
+          hasExistingProfileRegistry: () async => false,
           child: const Scaffold(body: Text('Dashboard')),
         ),
       ),
@@ -107,6 +108,27 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Welcome to My Money Manager'), findsNothing);
+  });
+
+  testWidgets(
+      'missing credential with existing encrypted registry requires recovery',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppSessionGate(
+          credentials: credentials,
+          session: session,
+          hasExistingProfileRegistry: () async => true,
+          child: const Scaffold(body: Text('Dashboard')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Existing financial data needs recovery'), findsOneWidget);
+    expect(find.text('Welcome to My Money Manager'), findsNothing);
+    expect(find.text('Create master password'), findsNothing);
+    expect(await credentials.isConfigured, isFalse);
   });
 
   testWidgets('first launch exposes editable password fields', (tester) async {
