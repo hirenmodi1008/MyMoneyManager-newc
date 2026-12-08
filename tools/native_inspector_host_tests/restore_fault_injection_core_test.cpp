@@ -81,7 +81,7 @@ class FakePromotion final : public PromotionIo {
 int main() {
   {
     FakeJournal io;
-    io.writes = {{2, 0}, {-1, EINTR}, {3, 0}, {100, 0}};
+    io.writes = {{2, 0}, {-1, EINTR}, {3, 0}};
     const auto result = AppendDurableRecord(io, "record\n");
     assert(result.ok);
     assert(io.persisted == "record\n");
