@@ -423,3 +423,24 @@ Milestone count is not a completion percentage. No feature is considered product
 
 
 - M210 staged-promotion identity audit: Android and iOS promotion now compare the opened staged-file descriptor identity to the inspected source path. Android verifies the hard-link destination is the same regular-file inode before directory sync and source unlink, then rechecks the source identity before unlink. iOS verifies the exclusive-rename destination inode matches the pinned source descriptor before directory sync. Regression source-contract checks were added. Android implementation `cabf84849626ddbb37beae8759c6923f3e47588b`; iOS implementation `34c8cdb5fd60e4cf3fb9e3940f8ab8d2b33f2d5f`; test commit `0e2fb5d6c527a2e2f2b8ac895e8b68b2b07a7ee0`; detailed audit in `docs/RESTORE_COMPENSATION_NATIVE_DURABLE_JOURNAL_MILESTONE.md`. These checks are not runtime race tests. Native compilation, deterministic fault injection and device-level power-loss evidence remain pending; canonical replacement and rollback remain disabled.
+
+
+### M210 continuation: deterministic fault-injection foundation
+
+- Added an injectable portable native protocol core and host tests for journal
+  append and staged promotion: `tools/native_inspector_host_tests/restore_fault_injection_core.h`
+  and `restore_fault_injection_core_test.cpp`.
+- Covered short writes, `EINTR`, partial-write failure, file-sync failure,
+  directory-sync failure, unterminated-record rejection, existing-destination
+  rejection, and interruption after each of the five promotion operations.
+- Updated `run_host_tests.sh` to compile and run the new test alongside the
+  existing directory-inspector host test.
+- This is a deterministic fake-operation protocol harness only. It is not yet
+  wired into production Kotlin/Swift syscall paths and does not prove native
+  kernel, concurrent-process, device, or power-loss behavior.
+- Host tests have not yet been executed; no pass is claimed. Android/iOS native
+  compilation, production adapter fault injection, concurrent-writer tests,
+  and device-level interruption testing remain open.
+- M210 remains open. Keep canonical database replacement, rollback execution,
+  profile unlocking, and recovery-artifact deletion disabled until all gates
+  have independently verified evidence.
