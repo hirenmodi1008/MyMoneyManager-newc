@@ -433,6 +433,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - Covered short writes, `EINTR`, partial-write failure, file-sync failure,
   directory-sync failure, unterminated-record rejection, existing-destination
   rejection, and interruption after each of the five promotion operations.
+- Extended the journal harness with zero-byte-write and impossible oversized
+  write-count rejection cases. A local C++17 compile/run of the fault-core
+  suite passed 12 existing assertions; a separate targeted compile/run of the
+  two new write guards also passed. The complete repository host-test runner
+  and existing directory-inspector test were not run in this validation.
 - Updated `run_host_tests.sh` to compile and run the new test alongside the
   existing directory-inspector host test.
 - This is a deterministic fake-operation protocol harness only. It is not yet
