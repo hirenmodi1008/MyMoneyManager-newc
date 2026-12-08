@@ -66,6 +66,9 @@ device-level power-loss testing.
 
 ## Validation
 
-Python source-contract suite passed. Dart/Flutter tests, Kotlin/Swift
-compilation, platform builds, filesystem stress tests, and device-level
-power-loss tests require SDK-equipped Android/iOS runners and remain pending.
+The source-contract test file has been updated to cover descriptor identity and
+resource lifetime checks. These Python tests have **not yet been executed** in
+this M210 continuation. Dart/Flutter tests, Kotlin/Swift compilation, platform
+builds, filesystem stress tests, deterministic native fault injection, and
+device-level power-loss tests remain pending. Source inspection alone does not
+prove runtime filesystem behavior or physical power-loss durability.
