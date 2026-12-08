@@ -125,7 +125,7 @@ int main() {
   {
     FakeJournal io;
     io.writes = {{0, 0}};
-    const auto result = AppendDurableRecord(io, "record\\n");
+    const auto result = AppendDurableRecord(io, "record\n");
     assert(!result.ok && result.error_number == EIO);
     assert(io.persisted.empty() && io.file_sync_calls == 0);
     std::puts("PASS: zero-byte write fails closed");
@@ -133,9 +133,9 @@ int main() {
   {
     FakeJournal io;
     io.writes = {{100, 0}};
-    const auto result = AppendDurableRecord(io, "record\\n");
+    const auto result = AppendDurableRecord(io, "record\n");
     assert(!result.ok && result.error_number == EIO);
-    assert(io.persisted == "record\\n" && io.file_sync_calls == 0);
+    assert(io.persisted == "record\n" && io.file_sync_calls == 0);
     std::puts("PASS: oversized write count rejected");
   }
   for (int failure = 1; failure <= 5; ++failure) {
