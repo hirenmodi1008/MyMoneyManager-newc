@@ -243,6 +243,17 @@ import Darwin
     let lockFD = open(lockURL.path, O_CREAT | O_RDWR | O_NOFOLLOW, mode_t(S_IRUSR | S_IWUSR))
     guard lockFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     defer { close(lockFD) }
+
+    var lockInfo = stat()
+    guard fstat(lockFD, &lockInfo) == 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    guard (lockInfo.st_mode & S_IFMT) == S_IFREG else {
+      throw NSError(domain: "RestoreFilesystem", code: 24, userInfo: [
+        NSLocalizedDescriptionKey: "Transaction journal lock is not a regular file"
+      ])
+    }
+
     guard flock(lockFD, LOCK_EX) == 0 else {
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
