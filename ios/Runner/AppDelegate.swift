@@ -488,6 +488,15 @@ import Darwin
       let fd = open(url.path, O_RDONLY | O_NOFOLLOW)
       guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       defer { close(fd) }
+      var openedInfo = stat()
+      guard fstat(fd, &openedInfo) == 0,
+            (openedInfo.st_mode & S_IFMT) == S_IFREG,
+            openedInfo.st_dev == info.st_dev,
+            openedInfo.st_ino == info.st_ino else {
+        throw NSError(domain: "RestoreFilesystem", code: 34, userInfo: [
+          NSLocalizedDescriptionKey: "Opened transaction journal changed identity before read"
+        ])
+      }
       var data = Data()
       var buffer = [UInt8](repeating: 0, count: 64 * 1024)
       while true {
