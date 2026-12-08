@@ -104,6 +104,10 @@ Milestone count is not a completion percentage. No feature is considered product
 
 ## 3. Permanent engineering and quality requirements
 
+- **Permanent cross-platform architecture decision (user-approved 2026-12-08): Flutter/Dart first.** Keep presentation, application/domain logic, financial rules, validation, repositories and other reusable business logic in one shared Flutter codebase wherever technically possible. Do not duplicate business logic in native platform layers.
+- **Common native service contracts:** When an OS-specific capability is required, expose one shared Dart-facing contract with matching operation names, inputs, outputs, error categories, validation rules and expected behaviour on Android and iOS. Keep the contract platform-neutral and document capability differences explicitly rather than silently changing semantics.
+- **Minimal platform adapters only:** Android uses Kotlin only for Android-specific APIs/integration that Flutter/Dart cannot appropriately provide; iOS uses Swift only for iOS-specific APIs/integration. Do not attempt to replace Android Kotlin with Swift or use Swift as Android's native implementation language. Keep platform adapters thin and delegate shared policy/business rules to Dart or a genuinely shared platform-neutral core.
+- **Parity and verification:** Every shared native-service contract must have common behavioural test scenarios plus platform-specific adapter tests. Verify Android and iOS compilation/runtime independently; a pass on one platform is not evidence for the other. Preserve platform-specific capabilities where required (including Android SMS/notification/widget integrations) without duplicating finance rules.
 - Flutter architecture for Android and iOS, reusable UI and business logic, with platform-specific code isolated behind clear interfaces.
 - Financial writes must use database transactions/atomic operations where multiple records represent one business event.
 - Validate invariants at the repository/database boundary, not only in UI forms.
