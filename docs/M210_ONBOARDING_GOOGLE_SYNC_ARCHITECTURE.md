@@ -134,3 +134,41 @@ Current first-launch UI is not yet the requested guided wizard: it shows welcome
 - Password rotation: MasterPasswordRotationCoordinator inventories registered profiles and delegates journaled envelope re-wrapping. Recovery of a pending rotation is attempted before profile unlock.
 - Registry recovery: RecoveryKeyScreen and RegistryRecoveryManager recover the registry encryption key only; profile database keys remain a separate recovery concern.
 - Biometrics: current BiometricAuthService authenticates the device user but does not release or unwrap SQLCipher profile keys.
+
+## 11. Source-traced backup contents versus new-device recovery gap
+
+A further audit of `ProfileBackupExportCoordinator`, `ProfileKeyEnvelopeService`, `ProfileBackupRestoreScreen` and `RecoveryKeyScreen` distinguishes backup completeness from restore-path completeness.
+
+The current encrypted `.mmbak` export assembles:
+- the encrypted profile database;
+- a portable profile database-key envelope, wrapped from the profile's existing 32-byte SQLCipher key using a PBKDF2-HMAC-SHA256-derived wrapping key and AES-256-GCM, with profile ID bound in AAD;
+- a portable encrypted receipt-key envelope;
+- the encrypted registry recovery envelope;
+- an encrypted profile-registry snapshot;
+- encrypted receipt files referenced by that profile.
+
+This is meaningful existing backup material. It does not mean new-device restore is implemented.
+
+Current restore UI is same-installation oriented:
+- `_inspectBackup` immediately requires an already active profile ID and asks for both the backup password and Master Password.
+- It calls `scope.credentials.verify(masterPassword)`, which requires a locally configured master-credential verifier. A genuinely new installation has no such verifier yet.
+- It binds the backup manifest to the currently active profile ID and verifies the registry snapshot using the current registry store/key provider.
+- It unwraps the portable DB key and receipt key only after the existing local Master Password verification.
+- The current RecoveryKeyScreen `_recover` path calls `recoverWithKey` against a local `profile_registry.recovery` file. It does not import the recovery envelope from a selected `.mmbak` file.
+- Although RegistryRecoveryManager has lower-level envelope import and install/recover APIs, the first-run recovery UI does not orchestrate backup selection, recovery-envelope import, registry-key restoration, new local master credential setup, portable profile-key installation, registry snapshot installation, and staged DB validation as one safe new-device workflow.
+
+Therefore, the current `.mmbak` format contains several required ingredients, but the current UI and orchestration do not provide complete new-device recovery. Do not advertise it as verified cross-device restore.
+
+### Required implementation boundary
+
+Build a dedicated new-device restore coordinator and first-run route, not a shortcut through the existing same-device restore screen. It must:
+1. Authenticate/decrypt the outer backup using the independent backup password and validate archive limits, manifest, profile identity and all required entries before mutating local state.
+2. Import and authenticate the registry recovery envelope using the user's recovery key without overwriting any pre-existing registry key/envelope.
+3. Define how a new local Master Password is established and how each portable profile DB/receipt key envelope is rewrapped for that new credential. Never assume the old local verifier exists on the new device.
+4. Restore the registry snapshot and profile metadata with profile-ID binding and consistency checks.
+5. Stage and verify the encrypted database, SQLCipher integrity, foreign keys, receipt files, and key-to-database ownership before committing.
+6. Use a durable journal and rollback-safe commit across registry state, secure-storage envelopes and database files. A partial failure must leave either the old installation unchanged or a recoverable, explicitly reported pending state.
+7. Clear transient plaintext keys and staged plaintext data on every success/failure path; never log passwords, recovery secrets, tokens or key bytes.
+8. Test clean-install recovery, wrong backup password, wrong recovery key, wrong master password policy, tampered/missing archive entries, profile-ID substitution, duplicate profile IDs, pre-existing local data, interruption at every commit boundary, rollback and successful reopen.
+
+Do not silently reuse the existing same-device restore coordinator if its preconditions assume an already-open profile and installed local credential. Keep the existing restore flow intact until the separate new-device flow is proven by tests.
