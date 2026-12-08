@@ -452,6 +452,15 @@ import Darwin
       let fd = open(url.path, O_WRONLY | O_APPEND | O_NOFOLLOW)
       guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       defer { close(fd) }
+      var openedInfo = stat()
+      guard fstat(fd, &openedInfo) == 0,
+            (openedInfo.st_mode & S_IFMT) == S_IFREG,
+            openedInfo.st_dev == info.st_dev,
+            openedInfo.st_ino == info.st_ino else {
+        throw NSError(domain: "RestoreFilesystem", code: 30, userInfo: [
+          NSLocalizedDescriptionKey: "Opened transaction journal changed identity"
+        ])
+      }
       try writeAll(data, to: fd)
       guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       try syncDirectory(try restoreStagingDirectory())
