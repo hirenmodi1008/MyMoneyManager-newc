@@ -17,13 +17,16 @@ The local Master Password remains a separate local credential. Google OAuth toke
 
 ## 2. Critical security boundary found in current source
 
-The current MasterCredentialService derives and stores a PBKDF2-HMAC-SHA256 verifier (310,000 iterations, 256-bit output, random 256-bit salt). Its source comment explicitly says it verifies a credential only and does not encrypt or release database keys.
+The current MasterCredentialService derives and stores a PBKDF2-HMAC-SHA256 verifier (310,000 iterations, 256-bit output, random 256-bit salt). Its source comment explicitly says it verifies a credential only and does not itself encrypt or release database keys.
+
+A separate ProfileKeyEnvelopeService already exists. Source inspection confirms it wraps a 32-byte per-profile SQLCipher key with AES-256-GCM using a PBKDF2-derived wrapping key, binds the profile ID as authenticated data, and supports portable key-envelope export/import using a salted key derivation. Its class comment says the envelope primitive is not yet wired into app-wide unlock. This is important existing work and must be reused and audited, not replaced with a duplicate key system.
 
 Therefore:
-- Do not describe the current Master Password verifier as the SQLCipher encryption key.
-- Do not derive a database key from the Google account or OAuth token.
-- Before claiming end-to-end encrypted backup/sync, design and integrate a separate random per-profile data-encryption key (DEK), key wrapping, recovery and rotation lifecycle.
-- The backend must never receive plaintext DEKs, Master Passwords, recovery secrets or decrypted finance records.
+- Do not describe the Master Password verifier as the SQLCipher encryption key.
+- Preserve and audit the existing per-profile database-key envelope and portable envelope flow before extending it for cloud recovery.
+- Google identity/OAuth tokens must never become database keys or key-wrapping secrets.
+- Before claiming end-to-end encrypted backup/sync, prove the existing key-envelope lifecycle is integrated correctly into unlock, profile creation, recovery, rotation and multi-device import. Define any additional device/recovery key wrapping without weakening current profile binding.
+- The backend must never receive plaintext database keys, Master Passwords, recovery secrets or decrypted finance records.
 
 ## 3. Guided first-run sequence
 
