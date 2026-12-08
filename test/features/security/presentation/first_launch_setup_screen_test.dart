@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:my_money_manager/core/security/app_session_manager.dart';
+import 'package:my_money_manager/core/security/biometric_auth_service.dart';
+import 'package:my_money_manager/core/security/master_credential_service.dart';
+import 'package:my_money_manager/core/security/master_credential_store.dart';
+import 'package:my_money_manager/features/security/presentation/first_launch_setup_screen.dart';
+
+class _MemoryCredentialStore implements MasterCredentialStore {
+  String? record;
+
+  @override
+  Future<void> deleteRecord() async => record = null;
+
+  @override
+  Future<String?> readRecord() async => record;
+
+  @override
+  Future<void> writeRecord(String value) async => record = value;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _MemoryCredentialStore store;
+  late MasterCredentialService credentials;
+  late AppSessionManager session;
+  late GoRouter router;
+
+  setUp(() {
+    store = _MemoryCredentialStore();
+    credentials = MasterCredentialService(store: store);
+    session = AppSessionManager(
+      credentials: credentials,
+      biometrics: BiometricAuthService(),
+      lockOnBackground: false,
+    );
+    router = GoRouter(
+      initialLocation: '/welcome',
+      routes: [
+        GoRoute(
+          path: '/welcome',
+          builder: (context, state) => FirstLaunchSetupScreen(
+            credentials: credentials,
+            session: session,
+            onCredentialConfigured: () {},
+          ),
+        ),
+        GoRoute(
+          path: '/profiles',
+          builder: (context, state) =>
+              const Scaffold(body: Text('First profile setup')),
+        ),
+      ],
+    );
+  });
+
+  tearDown(() {
+    router.dispose();
+    session.dispose();
+  });
+
+  testWidgets('first launch exposes editable password fields', (tester) async {
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    expect(find.text('Welcome to My Money Manager'), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-launch-master-password')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey('first-launch-confirm-password')),
+        findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('first-launch-master-password')),
+      'First-passphrase-2026',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('first-launch-confirm-password')),
+      'First-passphrase-2026',
+    );
+    await tester.pump();
+
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Create master password'),
+    );
+    expect(button.onPressed, isNotNull);
+  });
+
+  testWidgets('mismatched passwords are rejected without saving a credential',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.enterText(
+      find.byKey(const ValueKey('first-launch-master-password')),
+      'First-passphrase-2026',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('first-launch-confirm-password')),
+      'Different-passphrase-2026',
+    );
+    await tester.tap(find.text('Create master password'));
+    await tester.pump();
+
+    expect(find.text('The passwords do not match.'), findsOneWidget);
+    expect(await credentials.isConfigured, isFalse);
+    expect(session.isLocked, isTrue);
+  });
+
+  testWidgets('creates credential, unlocks session and continues to profiles',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.enterText(
+      find.byKey(const ValueKey('first-launch-master-password')),
+      'First-passphrase-2026',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('first-launch-confirm-password')),
+      'First-passphrase-2026',
+    );
+    await tester.tap(find.text('Create master password'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+
+    expect(await credentials.isConfigured, isTrue);
+    expect(await credentials.verify('First-passphrase-2026'), isTrue);
+    expect(session.isLocked, isFalse);
+    expect(find.text('First profile setup'), findsOneWidget);
+  });
+}
