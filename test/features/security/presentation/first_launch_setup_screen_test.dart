@@ -5,6 +5,7 @@ import 'package:my_money_manager/core/security/app_session_manager.dart';
 import 'package:my_money_manager/core/security/biometric_auth_service.dart';
 import 'package:my_money_manager/core/security/master_credential_service.dart';
 import 'package:my_money_manager/core/security/master_credential_store.dart';
+import 'package:my_money_manager/features/security/presentation/app_session_gate.dart';
 import 'package:my_money_manager/features/security/presentation/first_launch_setup_screen.dart';
 
 class _MemoryCredentialStore implements MasterCredentialStore {
@@ -18,6 +19,44 @@ class _MemoryCredentialStore implements MasterCredentialStore {
 
   @override
   Future<void> writeRecord(String value) async => record = value;
+  testWidgets('fresh install gate shows welcome setup instead of app lock',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppSessionGate(
+          credentials: credentials,
+          session: session,
+          child: const Scaffold(body: Text('Dashboard')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to My Money Manager'), findsOneWidget);
+    expect(find.text('Unlock to open your financial workspace.'),
+        findsNothing);
+  });
+
+  testWidgets('configured installation keeps the existing lock screen',
+      (tester) async {
+    await credentials.setMasterPassword('Existing-passphrase-2026');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppSessionGate(
+          credentials: credentials,
+          session: session,
+          child: const Scaffold(body: Text('Dashboard')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unlock to open your financial workspace.'),
+        findsOneWidget);
+    expect(find.text('Welcome to My Money Manager'), findsNothing);
+  });
+
 }
 
 void main() {
