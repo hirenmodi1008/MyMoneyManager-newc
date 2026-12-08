@@ -338,7 +338,7 @@ class MainActivity : FlutterActivity() {
         ) {
             val current = inspectRegularFile(path)
             check(current == expected) { "Staged source changed before unlink" }
-            Os.unlink(path)
+            Os.remove(path)
         }
     }
 
