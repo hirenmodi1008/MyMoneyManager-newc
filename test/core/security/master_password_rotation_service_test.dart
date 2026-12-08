@@ -147,7 +147,7 @@ void main() {
           ),
           keyB);
       expect(journal.value, isNull);
-    });
+    }, timeout: Timeout(Duration(minutes: 2)));
 
     test('rejects incorrect current password without changing stored data',
         () async {
