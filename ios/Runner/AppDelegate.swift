@@ -213,8 +213,26 @@ import Darwin
     let sourceFD = open(source.path, O_RDONLY | O_NOFOLLOW)
     guard sourceFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     defer { close(sourceFD) }
+    var openedSourceInfo = stat()
+    guard fstat(sourceFD, &openedSourceInfo) == 0,
+          (openedSourceInfo.st_mode & S_IFMT) == S_IFREG,
+          openedSourceInfo.st_dev == sourceInfo.st_dev,
+          openedSourceInfo.st_ino == sourceInfo.st_ino else {
+      throw NSError(domain: "RestoreFilesystem", code: 35, userInfo: [
+        NSLocalizedDescriptionKey: "Opened staged source changed identity"
+      ])
+    }
     guard fsync(sourceFD) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
 
+    var currentSourceInfo = stat()
+    guard lstat(source.path, &currentSourceInfo) == 0,
+          (currentSourceInfo.st_mode & S_IFMT) == S_IFREG,
+          currentSourceInfo.st_dev == openedSourceInfo.st_dev,
+          currentSourceInfo.st_ino == openedSourceInfo.st_ino else {
+      throw NSError(domain: "RestoreFilesystem", code: 36, userInfo: [
+        NSLocalizedDescriptionKey: "Staged source changed before exclusive rename"
+      ])
+    }
     let renameResult = source.path.withCString { sourcePath in
       destination.path.withCString { destinationPath in
         renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))
@@ -222,6 +240,15 @@ import Darwin
     }
     guard renameResult == 0 else {
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    var promotedInfo = stat()
+    guard lstat(destination.path, &promotedInfo) == 0,
+          (promotedInfo.st_mode & S_IFMT) == S_IFREG,
+          promotedInfo.st_dev == openedSourceInfo.st_dev,
+          promotedInfo.st_ino == openedSourceInfo.st_ino else {
+      throw NSError(domain: "RestoreFilesystem", code: 37, userInfo: [
+        NSLocalizedDescriptionKey: "Promoted destination does not match staged source"
+      ])
     }
     try syncDirectory(directory)
     return true
