@@ -2,6 +2,21 @@ name: Flutter CI
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/flutter-ci.yml'
+      - 'android/**'
+      - 'ios/**'
+      - 'lib/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'scripts/**'
+      - 'tools/native_inspector_host_tests/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.flutter-version'
 
 permissions:
   contents: read
