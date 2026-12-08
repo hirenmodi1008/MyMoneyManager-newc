@@ -25,6 +25,15 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertIn("expectedPreviousSnapshot", source)
         self.assertIn("syncDirectory(try restoreStagingDirectory())", source)
 
+    def test_android_journal_lock_validates_open_descriptor_as_regular_file(self):
+        source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
+        lock_section = source[source.index("private fun withJournalLock"):source.index("private fun createDurableJournal")]
+        self.assertIn("OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW", lock_section)
+        self.assertIn("Os.fstat(lockFd)", lock_section)
+        self.assertIn("(lockStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG", lock_section)
+        self.assertIn("Os.close(lockFd)", lock_section)
+        self.assertIn("lockStream.channel.lock()", lock_section)
+
     def test_ios_journal_lock_validates_open_descriptor_as_regular_file(self):
         source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
         lock_section = source[source.index("private func withJournalLock"):source.index("private func writeAll")]
