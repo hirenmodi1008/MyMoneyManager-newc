@@ -27,6 +27,30 @@ MethodChannel.
 generated filenames, reads and validates bounded JSONL snapshots, checks
 journal identity/history before append, and never truncates or repairs data.
 
+## Platform-specific staged-promotion semantics (M210 audit)
+
+The native promotion operations are intentionally not described as identical:
+
+- Android uses `Os.link(source, destination)` to create a second name for the
+  staged regular file without replacing an existing destination, syncs the
+  containing directory, unlinks the source name, and syncs the directory again.
+  This is a hard-link based promotion, not a rename. Android therefore reports
+  `atomicNoReplaceRename: false` in its capability map. The operation must not
+  be treated as satisfying a rename-specific requirement.
+- iOS uses `renamex_np(source, destination, RENAME_EXCL)` and syncs the
+  containing staging directory after the operation. Its capability map reports
+  `atomicNoReplaceRename: true`. This is a platform-specific exclusive rename
+  primitive and must be validated on supported iOS versions/devices before it
+  is relied on for destructive installation.
+- Both platforms report file sync, directory sync and native exclusive-lock
+  support in source. These are implementation declarations, not proof of
+  physical power-loss behavior on every device or filesystem.
+
+A Python source-contract regression now guards the Android false / iOS true
+capability distinction and the corresponding native primitives. It does not
+replace Kotlin/Swift compilation, native runtime tests, fault injection or
+device-level power-loss testing.
+
 ## Safety limits and integration status
 
 - Journals are stored in the app-private restore staging directory.
