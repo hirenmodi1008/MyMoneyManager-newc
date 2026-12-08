@@ -30,6 +30,12 @@ class _AppSessionGateState extends State<AppSessionGate> {
     _credentialConfigured = widget.credentials.isConfigured;
   }
 
+  void _markCredentialConfigured() {
+    setState(() {
+      _credentialConfigured = Future<bool>.value(true);
+    });
+  }
+
   void _retryCredentialRead() {
     setState(() {
       _credentialConfigured = widget.credentials.isConfigured;
@@ -85,6 +91,7 @@ class _AppSessionGateState extends State<AppSessionGate> {
               return FirstLaunchSetupScreen(
                 credentials: widget.credentials,
                 session: widget.session,
+                onCredentialConfigured: _markCredentialConfigured,
               );
             }
             return AppLockScreen(session: widget.session);
