@@ -112,7 +112,9 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                 ),
                 const SizedBox(height: 28),
                 TextField(
+                  key: const ValueKey('first-launch-master-password'),
                   controller: _password,
+                  onChanged: (_) => setState(() {}),
                   obscureText: !_showPassword,
                   keyboardType: TextInputType.visiblePassword,
                   textInputAction: hasExistingCredential
@@ -138,6 +140,7 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                 if (!hasExistingCredential) ...[
                   const SizedBox(height: 14),
                   TextField(
+                    key: const ValueKey('first-launch-confirm-password'),
                     controller: _confirmation,
                     obscureText: !_showConfirmation,
                     keyboardType: TextInputType.visiblePassword,
