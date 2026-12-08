@@ -25,6 +25,14 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertIn("expectedPreviousSnapshot", source)
         self.assertIn("syncDirectory(try restoreStagingDirectory())", source)
 
+    def test_ios_journal_lock_validates_open_descriptor_as_regular_file(self):
+        source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        lock_section = source[source.index("private func withJournalLock"):source.index("private func writeAll")]
+        self.assertIn("O_CREAT | O_RDWR | O_NOFOLLOW", lock_section)
+        self.assertIn("fstat(lockFD, &lockInfo)", lock_section)
+        self.assertIn("(lockInfo.st_mode & S_IFMT) == S_IFREG", lock_section)
+        self.assertIn("flock(lockFD, LOCK_EX)", lock_section)
+
     def test_dart_store_uses_native_channel_and_rejects_partial_records(self):
         source = (ROOT / "lib/core/backup/restore_compensation_native_capabilities.dart").read_text()
         self.assertIn("NativeDurableCompensationTransactionJournalStore", source)
