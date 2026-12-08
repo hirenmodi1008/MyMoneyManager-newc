@@ -40,7 +40,6 @@ def main() -> int:
         return 0
 
     success_marker = os.path.join(os.path.expanduser("~"), "MMM_BUILD_SUCCEEDED")
-    status = "success" if os.path.isfile(success_marker) else "failure"
 
     try:
         raw_artifacts = os.environ.get("CM_ARTIFACT_LINKS", "[]")
@@ -57,6 +56,24 @@ def main() -> int:
         ]
         artifact_names = [item["name"] for item in artifact_details]
         artifact_urls = {item["name"]: item["url"] for item in artifact_details if item["url"]}
+        apk_artifact_found = any(
+            item["name"].lower().endswith(".apk") or item["type"].lower() == "apk"
+            for item in artifact_details
+        )
+        ios_simulator_artifact_found = any(
+            item["name"].lower().endswith(".app") or item["type"].lower() == "app"
+            for item in artifact_details
+        )
+        build_steps_succeeded = os.path.isfile(success_marker)
+        artifacts_complete = apk_artifact_found and ios_simulator_artifact_found
+        status = "success" if build_steps_succeeded and artifacts_complete else "failure"
+        failure_reasons = []
+        if not build_steps_succeeded:
+            failure_reasons.append("Flutter checks or one of the platform builds failed")
+        if not apk_artifact_found:
+            failure_reasons.append("Android APK artifact missing from Codemagic publishing results")
+        if not ios_simulator_artifact_found:
+            failure_reasons.append("iOS Simulator .app artifact missing from Codemagic publishing results")
 
         document = {
             "provider": "Codemagic",
@@ -68,6 +85,9 @@ def main() -> int:
             "workflow": os.environ.get("CM_WORKFLOW_NAME", "my-money-manager-cloud-build"),
             "build_number": os.environ.get("BUILD_NUMBER", ""),
             "status": status,
+            "build_steps_succeeded": build_steps_succeeded,
+            "artifacts_complete": artifacts_complete,
+            "failure_reasons": failure_reasons,
             "artifact_names": artifact_names,
             "artifacts": artifact_details,
             "artifact_urls": artifact_urls,
