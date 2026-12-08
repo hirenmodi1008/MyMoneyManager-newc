@@ -522,7 +522,7 @@ class MainActivity : FlutterActivity() {
         } as Boolean
     }
 
-    private fun readJournalBytesNoFollow(journal: File): ByteArray {
+    private fun readJournalBytesNoFollow(journal: File, expectedIdentity: Pair<Long, Long>? = null): ByteArray {
         val pathStat = Os.lstat(journal.path)
         if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
             throw IllegalStateException("Transaction journal is not a regular file")
@@ -532,7 +532,10 @@ class MainActivity : FlutterActivity() {
             val openedStat = Os.fstat(input.fd)
             if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
                 openedStat.st_dev != pathStat.st_dev ||
-                openedStat.st_ino != pathStat.st_ino) {
+                openedStat.st_ino != pathStat.st_ino ||
+                (expectedIdentity != null &&
+                    (openedStat.st_dev != expectedIdentity.first ||
+                        openedStat.st_ino != expectedIdentity.second))) {
                 throw IllegalStateException("Opened transaction journal changed identity")
             }
             val output = ByteArrayOutputStream()
@@ -566,7 +569,7 @@ class MainActivity : FlutterActivity() {
                     }
                     expectedDevice = stat.st_dev
                     expectedInode = stat.st_ino
-                    return readJournalBytesNoFollow(journal)
+                    return readJournalBytesNoFollow(journal, Pair(stat.st_dev, stat.st_ino))
                 }
 
                 override fun appendDurably(bytes: ByteArray) {
