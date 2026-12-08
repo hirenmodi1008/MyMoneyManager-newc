@@ -150,5 +150,28 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertIn('"nativeExclusiveLock": true', ios)
 
 
+    def test_android_journal_read_validates_opened_descriptor_identity(self):
+        source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
+        start = source.index("private fun readJournalBytesNoFollow")
+        end = source.index("private fun appendDurableJournal", start)
+        section = source[start:end]
+        self.assertIn("Os.lstat(journal.path)", section)
+        self.assertIn("FileInputStream(fd).use", section)
+        self.assertIn("Os.fstat(input.fd)", section)
+        self.assertIn("openedStat.st_dev != pathStat.st_dev", section)
+        self.assertIn("openedStat.st_ino != pathStat.st_ino", section)
+
+    def test_ios_append_read_descriptor_identity_and_deferred_close(self):
+        source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        start = source.index("private func appendDurableJournal")
+        end = source.index("private func readDurableJournal", start)
+        section = source[start:end]
+        self.assertIn("defer { close(readFD) }", section)
+        self.assertIn("fstat(readFD, &openedReadInfo)", section)
+        self.assertIn("openedReadInfo.st_dev == info.st_dev", section)
+        self.assertIn("openedReadInfo.st_ino == info.st_ino", section)
+        self.assertNotIn("close(readFD)", section.replace("defer { close(readFD) }", ""))
+
+
 if __name__ == "__main__":
     unittest.main()
