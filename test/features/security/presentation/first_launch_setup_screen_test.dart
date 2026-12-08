@@ -170,8 +170,8 @@ void main() {
     final confirmationField =
         find.byKey(const ValueKey('first-launch-confirm-password'));
 
-    await tester.enterText(passwordField, 'short-pass');
-    await tester.enterText(confirmationField, 'short-pass');
+    await tester.enterText(passwordField, 'short');
+    await tester.enterText(confirmationField, 'short');
     await tester.pump();
 
     var button = tester.widget<FilledButton>(
