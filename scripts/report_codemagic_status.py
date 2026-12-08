@@ -124,9 +124,25 @@ def main() -> int:
         request_json(url, token, method="PUT", payload=payload)
         print(f"Codemagic status bridge updated: {status}; build {document['build_id']}")
         return 0
-    except (HTTPError, URLError, TimeoutError, ValueError, OSError) as exc:
+    except HTTPError as exc:
+        # Print only sanitized GitHub response details, never headers or credentials.
+        try:
+            response_body = exc.read().decode("utf-8", errors="replace")
+            parsed_body = json.loads(response_body) if response_body else {}
+            github_message = str(parsed_body.get("message", "No GitHub error message"))
+        except (ValueError, OSError):
+            github_message = "GitHub returned an unreadable error response"
+        print(
+            "WARNING: Codemagic status bridge GitHub API failure: "
+            f"HTTP {exc.code}; {github_message[:500]}"
+        )
+        return 0
+    except (URLError, TimeoutError, ValueError, OSError) as exc:
         # Do not hide the real build outcome if reporting itself is unavailable.
-        print(f"WARNING: Codemagic status bridge could not update GitHub: {type(exc).__name__}")
+        print(
+            "WARNING: Codemagic status bridge could not update GitHub: "
+            f"{type(exc).__name__}: {str(exc)[:300]}"
+        )
         return 0
 
 
