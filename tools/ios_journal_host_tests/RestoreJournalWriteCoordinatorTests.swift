@@ -20,7 +20,9 @@ struct RestoreJournalWriteCoordinatorTests {
     try testFileSyncFailure()
     try testDirectorySyncFailure()
     try testZeroWriteFailure()
-    print("6 iOS journal write coordinator fault-injection tests passed")
+    try testOversizedWriteFailure()
+    try testEmptyPayloadSkipsSync()
+    print("8 iOS journal write coordinator fault-injection tests passed")
   }
 
   static func testShortWritesAndOrdering() throws {
@@ -39,8 +41,10 @@ struct RestoreJournalWriteCoordinatorTests {
       syncParentDirectory: { events.append("directory-sync") }
     )
     require(persisted == payload, "short writes did not preserve the complete payload")
-    require(events.last == "directory-sync", "directory sync was not last")
-    require(events.filter { $0 == "file-sync" }.count == 1, "file sync count mismatch")
+    require(
+      events == ["write", "write", "write", "file-sync", "directory-sync"],
+      "writes and durability syncs did not occur in the required order"
+    )
   }
 
   static func testEintrRetry() throws {
@@ -126,4 +130,31 @@ struct RestoreJournalWriteCoordinatorTests {
     } catch {}
     require(syncs == 0, "sync ran after zero-byte write")
   }
+  static func testOversizedWriteFailure() {
+    var syncs = 0
+    do {
+      try RestoreDurableJournalWriteCoordinator.append(
+        Data("x".utf8),
+        write: { _, count in count + 1 },
+        syncFile: { syncs += 1 },
+        syncParentDirectory: { syncs += 1 }
+      )
+      fatalError("oversized write result was not rejected")
+    } catch {}
+    require(syncs == 0, "sync ran after an impossible oversized write result")
+  }
+
+  static func testEmptyPayloadSkipsSync() throws {
+    var writes = 0
+    var syncs = 0
+    try RestoreDurableJournalWriteCoordinator.append(
+      Data(),
+      write: { _, _ in writes += 1; return 0 },
+      syncFile: { syncs += 1 },
+      syncParentDirectory: { syncs += 1 }
+    )
+    require(writes == 0, "empty payload attempted a write")
+    require(syncs == 0, "empty payload unexpectedly synced file or directory")
+  }
+
 }
