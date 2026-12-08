@@ -73,6 +73,42 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertIn("openedInfo.st_ino == info.st_ino", block)
         self.assertLess(block.index("fstat(fd, &openedInfo)"), block.index("fsync(fd)"))
 
+    def test_android_promotion_preserves_hard_link_sync_unlink_sync_order(self):
+        source = ANDROID.read_text(encoding="utf-8")
+        start = source.index("private fun promoteStagedFile")
+        end = source.index("private fun syncStagedFile", start)
+        block = source[start:end]
+        operations = [
+            "input.fd.sync()",
+            "Os.link(source.path, destination.path)",
+            "Os.lstat(destination.path)",
+            "syncDirectory(directory)",
+            "Os.lstat(source.path)",
+            "source.delete()",
+            "syncDirectory(directory)",
+        ]
+        positions = [block.index(operation) for operation in operations]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("openedStat.st_ino != sourceStat.st_ino", block)
+        self.assertIn("destinationStat.st_ino != openedStat.st_ino", block)
+
+    def test_ios_promotion_uses_exclusive_rename_and_verifies_promoted_inode(self):
+        source = IOS.read_text(encoding="utf-8")
+        start = source.index("private func promoteStagedFile")
+        end = source.index("private func validJournalName", start)
+        block = source[start:end]
+        operations = [
+            "fsync(sourceFD)",
+            "renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))",
+            "lstat(destination.path, &promotedInfo)",
+            "syncDirectory(directory)",
+        ]
+        positions = [block.index(operation) for operation in operations]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("openedSourceInfo.st_ino == sourceInfo.st_ino", block)
+        self.assertIn("promotedInfo.st_ino == openedSourceInfo.st_ino", block)
+        self.assertNotIn("Os.link", block)
+
 
 if __name__ == "__main__":
     unittest.main()
