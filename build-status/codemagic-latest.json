@@ -1,0 +1,23 @@
+{
+  "artifact_names": [],
+  "artifact_urls": {},
+  "artifacts": [],
+  "artifacts_complete": false,
+  "branch": "main",
+  "build_id": "6b17b1a2519fdb66d5c597a5",
+  "build_number": "6",
+  "build_steps_succeeded": false,
+  "build_url": "https://codemagic.io/app/6b16ccbb43ed13614e5b0714/build/6b17b1a2519fdb66d5c597a5",
+  "commit": "7e337b3c8ea881188b1c933bc16e7f5f444fa0df",
+  "failure_reasons": [
+    "Flutter checks or one of the platform builds failed",
+    "Android APK artifact missing from Codemagic publishing results",
+    "iOS Simulator .app artifact missing from Codemagic publishing results"
+  ],
+  "project_id": "6b16ccbb43ed13614e5b0714",
+  "provider": "Codemagic",
+  "reported_at_utc": "2026-12-08T07:37:26.774956+00:00",
+  "repository": "hirenmodi1008/MyMoneyManager",
+  "status": "failure",
+  "workflow": "My Money Manager - Flutter checks, Android APK and iOS Simulator"
+}
