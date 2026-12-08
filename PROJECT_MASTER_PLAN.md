@@ -550,3 +550,14 @@ Milestone count is not a completion percentage. No feature is considered product
 
 
 - Additional input-state isolation follow-up (2026-12-09): visibility toggles on both first-launch password fields and the existing app-lock password field now use dedicated ValueNotifiers/ValueListenableBuilders. Tapping Show/Hide therefore rebuilds only the individual field, not the full onboarding/lock screen. This reduces another possible source of Android IME composing/selection disruption. Source change only; actual Android keyboard validation and Flutter test execution remain pending.
+
+
+### User-confirmed Google account and onboarding architecture (2026-12-09)
+
+- User explicitly confirmed that all three capabilities are wanted together, not as mutually exclusive options: (1) Google identity sign-in, (2) encrypted cloud backup and cross-device sync, and (3) complete offline-first operation without Google.
+- Google sign-in is optional. The local Master Password remains an independent credential for local app unlock and local encryption. The app must remain fully usable offline when Google is skipped, disconnected, unavailable or signed out.
+- Target guided onboarding: Welcome and language selection → optional Google sign-in or Skip → create and confirm local Master Password → explain/create and verify recovery key → optional biometric enrollment with Skip → create first isolated Personal/Business profile → explain and request explicit consent for encrypted cloud backup/sync → concise first-use walkthrough → Dashboard.
+- Cloud sync is a separate capability, not a feature supplied by Google Sign-In. It requires an authenticated backend, client-side encryption with keys unavailable to the backend, explicit opt-in, versioning and conflict resolution, offline queue/retry, safe account disconnect, and clear backup export/delete controls. No silent upload, automatic destructive overwrite, or weakening of local encryption is permitted.
+- Preserve existing configured-install lock routing and the recovery-required state for existing encrypted data with a missing verifier. Never route an existing-data recovery state into new-user setup.
+- Required tests include every onboarding branch, Google cancellation/skip, offline/no-account operation, recovery-key validation, biometric skip/denial, profile creation, password type/delete/retype/show-hide IME behavior, sync interruption and conflict handling. No capability is complete until relevant Flutter tests, Android/iOS builds and device checks are actually executed.
+- This is confirmed product scope for the existing M210 PR branch, not authorization to merge the PR or enable destructive restore operations. Keep the PR draft.
