@@ -81,6 +81,15 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertIn("openedStat.st_ino != journalStat.st_ino", section)
         self.assertIn("Opened transaction journal changed identity", section)
 
+    def test_android_append_closes_descriptor_when_identity_validation_fails(self):
+        source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
+        start = source.index("private fun appendDurableJournal")
+        end = source.index("private fun readDurableJournal", start)
+        section = source[start:end]
+        self.assertLess(section.index("FileOutputStream(fd).use"), section.index("Os.fstat(output.fd)"))
+        self.assertIn("output.fd.sync()", section)
+        self.assertNotIn("Os.fstat(fd)", section)
+
     def test_ios_append_validates_opened_descriptor_identity(self):
         source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
         start = source.index("private func appendDurableJournal")
