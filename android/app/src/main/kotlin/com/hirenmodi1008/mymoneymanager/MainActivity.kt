@@ -466,40 +466,40 @@ class MainActivity : FlutterActivity() {
 
     private fun withJournalLock(directory: File, name: String, action: (File) -> Any): Any {
         return DurableJournalProcessLock.withLock {
-        val lock = safeChild(directory, "restore-journal.lock", ".lock")
-        val lockFacts = entryFacts(lock)
-        if (lockFacts["exists"] == true && lockFacts["regular"] != true) {
-            throw IllegalStateException("Transaction journal lock is not a regular file")
-        }
-        val lockFd = Os.open(
-            lock.path,
-            OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW,
-            0x180
-        )
-        FileOutputStream(lockFd).use { lockStream ->
-            val openedStat = Os.fstat(lockStream.fd)
-            if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+            val lock = safeChild(directory, "restore-journal.lock", ".lock")
+            val lockFacts = entryFacts(lock)
+            if (lockFacts["exists"] == true && lockFacts["regular"] != true) {
                 throw IllegalStateException("Transaction journal lock is not a regular file")
             }
-            // Bind the descriptor to the current directory entry. This also
-            // handles first creation, where no pre-open inode existed.
-            val currentPathStat = Os.lstat(lock.path)
-            if ((currentPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                currentPathStat.st_dev != openedStat.st_dev ||
-                currentPathStat.st_ino != openedStat.st_ino) {
-                throw IllegalStateException("Transaction journal lock path changed identity")
-            }
-            lockStream.channel.lock().use {
-                val lockedPathStat = Os.lstat(lock.path)
-                if ((lockedPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                    lockedPathStat.st_dev != openedStat.st_dev ||
-                    lockedPathStat.st_ino != openedStat.st_ino) {
-                    throw IllegalStateException("Transaction journal lock path changed while acquiring lock")
+            val lockFd = Os.open(
+                lock.path,
+                OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW,
+                0x180
+            )
+            FileOutputStream(lockFd).use { lockStream ->
+                val openedStat = Os.fstat(lockStream.fd)
+                if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+                    throw IllegalStateException("Transaction journal lock is not a regular file")
                 }
-                action(journalFile(directory, name))
+                // Bind the descriptor to the current directory entry. This also
+                // handles first creation, where no pre-open inode existed.
+                val currentPathStat = Os.lstat(lock.path)
+                if ((currentPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                    currentPathStat.st_dev != openedStat.st_dev ||
+                    currentPathStat.st_ino != openedStat.st_ino) {
+                    throw IllegalStateException("Transaction journal lock path changed identity")
+                }
+                lockStream.channel.lock().use {
+                    val lockedPathStat = Os.lstat(lock.path)
+                    if ((lockedPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                        lockedPathStat.st_dev != openedStat.st_dev ||
+                        lockedPathStat.st_ino != openedStat.st_ino) {
+                        throw IllegalStateException("Transaction journal lock path changed while acquiring lock")
+                    }
+                    action(journalFile(directory, name))
+                }
             }
-        }
-        }
+            }
     }
 
     private fun createDurableJournal(name: String, contents: String): Boolean {
