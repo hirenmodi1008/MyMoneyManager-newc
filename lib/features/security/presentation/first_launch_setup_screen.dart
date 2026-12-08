@@ -9,11 +9,13 @@ class FirstLaunchSetupScreen extends StatefulWidget {
   const FirstLaunchSetupScreen({
     required this.credentials,
     required this.session,
+    required this.onCredentialConfigured,
     super.key,
   });
 
   final MasterCredentialService credentials;
   final AppSessionManager session;
+  final VoidCallback onCredentialConfigured;
 
   @override
   State<FirstLaunchSetupScreen> createState() => _FirstLaunchSetupScreenState();
@@ -52,6 +54,7 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
       if (!_credentialCreated && !await widget.credentials.isConfigured) {
         await widget.credentials.setMasterPassword(password);
         _credentialCreated = true;
+        widget.onCredentialConfigured();
       }
 
       final unlocked = await widget.session.unlockWithMasterPassword(password);
