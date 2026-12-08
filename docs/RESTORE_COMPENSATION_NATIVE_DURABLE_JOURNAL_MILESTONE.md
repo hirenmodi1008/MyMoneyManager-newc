@@ -96,8 +96,8 @@ injected journal and promotion operation interfaces.
   destination creation, directory sync, source removal, and final directory
   sync. Each of the five operation boundaries can be failed independently,
   and the fake filesystem state is checked after each interruption.
-- The host runner now compiles and runs both the existing directory-inspector
-  test and the new fault-injection test.
+- The host runner now compiles and runs the directory-inspector test, the
+  fault-injection protocol test, and a Linux cross-process journal-lock test.
 
 **Important integration boundary:** this is a deterministic host-test
 foundation for the durability protocol, not yet an injected syscall layer in
@@ -105,6 +105,17 @@ the production Kotlin or Swift filesystem implementations. It validates the
 protocol helper against fake operations, not Android/iOS kernel behavior,
 real concurrent processes, or power loss. Platform adapters still need to be
 connected to an equivalent seam and tested on their native toolchains.
+
+
+A Linux host integration test now starts two independent child processes
+against one journal file. Both attempt to append against the same expected
+previous snapshot while using `flock`, `O_APPEND`, and `fsync`; the test checks
+that exactly one append succeeds and the other rejects the now-stale snapshot.
+This validates the host Linux locking/append behavior only. It does not execute
+the Android/iOS adapters or establish their filesystem semantics.
+The concurrency test compiled and passed locally with C++17. The complete host
+runner has not yet been executed.
+
 The portable fault-core test and a separate targeted check for the two added
 write guards were compiled and executed locally with C++17; those targeted
 checks passed. The complete repository host-test runner, including the
