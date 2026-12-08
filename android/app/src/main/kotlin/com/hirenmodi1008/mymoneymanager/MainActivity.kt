@@ -465,6 +465,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun withJournalLock(directory: File, name: String, action: (File) -> Any): Any {
+        return DurableJournalProcessLock.withLock {
         val lock = safeChild(directory, "restore-journal.lock", ".lock")
         val lockFacts = entryFacts(lock)
         if (lockFacts["exists"] == true && lockFacts["regular"] != true) {
@@ -495,8 +496,9 @@ class MainActivity : FlutterActivity() {
                     lockedPathStat.st_ino != openedStat.st_ino) {
                     throw IllegalStateException("Transaction journal lock path changed while acquiring lock")
                 }
-                return action(journalFile(directory, name))
+                action(journalFile(directory, name))
             }
+        }
         }
     }
 
