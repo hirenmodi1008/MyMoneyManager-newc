@@ -448,6 +448,12 @@ Milestone count is not a completion percentage. No feature is considered product
 - The portable fault harness remains separate from production Kotlin/Swift
   syscall paths. No production-adapter fault injection, Android/iOS native
   compilation, device interruption, or power-loss result is claimed.
+- iOS receipt-tree durability follow-up: after `lstat` classifies each
+  extracted file/directory, the native sync walk now `fstat`s the opened
+  `O_NOFOLLOW` descriptor and verifies type/device/inode identity before
+  `fsync`. This narrows path-substitution risk for each opened entry, but the
+  recursive traversal remains path-based. Swift compile/runtime race tests
+  remain unverified.
 - M210 remains open. Keep canonical database replacement, rollback execution,
   profile unlocking, and recovery-artifact deletion disabled until all gates
   have independently verified evidence.
