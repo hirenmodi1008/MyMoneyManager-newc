@@ -2,8 +2,8 @@
 
 **Project:** My Money Manager  
 **Target:** Flutter application for Android and iOS  
-**Current baseline:** Milestone 209 CI preflight archive  
-**Current milestone in progress:** 209  
+**Current baseline:** M209 CI preflight archive, independently verified  
+**Current milestone in progress:** 210, Restore Compensation Platform Durability Audit  
 **Plan rule:** This file is the single project-control source of truth. Read it before starting every milestone and update it only after that milestone has been implemented, checked, and any discovered fix has been retested.
 
 ---
