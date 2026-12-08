@@ -97,6 +97,7 @@ void main() {
         home: AppSessionGate(
           credentials: credentials,
           session: session,
+          hasExistingProfileRegistry: () async => false,
           child: const Scaffold(body: Text('Dashboard')),
         ),
       ),
