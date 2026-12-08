@@ -112,4 +112,42 @@ class DurableJournalWriteCoordinatorTest {
             operations.calls
         )
     }
+    @Test
+    fun negativeWriteResultFailsClosedWithoutSync() {
+        val operations = FakeOperations(mutableListOf(-1))
+
+        assertThrows(IllegalStateException::class.java) {
+            DurableJournalWriteCoordinator(operations).append("abcd".toByteArray())
+        }
+
+        assertEquals(emptyList<Byte>(), operations.persisted)
+        assertEquals(listOf("write:0:4"), operations.calls)
+    }
+
+    @Test
+    fun emptyAppendIsRejectedBeforeAnyNativeOperation() {
+        val operations = FakeOperations(mutableListOf())
+
+        assertThrows(IllegalArgumentException::class.java) {
+            DurableJournalWriteCoordinator(operations).append(byteArrayOf())
+        }
+
+        assertEquals(emptyList<Byte>(), operations.persisted)
+        assertEquals(emptyList<String>(), operations.calls)
+    }
+
+    @Test
+    fun writeExceptionAfterPartialProgressPreservesPrefixAndSkipsSync() {
+        val operations = FakeOperations(
+            mutableListOf(2, IllegalStateException("Injected write failure"))
+        )
+
+        assertThrows(IllegalStateException::class.java) {
+            DurableJournalWriteCoordinator(operations).append("abcd".toByteArray())
+        }
+
+        assertEquals("ab", operations.persisted.toByteArray().decodeToString())
+        assertEquals(listOf("write:0:4", "write:2:2"), operations.calls)
+    }
+
 }
