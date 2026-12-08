@@ -88,8 +88,9 @@ A portable C++ test seam has been added under
 `tools/native_inspector_host_tests/restore_fault_injection_core.h` with
 injected journal and promotion operation interfaces.
 
-- Journal append exercises short writes, `EINTR`, zero-byte/error handling,
-  file-sync failure, directory-sync failure, and rejects unterminated records.
+- Journal append exercises short writes, `EINTR`, zero-byte writes, impossible
+  oversized write counts, partial-write errors, file-sync failure,
+  directory-sync failure, and rejects unterminated records.
   It deliberately preserves partial tails and does not attempt repair.
 - Promotion exercises the required ordering: sync source, exclusive
   destination creation, directory sync, source removal, and final directory
@@ -104,5 +105,9 @@ the production Kotlin or Swift filesystem implementations. It validates the
 protocol helper against fake operations, not Android/iOS kernel behavior,
 real concurrent processes, or power loss. Platform adapters still need to be
 connected to an equivalent seam and tested on their native toolchains.
-The host tests have been committed but have not yet been executed in this
-continuation. No test pass is claimed.
+The portable fault-core test and a separate targeted check for the two added
+write guards were compiled and executed locally with C++17; those targeted
+checks passed. The complete repository host-test runner, including the
+existing directory-inspector test, has not yet been run. No Android/iOS native
+compile, production-adapter fault injection, concurrent-writer test, or
+device-level power-loss result is claimed.
