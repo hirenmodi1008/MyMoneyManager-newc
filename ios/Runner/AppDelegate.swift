@@ -3,6 +3,37 @@ import UIKit
 import UserNotifications
 import Darwin
 
+
+// Injectable journal append coordinator. Production supplies Darwin operations;
+// host tests can inject short writes and sync failures.
+struct RestoreDurableJournalWriteCoordinator {
+  static func append(
+    _ data: Data,
+    write: (UnsafeRawPointer, Int) -> Int,
+    syncFile: () throws -> Void,
+    syncParentDirectory: () throws -> Void
+  ) throws {
+    guard !data.isEmpty else { return }
+    try data.withUnsafeBytes { raw in
+      guard let base = raw.baseAddress else { return }
+      var offset = 0
+      while offset < data.count {
+        let written = write(base.advanced(by: offset), data.count - offset)
+        if written < 0 {
+          if errno == EINTR { continue }
+          throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        if written == 0 || written > data.count - offset {
+          throw POSIXError(.EIO)
+        }
+        offset += written
+      }
+    }
+    try syncFile()
+    try syncParentDirectory()
+  }
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private struct HeldProfileReceiptsLock {
@@ -330,20 +361,19 @@ import Darwin
     return try body(journalURL)
   }
 
-  private func writeAll(_ data: Data, to fd: Int32) throws {
-    try data.withUnsafeBytes { raw in
-      guard let base = raw.baseAddress else { return }
-      var offset = 0
-      while offset < data.count {
-        let written = Darwin.write(fd, base.advanced(by: offset), data.count - offset)
-        if written < 0 {
-          if errno == EINTR { continue }
+  private func appendDurablyJournalBytes(_ data: Data, to fd: Int32, in directory: URL) throws {
+    try RestoreDurableJournalWriteCoordinator.append(
+      data,
+      write: { pointer, count in Darwin.write(fd, pointer, count) },
+      syncFile: {
+        guard fsync(fd) == 0 else {
           throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
-        if written == 0 { throw POSIXError(.EIO) }
-        offset += written
+      },
+      syncParentDirectory: {
+        try syncDirectory(directory)
       }
-    }
+    )
   }
 
   private func syncStagedFile(_ name: String) throws -> Bool {
@@ -493,9 +523,7 @@ import Darwin
       let fd = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(S_IRUSR | S_IWUSR))
       guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       defer { close(fd) }
-      try writeAll(data, to: fd)
-      guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-      try syncDirectory(try restoreStagingDirectory())
+      try appendDurablyJournalBytes(data, to: fd, in: try restoreStagingDirectory())
       return true
     }
   }
@@ -563,9 +591,7 @@ import Darwin
           NSLocalizedDescriptionKey: "Opened transaction journal changed identity"
         ])
       }
-      try writeAll(data, to: fd)
-      guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-      try syncDirectory(try restoreStagingDirectory())
+      try appendDurablyJournalBytes(data, to: fd, in: try restoreStagingDirectory())
       return true
     }
   }
