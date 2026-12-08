@@ -459,6 +459,11 @@ Milestone count is not a completion percentage. No feature is considered product
   `fsync`. This narrows path-substitution risk for each opened entry, but the
   recursive traversal remains path-based. Swift compile/runtime race tests
   remain unverified.
+- First PR-triggered CI attempt was observed as run `48023696244` and ended
+  in failure at the Dart formatting gate; dependent Android/iOS jobs were
+  skipped. GitHub connector returned no step details and the job-log endpoint
+  was unavailable, so the cause is not established. No platform build result
+  was produced. Treat this as a failed CI attempt, not a code-pass.
 - CI automation follow-up: `.github/workflows/flutter-ci.yml` now retains
   manual dispatch and also runs on pull requests targeting `main` when Flutter,
   Android/iOS, scripts, or native host-test paths change. This makes the existing
