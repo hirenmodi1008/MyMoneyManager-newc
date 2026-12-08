@@ -62,15 +62,25 @@ import Darwin
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
 
-    var lockInfo = stat()
-    guard fstat(fd, &lockInfo) == 0 else {
+    var openedLockInfo = stat()
+    guard fstat(fd, &openedLockInfo) == 0 else {
       let validationError = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
       close(fd)
       throw validationError
     }
-    guard (lockInfo.st_mode & S_IFMT) == S_IFREG else {
+    guard (openedLockInfo.st_mode & S_IFMT) == S_IFREG else {
       close(fd)
       throw POSIXError(.EINVAL)
+    }
+    var currentLockPathInfo = stat()
+    guard lstat(lockURL.path, &currentLockPathInfo) == 0,
+          (currentLockPathInfo.st_mode & S_IFMT) == S_IFREG,
+          currentLockPathInfo.st_dev == openedLockInfo.st_dev,
+          currentLockPathInfo.st_ino == openedLockInfo.st_ino else {
+      close(fd)
+      throw NSError(domain: "RestoreFilesystem", code: 58, userInfo: [
+        NSLocalizedDescriptionKey: "Profile transaction lock path changed identity"
+      ])
     }
 
     guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
