@@ -13,51 +13,17 @@ class _MemoryCredentialStore implements MasterCredentialStore {
   String? record;
 
   @override
-  Future<void> deleteRecord() async => record = null;
+  Future<void> deleteRecord() async {
+    record = null;
+  }
 
   @override
   Future<String?> readRecord() async => record;
 
   @override
-  Future<void> writeRecord(String value) async => record = value;
-  testWidgets('fresh install gate shows welcome setup instead of app lock',
-      (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AppSessionGate(
-          credentials: credentials,
-          session: session,
-          child: const Scaffold(body: Text('Dashboard')),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Welcome to My Money Manager'), findsOneWidget);
-    expect(find.text('Unlock to open your financial workspace.'),
-        findsNothing);
-  });
-
-  testWidgets('configured installation keeps the existing lock screen',
-      (tester) async {
-    await credentials.setMasterPassword('Existing-passphrase-2026');
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AppSessionGate(
-          credentials: credentials,
-          session: session,
-          child: const Scaffold(body: Text('Dashboard')),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('Unlock to open your financial workspace.'),
-        findsOneWidget);
-    expect(find.text('Welcome to My Money Manager'), findsNothing);
-  });
-
+  Future<void> writeRecord(String value) async {
+    record = value;
+  }
 }
 
 void main() {
@@ -101,14 +67,60 @@ void main() {
     session.dispose();
   });
 
+  testWidgets('fresh install gate shows welcome setup instead of app lock',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppSessionGate(
+          credentials: credentials,
+          session: session,
+          child: const Scaffold(body: Text('Dashboard')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to My Money Manager'), findsOneWidget);
+    expect(
+      find.text('Unlock to open your financial workspace.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('configured installation keeps the existing lock screen',
+      (tester) async {
+    await credentials.setMasterPassword('Existing-passphrase-2026');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppSessionGate(
+          credentials: credentials,
+          session: session,
+          child: const Scaffold(body: Text('Dashboard')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Unlock to open your financial workspace.'),
+      findsOneWidget,
+    );
+    expect(find.text('Welcome to My Money Manager'), findsNothing);
+  });
+
   testWidgets('first launch exposes editable password fields', (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
 
     expect(find.text('Welcome to My Money Manager'), findsOneWidget);
-    expect(find.byKey(const ValueKey('first-launch-master-password')),
-        findsOneWidget);
-    expect(find.byKey(const ValueKey('first-launch-confirm-password')),
-        findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('first-launch-master-password')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('first-launch-confirm-password')),
+      findsOneWidget,
+    );
 
     await tester.enterText(
       find.byKey(const ValueKey('first-launch-master-password')),
@@ -136,8 +148,13 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
     await tester.pump();
 
-    final field = tester.widget<TextField>(passwordField);
-    expect(field.controller?.text, 'First-passphrase-202');
+    final editable = tester.widget<EditableText>(
+      find.descendant(
+        of: passwordField,
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(editable.controller.text, 'First-passphrase-202');
   });
 
   testWidgets('mismatched passwords are rejected without saving a credential',
