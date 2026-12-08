@@ -2,7 +2,7 @@ workflows:
   my-money-manager-github-token-diagnostic:
     name: My Money Manager - GitHub token diagnostic (no app build)
     max_build_duration: 10
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
 
     environment:
       groups:
