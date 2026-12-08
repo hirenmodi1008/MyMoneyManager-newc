@@ -29,10 +29,12 @@ class NativeDurableJournalTests(unittest.TestCase):
         source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
         lock_section = source[source.index("private fun withJournalLock"):source.index("private fun createDurableJournal")]
         self.assertIn("OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW", lock_section)
-        self.assertIn("Os.fstat(lockFd)", lock_section)
+        self.assertIn("FileOutputStream(lockFd).use", lock_section)
+        self.assertIn("Os.fstat(lockStream.fd)", lock_section)
         self.assertIn("(lockStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG", lock_section)
-        self.assertIn("Os.close(lockFd)", lock_section)
+        self.assertNotIn("Os.close(lockFd)", lock_section)
         self.assertIn("lockStream.channel.lock()", lock_section)
+        self.assertLess(lock_section.index("FileOutputStream(lockFd).use"), lock_section.index("Os.fstat(lockStream.fd)"))
 
     def test_ios_journal_lock_validates_open_descriptor_as_regular_file(self):
         source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
