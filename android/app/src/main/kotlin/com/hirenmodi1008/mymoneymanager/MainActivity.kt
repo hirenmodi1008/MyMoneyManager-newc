@@ -336,8 +336,20 @@ class MainActivity : FlutterActivity() {
         if (!isRegularFileNoFollow(file)) {
             throw IllegalStateException("Staged file is missing or unsafe")
         }
+        val pathStat = Os.lstat(file.path)
+        if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+            throw IllegalStateException("Staged file is missing or unsafe")
+        }
         val fd = Os.open(file.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
-        FileInputStream(fd).use { input -> input.fd.sync() }
+        FileInputStream(fd).use { input ->
+            val openedStat = Os.fstat(input.fd)
+            if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                openedStat.st_dev != pathStat.st_dev ||
+                openedStat.st_ino != pathStat.st_ino) {
+                throw IllegalStateException("Opened staged file changed identity")
+            }
+            input.fd.sync()
+        }
         syncDirectory(directory)
         return true
     }
