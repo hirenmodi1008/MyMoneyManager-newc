@@ -274,58 +274,61 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    private inner class AndroidPromotionFileOperations : PromotionFileOperations {
+        override fun inspectRegularFile(path: String): PromotionFileIdentity {
+            val stat = Os.lstat(path)
+            if ((stat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+                throw IllegalArgumentException("Staged entry must be a regular file")
+            }
+            return PromotionFileIdentity(stat.st_dev, stat.st_ino)
+        }
+
+        override fun openAndSyncRegularFile(path: String): PromotionFileIdentity {
+            val fd = Os.open(
+                path,
+                OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW,
+                0
+            )
+            FileInputStream(fd).use { input ->
+                val stat = Os.fstat(input.fd)
+                if ((stat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+                    throw IllegalStateException("Opened staged source is not a regular file")
+                }
+                input.fd.sync()
+                return PromotionFileIdentity(stat.st_dev, stat.st_ino)
+            }
+        }
+
+        override fun createExclusiveLink(sourcePath: String, destinationPath: String) {
+            // link() creates the destination atomically only when it is absent.
+            Os.link(sourcePath, destinationPath)
+        }
+
+        override fun syncDirectory(directoryPath: String) {
+            this@MainActivity.syncDirectory(File(directoryPath))
+        }
+
+        override fun unlinkIfIdentityMatches(
+            path: String,
+            expected: PromotionFileIdentity
+        ) {
+            val current = inspectRegularFile(path)
+            check(current == expected) { "Staged source changed before unlink" }
+            Os.unlink(path)
+        }
+    }
+
     private fun promoteStagedFile(sourceName: String, destinationName: String): Boolean {
         val directory = stagingDirectory()
         val source = safeChild(directory, sourceName, ".stage")
         val destination = safeChild(directory, destinationName, ".ready")
-        if (!isRegularFileNoFollow(source)) {
-            throw IllegalArgumentException("Staged source must be a regular file")
-        }
-        if (destination.exists() || runCatching { Os.lstat(destination.path) }.isSuccess) {
-            throw IllegalStateException("Destination already exists")
-        }
-
-        val sourceStat = Os.lstat(source.path)
-        if ((sourceStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
-            throw IllegalArgumentException("Staged source must be a regular file")
-        }
-        val sourceFd = Os.open(
+        StagedPromotionCoordinator(AndroidPromotionFileOperations()).promote(
             source.path,
-            OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW,
-            0
+            destination.path,
+            directory.path
         )
-        FileInputStream(sourceFd).use { input ->
-            val openedStat = Os.fstat(input.fd)
-            if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                openedStat.st_dev != sourceStat.st_dev ||
-                openedStat.st_ino != sourceStat.st_ino) {
-                throw IllegalStateException("Opened staged source changed identity")
-            }
-            input.fd.sync()
-            // link() atomically creates destination only if absent. It is limited
-            // to regular files on the same filesystem and is not advertised as rename.
-            Os.link(source.path, destination.path)
-            val destinationStat = Os.lstat(destination.path)
-            if ((destinationStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                destinationStat.st_dev != openedStat.st_dev ||
-                destinationStat.st_ino != openedStat.st_ino) {
-                throw IllegalStateException("Promoted destination does not match staged source")
-            }
-            syncDirectory(directory)
-            val currentSourceStat = Os.lstat(source.path)
-            if ((currentSourceStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                currentSourceStat.st_dev != openedStat.st_dev ||
-                currentSourceStat.st_ino != openedStat.st_ino) {
-                throw IllegalStateException("Staged source changed before unlink")
-            }
-            if (!source.delete()) {
-                throw IOException("Unable to remove promoted staging source")
-            }
-            syncDirectory(directory)
-        }
         return true
     }
-
 
     private fun syncStagedFile(name: String): Boolean {
         if (!Regex("^[A-Za-z0-9_-]{1,120}\\.stage$").matches(name)) {
