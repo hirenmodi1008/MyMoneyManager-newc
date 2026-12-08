@@ -80,3 +80,29 @@ prove runtime filesystem behavior or physical power-loss durability.
 - iOS now validates the opened staged-source descriptor against the inspected path, rechecks the source path immediately before `renamex_np(RENAME_EXCL)`, and verifies that the resulting destination is the same regular-file inode as the pinned descriptor before syncing the directory.
 - Source-contract regression checks were added for both platform paths. Android implementation: `cabf84849626ddbb37beae8759c6923f3e47588b`; iOS implementation: `34c8cdb5fd60e4cf3fb9e3940f8ab8d2b33f2d5f`; tests: `0e2fb5d6c527a2e2f2b8ac895e8b68b2b07a7ee0`.
 - These checks reduce path/descriptor substitution risk but do not constitute deterministic race testing or prove behavior under concurrent hostile filesystem mutation. The platform promotion calls remain path-based, and native compilation/runtime fault injection/device validation are still required before destructive restore can be enabled.
+
+
+## Deterministic fault-injection foundation (M210 continuation)
+
+A portable C++ test seam has been added under
+`tools/native_inspector_host_tests/restore_fault_injection_core.h` with
+injected journal and promotion operation interfaces.
+
+- Journal append exercises short writes, `EINTR`, zero-byte/error handling,
+  file-sync failure, directory-sync failure, and rejects unterminated records.
+  It deliberately preserves partial tails and does not attempt repair.
+- Promotion exercises the required ordering: sync source, exclusive
+  destination creation, directory sync, source removal, and final directory
+  sync. Each of the five operation boundaries can be failed independently,
+  and the fake filesystem state is checked after each interruption.
+- The host runner now compiles and runs both the existing directory-inspector
+  test and the new fault-injection test.
+
+**Important integration boundary:** this is a deterministic host-test
+foundation for the durability protocol, not yet an injected syscall layer in
+the production Kotlin or Swift filesystem implementations. It validates the
+protocol helper against fake operations, not Android/iOS kernel behavior,
+real concurrent processes, or power loss. Platform adapters still need to be
+connected to an equivalent seam and tested on their native toolchains.
+The host tests have been committed but have not yet been executed in this
+continuation. No test pass is claimed.
