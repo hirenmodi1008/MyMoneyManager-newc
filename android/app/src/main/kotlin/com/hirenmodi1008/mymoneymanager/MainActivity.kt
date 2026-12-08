@@ -379,6 +379,16 @@ class MainActivity : FlutterActivity() {
             OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW,
             0x180
         )
+        val lockStat = try {
+            Os.fstat(lockFd)
+        } catch (error: Exception) {
+            Os.close(lockFd)
+            throw error
+        }
+        if ((lockStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+            Os.close(lockFd)
+            throw IllegalStateException("Transaction journal lock is not a regular file")
+        }
         FileOutputStream(lockFd).use { lockStream ->
             lockStream.channel.lock().use {
                 return action(journalFile(directory, name))
