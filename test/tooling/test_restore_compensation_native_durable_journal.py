@@ -70,6 +70,28 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertLess(append_section.index("output.fd.sync()"), append_section.index("syncDirectory(directory)"))
         self.assertIn("FileOutputStream(fd).use", append_section)
 
+    def test_android_append_validates_opened_descriptor_identity(self):
+        source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
+        start = source.index("private fun appendDurableJournal")
+        end = source.index("private fun readDurableJournal", start)
+        section = source[start:end]
+        self.assertIn("Os.lstat(journal.path)", section)
+        self.assertIn("Os.fstat(fd)", section)
+        self.assertIn("openedStat.st_dev != journalStat.st_dev", section)
+        self.assertIn("openedStat.st_ino != journalStat.st_ino", section)
+        self.assertIn("Opened transaction journal changed identity", section)
+
+    def test_ios_append_validates_opened_descriptor_identity(self):
+        source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        start = source.index("private func appendDurableJournal")
+        end = source.index("private func readDurableJournal", start)
+        section = source[start:end]
+        self.assertIn("lstat(url.path, &info)", section)
+        self.assertIn("fstat(fd, &openedInfo)", section)
+        self.assertIn("openedInfo.st_dev == info.st_dev", section)
+        self.assertIn("openedInfo.st_ino == info.st_ino", section)
+        self.assertIn("Opened transaction journal changed identity", section)
+
     def test_append_failure_paths_do_not_truncate_or_delete_journal(self):
         android = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
         ios = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
