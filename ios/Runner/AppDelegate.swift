@@ -88,6 +88,17 @@ import Darwin
       close(fd)
       throw lockError
     }
+    var lockedPathInfo = stat()
+    guard lstat(lockURL.path, &lockedPathInfo) == 0,
+          (lockedPathInfo.st_mode & S_IFMT) == S_IFREG,
+          lockedPathInfo.st_dev == openedLockInfo.st_dev,
+          lockedPathInfo.st_ino == openedLockInfo.st_ino else {
+      _ = flock(fd, LOCK_UN)
+      close(fd)
+      throw NSError(domain: "RestoreFilesystem", code: 59, userInfo: [
+        NSLocalizedDescriptionKey: "Profile transaction lock path changed while acquiring lock"
+      ])
+    }
 
     do {
       try syncDirectory(directory)
