@@ -176,7 +176,7 @@ class NativeDurableJournalTests(unittest.TestCase):
     def test_ios_journal_read_validates_opened_descriptor_identity(self):
         source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
         start = source.index("private func readDurableJournal")
-        end = source.index("private func inspectStagedPromotion", start)
+        end = source.index("override func application(", start)
         section = source[start:end]
         self.assertIn("lstat(url.path, &info)", section)
         self.assertIn("fstat(fd, &openedInfo)", section)
