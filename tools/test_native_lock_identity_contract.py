@@ -1,0 +1,52 @@
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+ANDROID = ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt"
+IOS = ROOT / "ios/Runner/AppDelegate.swift"
+
+
+class NativeLockIdentityContractTests(unittest.TestCase):
+    def test_android_journal_lock_binds_descriptor_to_path_before_and_after_lock(self):
+        source = ANDROID.read_text(encoding="utf-8")
+        start = source.index("private fun withJournalLock")
+        end = source.index("private fun createDurableJournal", start)
+        block = source[start:end]
+        self.assertIn("Os.fstat(lockStream.fd)", block)
+        self.assertGreaterEqual(block.count("Os.lstat(lock.path)"), 2)
+        self.assertIn("currentPathStat.st_dev != openedStat.st_dev", block)
+        self.assertIn("lockedPathStat.st_ino != openedStat.st_ino", block)
+
+    def test_android_profile_lock_binds_descriptor_to_path(self):
+        source = ANDROID.read_text(encoding="utf-8")
+        start = source.index("private fun acquireProfileTransactionLock")
+        end = source.index("private fun releaseProfileTransactionLock", start)
+        block = source[start:end]
+        self.assertIn("Os.fstat(lockFd)", block)
+        self.assertIn("Os.lstat(lockFile.path)", block)
+        self.assertIn("pathStat.st_dev != lockStat.st_dev", block)
+        self.assertIn("pathStat.st_ino != lockStat.st_ino", block)
+
+    def test_ios_journal_lock_binds_descriptor_to_path_before_and_after_lock(self):
+        source = IOS.read_text(encoding="utf-8")
+        start = source.index("private func withJournalLock")
+        end = source.index("private func writeAll", start)
+        block = source[start:end]
+        self.assertIn("fstat(lockFD, &openedLockInfo)", block)
+        self.assertGreaterEqual(block.count("lstat(lockURL.path"), 2)
+        self.assertIn("currentPathInfo.st_dev == openedLockInfo.st_dev", block)
+        self.assertIn("lockedPathInfo.st_ino == openedLockInfo.st_ino", block)
+
+    def test_ios_profile_lock_binds_descriptor_to_path(self):
+        source = IOS.read_text(encoding="utf-8")
+        start = source.index("private func acquireProfileReceiptsTransactionLock")
+        end = source.index("private func releaseProfileReceiptsTransactionLock", start)
+        block = source[start:end]
+        self.assertIn("fstat(fd, &openedLockInfo)", block)
+        self.assertIn("lstat(lockURL.path, &currentLockPathInfo)", block)
+        self.assertIn("currentLockPathInfo.st_dev == openedLockInfo.st_dev", block)
+        self.assertIn("currentLockPathInfo.st_ino == openedLockInfo.st_ino", block)
+
+
+if __name__ == "__main__":
+    unittest.main()
