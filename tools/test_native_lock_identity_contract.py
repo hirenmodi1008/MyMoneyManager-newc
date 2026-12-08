@@ -26,6 +26,8 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertIn("Os.lstat(lockFile.path)", block)
         self.assertIn("pathStat.st_dev != lockStat.st_dev", block)
         self.assertIn("pathStat.st_ino != lockStat.st_ino", block)
+        self.assertIn("Os.lstat(lockFile.path)", block)
+        self.assertIn("lockedPathStat.st_ino != lockStat.st_ino", block)
 
     def test_ios_journal_lock_binds_descriptor_to_path_before_and_after_lock(self):
         source = IOS.read_text(encoding="utf-8")
@@ -46,6 +48,8 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertIn("lstat(lockURL.path, &currentLockPathInfo)", block)
         self.assertIn("currentLockPathInfo.st_dev == openedLockInfo.st_dev", block)
         self.assertIn("currentLockPathInfo.st_ino == openedLockInfo.st_ino", block)
+        self.assertIn("lstat(lockURL.path, &lockedPathInfo)", block)
+        self.assertIn("lockedPathInfo.st_ino == openedLockInfo.st_ino", block)
 
 
 if __name__ == "__main__":
