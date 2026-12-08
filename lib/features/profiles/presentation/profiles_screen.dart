@@ -188,7 +188,10 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
         SnackBar(content: Text('${profile.name} profile created and opened.')),
       );
       if (GoRouterState.of(context).uri.queryParameters['firstRun'] == '1') {
-        context.go('/dashboard');
+        // The first-run recovery step is deliberately explicit. It restores
+        // only the registry key today; the screen must not imply profile DB
+        // keys are covered by this recovery mechanism.
+        context.go('/security/recovery?firstRun=1');
       }
     } catch (error) {
       if (!mounted) return;
