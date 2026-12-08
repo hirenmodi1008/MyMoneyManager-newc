@@ -269,15 +269,44 @@ class MainActivity : FlutterActivity() {
             throw IllegalStateException("Destination already exists")
         }
 
-        FileInputStream(source).use { it.fd.sync() }
-        // link() atomically creates destination only if absent. It is limited
-        // to regular files on the same filesystem and is not advertised as rename.
-        Os.link(source.path, destination.path)
-        syncDirectory(directory)
-        if (!source.delete()) {
-            throw IOException("Unable to remove promoted staging source")
+        val sourceStat = Os.lstat(source.path)
+        if ((sourceStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+            throw IllegalArgumentException("Staged source must be a regular file")
         }
-        syncDirectory(directory)
+        val sourceFd = Os.open(
+            source.path,
+            OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW,
+            0
+        )
+        FileInputStream(sourceFd).use { input ->
+            val openedStat = Os.fstat(input.fd)
+            if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                openedStat.st_dev != sourceStat.st_dev ||
+                openedStat.st_ino != sourceStat.st_ino) {
+                throw IllegalStateException("Opened staged source changed identity")
+            }
+            input.fd.sync()
+            // link() atomically creates destination only if absent. It is limited
+            // to regular files on the same filesystem and is not advertised as rename.
+            Os.link(source.path, destination.path)
+            val destinationStat = Os.lstat(destination.path)
+            if ((destinationStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                destinationStat.st_dev != openedStat.st_dev ||
+                destinationStat.st_ino != openedStat.st_ino) {
+                throw IllegalStateException("Promoted destination does not match staged source")
+            }
+            syncDirectory(directory)
+            val currentSourceStat = Os.lstat(source.path)
+            if ((currentSourceStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                currentSourceStat.st_dev != openedStat.st_dev ||
+                currentSourceStat.st_ino != openedStat.st_ino) {
+                throw IllegalStateException("Staged source changed before unlink")
+            }
+            if (!source.delete()) {
+                throw IOException("Unable to remove promoted staging source")
+            }
+            syncDirectory(directory)
+        }
         return true
     }
 
