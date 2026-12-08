@@ -44,13 +44,27 @@ jobs:
           cache: true
       - name: Resolve Flutter dependencies
         run: flutter pub get
-      - name: Verify Dart formatting
+      - name: Verify Dart formatting with retained diagnostics
+        id: dart_format
         run: |
           FORMAT_PATHS=(lib test)
           if [ -d integration_test ]; then
             FORMAT_PATHS+=(integration_test)
           fi
-          dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}"
+          set +e
+          dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}" > "$RUNNER_TEMP/dart-format.log" 2>&1
+          FORMAT_EXIT=$?
+          cat "$RUNNER_TEMP/dart-format.log"
+          printf '\\nformatter_exit_code=%s\\n' "$FORMAT_EXIT" >> "$RUNNER_TEMP/dart-format.log"
+          exit "$FORMAT_EXIT"
+      - name: Upload formatter diagnostics
+        if: always() && steps.dart_format.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dart-format-diagnostics
+          path: ${{ runner.temp }}/dart-format.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Publish exact source revision
         id: source
         run: echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
