@@ -349,6 +349,15 @@ import Darwin
       let fd = open(url.path, O_RDONLY | O_NOFOLLOW)
       guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       defer { close(fd) }
+      var openedInfo = stat()
+      guard fstat(fd, &openedInfo) == 0,
+            (openedInfo.st_mode & S_IFMT) == S_IFREG,
+            openedInfo.st_dev == info.st_dev,
+            openedInfo.st_ino == info.st_ino else {
+        throw NSError(domain: "RestoreFilesystem", code: 45, userInfo: [
+          NSLocalizedDescriptionKey: "Receipt file changed identity before sync"
+        ])
+      }
       guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       return
     }
@@ -370,6 +379,15 @@ import Darwin
       let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
       guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       defer { close(fd) }
+      var openedInfo = stat()
+      guard fstat(fd, &openedInfo) == 0,
+            (openedInfo.st_mode & S_IFMT) == S_IFDIR,
+            openedInfo.st_dev == info.st_dev,
+            openedInfo.st_ino == info.st_ino else {
+        throw NSError(domain: "RestoreFilesystem", code: 46, userInfo: [
+          NSLocalizedDescriptionKey: "Receipt directory changed identity before sync"
+        ])
+      }
       guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       return
     }
