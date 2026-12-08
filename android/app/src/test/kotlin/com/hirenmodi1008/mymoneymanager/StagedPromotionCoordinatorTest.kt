@@ -109,7 +109,19 @@ class StagedPromotionCoordinatorTest {
 
         assertFalse(operations.entries.containsKey(source))
         assertEquals(identity, operations.entries[destination])
-        assertTrue(operations.calls.none { it.startsWith("link:") && it.contains("rollback") })
+        assertEquals(
+            listOf(
+                "inspect:$source",
+                "open-sync:$source",
+                "link:$destination",
+                "inspect:$destination",
+                "sync:$directory",
+                "inspect:$source",
+                "unlink:$source",
+                "sync:$directory"
+            ),
+            operations.calls
+        )
     }
 
     @Test
