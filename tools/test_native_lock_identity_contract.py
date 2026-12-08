@@ -3,6 +3,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 ANDROID = ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt"
+ANDROID_PROMOTION = ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/StagedPromotionCoordinator.kt"
 IOS = ROOT / "ios/Runner/AppDelegate.swift"
 
 
@@ -26,13 +27,12 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertIn("Os.lstat(lockFile.path)", block)
         self.assertIn("pathStat.st_dev != lockStat.st_dev", block)
         self.assertIn("pathStat.st_ino != lockStat.st_ino", block)
-        self.assertIn("Os.lstat(lockFile.path)", block)
         self.assertIn("lockedPathStat.st_ino != lockStat.st_ino", block)
 
     def test_ios_journal_lock_binds_descriptor_to_path_before_and_after_lock(self):
         source = IOS.read_text(encoding="utf-8")
         start = source.index("private func withJournalLock")
-        end = source.index("private func writeAll", start)
+        end = source.index("private func appendDurablyJournalBytes", start)
         block = source[start:end]
         self.assertIn("fstat(lockFD, &openedLockInfo)", block)
         self.assertGreaterEqual(block.count("lstat(lockURL.path"), 2)
@@ -73,24 +73,33 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertIn("openedInfo.st_ino == info.st_ino", block)
         self.assertLess(block.index("fstat(fd, &openedInfo)"), block.index("fsync(fd)"))
 
-    def test_android_promotion_preserves_hard_link_sync_unlink_sync_order(self):
-        source = ANDROID.read_text(encoding="utf-8")
-        start = source.index("private fun promoteStagedFile")
-        end = source.index("private fun syncStagedFile", start)
-        block = source[start:end]
-        operations = [
-            "input.fd.sync()",
-            "Os.link(source.path, destination.path)",
-            "Os.lstat(destination.path)",
-            "syncDirectory(directory)",
-            "Os.lstat(source.path)",
-            "source.delete()",
-            "syncDirectory(directory)",
+    def test_android_promotion_adapter_is_wired_to_durable_coordinator(self):
+        activity = ANDROID.read_text(encoding="utf-8")
+        adapter_start = activity.index("private inner class AndroidPromotionFileOperations")
+        adapter_end = activity.index("private fun promoteStagedFile", adapter_start)
+        adapter = activity[adapter_start:adapter_end]
+        promote_start = adapter_end
+        promote_end = activity.index("private fun syncStagedFile", promote_start)
+        promote = activity[promote_start:promote_end]
+        coordinator = ANDROID_PROMOTION.read_text(encoding="utf-8")
+
+        self.assertIn("StagedPromotionCoordinator(AndroidPromotionFileOperations()).promote(", promote)
+        self.assertIn("Os.fstat(input.fd)", adapter)
+        self.assertIn("Os.link(sourcePath, destinationPath)", adapter)
+        self.assertIn("Os.unlink(path)", adapter)
+        self.assertIn("this@MainActivity.syncDirectory(File(directoryPath))", adapter)
+        sequence = [
+            "operations.inspectRegularFile(sourcePath)",
+            "operations.openAndSyncRegularFile(sourcePath)",
+            "operations.createExclusiveLink(sourcePath, destinationPath)",
+            "operations.inspectRegularFile(destinationPath)",
+            "operations.syncDirectory(directoryPath)",
+            "operations.unlinkIfIdentityMatches(sourcePath, openedSource)",
+            "operations.syncDirectory(directoryPath)",
         ]
-        positions = [block.index(operation) for operation in operations]
+        positions = [coordinator.index(operation) for operation in sequence]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("openedStat.st_ino != sourceStat.st_ino", block)
-        self.assertIn("destinationStat.st_ino != openedStat.st_ino", block)
+        self.assertIn("check(current == expected)", adapter)
 
     def test_ios_promotion_uses_exclusive_rename_and_verifies_promoted_inode(self):
         source = IOS.read_text(encoding="utf-8")
