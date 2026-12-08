@@ -343,6 +343,12 @@ class MainActivity : FlutterActivity() {
                 }
                 val fd = Os.open(entry.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
                 try {
+                    val openedStat = Os.fstat(fd)
+                    if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                        openedStat.st_dev != stat.st_dev ||
+                        openedStat.st_ino != stat.st_ino) {
+                        throw IllegalStateException("Receipt file changed identity before sync")
+                    }
                     Os.fsync(fd)
                 } finally {
                     Os.close(fd)
@@ -361,6 +367,12 @@ class MainActivity : FlutterActivity() {
                     0
                 )
                 try {
+                    val openedStat = Os.fstat(fd)
+                    if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFDIR ||
+                        openedStat.st_dev != stat.st_dev ||
+                        openedStat.st_ino != stat.st_ino) {
+                        throw IllegalStateException("Receipt directory changed identity before sync")
+                    }
                     Os.fsync(fd)
                 } finally {
                     Os.close(fd)
