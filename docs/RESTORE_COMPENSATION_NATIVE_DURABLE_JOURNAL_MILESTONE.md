@@ -82,6 +82,19 @@ prove runtime filesystem behavior or physical power-loss durability.
 - These checks reduce path/descriptor substitution risk but do not constitute deterministic race testing or prove behavior under concurrent hostile filesystem mutation. The platform promotion calls remain path-based, and native compilation/runtime fault injection/device validation are still required before destructive restore can be enabled.
 
 
+## iOS extracted receipt-tree descriptor identity follow-up
+
+The iOS receipt-tree sync walk previously used `lstat` to classify each
+entry and then opened the path with `O_NOFOLLOW` before `fsync`, but did not
+compare the opened descriptor's identity to the earlier path inspection.
+The file and directory branches now call `fstat` after open and require the
+opened descriptor to match the inspected entry's type, device, and inode
+before syncing it. This rejects a path substitution between inspection and
+open for the individual entry. It does not make the recursive path-based
+enumeration immune to all concurrent namespace mutation; a descriptor-relative
+tree walk and native race tests remain future work. Swift compilation and
+runtime testing have not been run.
+
 ## Deterministic fault-injection foundation (M210 continuation)
 
 A portable C++ test seam has been added under
