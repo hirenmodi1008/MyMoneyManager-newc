@@ -457,21 +457,17 @@ class MainActivity : FlutterActivity() {
                 throw IllegalArgumentException("Invalid journal snapshot")
             }
             val fd = Os.open(journal.path, OsConstants.O_WRONLY or OsConstants.O_APPEND or OsConstants.O_NOFOLLOW, 0)
-            try {
-                val openedStat = Os.fstat(fd)
+            FileOutputStream(fd).use { output ->
+                val openedStat = Os.fstat(output.fd)
                 if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
                     openedStat.st_dev != journalStat.st_dev ||
                     openedStat.st_ino != journalStat.st_ino) {
                     throw IllegalStateException("Opened transaction journal changed identity")
                 }
-                FileOutputStream(fd).use { output ->
-                    output.write(bytes)
-                    output.fd.sync()
-                }
-                syncDirectory(directory)
-            } catch (error: Exception) {
-                throw error
+                output.write(bytes)
+                output.fd.sync()
             }
+            syncDirectory(directory)
             true
         } as Boolean
     }
