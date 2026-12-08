@@ -4,34 +4,34 @@
     "app-debug.apk"
   ],
   "artifact_urls": {
-    "Runner.app.zip": "https://api.codemagic.io/artifacts/a95d71fd-2414-47ab-b3a3-972aa5b3e95c/cf1e3908-bb74-45a8-abbb-99410713fe50/Runner.app.zip",
-    "app-debug.apk": "https://api.codemagic.io/artifacts/5e888fc1-6f00-4b95-a4d3-c85912dbc9ed/21a6afe9-b98f-4516-a9eb-5971bdc299b6/app-debug.apk"
+    "Runner.app.zip": "https://api.codemagic.io/artifacts/eb7c4afa-cfb0-42c0-91c2-f4353748f1fe/36a5517a-b039-4ad6-a642-3ae6d0d457aa/Runner.app.zip",
+    "app-debug.apk": "https://api.codemagic.io/artifacts/61b050ea-3bda-4ec4-a212-4f3dc48c3764/8b28baa1-33c6-4bb8-bf34-cb77b2406871/app-debug.apk"
   },
   "artifacts": [
     {
-      "md5": "4485d3af198a56dad2e809970e95db78",
+      "md5": "d34a15b6a4a270f7021ba9b3a2e16c6e",
       "name": "Runner.app.zip",
       "type": "app",
-      "url": "https://api.codemagic.io/artifacts/a95d71fd-2414-47ab-b3a3-972aa5b3e95c/cf1e3908-bb74-45a8-abbb-99410713fe50/Runner.app.zip"
+      "url": "https://api.codemagic.io/artifacts/eb7c4afa-cfb0-42c0-91c2-f4353748f1fe/36a5517a-b039-4ad6-a642-3ae6d0d457aa/Runner.app.zip"
     },
     {
-      "md5": "f8a5e4280a78c239abde46292a4be12b",
+      "md5": "82bbdecaf7a71409e0247383e7301994",
       "name": "app-debug.apk",
       "type": "apk",
-      "url": "https://api.codemagic.io/artifacts/5e888fc1-6f00-4b95-a4d3-c85912dbc9ed/21a6afe9-b98f-4516-a9eb-5971bdc299b6/app-debug.apk"
+      "url": "https://api.codemagic.io/artifacts/61b050ea-3bda-4ec4-a212-4f3dc48c3764/8b28baa1-33c6-4bb8-bf34-cb77b2406871/app-debug.apk"
     }
   ],
   "artifacts_complete": true,
-  "branch": "main",
-  "build_id": "6b17b5e9519fdb66d5c59946",
-  "build_number": "7",
+  "branch": "m210-native-fault-injection-foundation",
+  "build_id": "6b17d753519fdb66d5c5a792",
+  "build_number": "8",
   "build_steps_succeeded": true,
-  "build_url": "https://codemagic.io/app/6b16ccbb43ed13614e5b0714/build/6b17b5e9519fdb66d5c59946",
-  "commit": "ddfa4f44dcbdd1eff3b3b5934be6a6449cdd9c7e",
+  "build_url": "https://codemagic.io/app/6b16ccbb43ed13614e5b0714/build/6b17d753519fdb66d5c5a792",
+  "commit": "74c7abb118e989c10ba0e3700eb5257d9e8960a6",
   "failure_reasons": [],
   "project_id": "6b16ccbb43ed13614e5b0714",
   "provider": "Codemagic",
-  "reported_at_utc": "2026-12-08T07:58:56.778659+00:00",
+  "reported_at_utc": "2026-12-08T10:23:54.255012+00:00",
   "repository": "hirenmodi1008/MyMoneyManager",
   "status": "success",
   "workflow": "My Money Manager - Flutter checks, Android APK and iOS Simulator"
