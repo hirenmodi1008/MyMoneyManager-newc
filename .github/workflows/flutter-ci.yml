@@ -117,13 +117,37 @@ jobs:
           flutter-version: '3.38.5'
           channel: stable
           cache: true
-      - name: Verify toolchain
+      - name: Capture Android toolchain, host tests, Flutter checks and build
+        shell: bash
         run: |
-          flutter --version
-          dart --version
-          java -version
-      - name: Run Flutter checks and Android build
-        run: bash ./scripts/verify_flutter.sh --android
+          set +e
+          LOG="$RUNNER_TEMP/android-ci-diagnostics.log"
+          {
+            echo "=== Revision ==="
+            git rev-parse HEAD
+            echo "=== Flutter ==="
+            flutter --version
+            echo "=== Dart ==="
+            dart --version
+            echo "=== Java ==="
+            java -version
+            echo "=== Android SDK environment ==="
+            printf 'ANDROID_SDK_ROOT=%s\\nANDROID_HOME=%s\\n' "${ANDROID_SDK_ROOT:-}" "${ANDROID_HOME:-}"
+            echo "=== Full Android verification ==="
+            bash ./scripts/verify_flutter.sh --android
+          } > "$LOG" 2>&1
+          STATUS=$?
+          echo "android_verification_exit_code=$STATUS" >> "$LOG"
+          cat "$LOG"
+          exit "$STATUS"
+      - name: Upload Android diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-ci-diagnostics
+          path: ${{ runner.temp }}/android-ci-diagnostics.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload Android debug APK
         if: success()
         uses: actions/upload-artifact@v4
@@ -146,14 +170,37 @@ jobs:
           flutter-version: '3.38.5'
           channel: stable
           cache: true
-      - name: Verify toolchain
+      - name: Capture iOS toolchain, host tests, Flutter checks and build
+        shell: bash
         run: |
-          flutter --version
-          dart --version
-          xcodebuild -version
-          pod --version
-      - name: Run Flutter checks and iOS simulator build
-        run: bash ./scripts/verify_flutter.sh --ios
+          set +e
+          LOG="$RUNNER_TEMP/ios-ci-diagnostics.log"
+          {
+            echo "=== Revision ==="
+            git rev-parse HEAD
+            echo "=== Flutter ==="
+            flutter --version
+            echo "=== Dart ==="
+            dart --version
+            echo "=== Xcode ==="
+            xcodebuild -version
+            echo "=== CocoaPods ==="
+            pod --version
+            echo "=== Full iOS verification ==="
+            bash ./scripts/verify_flutter.sh --ios
+          } > "$LOG" 2>&1
+          STATUS=$?
+          echo "ios_verification_exit_code=$STATUS" >> "$LOG"
+          cat "$LOG"
+          exit "$STATUS"
+      - name: Upload iOS diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ci-diagnostics
+          path: ${{ runner.temp }}/ios-ci-diagnostics.log
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload iOS simulator app
         if: success()
         uses: actions/upload-artifact@v4
