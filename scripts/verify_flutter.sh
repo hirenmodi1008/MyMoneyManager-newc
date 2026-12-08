@@ -36,13 +36,14 @@ fi
 echo "Running native lock identity source contract tests."
 python3 -m unittest tools/test_native_lock_identity_contract.py
 
-if [ "$(uname -s)" = "Darwin" ]; then
-  if ! command -v swiftc >/dev/null 2>&1; then
-    echo "Swift compiler is required for iOS journal fault-injection host tests." >&2
-    exit 12
-  fi
-  echo "Running iOS production journal coordinator fault-injection tests."
+if command -v swiftc >/dev/null 2>&1; then
+  echo "Running portable Swift production journal coordinator fault-injection tests."
   bash "$ROOT_DIR/tools/ios_journal_host_tests/run_host_tests.sh"
+elif [ "$(uname -s)" = "Darwin" ]; then
+  echo "Swift compiler is required for iOS journal fault-injection host tests." >&2
+  exit 12
+else
+  echo "Swift compiler unavailable; skipping portable Swift host tests on this non-Apple host."
 fi
 
 flutter pub get
