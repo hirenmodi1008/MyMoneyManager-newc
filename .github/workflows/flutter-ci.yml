@@ -45,7 +45,12 @@ jobs:
       - name: Resolve Flutter dependencies
         run: flutter pub get
       - name: Verify Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test integration_test
+        run: |
+          FORMAT_PATHS=(lib test)
+          if [ -d integration_test ]; then
+            FORMAT_PATHS+=(integration_test)
+          fi
+          dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}"
       - name: Publish exact source revision
         id: source
         run: echo "commit_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
