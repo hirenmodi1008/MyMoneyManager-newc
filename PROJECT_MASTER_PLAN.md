@@ -448,6 +448,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - The portable fault harness remains separate from production Kotlin/Swift
   syscall paths. No production-adapter fault injection, Android/iOS native
   compilation, device interruption, or power-loss result is claimed.
+- Android receipt-tree durability follow-up: after `Os.lstat` classifies
+  each extracted file/directory and the path is opened with `O_NOFOLLOW`,
+  `Os.fstat` now verifies descriptor type/device/inode against the inspected
+  entry before `Os.fsync`. Recursive enumeration remains path-based; Android
+  compilation and runtime race tests are unverified.
 - iOS receipt-tree durability follow-up: after `lstat` classifies each
   extracted file/directory, the native sync walk now `fstat`s the opened
   `O_NOFOLLOW` descriptor and verifies type/device/inode identity before
