@@ -247,12 +247,15 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _busy || _recoveryController.text.trim().isEmpty
-                  ? null
-                  : _recover,
-              icon: const Icon(Icons.lock_open_outlined),
-              label: const Text('Restore registry key'),
+            AnimatedBuilder(
+              animation: _recoveryController,
+              builder: (context, _) => OutlinedButton.icon(
+                onPressed: _busy || _recoveryController.text.trim().isEmpty
+                    ? null
+                    : _recover,
+                icon: const Icon(Icons.lock_open_outlined),
+                label: const Text('Restore registry key'),
+              ),
             ),
             if (_busy) ...[
               const SizedBox(height: 16),
