@@ -421,11 +421,25 @@ class MainActivity : FlutterActivity() {
             0x180
         )
         FileOutputStream(lockFd).use { lockStream ->
-            val lockStat = Os.fstat(lockStream.fd)
-            if ((lockStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+            val openedStat = Os.fstat(lockStream.fd)
+            if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
                 throw IllegalStateException("Transaction journal lock is not a regular file")
             }
+            // Bind the descriptor to the current directory entry. This also
+            // handles first creation, where no pre-open inode existed.
+            val currentPathStat = Os.lstat(lock.path)
+            if ((currentPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                currentPathStat.st_dev != openedStat.st_dev ||
+                currentPathStat.st_ino != openedStat.st_ino) {
+                throw IllegalStateException("Transaction journal lock path changed identity")
+            }
             lockStream.channel.lock().use {
+                val lockedPathStat = Os.lstat(lock.path)
+                if ((lockedPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                    lockedPathStat.st_dev != openedStat.st_dev ||
+                    lockedPathStat.st_ino != openedStat.st_ino) {
+                    throw IllegalStateException("Transaction journal lock path changed while acquiring lock")
+                }
                 return action(journalFile(directory, name))
             }
         }
