@@ -413,8 +413,18 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun readJournalBytesNoFollow(journal: File): ByteArray {
+        val pathStat = Os.lstat(journal.path)
+        if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+            throw IllegalStateException("Transaction journal is not a regular file")
+        }
         val fd = Os.open(journal.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
         FileInputStream(fd).use { input ->
+            val openedStat = Os.fstat(input.fd)
+            if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                openedStat.st_dev != pathStat.st_dev ||
+                openedStat.st_ino != pathStat.st_ino) {
+                throw IllegalStateException("Opened transaction journal changed identity")
+            }
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(64 * 1024)
             while (true) {
