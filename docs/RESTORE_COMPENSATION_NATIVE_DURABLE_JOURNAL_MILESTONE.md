@@ -82,6 +82,17 @@ prove runtime filesystem behavior or physical power-loss durability.
 - These checks reduce path/descriptor substitution risk but do not constitute deterministic race testing or prove behavior under concurrent hostile filesystem mutation. The platform promotion calls remain path-based, and native compilation/runtime fault injection/device validation are still required before destructive restore can be enabled.
 
 
+## Android extracted receipt-tree descriptor identity follow-up
+
+The Android receipt-tree sync walk now mirrors the iOS per-entry descriptor
+identity guard. After `Os.lstat` classifies a file or directory and the entry
+is opened with `O_NOFOLLOW`, the code calls `Os.fstat` and requires the opened
+descriptor's type, device, and inode to match the earlier path inspection
+before `Os.fsync`. This rejects substitution between inspection and open for
+each individual entry. The recursive enumeration remains path-based and is
+not claimed immune to every concurrent namespace mutation. Kotlin/Android
+compilation and runtime race tests have not been run.
+
 ## iOS extracted receipt-tree descriptor identity follow-up
 
 The iOS receipt-tree sync walk previously used `lstat` to classify each
