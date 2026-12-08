@@ -33,6 +33,9 @@ if [ -f "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh" ]; then
   bash "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh"
 fi
 
+echo "Running native lock identity source contract tests."
+python3 -m unittest tools/test_native_lock_identity_contract.py
+
 flutter pub get
 
 FORMAT_PATHS=(lib test)
