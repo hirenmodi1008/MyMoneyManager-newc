@@ -8,7 +8,7 @@ workflows:
       groups:
         - Github
       flutter: 3.38.5
-      xcode: latest
+      xcode: 26.6
 
     scripts:
       - name: Run Flutter checks and build Android plus iOS Simulator
