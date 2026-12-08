@@ -161,6 +161,34 @@ void main() {
     expect(button.onPressed, isNotNull);
   });
 
+
+  testWidgets('master password CTA stays disabled below minimum length',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    final passwordField =
+        find.byKey(const ValueKey('first-launch-master-password'));
+    final confirmationField =
+        find.byKey(const ValueKey('first-launch-confirm-password'));
+
+    await tester.enterText(passwordField, 'short-pass');
+    await tester.enterText(confirmationField, 'short-pass');
+    await tester.pump();
+
+    var button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Create master password'),
+    );
+    expect(button.onPressed, isNull);
+
+    await tester.enterText(passwordField, 'Long-enough-pass-2026');
+    await tester.enterText(confirmationField, 'Long-enough-pass-2026');
+    await tester.pump();
+
+    button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Create master password'),
+    );
+    expect(button.onPressed, isNotNull);
+  });
+
   testWidgets('master password field accepts backspace editing', (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     final passwordField =
