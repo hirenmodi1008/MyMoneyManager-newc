@@ -51,6 +51,28 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertIn("lstat(lockURL.path, &lockedPathInfo)", block)
         self.assertIn("lockedPathInfo.st_ino == openedLockInfo.st_ino", block)
 
+    def test_android_staged_file_sync_binds_open_descriptor_to_path(self):
+        source = ANDROID.read_text(encoding="utf-8")
+        start = source.index("private fun syncStagedFile")
+        end = source.index("private data class ReceiptTreeSyncStats", start)
+        block = source[start:end]
+        self.assertIn("Os.lstat(file.path)", block)
+        self.assertIn("Os.fstat(input.fd)", block)
+        self.assertIn("openedStat.st_dev != pathStat.st_dev", block)
+        self.assertIn("openedStat.st_ino != pathStat.st_ino", block)
+        self.assertLess(block.index("Os.fstat(input.fd)"), block.index("input.fd.sync()"))
+
+    def test_ios_staged_file_sync_binds_open_descriptor_to_path(self):
+        source = IOS.read_text(encoding="utf-8")
+        start = source.index("private func syncStagedFile")
+        end = source.index("private func syncReceiptTreeEntry", start)
+        block = source[start:end]
+        self.assertIn("lstat(url.path", block)
+        self.assertIn("fstat(fd, &openedInfo)", block)
+        self.assertIn("openedInfo.st_dev == info.st_dev", block)
+        self.assertIn("openedInfo.st_ino == info.st_ino", block)
+        self.assertLess(block.index("fstat(fd, &openedInfo)"), block.index("fsync(fd)"))
+
 
 if __name__ == "__main__":
     unittest.main()
