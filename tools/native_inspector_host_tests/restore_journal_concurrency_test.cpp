@@ -30,7 +30,8 @@ static int append_if_snapshot_matches(const char* path, const std::string& expec
     contents.append(buffer, static_cast<size_t>(count));
   }
 
-  const size_t newline = contents.rfind('\n', contents.size() > 0 ? contents.size() - 1 : 0);
+  if (!contents.empty() && contents.back() == '\n') contents.pop_back();
+  const size_t newline = contents.rfind('\n');
   const std::string last = newline == std::string::npos
       ? contents : contents.substr(newline + 1);
   if (last != expected) { flock(fd, LOCK_UN); close(fd); return 10; }
