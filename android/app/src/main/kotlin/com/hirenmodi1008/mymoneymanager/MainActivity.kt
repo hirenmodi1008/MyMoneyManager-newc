@@ -438,7 +438,12 @@ class MainActivity : FlutterActivity() {
     private fun appendDurableJournal(name: String, expectedPreviousSnapshot: String, contents: String): Boolean {
         val directory = stagingDirectory()
         return withJournalLock(directory, name) { journal ->
-            if (!isRegularFileNoFollow(journal)) {
+            val journalStat = try {
+                Os.lstat(journal.path)
+            } catch (error: Exception) {
+                throw IllegalStateException("Transaction journal is missing or unsafe", error)
+            }
+            if ((journalStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
                 throw IllegalStateException("Transaction journal is missing or unsafe")
             }
             val existing = readJournalBytesNoFollow(journal)
@@ -453,6 +458,12 @@ class MainActivity : FlutterActivity() {
             }
             val fd = Os.open(journal.path, OsConstants.O_WRONLY or OsConstants.O_APPEND or OsConstants.O_NOFOLLOW, 0)
             try {
+                val openedStat = Os.fstat(fd)
+                if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                    openedStat.st_dev != journalStat.st_dev ||
+                    openedStat.st_ino != journalStat.st_ino) {
+                    throw IllegalStateException("Opened transaction journal changed identity")
+                }
                 FileOutputStream(fd).use { output ->
                     output.write(bytes)
                     output.fd.sync()
