@@ -419,6 +419,16 @@ import Darwin
       }
       let readFD = open(url.path, O_RDONLY | O_NOFOLLOW)
       guard readFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+      defer { close(readFD) }
+      var openedReadInfo = stat()
+      guard fstat(readFD, &openedReadInfo) == 0,
+            (openedReadInfo.st_mode & S_IFMT) == S_IFREG,
+            openedReadInfo.st_dev == info.st_dev,
+            openedReadInfo.st_ino == info.st_ino else {
+        throw NSError(domain: "RestoreFilesystem", code: 33, userInfo: [
+          NSLocalizedDescriptionKey: "Opened transaction journal changed identity before read"
+        ])
+      }
       var existing = Data()
       var readBuffer = [UInt8](repeating: 0, count: 64 * 1024)
       while true {
@@ -427,7 +437,6 @@ import Darwin
         }
         if count < 0 {
           if errno == EINTR { continue }
-          close(readFD)
           throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
         if count == 0 { break }
@@ -435,13 +444,11 @@ import Darwin
           if let base = bufferPointer.baseAddress { existing.append(base, count: count) }
         }
         if existing.count > 1024 * 1024 {
-          close(readFD)
           throw NSError(domain: "RestoreFilesystem", code: 28, userInfo: [
             NSLocalizedDescriptionKey: "Transaction journal exceeds 1 MiB"
           ])
         }
       }
-      close(readFD)
       guard let existingText = String(data: existing, encoding: .utf8),
             existingText.hasSuffix("\n"),
             String(existingText.dropLast().split(separator: "\n").last ?? "") == expectedPreviousSnapshot else {
