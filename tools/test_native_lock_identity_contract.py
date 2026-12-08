@@ -86,7 +86,7 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertIn("StagedPromotionCoordinator(AndroidPromotionFileOperations()).promote(", promote)
         self.assertIn("Os.fstat(input.fd)", adapter)
         self.assertIn("Os.link(sourcePath, destinationPath)", adapter)
-        self.assertIn("Os.unlink(path)", adapter)
+        self.assertIn("Os.remove(path)", adapter)
         self.assertIn("this@MainActivity.syncDirectory(File(directoryPath))", adapter)
         sequence = [
             "operations.inspectRegularFile(sourcePath)",
