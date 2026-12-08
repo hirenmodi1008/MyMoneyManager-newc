@@ -185,5 +185,32 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertIn("defer { close(fd) }", section)
 
 
+    def test_android_promotion_pins_and_rechecks_source_and_destination_identity(self):
+        source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
+        start = source.index("private fun promoteStagedFile")
+        end = source.index("private fun syncStagedFile", start)
+        section = source[start:end]
+        self.assertIn("Os.open(", section)
+        self.assertIn("OsConstants.O_NOFOLLOW", section)
+        self.assertIn("Os.fstat(input.fd)", section)
+        self.assertIn("openedStat.st_dev != sourceStat.st_dev", section)
+        self.assertIn("Os.link(source.path, destination.path)", section)
+        self.assertIn("destinationStat.st_ino != openedStat.st_ino", section)
+        self.assertIn("currentSourceStat.st_ino != openedStat.st_ino", section)
+        self.assertLess(section.index("syncDirectory(directory)"), section.index("source.delete()"))
+
+    def test_ios_promotion_pins_and_rechecks_source_and_destination_identity(self):
+        source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        start = source.index("private func promoteStagedFile")
+        end = source.index("private func validJournalName", start)
+        section = source[start:end]
+        self.assertIn("open(source.path, O_RDONLY | O_NOFOLLOW)", section)
+        self.assertIn("fstat(sourceFD, &openedSourceInfo)", section)
+        self.assertIn("currentSourceInfo.st_ino == openedSourceInfo.st_ino", section)
+        self.assertIn("renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))", section)
+        self.assertIn("promotedInfo.st_ino == openedSourceInfo.st_ino", section)
+        self.assertIn("syncDirectory(directory)", section)
+
+
 if __name__ == "__main__":
     unittest.main()
