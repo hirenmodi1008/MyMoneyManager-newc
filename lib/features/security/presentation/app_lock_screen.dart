@@ -126,6 +126,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     obscureText: _obscure,
                     autocorrect: false,
                     enableSuggestions: false,
+                    autofillHints: const [AutofillHints.password],
+                    smartDashesType: SmartDashesType.disabled,
+                    smartQuotesType: SmartQuotesType.disabled,
                     onSubmitted: (_) => _unlockPassword(),
                     decoration: InputDecoration(
                       labelText: 'Master password',
@@ -138,18 +141,21 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: widget.session.isAuthenticating ||
-                            _password.text.isEmpty
-                        ? null
-                        : _unlockPassword,
-                    child: widget.session.isAuthenticating
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Unlock'),
+                  AnimatedBuilder(
+                    animation: _password,
+                    builder: (context, _) => FilledButton(
+                      onPressed: widget.session.isAuthenticating ||
+                              _password.text.isEmpty
+                          ? null
+                          : _unlockPassword,
+                      child: widget.session.isAuthenticating
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Unlock'),
+                    ),
                   ),
                 ],
               ],
