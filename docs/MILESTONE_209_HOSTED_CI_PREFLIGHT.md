@@ -233,3 +233,45 @@ A direct count of the Run #113 iOS job analyzer output confirms **518 info diagn
 - iOS Simulator build: failed; deployment target corrected, verbose diagnostics enabled; rerun pending.
 - Android APK and iOS Simulator artifact upload/download verification: pending.
 - M209 remains open.
+
+
+## Codemagic Xcode compatibility and status bridge hardening (2026-12-08)
+
+**Status remains IN PROGRESS / BLOCKED. No new Codemagic run has been observed after these changes.**
+
+### Current Codemagic configuration
+
+- Workflow remains `my-money-manager-cloud-build`, manual start only, on `mac_mini_m2`.
+- Flutter remains pinned to `3.38.5`.
+- Xcode is now pinned to `26.6` instead of `latest`, to avoid the observed Flutter 3.38.5 / Xcode 27 `debug_unpack_ios` lipo architecture verification failure.
+- The temporary `ARCHS = arm64` workaround was removed. It was not retained as a claimed fix.
+- This is a source/configuration mitigation only. A real build on the pinned image is required to verify it.
+
+### Status bridge changes
+
+- `scripts/report_codemagic_status.py` now records Codemagic artifact name, type, URL and MD5 fields from `CM_ARTIFACT_LINKS`, plus an artifact URL map.
+- The bridge now reports `success` only when the main verification script reached its success marker and both an APK artifact and an iOS `.app` artifact are present in the publishing metadata.
+- Missing build completion or either artifact produces `failure_reasons` in the status JSON.
+- The bridge remains non-fatal to publishing so a reporting failure cannot hide the actual build result.
+- Commits: `00424d1c7be92f555f9e6931ae28d596b5b16d8c` (Xcode pin), `745c2f009c7bad14e75d8df08105b8327201b541` (artifact URLs and metadata), `8511575a490150a96f26ad003b7cb1248ff6accf` (artifact-required success gate).
+- Source inspection confirms the current code and YAML are present on `main`. No live callback has yet created `build-status/codemagic-latest.json`; the path currently returns 404.
+
+### Current evidence and remaining gates
+
+- The prior uploaded Codemagic report confirmed formatting, native host tests and 803 Flutter tests passed, and Android Debug APK build succeeded.
+- The same report's iOS Simulator build failed under Xcode 27.2 during Flutter `debug_unpack_ios`; the diagnostic claimed required simulator architectures were absent, while `lipo -info` showed both `x86_64` and `arm64` in the framework.
+- The current Xcode 26.6 pin is not yet tested by a subsequent Codemagic run.
+- No new Codemagic status JSON or artifact URLs are present in the repository.
+- Analyzer evidence from the earlier run: 518 info diagnostics, 0 warnings and 0 errors under `--no-fatal-infos`. Do not describe this as zero informational diagnostics.
+
+### M209 close criteria
+
+- [ ] Formatting passes on the exact current `main` commit.
+- [ ] Analyzer reports 0 warnings and 0 errors on the exact current `main` commit.
+- [ ] Full Flutter test suite passes on the exact current `main` commit.
+- [ ] Android Debug APK builds successfully on the exact current `main` commit.
+- [ ] iOS Simulator `Runner.app` builds successfully using Xcode 26.6 on the exact current `main` commit.
+- [ ] Codemagic uploads both artifacts and their actual downloadable links/metadata are verified.
+- [ ] Status bridge callback writes a matching commit SHA/build ID and truthful result to `build-status/codemagic-latest.json`.
+
+Do not start M210 or close M209 until every checkbox above has evidence. The current connector has no Codemagic build-trigger action, and GitHub Actions quota was previously exhausted; do not dispatch a GitHub Actions run or claim a Codemagic run occurred.
