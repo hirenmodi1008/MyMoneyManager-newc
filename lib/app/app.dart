@@ -430,6 +430,7 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp>
             notificationRuntime: _notificationRuntime,
             child: AppSessionGate(
               session: _session,
+              credentials: _credentials,
               child: child ?? const SizedBox.shrink(),
             ),
           ),
