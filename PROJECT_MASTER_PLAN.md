@@ -480,3 +480,7 @@ Milestone count is not a completion percentage. No feature is considered product
 - M210 remains open. Keep canonical database replacement, rollback execution,
   profile unlocking, and recovery-artifact deletion disabled until all gates
   have independently verified evidence.
+
+
+- CI diagnostic redesign (commit `c4f9e7270f52e33c979c1bd95eff4b21724234b1`): separated the formatter/dependency gate from the Android and iOS jobs so a formatter failure no longer automatically skips both platform jobs. Each job checks out the same event commit SHA. The formatter job now captures toolchain, dependency-resolution and formatter output in a diagnostic log and uploads it with `if: always()`, including when dependency resolution or formatting fails. This removes the previous artifact condition that skipped diagnostics when the formatter step itself was skipped.
+- This is a workflow change only. No new CI run result has yet been observed for commit `c4f9e7270f52e33c979c1bd95eff4b21724234b1`; the actual failure cause from run #119 remains unconfirmed. Android/iOS jobs are now independent of the formatter job and may produce separate evidence. Do not claim CI, native compilation or platform builds passed until a fresh run reports those results.
