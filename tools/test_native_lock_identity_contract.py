@@ -97,7 +97,12 @@ class NativeLockIdentityContractTests(unittest.TestCase):
             "operations.unlinkIfIdentityMatches(sourcePath, openedSource)",
             "operations.syncDirectory(directoryPath)",
         ]
-        positions = [coordinator.index(operation) for operation in sequence]
+        positions = []
+        cursor = 0
+        for operation in sequence:
+            position = coordinator.index(operation, cursor)
+            positions.append(position)
+            cursor = position + len(operation)
         self.assertEqual(positions, sorted(positions))
         self.assertIn("check(current == expected)", adapter)
 
