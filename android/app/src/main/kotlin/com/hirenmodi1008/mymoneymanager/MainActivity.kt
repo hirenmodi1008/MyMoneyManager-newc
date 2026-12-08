@@ -274,6 +274,30 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    private inner class AndroidJournalWriteOperations(
+        private val fd: java.io.FileDescriptor,
+        private val directory: File
+    ) : DurableJournalWriteOperations {
+        override fun write(bytes: ByteArray, offset: Int, length: Int): Int {
+            return try {
+                Os.write(fd, bytes, offset, length)
+            } catch (error: android.system.ErrnoException) {
+                if (error.errno == OsConstants.EINTR) {
+                    throw JournalWriteInterruptedException(error)
+                }
+                throw error
+            }
+        }
+
+        override fun syncFile() {
+            Os.fsync(fd)
+        }
+
+        override fun syncParentDirectory() {
+            this@MainActivity.syncDirectory(directory)
+        }
+    }
+
     private inner class AndroidPromotionFileOperations : PromotionFileOperations {
         override fun inspectRegularFile(path: String): PromotionFileIdentity {
             val stat = Os.lstat(path)
@@ -486,10 +510,10 @@ class MainActivity : FlutterActivity() {
             val fd = Os.open(journal.path, OsConstants.O_WRONLY or OsConstants.O_CREAT or OsConstants.O_EXCL or OsConstants.O_NOFOLLOW, 0x180)
             try {
                 FileOutputStream(fd).use { output ->
-                    output.write(bytes)
-                    output.fd.sync()
+                    DurableJournalWriteCoordinator(
+                        AndroidJournalWriteOperations(output.fd, directory)
+                    ).append(bytes)
                 }
-                syncDirectory(directory)
             } catch (error: Exception) {
                 // Preserve partial file as evidence. Never unlink or truncate.
                 throw error
@@ -554,10 +578,10 @@ class MainActivity : FlutterActivity() {
                     openedStat.st_ino != journalStat.st_ino) {
                     throw IllegalStateException("Opened transaction journal changed identity")
                 }
-                output.write(bytes)
-                output.fd.sync()
+                DurableJournalWriteCoordinator(
+                    AndroidJournalWriteOperations(output.fd, directory)
+                ).append(bytes)
             }
-            syncDirectory(directory)
             true
         } as Boolean
     }
