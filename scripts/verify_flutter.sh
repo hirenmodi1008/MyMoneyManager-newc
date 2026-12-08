@@ -147,22 +147,6 @@ PY
     exit 33
   fi
 
-  # Xcode 27 lipo verification accepts one architecture per invocation.
-  # Flutter 3.38.5 requests arm64 and x86_64 together in debug_unpack_ios.
-  # This Apple Silicon M2 simulator artifact only needs the arm64 slice.
-  local debug_xcconfig="$ROOT_DIR/ios/Flutter/Debug.xcconfig"
-  if [ ! -f "$debug_xcconfig" ]; then
-    echo "Flutter-generated iOS Debug.xcconfig is missing." >&2
-    exit 36
-  fi
-  if ! grep -Fqx 'ARCHS = arm64' "$debug_xcconfig"; then
-    printf '\n// Apple Silicon simulator build workaround for Xcode 27 lipo.\nARCHS = arm64\n' >> "$debug_xcconfig"
-  fi
-  if ! grep -Fqx 'ARCHS = arm64' "$debug_xcconfig"; then
-    echo "Could not enforce arm64-only iOS Simulator architecture." >&2
-    exit 37
-  fi
-  echo "Building iOS Simulator for arm64 only to avoid Xcode 27 multi-architecture lipo verification failure."
   flutter build ios --simulator --no-codesign --verbose
 }
 
