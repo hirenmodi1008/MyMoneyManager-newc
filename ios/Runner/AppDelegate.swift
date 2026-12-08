@@ -271,13 +271,24 @@ import Darwin
     guard lockFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     defer { close(lockFD) }
 
-    var lockInfo = stat()
-    guard fstat(lockFD, &lockInfo) == 0 else {
+    var openedLockInfo = stat()
+    guard fstat(lockFD, &openedLockInfo) == 0 else {
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
-    guard (lockInfo.st_mode & S_IFMT) == S_IFREG else {
+    guard (openedLockInfo.st_mode & S_IFMT) == S_IFREG else {
       throw NSError(domain: "RestoreFilesystem", code: 24, userInfo: [
         NSLocalizedDescriptionKey: "Transaction journal lock is not a regular file"
+      ])
+    }
+    // Match the opened descriptor to the current path entry, including when
+    // O_CREAT created the lock for the first time.
+    var currentPathInfo = stat()
+    guard lstat(lockURL.path, &currentPathInfo) == 0,
+          (currentPathInfo.st_mode & S_IFMT) == S_IFREG,
+          currentPathInfo.st_dev == openedLockInfo.st_dev,
+          currentPathInfo.st_ino == openedLockInfo.st_ino else {
+      throw NSError(domain: "RestoreFilesystem", code: 56, userInfo: [
+        NSLocalizedDescriptionKey: "Transaction journal lock path changed identity"
       ])
     }
 
@@ -285,6 +296,15 @@ import Darwin
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
     defer { _ = flock(lockFD, LOCK_UN) }
+    var lockedPathInfo = stat()
+    guard lstat(lockURL.path, &lockedPathInfo) == 0,
+          (lockedPathInfo.st_mode & S_IFMT) == S_IFREG,
+          lockedPathInfo.st_dev == openedLockInfo.st_dev,
+          lockedPathInfo.st_ino == openedLockInfo.st_ino else {
+      throw NSError(domain: "RestoreFilesystem", code: 57, userInfo: [
+        NSLocalizedDescriptionKey: "Transaction journal lock path changed while acquiring lock"
+      ])
+    }
     let journalURL = directory.appendingPathComponent(name)
     return try body(journalURL)
   }
