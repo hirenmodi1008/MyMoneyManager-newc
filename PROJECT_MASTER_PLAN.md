@@ -506,3 +506,15 @@ Milestone count is not a completion percentage. No feature is considered product
 
 
 - Android journal write fault-injection coverage follow-up (commit `6fdc962`): expanded `DurableJournalWriteCoordinatorTest` from five to eight test cases. Added explicit negative write-result rejection, empty append rejection before any native operation, and injected exception after partial progress with assertions that the written prefix remains and neither sync runs. Static repository read-back confirms eight `@Test` methods and all three added cases. These Android/JUnit tests have **not** yet been compiled or executed; no Android build/test pass is claimed. This brings the focused Android write-coordinator case count to eight, matching the eight iOS coordinator scenarios in count only; the platform behaviours and harnesses are still independently tested.
+
+
+### First-launch password onboarding correction (2026-12-08)
+
+- User-reported issue: a fresh install displayed the existing-user lock screen before the user had a chance to create a master password. The password field was therefore unavailable until choosing the hidden password fallback, and first-run setup was not discoverable.
+- Added `FirstLaunchSetupScreen` with Welcome, Create Master Password, Confirm Master Password, visible/hidden password controls, validation feedback, and an explicit continue action.
+- Updated `AppSessionGate` to read whether a master credential already exists. Fresh installs are routed to first-launch setup; installations with an existing credential continue to use the existing `AppLockScreen`. Credential-store read errors fail closed and provide retry rather than assuming a fresh install.
+- First-run setup persists the master credential, verifies it through the existing session manager, and navigates to profile creation. The first profile creation success path then navigates to Dashboard.
+- Added widget coverage for editable password inputs, password mismatch rejection without credential creation, successful credential creation and session unlock/navigation, fresh-install gate selection, configured-install lock-screen preservation, and a backspace editing regression check.
+- Code is committed to the existing M210 PR branch. No separate project/repository or milestone restart was created.
+- Verification is pending: GitHub Actions run #177 (run ID `48147969520`) was triggered for head `6dcca1ceb5be5c7d89b70b5dcf4c7c8579a5a0d9`. Raw Actions API evidence shows the formatter and Android jobs completed in about two seconds with `runner_id: 0`, empty runner name and no steps; the iOS job remained queued with `runner_id: 0`; zero artifacts were produced. This is a runner-allocation/startup failure before workflow steps, not a source-level test or build result.
+- Do not claim the first-launch widget tests, Dart format/analyzer, Android build, iOS build, or device behavior as passed until they are run on an allocated runner or a local Flutter SDK. Keep the PR draft.
