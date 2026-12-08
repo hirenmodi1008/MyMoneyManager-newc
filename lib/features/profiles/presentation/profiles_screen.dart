@@ -187,6 +187,9 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${profile.name} profile created and opened.')),
       );
+      if (GoRouterState.of(context).uri.queryParameters['firstRun'] == '1') {
+        context.go('/dashboard');
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
