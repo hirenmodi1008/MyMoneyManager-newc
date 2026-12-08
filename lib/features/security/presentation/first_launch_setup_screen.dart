@@ -117,7 +117,6 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                 TextField(
                   key: const ValueKey('first-launch-master-password'),
                   controller: _password,
-                  onChanged: (_) => setState(() {}),
                   obscureText: !_showPassword,
                   keyboardType: TextInputType.visiblePassword,
                   textInputAction: hasExistingCredential
@@ -125,6 +124,9 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                       : TextInputAction.next,
                   autocorrect: false,
                   enableSuggestions: false,
+                  autofillHints: const [AutofillHints.newPassword],
+                  smartDashesType: SmartDashesType.disabled,
+                  smartQuotesType: SmartQuotesType.disabled,
                   decoration: InputDecoration(
                     labelText: 'Master password',
                     border: const OutlineInputBorder(),
@@ -150,6 +152,9 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                     textInputAction: TextInputAction.done,
                     autocorrect: false,
                     enableSuggestions: false,
+                    autofillHints: const [AutofillHints.newPassword],
+                    smartDashesType: SmartDashesType.disabled,
+                    smartQuotesType: SmartQuotesType.disabled,
                     decoration: InputDecoration(
                       labelText: 'Confirm master password',
                       border: const OutlineInputBorder(),
@@ -182,17 +187,43 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                   ),
                 ],
                 const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: _busy || _password.text.isEmpty ? null : _continue,
-                  child: _busy
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(hasExistingCredential
-                          ? 'Continue'
-                          : 'Create master password'),
+                AnimatedBuilder(
+                  animation: Listenable.merge([_password, _confirmation]),
+                  builder: (context, _) {
+                    final passwordLength = _password.text.characters.length;
+                    final passwordsMatch = hasExistingCredential ||
+                        (_confirmation.text.isNotEmpty &&
+                            _password.text == _confirmation.text);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            '$passwordLength characters',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        FilledButton(
+                          onPressed: _busy ||
+                                  _password.text.isEmpty ||
+                                  (!hasExistingCredential && !passwordsMatch)
+                              ? null
+                              : _continue,
+                          child: _busy
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Text(hasExistingCredential
+                                  ? 'Continue'
+                                  : 'Create master password'),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
