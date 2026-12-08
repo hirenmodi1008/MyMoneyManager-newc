@@ -61,7 +61,8 @@ def main() -> int:
             for item in artifact_details
         )
         ios_simulator_artifact_found = any(
-            item["name"].lower().endswith(".app") or item["type"].lower() == "app"
+            item["name"].lower().endswith((".app", ".app.zip"))
+            or item["type"].lower() in {"app", "ios-app"}
             for item in artifact_details
         )
         build_steps_succeeded = os.path.isfile(success_marker)
