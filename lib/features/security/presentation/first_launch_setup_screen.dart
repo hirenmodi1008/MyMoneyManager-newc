@@ -24,8 +24,8 @@ class FirstLaunchSetupScreen extends StatefulWidget {
 class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
   final _password = TextEditingController();
   final _confirmation = TextEditingController();
-  bool _showPassword = false;
-  bool _showConfirmation = false;
+  final ValueNotifier<bool> _showPassword = ValueNotifier(false);
+  final ValueNotifier<bool> _showConfirmation = ValueNotifier(false);
   bool _credentialCreated = false;
   bool _busy = false;
   String? _message;
@@ -34,6 +34,8 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
   void dispose() {
     _password.dispose();
     _confirmation.dispose();
+    _showPassword.dispose();
+    _showConfirmation.dispose();
     super.dispose();
   }
 
@@ -114,59 +116,64 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 28),
-                TextField(
-                  key: const ValueKey('first-launch-master-password'),
-                  controller: _password,
-                  obscureText: !_showPassword,
-                  keyboardType: TextInputType.visiblePassword,
-                  textInputAction: hasExistingCredential
-                      ? TextInputAction.done
-                      : TextInputAction.next,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  autofillHints: const [AutofillHints.newPassword],
-                  smartDashesType: SmartDashesType.disabled,
-                  smartQuotesType: SmartQuotesType.disabled,
-                  decoration: InputDecoration(
-                    labelText: 'Master password',
-                    border: const OutlineInputBorder(),
-                    suffixIcon: IconButton(
-                      onPressed: () =>
-                          setState(() => _showPassword = !_showPassword),
-                      icon: Icon(_showPassword
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined),
-                    ),
-                  ),
-                  onSubmitted: (_) {
-                    if (hasExistingCredential) _continue();
-                  },
-                ),
-                if (!hasExistingCredential) ...[
-                  const SizedBox(height: 14),
-                  TextField(
-                    key: const ValueKey('first-launch-confirm-password'),
-                    controller: _confirmation,
-                    obscureText: !_showConfirmation,
+                ValueListenableBuilder<bool>(
+                  valueListenable: _showPassword,
+                  builder: (context, showPassword, _) => TextField(
+                    key: const ValueKey('first-launch-master-password'),
+                    controller: _password,
+                    obscureText: !showPassword,
                     keyboardType: TextInputType.visiblePassword,
-                    textInputAction: TextInputAction.done,
+                    textInputAction: hasExistingCredential
+                        ? TextInputAction.done
+                        : TextInputAction.next,
                     autocorrect: false,
                     enableSuggestions: false,
                     autofillHints: const [AutofillHints.newPassword],
                     smartDashesType: SmartDashesType.disabled,
                     smartQuotesType: SmartQuotesType.disabled,
                     decoration: InputDecoration(
-                      labelText: 'Confirm master password',
+                      labelText: 'Master password',
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
-                        onPressed: () => setState(() =>
-                            _showConfirmation = !_showConfirmation),
-                        icon: Icon(_showConfirmation
+                        onPressed: () => _showPassword.value = !showPassword,
+                        icon: Icon(showPassword
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined),
                       ),
                     ),
-                    onSubmitted: (_) => _continue(),
+                    onSubmitted: (_) {
+                      if (hasExistingCredential) _continue();
+                    },
+                  ),
+                ),
+                if (!hasExistingCredential) ...[
+                  const SizedBox(height: 14),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _showConfirmation,
+                    builder: (context, showConfirmation, _) => TextField(
+                      key: const ValueKey('first-launch-confirm-password'),
+                      controller: _confirmation,
+                      obscureText: !showConfirmation,
+                      keyboardType: TextInputType.visiblePassword,
+                      textInputAction: TextInputAction.done,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: const [AutofillHints.newPassword],
+                      smartDashesType: SmartDashesType.disabled,
+                      smartQuotesType: SmartQuotesType.disabled,
+                      decoration: InputDecoration(
+                        labelText: 'Confirm master password',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          onPressed: () =>
+                              _showConfirmation.value = !showConfirmation,
+                          icon: Icon(showConfirmation
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined),
+                        ),
+                      ),
+                      onSubmitted: (_) => _continue(),
+                    ),
                   ),
                 ],
                 const SizedBox(height: 12),
