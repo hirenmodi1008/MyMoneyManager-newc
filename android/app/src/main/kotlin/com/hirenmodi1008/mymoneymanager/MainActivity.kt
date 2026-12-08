@@ -153,6 +153,16 @@ class MainActivity : FlutterActivity() {
             Os.close(lockFd)
             throw IllegalStateException("Profile transaction lock is not a regular file")
         }
+        try {
+            val pathStat = Os.lstat(lockFile.path)
+            if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                pathStat.st_dev != lockStat.st_dev || pathStat.st_ino != lockStat.st_ino) {
+                throw IllegalStateException("Profile transaction lock path changed identity")
+            }
+        } catch (error: Exception) {
+            Os.close(lockFd)
+            throw error
+        }
         val stream = FileOutputStream(lockFd)
         var acquiredLock: java.nio.channels.FileLock? = null
         try {
