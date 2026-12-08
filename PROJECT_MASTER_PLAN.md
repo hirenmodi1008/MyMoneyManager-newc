@@ -459,6 +459,12 @@ Milestone count is not a completion percentage. No feature is considered product
   `fsync`. This narrows path-substitution risk for each opened entry, but the
   recursive traversal remains path-based. Swift compile/runtime race tests
   remain unverified.
+- CI automation follow-up: `.github/workflows/flutter-ci.yml` now retains
+  manual dispatch and also runs on pull requests targeting `main` when Flutter,
+  Android/iOS, scripts, or native host-test paths change. This makes the existing
+  Dart, native host-test, Android APK, and iOS simulator gates eligible to run
+  for M210 PR updates. Trigger configuration is committed; no successful CI
+  result is claimed until GitHub reports the run and all jobs pass.
 - M210 remains open. Keep canonical database replacement, rollback execution,
   profile unlocking, and recovery-artifact deletion disabled until all gates
   have independently verified evidence.
