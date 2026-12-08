@@ -90,6 +90,8 @@ build_android() {
     exit 21
   fi
   ensure_android_wrapper
+  echo "Running Android production-coordinator JVM fault-injection unit tests."
+  (cd "$ROOT_DIR/android" && ./gradlew :app:testDebugUnitTest --no-daemon)
   flutter build apk --debug
 }
 
