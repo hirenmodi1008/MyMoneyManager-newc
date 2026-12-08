@@ -54,7 +54,6 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
       if (!_credentialCreated && !await widget.credentials.isConfigured) {
         await widget.credentials.setMasterPassword(password);
         _credentialCreated = true;
-        widget.onCredentialConfigured();
       }
 
       final unlocked = await widget.session.unlockWithMasterPassword(password);
@@ -68,6 +67,7 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
         return;
       }
 
+      widget.onCredentialConfigured();
       _password.clear();
       _confirmation.clear();
       context.go('/profiles?firstRun=1');
