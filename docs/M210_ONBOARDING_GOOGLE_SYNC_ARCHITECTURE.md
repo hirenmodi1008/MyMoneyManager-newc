@@ -1,0 +1,112 @@
+# M210 Onboarding, Google Identity and Encrypted Sync Architecture
+
+**Status:** User-confirmed product scope; architecture specification only.
+**Date:** 2026-12-09
+**Project rule:** Continue the existing Flutter repository and M210 PR. Do not restart, redesign unrelated modules, merge the draft PR, or enable destructive restore operations.
+
+## 1. Confirmed product behaviour
+
+All three capabilities are required together:
+1. Optional Google identity sign-in.
+2. Optional encrypted cloud backup and cross-device sync.
+3. Complete offline-first operation without Google.
+
+Google sign-in must never be required to create or unlock a local profile. A user can skip Google during onboarding, use the app offline, and connect a Google account later. Disconnecting Google must not delete local data or make local unlock impossible.
+
+The local Master Password remains a separate local credential. Google OAuth tokens are not Master Passwords, SQLCipher keys, recovery keys, or proof that encrypted finance data can be decrypted.
+
+## 2. Critical security boundary found in current source
+
+The current MasterCredentialService derives and stores a PBKDF2-HMAC-SHA256 verifier (310,000 iterations, 256-bit output, random 256-bit salt). Its source comment explicitly says it verifies a credential only and does not encrypt or release database keys.
+
+Therefore:
+- Do not describe the current Master Password verifier as the SQLCipher encryption key.
+- Do not derive a database key from the Google account or OAuth token.
+- Before claiming end-to-end encrypted backup/sync, design and integrate a separate random per-profile data-encryption key (DEK), key wrapping, recovery and rotation lifecycle.
+- The backend must never receive plaintext DEKs, Master Passwords, recovery secrets or decrypted finance records.
+
+## 3. Guided first-run sequence
+
+1. **Welcome and language:** explain local-first storage and let the user select Gujarati, Hindi or English.
+2. **Google account (optional):** Continue with Google or Skip for now. Explain identity separately from data encryption.
+3. **Master Password:** create and confirm a local password, with reliable text editing, show/hide, validation and password-manager autofill.
+4. **Recovery setup:** explain the consequence of losing both the password and recovery material. Generate recovery material only after the key-management design exists; display it once, require explicit confirmation, and never send it to the backend.
+5. **Biometrics (optional):** offer device biometrics only after local credential/key setup; Skip remains available. Biometrics are a local convenience, not a replacement recovery method.
+6. **First profile:** create an isolated Personal or Business profile.
+7. **Backup and sync (optional):** explain exactly what is uploaded, obtain explicit opt-in, show connection and last-sync state, and allow the user to defer setup.
+8. **First-use guide:** short walkthrough of accounts, income/expense entry, transfers and profile switching.
+9. **Dashboard:** enter the normal app.
+
+Existing configured installations must continue to the existing lock screen. If encrypted profile registry data exists but its verifier is missing, retain the recovery-required fail-closed screen. Never send either state through new-user onboarding.
+
+## 4. Google identity integration
+
+Use the existing google_sign_in ^7.2.0 dependency and its current singleton initialization/authentication API. Implement a small interface around the plugin so the UI does not depend directly on Google SDK types.
+
+Requirements:
+- Initialize once and handle initialization/authentication errors.
+- Support cancellation, no Google account on device, offline/unavailable services, revoked authorization and sign-out.
+- Request only scopes required by the selected backend design.
+- Store refresh/access credentials using platform secure storage; never log tokens.
+- Treat sign-in as an identity assertion to the app backend, not as authorization to upload all local data.
+- Do not add a decorative or fake Google button before OAuth client IDs and package/signing configuration are supplied and verified.
+- Android needs correct package name and debug/release signing SHA-1 registration. iOS needs the correct OAuth client configuration and reversed-client-ID URL scheme.
+
+## 5. Encrypted backup and sync architecture
+
+Google Sign-In does not provide a finance-data sync service. A separate authenticated backend/API is required.
+
+Minimum security model:
+- Generate a cryptographically random DEK per profile. Do not reuse one profile's DEK for another profile.
+- Encrypt backup/sync payloads on the device with authenticated encryption and unique nonces. Bind profile ID, schema/version and object identity as authenticated metadata.
+- Wrap the DEK for each authorized device using a device-protected key. Provide a separately designed user-held recovery secret/key-wrap path for new-device recovery.
+- Backend stores ciphertext, wrapped key envelopes, opaque version metadata and account ownership metadata only. It must not hold plaintext DEKs or recovery secrets.
+- Master Password verification and DEK recovery/unlock are distinct flows. A password reset must not silently replace encryption keys or destroy access to existing data.
+- Use authenticated, versioned operations and idempotency keys. Queue changes offline and retry safely.
+- Detect concurrent edits and present a conflict-resolution path. Never silently replace a newer local or remote financial ledger.
+- Validate downloaded ciphertext, authentication tags, profile binding, schema version and integrity before applying any data.
+- Explicitly handle disconnect, account deletion, export, remote backup deletion, device revocation and recovery.
+- No cloud upload before explicit opt-in. No background sync while consent is disabled.
+- Keep local database writes transactional and profile-isolated.
+
+## 6. Required test matrix
+
+### Onboarding UI
+- Welcome and language selection; navigation forward/back.
+- Google Continue, Skip, cancellation, failure and retry.
+- Offline first-run with no Google account.
+- Master Password mismatch, too-short password, keyboard Backspace/retype, selection/composing text, show/hide and autofill.
+- Recovery display/confirmation, cancellation and safe resume.
+- Biometric available, unavailable, denied, cancelled and skipped.
+- First-profile create, validation, back navigation and duplicate submission.
+- Backup/sync consent accepted, declined and deferred.
+- App restart at every persisted onboarding boundary.
+
+### Existing-user/data protection
+- Configured installation still opens existing lock screen.
+- Encrypted registry without verifier still opens recovery-required state.
+- No onboarding step may overwrite or reinitialize existing encrypted profile data.
+
+### Google and sync
+- Expired/revoked token, account mismatch, cancellation, network loss and backend unavailable.
+- No token or plaintext key in logs/storage outside secure storage.
+- Ciphertext tampering, wrong profile ID, wrong key, nonce/tag failure and unsupported schema.
+- Duplicate/reordered/offline retry operations.
+- Concurrent edits and conflict resolution.
+- Device revocation and account disconnect do not delete local data.
+- Recovery on a second device using the user-held recovery path.
+
+## 7. Implementation order and hard gates
+
+1. Audit app router, profile creation completion callback, localization facilities and secure-storage abstractions. Preserve existing fresh/configured/recovery-required routing.
+2. Build and test the guided onboarding shell and navigation without introducing a fake Google action or claiming sync exists.
+3. Integrate Google identity behind an interface after valid Android/iOS OAuth configuration is available.
+4. Implement and independently review per-profile DEK/key-wrap/recovery lifecycle before any cloud backup.
+5. Implement authenticated backend sync, ciphertext-only storage, offline queue and conflict handling.
+6. Add end-to-end tests, Android/iOS builds and physical-device validation.
+
+Do not enable cloud sync or label it end-to-end encrypted until the key lifecycle, backend contract, negative tests and recovery tests all pass. Do not merge the M210 PR until its separate restore-durability gates pass.
+
+## 8. Current verification status
+
+This document is an architecture decision and acceptance specification, not an implementation or test result. The latest source inspection confirms the password verifier is not itself a database encryption key. Flutter/Dart tests, Android/iOS builds and Pixel device keyboard testing remain unverified.
