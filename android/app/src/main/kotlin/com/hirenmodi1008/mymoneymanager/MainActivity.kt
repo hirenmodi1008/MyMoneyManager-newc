@@ -552,36 +552,46 @@ class MainActivity : FlutterActivity() {
     private fun appendDurableJournal(name: String, expectedPreviousSnapshot: String, contents: String): Boolean {
         val directory = stagingDirectory()
         return withJournalLock(directory, name) { journal ->
-            val journalStat = try {
-                Os.lstat(journal.path)
-            } catch (error: Exception) {
-                throw IllegalStateException("Transaction journal is missing or unsafe", error)
-            }
-            if ((journalStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
-                throw IllegalStateException("Transaction journal is missing or unsafe")
-            }
-            val existing = readJournalBytesNoFollow(journal)
-            val existingText = String(existing, StandardCharsets.UTF_8)
-            if (!existingText.endsWith("\n") ||
-                existingText.substringBeforeLast("\n").substringAfterLast("\n") != expectedPreviousSnapshot) {
-                throw IllegalStateException("Transaction journal changed before append")
-            }
-            val bytes = contents.toByteArray(StandardCharsets.UTF_8)
-            if (bytes.isEmpty() || bytes.size > 16 * 1024 || !contents.endsWith("\n")) {
-                throw IllegalArgumentException("Invalid journal snapshot")
-            }
-            val fd = Os.open(journal.path, OsConstants.O_WRONLY or OsConstants.O_APPEND or OsConstants.O_NOFOLLOW, 0)
-            FileOutputStream(fd).use { output ->
-                val openedStat = Os.fstat(output.fd)
-                if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                    openedStat.st_dev != journalStat.st_dev ||
-                    openedStat.st_ino != journalStat.st_ino) {
-                    throw IllegalStateException("Opened transaction journal changed identity")
+            var expectedDevice: Long? = null
+            var expectedInode: Long? = null
+            DurableJournalAppendCoordinator(object : DurableJournalAppendOperations {
+                override fun readCurrentJournal(): ByteArray {
+                    val stat = try {
+                        Os.lstat(journal.path)
+                    } catch (error: Exception) {
+                        throw IllegalStateException("Transaction journal is missing or unsafe", error)
+                    }
+                    if ((stat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+                        throw IllegalStateException("Transaction journal is missing or unsafe")
+                    }
+                    expectedDevice = stat.st_dev
+                    expectedInode = stat.st_ino
+                    return readJournalBytesNoFollow(journal)
                 }
-                DurableJournalWriteCoordinator(
-                    AndroidJournalWriteOperations(output.fd, directory)
-                ).append(bytes)
-            }
+
+                override fun appendDurably(bytes: ByteArray) {
+                    val device = expectedDevice
+                        ?: throw IllegalStateException("Journal identity was not captured")
+                    val inode = expectedInode
+                        ?: throw IllegalStateException("Journal identity was not captured")
+                    val fd = Os.open(
+                        journal.path,
+                        OsConstants.O_WRONLY or OsConstants.O_APPEND or OsConstants.O_NOFOLLOW,
+                        0
+                    )
+                    FileOutputStream(fd).use { output ->
+                        val openedStat = Os.fstat(output.fd)
+                        if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                            openedStat.st_dev != device ||
+                            openedStat.st_ino != inode) {
+                            throw IllegalStateException("Opened transaction journal changed identity")
+                        }
+                        DurableJournalWriteCoordinator(
+                            AndroidJournalWriteOperations(output.fd, directory)
+                        ).append(bytes)
+                    }
+                }
+            }).append(expectedPreviousSnapshot, contents)
             true
         } as Boolean
     }
