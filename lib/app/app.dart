@@ -45,6 +45,7 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp>
   late final AppSessionManager _session;
   late final ProfileDatabaseSessionController _databaseSession;
   late final ProfileRegistry _profileRegistry;
+  late final EncryptedFileProfileRegistryStore _profileRegistryStore;
   late final MasterPasswordProfileDatabaseProvisioner _provisioner;
   late final MasterPasswordRotationCoordinator _passwordRotation;
   late final MasterCredentialService _credentials;
@@ -81,10 +82,10 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp>
       envelopes: envelopes,
       databaseFactory: databaseFactory,
     );
-    final profileRegistryStore = EncryptedFileProfileRegistryStore(
+    _profileRegistryStore = EncryptedFileProfileRegistryStore(
       keyProvider: FlutterSecureRegistryKeyProvider(),
     );
-    _profileRegistry = ProfileRegistry(profileRegistryStore);
+    _profileRegistry = ProfileRegistry(_profileRegistryStore);
     _provisioner = MasterPasswordProfileDatabaseProvisioner(
       credentials: credentials,
       envelopes: envelopes,
@@ -431,7 +432,7 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp>
               session: _session,
               credentials: _credentials,
               hasExistingProfileRegistry:
-                  profileRegistryStore.hasEncryptedSnapshot,
+                  _profileRegistryStore.hasEncryptedSnapshot,
               child: child ?? const SizedBox.shrink(),
             ),
           ),
