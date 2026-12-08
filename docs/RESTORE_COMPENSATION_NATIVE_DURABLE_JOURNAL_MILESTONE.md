@@ -72,3 +72,11 @@ this M210 continuation. Dart/Flutter tests, Kotlin/Swift compilation, platform
 builds, filesystem stress tests, deterministic native fault injection, and
 device-level power-loss tests remain pending. Source inspection alone does not
 prove runtime filesystem behavior or physical power-loss durability.
+
+
+## Staged-promotion identity checks (M210 continuation)
+
+- Android now opens the staged source with `O_NOFOLLOW`, validates the opened descriptor against the pre-open `lstat` device/inode, and syncs through that descriptor. After hard-link creation it verifies that the destination is the same regular-file inode as the pinned descriptor, syncs the directory, and rechecks the source name identity before unlinking it. A mismatch fails closed and leaves evidence in place.
+- iOS now validates the opened staged-source descriptor against the inspected path, rechecks the source path immediately before `renamex_np(RENAME_EXCL)`, and verifies that the resulting destination is the same regular-file inode as the pinned descriptor before syncing the directory.
+- Source-contract regression checks were added for both platform paths. Android implementation: `cabf84849626ddbb37beae8759c6923f3e47588b`; iOS implementation: `34c8cdb5fd60e4cf3fb9e3940f8ab8d2b33f2d5f`; tests: `0e2fb5d6c527a2e2f2b8ac895e8b68b2b07a7ee0`.
+- These checks reduce path/descriptor substitution risk but do not constitute deterministic race testing or prove behavior under concurrent hostile filesystem mutation. The platform promotion calls remain path-based, and native compilation/runtime fault injection/device validation are still required before destructive restore can be enabled.
