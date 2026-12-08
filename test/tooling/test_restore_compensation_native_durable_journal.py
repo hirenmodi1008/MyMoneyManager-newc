@@ -173,5 +173,17 @@ class NativeDurableJournalTests(unittest.TestCase):
         self.assertNotIn("close(readFD)", section.replace("defer { close(readFD) }", ""))
 
 
+    def test_ios_journal_read_validates_opened_descriptor_identity(self):
+        source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
+        start = source.index("private func readDurableJournal")
+        end = source.index("private func inspectStagedPromotion", start)
+        section = source[start:end]
+        self.assertIn("lstat(url.path, &info)", section)
+        self.assertIn("fstat(fd, &openedInfo)", section)
+        self.assertIn("openedInfo.st_dev == info.st_dev", section)
+        self.assertIn("openedInfo.st_ino == info.st_ino", section)
+        self.assertIn("defer { close(fd) }", section)
+
+
 if __name__ == "__main__":
     unittest.main()
