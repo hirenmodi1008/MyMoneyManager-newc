@@ -14,4 +14,8 @@ FAULT_OUT="$OUT_DIR/mmm_restore_fault_injection_core_test"
   "$TEST_DIR/restore_fault_injection_core_test.cpp" -o "$FAULT_OUT"
 "$FAULT_OUT"
 
-rm -f "$INSPECTOR_OUT" "$FAULT_OUT"
+CONCURRENCY_OUT="$OUT_DIR/mmm_restore_journal_concurrency_test"
+"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 "$TEST_DIR/restore_journal_concurrency_test.cpp" -o "$CONCURRENCY_OUT"
+"$CONCURRENCY_OUT"
+
+rm -f "$INSPECTOR_OUT" "$FAULT_OUT" "$CONCURRENCY_OUT"
