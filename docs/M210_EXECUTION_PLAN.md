@@ -209,6 +209,18 @@ CI observation: GitHub Actions run `48312125603` is attached to prior HEAD `7456
 
 Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
 
+## 6P. BUG-004 lock must retain handles after native close failure (2026-12-09)
+
+A follow-up audit found that the retryable-handle change in `closeProfile()` had not been applied to `closeAll()`. The lock path still cleared the handle map and active profile before awaiting native close.
+
+Implemented:
+- Remove each session handle only after its native close succeeds.
+- Preserve active-profile ID while its handle remains registered after a failure.
+- Skip factory-wide close after a session-handle failure, avoiding a hidden second close that could leave a stale controller reference. Delayed opens remain invalidated by lifecycle generation and close their returned handle when they settle.
+- Add a regression test injecting a one-time close failure during `closeAll()`, followed by a successful retry.
+
+**Verification boundary:** test authored but not run. Pending-open/lock races, native adapter fault injection and Android/iOS runtime validation remain open. BUG-004 remains open.
+
 ## 6O. BUG-004 native close failure must preserve retryable handle (2026-12-09)
 
 Source audit found that `closeProfile()` removed the handle from the session map before awaiting native close. If the native close threw, the controller lost its reference while the SQLCipher factory could still retain an open handle.
