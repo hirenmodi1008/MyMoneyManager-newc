@@ -633,3 +633,9 @@ Committed `7bfc76a360619f9cb2b570e60cd64903fcf5918a`:
 
 The production migration and existing Dart tests were inspected to ensure the updated assertions match the actual implementation. The Python test itself has not yet executed. The latest GitHub Actions run for this commit again shows the formatting job completing as failure with `runner_id: 0` and an empty steps array; Android is queued and iOS remains queued. No Flutter/Dart command has started, so this is not evidence of a source-code failure or pass. Hosted execution remains blocked by runner allocation. Continue auditing for stale contracts while preserving all regression checks; do not skip tests to obtain a green build.
 
+## 6R. Fix second stale schema-v18 test guard (2026-12-10)
+
+A broader targeted scan of schema-alignment contracts found another stale v18 expectation in `test/tooling/test_notification_schema_test_alignment.py`. It required the Dart migration test to report v18 as current and searched for `static const version = 18`, despite the production schema being v19.
+
+Committed `00c72342bbf7553cf6afa7e5056724e0d8490361` to update the test name and assertions to v19. Recorded as BUG-017 in the bug register. This is a source-level correction only; the Python suite remains unexecuted until a hosted runner starts.
+
