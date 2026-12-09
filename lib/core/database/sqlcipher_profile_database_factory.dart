@@ -276,6 +276,11 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
     }
     final mutationDone = Completer<void>();
     _profileMutations[id] = mutationDone.future;
+    // A failed native close leaves ownership of the staged/replacement file
+    // uncertain. Preserve recovery artifacts rather than unlinking or renaming
+    // a database that may still be held by an open SQLCipher connection.
+    var preserveStageForRecovery = false;
+    var preserveReplacementAndRollback = false;
     try {
       if (databaseKey.length != 32) {
         throw ArgumentError('A 256-bit profile database key is required.');
@@ -319,7 +324,12 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
                 'Restored database belongs to a different profile.');
           }
         } finally {
-          await probe.close();
+          try {
+            await probe.close();
+          } catch (_) {
+            preserveStageForRecovery = true;
+            rethrow;
+          }
         }
         if (await target.exists()) await target.rename(rollback.path);
         try {
@@ -345,17 +355,32 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
               throw StateError('Restored database failed final verification.');
             }
           } finally {
-            await verified.close();
+            try {
+              await verified.close();
+            } catch (_) {
+              preserveReplacementAndRollback = true;
+              rethrow;
+            }
           }
           if (await rollback.exists()) await rollback.delete();
         } catch (_) {
+          if (preserveReplacementAndRollback) {
+            // Do not unlink/rename a replacement while its native connection
+            // may still be open. Keep both target and rollback for recovery.
+            throw StateError(
+              'Restored database verification connection could not be closed. '
+              'The replacement and rollback files were preserved for manual recovery.',
+            );
+          }
           final failed = File(target.path);
           if (await failed.exists()) await failed.delete();
           if (await rollback.exists()) await rollback.rename(target.path);
           rethrow;
         }
       } finally {
-        if (await stage.exists()) await stage.delete();
+        if (!preserveStageForRecovery && await stage.exists()) {
+          await stage.delete();
+        }
       }
     } finally {
       _mutatingProfiles.remove(id);
