@@ -14,9 +14,9 @@ STRINGS = ROOT / "lib/core/localization/app_strings.dart"
 
 
 class ConfigurableBudgetThresholdTests(unittest.TestCase):
-    def test_schema_v18_retains_defaulted_profile_preferences(self):
+    def test_current_schema_v19_retains_defaulted_profile_preferences(self):
         source = SCHEMA.read_text()
-        self.assertIn("static const version = 18;", source)
+        self.assertIn("static const version = 19;", source)
         self.assertIn("budget_warning_percent INTEGER NOT NULL DEFAULT 80", source)
         self.assertIn("budget_limit_percent INTEGER NOT NULL DEFAULT 100", source)
         self.assertIn("if (oldVersion < 17 && newVersion >= 17)", source)
