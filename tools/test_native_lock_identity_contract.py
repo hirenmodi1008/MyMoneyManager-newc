@@ -106,22 +106,45 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         self.assertIn("check(current == expected)", adapter)
 
-    def test_ios_promotion_uses_exclusive_rename_and_verifies_promoted_inode(self):
+    def test_ios_promotion_uses_injectable_coordinator_and_exclusive_rename_adapter(self):
         source = IOS.read_text(encoding="utf-8")
-        start = source.index("private func promoteStagedFile")
-        end = source.index("private func validJournalName", start)
-        block = source[start:end]
+        coordinator_start = source.index("// BEGIN RESTORE STAGED PROMOTION COORDINATOR")
+        coordinator_end = source.index("// END RESTORE STAGED PROMOTION COORDINATOR", coordinator_start)
+        coordinator = source[coordinator_start:coordinator_end]
+
+        adapter_start = source.index("private struct DarwinRestoreStagedPromotionOperations")
+        adapter_end = source.index("@main", adapter_start)
+        adapter = source[adapter_start:adapter_end]
+
+        promote_start = source.index("private func promoteStagedFile")
+        promote_end = source.index("private func validJournalName", promote_start)
+        production_method = source[promote_start:promote_end]
+
+        self.assertIn(
+            "RestoreStagedPromotionCoordinator.promote(",
+            production_method,
+        )
+        self.assertIn("operations: DarwinRestoreStagedPromotionOperations()", production_method)
+        self.assertIn("func renameExclusive(_ source: String, _ destination: String)", adapter)
+        self.assertIn("renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))", adapter)
+        self.assertIn("func openAndSyncRegularFile(_ path: String)", adapter)
+        self.assertIn("open(path, O_RDONLY | O_NOFOLLOW)", adapter)
+        self.assertIn("fstat(fd, &info)", adapter)
+        self.assertIn("fsync(fd)", adapter)
+
         operations = [
-            "fsync(sourceFD)",
-            "renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))",
-            "lstat(destination.path, &promotedInfo)",
-            "syncDirectory(directory)",
+            "operations.inspectRegularFile(source)",
+            "operations.assertPathAbsent(destination)",
+            "operations.openAndSyncRegularFile(source)",
+            "operations.inspectRegularFile(source)",
+            "operations.renameExclusive(source, destination)",
+            "operations.inspectRegularFile(destination)",
+            "operations.syncDirectory(directory)",
         ]
-        positions = [block.index(operation) for operation in operations]
+        positions = [coordinator.index(operation) for operation in operations]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("openedSourceInfo.st_ino == sourceInfo.st_ino", block)
-        self.assertIn("promotedInfo.st_ino == openedSourceInfo.st_ino", block)
-        self.assertNotIn("Os.link", block)
+        self.assertIn("promotedDestination == openedSource", coordinator)
+        self.assertNotIn("Os.link", adapter)
 
 
 if __name__ == "__main__":
