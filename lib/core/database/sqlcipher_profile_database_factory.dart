@@ -30,6 +30,51 @@ void validateSqlCipherIntegrityResults({
 /// Read-only inventory entry for a file-level interrupted SQLCipher restore.
 /// Artifact names are relative labels only; absolute database paths are never
 /// exposed to presentation code.
+enum RestoreDatabaseArtifactLayout {
+  clean,
+  stageOnly,
+  rollbackOnly,
+  stageAndRollback,
+  targetAndStage,
+  targetAndRollback,
+  targetAndStageAndRollback,
+  targetMissingWithStage,
+  targetMissingWithRollback,
+  targetMissingWithStageAndRollback,
+  sidecarsOnly,
+  ambiguous,
+}
+
+/// Structural snapshot only. It does not authenticate, open, promote, rename,
+/// or delete any candidate database. A non-clean layout always requires
+/// profile-key authentication and integrity verification before any recovery.
+class RestoreDatabaseArtifactLayoutSnapshot {
+  const RestoreDatabaseArtifactLayoutSnapshot({
+    required this.profileId,
+    required this.layout,
+    required this.targetPresent,
+    required this.stagePresent,
+    required this.rollbackPresent,
+    required this.stageSidecars,
+    required this.rollbackSidecars,
+    required this.unrecognizedNames,
+    required this.nonRegularNames,
+  });
+
+  final ProfileId profileId;
+  final RestoreDatabaseArtifactLayout layout;
+  final bool targetPresent;
+  final bool stagePresent;
+  final bool rollbackPresent;
+  final List<String> stageSidecars;
+  final List<String> rollbackSidecars;
+  final List<String> unrecognizedNames;
+  final List<String> nonRegularNames;
+
+  bool get requiresManualReview =>
+      layout != RestoreDatabaseArtifactLayout.clean;
+}
+
 class RestoreDatabaseFileArtifact {
   const RestoreDatabaseFileArtifact({
     required this.profileId,
@@ -104,6 +149,133 @@ static Future<List<RestoreDatabaseFileArtifact>>
     ..sort((a, b) => a.profileId.value.compareTo(b.profileId.value));
   return List.unmodifiable(result);
 }
+
+  /// Classifies the canonical database and its known restore artifacts
+  /// without following links or changing filesystem state. This is only a
+  /// structural layout classification: file existence never proves that a
+  /// SQLCipher candidate is complete, authentic, or belongs to [profileId].
+  static Future<RestoreDatabaseArtifactLayoutSnapshot>
+      inspectSqlCipherRestoreLayoutInDirectory(
+    Directory root,
+    ProfileId profileId,
+  ) async {
+    final rootType = await FileSystemEntity.type(
+      root.path,
+      followLinks: false,
+    );
+    if (rootType == FileSystemEntityType.notFound) {
+      return RestoreDatabaseArtifactLayoutSnapshot(
+        profileId: profileId,
+        layout: RestoreDatabaseArtifactLayout.clean,
+        targetPresent: false,
+        stagePresent: false,
+        rollbackPresent: false,
+        stageSidecars: const [],
+        rollbackSidecars: const [],
+        unrecognizedNames: const [],
+        nonRegularNames: const [],
+      );
+    }
+    if (rootType != FileSystemEntityType.directory) {
+      throw FileSystemException(
+        'Database directory is not a real directory.',
+        root.path,
+      );
+    }
+
+    final targetName = 'p_${profileId.value}.db';
+    final stageName = '$targetName.restore-stage';
+    final rollbackName = '$targetName.restore-rollback';
+    final stageSidecarNames = <String>[
+      '$stageName-wal',
+      '$stageName-shm',
+      '$stageName-journal',
+    ];
+    final rollbackSidecarNames = <String>[
+      '$rollbackName-wal',
+      '$rollbackName-shm',
+      '$rollbackName-journal',
+    ];
+    final expectedNames = <String>{
+      targetName,
+      stageName,
+      rollbackName,
+      ...stageSidecarNames,
+      ...rollbackSidecarNames,
+    };
+    final entries = <String, FileSystemEntityType>{};
+    final unrecognized = <String>[];
+    await for (final entity in root.list(followLinks: false)) {
+      final name = p.basename(entity.path);
+      if (name != targetName && !name.startsWith('$targetName.restore-')) {
+        continue;
+      }
+      final type = await FileSystemEntity.type(
+        entity.path,
+        followLinks: false,
+      );
+      entries[name] = type;
+      if (!expectedNames.contains(name)) unrecognized.add(name);
+    }
+
+    final nonRegular = entries.entries
+        .where((entry) => entry.value != FileSystemEntityType.file)
+        .map((entry) => entry.key)
+        .toList()
+      ..sort();
+    final target = entries.containsKey(targetName);
+    final stage = entries.containsKey(stageName);
+    final rollback = entries.containsKey(rollbackName);
+    final stageSidecars = stageSidecarNames
+        .where(entries.containsKey)
+        .toList()
+      ..sort();
+    final rollbackSidecars = rollbackSidecarNames
+        .where(entries.containsKey)
+        .toList()
+      ..sort();
+
+    late final RestoreDatabaseArtifactLayout layout;
+    if (unrecognized.isNotEmpty || nonRegular.isNotEmpty) {
+      layout = RestoreDatabaseArtifactLayout.ambiguous;
+    } else if (!stage && !rollback &&
+        stageSidecars.isEmpty && rollbackSidecars.isEmpty) {
+      layout = RestoreDatabaseArtifactLayout.clean;
+    } else if (!stage && !rollback &&
+        (stageSidecars.isNotEmpty || rollbackSidecars.isNotEmpty)) {
+      layout = RestoreDatabaseArtifactLayout.sidecarsOnly;
+    } else if (target && stage && rollback) {
+      layout = RestoreDatabaseArtifactLayout.targetAndStageAndRollback;
+    } else if (!target && stage && rollback) {
+      layout = RestoreDatabaseArtifactLayout.targetMissingWithStageAndRollback;
+    } else if (target && stage) {
+      layout = RestoreDatabaseArtifactLayout.targetAndStage;
+    } else if (target && rollback) {
+      layout = RestoreDatabaseArtifactLayout.targetAndRollback;
+    } else if (!target && stage) {
+      layout = RestoreDatabaseArtifactLayout.targetMissingWithStage;
+    } else if (!target && rollback) {
+      layout = RestoreDatabaseArtifactLayout.targetMissingWithRollback;
+    } else if (stage && rollback) {
+      layout = RestoreDatabaseArtifactLayout.stageAndRollback;
+    } else if (stage) {
+      layout = RestoreDatabaseArtifactLayout.stageOnly;
+    } else {
+      layout = RestoreDatabaseArtifactLayout.rollbackOnly;
+    }
+
+    return RestoreDatabaseArtifactLayoutSnapshot(
+      profileId: profileId,
+      layout: layout,
+      targetPresent: target,
+      stagePresent: stage,
+      rollbackPresent: rollback,
+      stageSidecars: List.unmodifiable(stageSidecars),
+      rollbackSidecars: List.unmodifiable(rollbackSidecars),
+      unrecognizedNames: List.unmodifiable(unrecognized..sort()),
+      nonRegularNames: List.unmodifiable(nonRegular),
+    );
+  }
 
   Future<List<RestoreDatabaseFileArtifact>> inspectRestoreArtifacts() async {
     final rootPath = await cipher.getDatabasesPath();
