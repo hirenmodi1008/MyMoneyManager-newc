@@ -131,6 +131,29 @@ Implementation commits: `691ba032cb17b3f0291a6dea4a5153401e51b3ea`, `75b92fc4260
 
 Verification: no Flutter SDK/test result is available. These tests are not claimed to pass. Remaining BUG-004 work includes profile-create partial-failure compensation, persisted/relaunch selection behaviour, two-profile database data-isolation tests, recovery/retry, and Pixel device verification. Do not close BUG-004.
 
+## 6D. BUG-004 failed profile provisioning compensation (2026-12-09)
+
+A further source audit confirmed that profile creation wrote the encrypted registry entry before database provisioning. A failed provisioning attempt could leave a visible profile record without a successfully created database.
+
+Implementation committed on the active M210 branch:
+- Added `MasterPasswordProfileDatabaseProvisioner.hasRecoverableDatabaseKey` so the UI can distinguish a cleanly rolled-back provisioning attempt from a failure that left a wrapped key.
+- Added `ProfileRegistry.removeAfterFailedProvisioning`, a narrowly documented compensation operation for a newly registered profile.
+- `ProfilesScreen._create` now attempts compensation after a failed creation. It removes the registry entry only when the provisioner confirms that no wrapped database key remains. If key state cannot be checked, or a wrapped key remains, it preserves the registry record and explains that recoverable encrypted material was retained.
+- Added tests for removing only the failed profile while preserving an existing profile, harmless handling of an absent registry record, and reporting wrapped-key state from the provisioner.
+
+Files changed:
+- `lib/features/profiles/presentation/profiles_screen.dart`
+- `lib/core/profiles/profile_registry.dart`
+- `lib/core/database/master_password_profile_database_provisioner.dart`
+- `test/core/profile_registry_test.dart`
+- `test/core/master_password_profile_database_provisioner_test.dart`
+
+Implementation commits: `54e310d67e80d83621a75971a6229520c1dc3697`, `723d8b83973a7d1d50ae7768f288d15c79626141`, `e454016a786cc99e5a1fb77c202f045c0a72f39d`, `812e47663a530e5d178606e8043caa7b4ffa8f3b`, `28699af6ea3224d9e8f32c78ae2d356e93a5486f`.
+
+Safety boundary: if a wrapped key remains, the registry record is intentionally not removed. This avoids discarding a potentially recoverable database key, but does not itself repair a partial database or guarantee that the profile can be opened. That recovery path and fault-injection cases remain open.
+
+Verification: no Flutter SDK/test result is available. Tests are source-added only and must not be described as passing. BUG-004 remains open.
+
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
