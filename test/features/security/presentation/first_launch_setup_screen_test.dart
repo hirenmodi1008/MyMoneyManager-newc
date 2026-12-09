@@ -397,10 +397,21 @@ void main() {
       );
       await tester.tap(find.text('Use master password'));
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('app-lock-master-password')),
-        'Existing-passphrase-2026',
+      final passwordField =
+          find.byKey(const ValueKey('app-lock-master-password'));
+      await tester.enterText(passwordField, 'Incorrect-passphrase-2026');
+      await tester.pump();
+      await tester.tap(find.text('Unlock'));
+      await tester.pumpAndSettle();
+
+      expect(session.isLocked, isTrue);
+      expect(
+        find.text('Incorrect master password. Please try again.'),
+        findsOneWidget,
       );
+      expect(find.text('Choose profile to reopen'), findsNothing);
+
+      await tester.enterText(passwordField, 'Existing-passphrase-2026');
       await tester.pump();
       await tester.tap(find.text('Unlock'));
       await tester.pumpAndSettle();
