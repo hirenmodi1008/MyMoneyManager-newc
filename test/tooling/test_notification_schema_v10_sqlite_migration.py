@@ -217,8 +217,8 @@ class SchemaV10SqliteMigrationTests(unittest.TestCase):
         self.assertNotIn("DROP TABLE accounts", self.block)
         self.assertNotIn("DROP TABLE money_transactions", self.block)
 
-    def test_current_schema_version_is_eighteen_and_v10_migration_remains(self):
-        self.assertRegex(self.source, r"static const version = 18;")
+    def test_current_schema_version_is_nineteen_and_v10_migration_remains(self):
+        self.assertRegex(self.source, r"static const version = 19;")
         self.assertIn("oldVersion < 10 && newVersion >= 10", self.source)
 
 
