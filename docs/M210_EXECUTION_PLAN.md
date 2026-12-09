@@ -209,6 +209,14 @@ CI observation: GitHub Actions run `48312125603` is attached to prior HEAD `7456
 
 Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
 
+## 6R. SQLCipher factory create/delete close-failure retention (2026-12-09)
+
+Audit of every `_openHandles.remove` call found two more unsafe lifecycle paths:
+- `create()` removed an existing connection before awaiting close.
+- `delete()` did the same, then would delete the database file after close if no exception occurred.
+
+Both now retain the registered handle until native close succeeds and remove only the identical instance after success. A failed close aborts the subsequent filesystem operation. Source-contract regression guards were added but not run. BUG-004 remains open pending executable native adapter tests and device verification.
+
 ## 6Q. SQLCipher factory close retry retention (2026-12-09)
 
 A deeper lock-path audit found the factory layer had the same early-detach flaw: `_openHandles.clear()` ran before native handle close. A close exception lost the factory's retry reference even when the session controller retained its handle.
