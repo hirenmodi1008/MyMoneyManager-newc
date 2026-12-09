@@ -16,6 +16,7 @@ class AppSessionGate extends StatefulWidget {
     required this.session,
     required this.credentials,
     required this.hasExistingProfileRegistry,
+    required this.onUnlocked,
     required this.child,
     super.key,
   });
@@ -25,6 +26,7 @@ class AppSessionGate extends StatefulWidget {
 
   /// Read-only filesystem check. Must never create a registry key or file.
   final Future<bool> Function() hasExistingProfileRegistry;
+  final VoidCallback onUnlocked;
   final Widget child;
 
   @override
@@ -163,7 +165,10 @@ class _AppSessionGateState extends State<AppSessionGate> {
               case _StartupSecurityState.recoveryRequired:
                 return _recoveryRequiredScreen();
               case _StartupSecurityState.existingCredential:
-                return AppLockScreen(session: widget.session);
+                return AppLockScreen(
+                  session: widget.session,
+                  onUnlocked: widget.onUnlocked,
+                );
             }
           },
         );
