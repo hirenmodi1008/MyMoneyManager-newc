@@ -288,3 +288,20 @@ Files changed:
 Commits: implementation `036d5c17858446f62da8b11f1d7df324f4220909`; tests `1ad95cd8a59b59797185af0ed38caddf975e223e`.
 
 Verification boundary: regression tests are source-added but not executed. This does not yet prove CategoriesScreen, active profile scope, SQLCipher persistence, category selection in transaction entry, or device relaunch. BUG-003 remains open.
+
+
+## 6L. BUG-005 bank account repository validation (2026-12-09)
+
+Source audit found that AccountRepository.create checked currency and non-empty name but left account type validation to the SQLite CHECK constraint, did not reject a blank ID, and persisted surrounding whitespace in IDs/names. Hardened the repository boundary:
+- Reject blank account IDs and names, then trim both before persistence.
+- Validate account type against the schema's supported values: bank, cash, savings, credit, other.
+- Retain strict uppercase three-letter currency validation and optional four-digit suffix validation.
+- Preserve signed opening balances because the current schema and credit-account semantics do not establish a universal non-negative rule.
+
+Files changed:
+- `lib/features/finance/data/finance_repositories.dart`
+- `test/features/finance/data/account_repository_validation_test.dart`
+
+Commits: implementation `420a2e5613ff930cc2df102427d87a4ec5293108`; tests `357e440fc564fb6b1fa9c5a93c9396a8fdc8ceb8`.
+
+Verification boundary: tests are source-added only and have not run. No AccountsScreen widget test, SQLCipher persistence, transaction selector or device test has run. BUG-005 remains open.
