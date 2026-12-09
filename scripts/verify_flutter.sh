@@ -37,11 +37,11 @@ run_check() {
   shift
   echo
   echo "========== CHECK: $label =========="
-  "$@"
-  local status=$?
-  if [ "$status" -eq 0 ]; then
+  local status=0
+  if "$@"; then
     echo "PASS: $label"
   else
+    status=$?
     echo "FAIL: $label (exit $status)"
     CHECK_FAILURES=1
   fi
