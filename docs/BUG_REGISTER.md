@@ -87,6 +87,13 @@ The user stated that many features are not working in the installed app and desc
 - **Regression test added:** Inject one native close failure, assert the handle and active profile remain reachable, then retry and assert all session references clear after success. Test not executed.
 - **Status:** FIX IMPLEMENTED, NOT TESTED. Native close failure and concurrent close/lock behavior still require Flutter and platform integration tests. BUG-004 remains open.
 
+## BUG-004 follow-up: preserve controller handle when lock close fails (2026-12-09)
+- **Priority:** P0.
+- **Finding:** The earlier retry fix covered `closeProfile()`, but `closeAll()` still cleared every controller handle and active-profile ID before awaiting native close. A native close error could therefore leave the database open while discarding the controller's retry reference.
+- **Fix implemented:** `closeAll()` now removes each handle only after its close succeeds, preserves active-profile state while its handle remains open, and does not call factory-wide `closeAll()` after a session-handle close failure (avoids a hidden second close behind the controller). The session lifecycle generation still invalidates delayed opens, which close their late handles when they return.
+- **Regression test added:** Inject one close failure during lock, assert the active handle remains reachable, then retry lock and assert state clears. Test not executed.
+- **Status:** FIX IMPLEMENTED, NOT TESTED. Validate pending native opens, concurrent lock/profile-close, native adapter failures and retry on Android/iOS. BUG-004 remains open.
+
 ### BUG-004: Profile functionality produces errors / profiles do not work
 
 - **Priority:** P0 Critical
