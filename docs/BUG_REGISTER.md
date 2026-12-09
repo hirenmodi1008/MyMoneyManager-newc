@@ -80,6 +80,13 @@ The user stated that many features are not working in the installed app and desc
 - **Verification:** New repository tests are source-added only and have not run. No Flutter widget test, real SQLCipher persistence test or Pixel 6 Pro flow has run.
 - **Closure:** Device creates category and it appears in category list and transaction form after relaunch.
 
+## BUG-004 follow-up: retain profile handle after native close failure (2026-12-09)
+- **Priority:** P0.
+- **Finding:** `ProfileDatabaseSessionController.closeProfile()` removed a handle from its map before awaiting native close. If native close failed, the handle could remain open in the SQLCipher factory while the session controller lost its reference; `activeProfileId` could still point to a profile with no controller handle. This breaks safe retry and can strand an open native database.
+- **Fix implemented:** Keep the handle registered and keep active-profile state unchanged until `handle.close()` succeeds. Coalesce concurrent close requests for the same profile. A full `closeAll()` waits for profile-specific close attempts and retries any handle still registered after a failed close.
+- **Regression test added:** Inject one native close failure, assert the handle and active profile remain reachable, then retry and assert all session references clear after success. Test not executed.
+- **Status:** FIX IMPLEMENTED, NOT TESTED. Native close failure and concurrent close/lock behavior still require Flutter and platform integration tests. BUG-004 remains open.
+
 ### BUG-004: Profile functionality produces errors / profiles do not work
 
 - **Priority:** P0 Critical
