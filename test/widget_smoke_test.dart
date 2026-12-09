@@ -5,7 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 void main() {
   testWidgets('renders the dashboard foundation', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: MyMoneyManagerApp()));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('My Money Manager'), findsOneWidget);
     expect(
         find.text('Unlock to open your financial workspace.'), findsOneWidget);
