@@ -712,7 +712,16 @@ class _ProfileRestoreRecoveryScreenState
     if (_loading) return;
     final item = review.item;
     final scope = ProfileAccessScope.of(context);
-    final fileArtifacts = await scope.databaseFactory.inspectRestoreArtifacts();
+    List<RestoreDatabaseFileArtifact> fileArtifacts;
+    try {
+      fileArtifacts = await scope.databaseFactory.inspectRestoreArtifacts();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error =
+            'Could not verify file-level restore artifacts. Recovery is blocked: $error');
+      }
+      return;
+    }
     if (fileArtifacts.any((artifact) => artifact.profileId == item.profileId)) {
       if (mounted) {
         setState(() => _error =
