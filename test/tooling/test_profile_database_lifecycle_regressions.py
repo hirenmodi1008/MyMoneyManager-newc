@@ -29,7 +29,8 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
 
     def test_failed_profile_provisioning_keeps_error_and_offers_retry(self):
         screen = (ROOT / "lib/features/profiles/presentation/profiles_screen.dart").read_text(encoding="utf-8")
-        failure_path = screen.split("    } catch (error) {", 1)[1].split("\n  }\n\n  @override", 1)[0]
+        create_handler = screen.split("Future<void> _create() async {", 1)[1]
+        failure_path = create_handler.split("    } catch (error) {", 1)[1].split("\n  }\n\n  @override", 1)[0]
         self.assertLess(failure_path.index("await _load();"), failure_path.index("_error = 'Profile creation failed:"))
         self.assertIn("_retryProfile = retryProfile", failure_path)
         self.assertIn("Retry opening ${_retryProfile!.name}", screen)
