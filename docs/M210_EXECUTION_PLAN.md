@@ -217,7 +217,7 @@ Changed `ProfilesScreen._create()` to:
 1. Verify the master password.
 2. Recover any pending password rotation.
 3. Create the new registry record and provision/open its encrypted database while the old profile remains active.
-4. Close the old session only after the new handle is successfully returned.
+4. Close only the previous profile session using `closeProfile(previousProfileId)` after the new handle is successfully returned. Do not call factory-wide `closeAll()` here because it would also close the newly provisioned handle.
 5. Adopt the new handle.
 
 Added a source-order regression guard verifying provisioner creation precedes `closeAll()`, and `closeAll()` precedes handle adoption.
@@ -233,6 +233,8 @@ Added `test_profile_create_verifies_master_password_before_any_mutation` to `tes
 
 **Verification boundary:** source change and guard are committed, but neither the Python guard nor Flutter tests/analyzer/build have been run in this environment. BUG-004 remains open pending actual execution and wrong-password runtime verification.
 
+
+Implementation refinement: the SQLCipher factory tracks all open profile handles, so factory-wide close would close the newly created handle too. The final flow closes only the previous profile by ID before adopting the new handle. The source guard also asserts that this flow does not call `closeAll()`.
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
