@@ -639,3 +639,12 @@ A broader targeted scan of schema-alignment contracts found another stale v18 ex
 
 Committed `00c72342bbf7553cf6afa7e5056724e0d8490361` to update the test name and assertions to v19. Recorded as BUG-017 in the bug register. This is a source-level correction only; the Python suite remains unexecuted until a hosted runner starts.
 
+## 6S. Fix three additional stale schema-v18 contracts (2026-12-10)
+
+A broader scan of the 194 Python test files identified three further tests incorrectly asserting v18 as the current schema:
+- `test_milestone_197_budget_threshold_notifications.py`: renamed the current-schema test and updated the expected version to 19.
+- `test_milestone_198_configurable_budget_thresholds.py`: updated the current-schema test name and expected version to 19. The historical v17 preference migration assertions remain unchanged.
+- `test_notification_schema_v10_sqlite_migration.py`: updated the current-schema assertion to v19 while retaining the historical v10 migration assertion.
+
+Source commits: `448cce3f0ef7540d474524d8ad46f7ef1d0685f5`, `b1774c74aea91e11d688e323b49a10e34909148e`, and `68986645fe32065430152e7776578f78cbcc8f39`. Recorded as BUG-018. These corrections have not yet been executed; do not infer tests pass from source inspection.
+
