@@ -11,9 +11,11 @@ DART_MIGRATION_TEST = ROOT / "test/core/database/finance_schema_migration_test.d
 
 
 class FullProjectAuditTests(unittest.TestCase):
-    def test_schema_v18_widens_fresh_threshold_state_table(self):
+    def test_current_schema_v19_keeps_wide_thresholds_and_seeds_default_categories(self):
         source = SCHEMA.read_text()
-        self.assertIn("static const version = 18;", source)
+        self.assertIn("static const version = 19;", source)
+        self.assertIn("if (oldVersion < 19 && newVersion >= 19)", source)
+        self.assertIn("await seedDefaultCategories(database);", source)
         fresh = source.split("CREATE TABLE budget_notification_state (", 1)[1].split("''');", 1)[0]
         self.assertIn("threshold_percent INTEGER NOT NULL CHECK(threshold_percent BETWEEN 1 AND 100)", fresh)
 
@@ -99,11 +101,13 @@ class FullProjectAuditTests(unittest.TestCase):
         self.assertIn("warningThreshold", app)
         self.assertIn("limitThreshold", app)
 
-    def test_dart_migration_test_covers_v17_to_v18_and_current_version(self):
+    def test_dart_migration_test_covers_v17_v18_and_current_v19_migrations(self):
         source = DART_MIGRATION_TEST.read_text()
         self.assertIn("upgrade from v17 widens budget notification thresholds to 1..100", source)
         self.assertIn("FinanceSchema.migrate(database, 17, 18)", source)
-        self.assertIn("FinanceSchema.migrate(database, 18, 18)", source)
+        self.assertIn("upgrade from v18 seeds built-in categories", source)
+        self.assertIn("FinanceSchema.migrate(database, 18, 19)", source)
+        self.assertIn("FinanceSchema.migrate(database, 19, 19)", source)
 
     def test_primary_finance_and_import_routes_are_registered(self):
         source = ROUTER.read_text()
