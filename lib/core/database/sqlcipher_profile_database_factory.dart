@@ -32,9 +32,6 @@ void validateSqlCipherIntegrityResults({
 /// exposed to presentation code.
 enum RestoreDatabaseArtifactLayout {
   clean,
-  stageOnly,
-  rollbackOnly,
-  stageAndRollback,
   targetAndStage,
   targetAndRollback,
   targetAndStageAndRollback,
@@ -256,12 +253,10 @@ static Future<List<RestoreDatabaseFileArtifact>>
       layout = RestoreDatabaseArtifactLayout.targetMissingWithStage;
     } else if (!target && rollback) {
       layout = RestoreDatabaseArtifactLayout.targetMissingWithRollback;
-    } else if (stage && rollback) {
-      layout = RestoreDatabaseArtifactLayout.stageAndRollback;
-    } else if (stage) {
-      layout = RestoreDatabaseArtifactLayout.stageOnly;
     } else {
-      layout = RestoreDatabaseArtifactLayout.rollbackOnly;
+      // Any remaining known-artifact combination is represented by one of
+      // the explicit target-present or target-missing states above.
+      layout = RestoreDatabaseArtifactLayout.ambiguous;
     }
 
     return RestoreDatabaseArtifactLayoutSnapshot(
