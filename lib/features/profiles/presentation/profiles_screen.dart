@@ -178,15 +178,18 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
         throw StateError('Master password is incorrect.');
       }
       await scope.passwordRotation.recoverBeforeProfileUnlock();
-      // Creating and adopting a profile must not leave the previously active
-      // SQLCipher handle open alongside the new profile.
-      await scope.databaseSession.closeAll();
+      // Provision the new profile while the current profile remains usable.
+      // If creation fails, the user's active database is still open.
       final profile = await scope.registry.create(name: name);
       registeredProfile = profile;
       final handle = await scope.provisioner.create(
         profileId: ProfileId(profile.id),
         verifiedMasterPassword: password,
       );
+      // Switch only after the new encrypted database has been created and
+      // opened successfully. The session controller permits one active
+      // profile, so close the old session immediately before adoption.
+      await scope.databaseSession.closeAll();
       scope.databaseSession.adoptCreatedHandle(handle);
       try {
         await scope.notificationRuntime.activateProfile(profile.id);
