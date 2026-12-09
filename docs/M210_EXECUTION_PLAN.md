@@ -605,3 +605,20 @@ Required next work before asking for any build:
 
 Do not tell the user to start another build while known source checks or required tests remain outstanding. Do not claim the entire codebase is audited or complete until the audit inventory and test evidence are recorded. Keep M210 active; PR #1 remains open, draft and unmerged.
 
+## 6P. Broaden pre-build regression coverage (2026-12-10)
+
+Further review of the existing verification script and repository test inventory found that CI ran only `tools/test_native_lock_identity_contract.py`; it did not discover the larger Python source-contract/regression suites under `test/tooling` and `tools`. Existing milestone guards cover finance, restore, migration, native scaffolding, and project-level requirements, so omitting them left a significant gap before platform builds.
+
+Implemented in commit `24d5bc678d093b327fd8899e5700286234e26fa0`:
+- Discover and run all `test/tooling/test_*.py` tests with unittest.
+- Discover and run all `tools/test_*.py` contracts with unittest.
+- Enforce `flutter analyze --fatal-infos`, consistent with existing release-gate test expectations.
+- Check shell syntax for each CI/test shell script individually.
+- Run the new failure-injection regression for the CI check aggregator.
+
+The aggregator helper and failure-injection test were added in commits `16a98ea0741abf37a8f07ef0a774679de6de27fa` and `a06e1d4292bc7b6ca7f9242079e91aad8967dae0`; the verification script integrates them in `7e40c2cd82c8487da73b6d06c600ee5c7b84c4a0`, with the variable/invocation correction in `6c1e2649bbbd6e92cede64f7a10a723733d4e156`.
+
+Local isolated validation of the exact helper and failure-injection test logic passed: both injected failures were reported, the independent middle check still ran, and failure state remained set. This is not a full repository or Codemagic result. The full verification script, newly added Python suites, Dart format, Flutter analyzer/tests and native tests remain unexecuted on the current branch. GitHub Actions did not create a run for the latest commit at the time of inspection; do not infer a pass.
+
+Next: obtain one hosted run when the runner is available, collect all aggregated diagnostics, fix every source/test failure, rerun all suites, then permit Android/iOS builds only after the full gate passes. Keep M210 active and PR #1 open/draft/unmerged.
+
