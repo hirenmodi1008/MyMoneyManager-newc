@@ -619,10 +619,31 @@ final class AccountRepository extends _ProfileRepository {
     if (!{'bank', 'cash', 'savings', 'credit', 'other'}.contains(account.type)) {
       throw ArgumentError.value(account.type, 'type', 'Unsupported account type.');
     }
-    if (!RegExp(r'^[A-Z]{3}
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(account.currencyCode)) {
+      throw ArgumentError.value(
+        account.currencyCode,
+        'currencyCode',
+        'Currency code must be exactly three uppercase ASCII letters.',
+      );
+    }
+    final normalizedLast4 = _normalizeLast4(account.accountLast4);
+    final now = DateTime.now().toUtc().toIso8601String();
+    await database.insert('accounts', {
+      'id': id,
+      'name': name,
+      'account_type': account.type,
+      'account_last4': normalizedLast4,
+      'currency_code': account.currencyCode,
+      'opening_balance_minor': account.openingBalanceMinor,
+      'created_at': now,
+      'updated_at': now,
+    });
+  }
+
+  String? _normalizeLast4(String? value) {
     final clean = value?.trim();
     if (clean == null || clean.isEmpty) return null;
-    if (!RegExp(r'^\d{4}$').hasMatch(clean)) {
+    if (!RegExp(r'^\\d{4}$').hasMatch(clean)) {
       throw ArgumentError(
           'Bank account suffix must contain exactly four digits.');
     }
