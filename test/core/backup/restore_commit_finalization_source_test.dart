@@ -27,7 +27,7 @@ void main() {
       catchIndex,
     );
     final rollback = source.indexOf(
-      '// Best-effort rollback for failures observed by this process.',
+      '// Compensate each resource independently.',
       guard,
     );
     expect(catchIndex, greaterThanOrEqualTo(0));
