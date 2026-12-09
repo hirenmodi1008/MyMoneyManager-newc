@@ -381,3 +381,11 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Fix:** Commit `7bfc76a360619f9cb2b570e60cd64903fcf5918a` updates the guard to require schema v19, the v18→v19 default-category seeding migration, and Dart migration coverage for v17→v18, v18→v19, and v19→v19.
 - **Verification boundary:** Reviewed the current production migration implementation and Dart migration tests against the updated assertions. Python test execution is still pending because GitHub Actions jobs continue to fail before runner allocation (runner_id 0, no steps). Do not mark TESTED or CLOSED until the complete suite runs.
 
+### BUG-017: Notification schema alignment guard still asserted v18 as current
+
+- **Priority:** P1 Test-suite correctness
+- **Status:** SOURCE FIX COMMITTED; execution pending.
+- **Finding:** `test/tooling/test_notification_schema_test_alignment.py` still required the Dart migration test to describe v18 as the current schema and matched `static const version = 18`. This contradicted the actual v19 schema and the v18→v19 migration.
+- **Fix:** Commit `00c72342bbf7553cf6afa7e5056724e0d8490361` updates the alignment guard to require v19.
+- **Verification boundary:** Source inspected and test assertions updated. Python execution remains pending; do not mark TESTED or CLOSED until the complete suite runs.
+
