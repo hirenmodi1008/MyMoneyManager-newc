@@ -54,8 +54,7 @@ class _AppSessionGateState extends State<AppSessionGate> {
 
   void _markCredentialConfigured() {
     setState(() {
-      _startupState =
-          Future<_StartupSecurityState>.value(
+      _startupState = Future<_StartupSecurityState>.value(
         _StartupSecurityState.existingCredential,
       );
     });
