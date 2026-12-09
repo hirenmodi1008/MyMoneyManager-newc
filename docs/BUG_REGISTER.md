@@ -177,7 +177,14 @@ The user stated that many features are not working in the installed app and desc
 
 These are existing project audit items, not necessarily user-reproduced app bugs. Do not merge them into the user-reported items or imply the user observed them.
 
-### BUG-008: Restore compensation and rollback durability not fully verified
+### BUG-008 follow-up: preserve restore artifacts when SQLCipher verification close fails (2026-12-09)
+- **Priority:** P0.
+- **Finding:** Restore's staging probe was closed in a `finally`, but the outer cleanup unconditionally deleted the stage file even if native close threw. The final verification connection's close error was caught as a normal replacement failure, which then deleted the target and renamed rollback while the native connection might still be open.
+- **Fix implemented:** A failed staging-probe close preserves the stage artifact and aborts before touching the current target. A failed final-verification close preserves both replacement target and rollback artifact and refuses destructive cleanup/rename while connection state is uncertain. The profile mutation gate still releases in the outer `finally`.
+- **Regression guards added:** Contract checks cover stage preservation, target+rollback preservation and mutation-gate release. Not executed.
+- **Status:** FIX IMPLEMENTED, NOT TESTED. Requires injected native close failures at both probe points and filesystem-level recovery verification. BUG-008 remains open.
+
+## BUG-008: Restore compensation and rollback durability not fully verified
 - **Priority:** P0 Critical for destructive restore safety
 - **Status:** INVESTIGATING / BLOCKED on current platform verification
 - **Details:** Receipt/database mutation flags may not reflect partial mutation if a filesystem operation changes state then throws. Cleanup may remove staged artifacts needed after failed compensation. Journal durability and recovery reconciliation need fault injection. Destructive restore remains fail-closed.
