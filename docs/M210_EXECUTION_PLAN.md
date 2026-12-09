@@ -154,6 +154,22 @@ Safety boundary: if a wrapped key remains, the registry record is intentionally 
 
 Verification: no Flutter SDK/test result is available. Tests are source-added only and must not be described as passing. BUG-004 remains open.
 
+## 6E. BUG-004 two-profile data-isolation regression (2026-12-09)
+
+Added a controller-level regression test to prove that the session layer keeps profile-owned records separated while switching:
+- Opens the Personal profile and inserts independent account, category and transaction records.
+- Switches to Shop and inserts different account, category and transaction records.
+- Switches back to Personal and checks that only Personal rows are visible.
+- Switches back to Shop and checks that only Shop rows are visible.
+- Asserts that only the selected profile handle is registered as active after the final switch.
+
+File changed:
+- `test/core/security/profile_database_session_controller_test.dart`
+
+Commit: `2ff82a74e231260dbd3a8dabd4a9ef7855bb2ff4`.
+
+Test status: source-added only; not executed. This test uses an in-memory profile-keyed fake database to verify controller/session isolation. It does not prove SQLCipher file persistence, schema-level foreign-key isolation, app relaunch behaviour, or Android/iOS device correctness. Those remain required before BUG-004 can close.
+
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
