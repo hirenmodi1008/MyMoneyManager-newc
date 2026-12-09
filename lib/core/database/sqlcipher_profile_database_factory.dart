@@ -140,8 +140,13 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           await pending;
         } catch (_) {/* A failed open leaves no live handle. */}
       }
-      final existing = _openHandles.remove(id);
-      if (existing != null) await existing.close();
+      final existing = _openHandles[id];
+      if (existing != null) {
+        await existing.close();
+        if (identical(_openHandles[id], existing)) {
+          _openHandles.remove(id);
+        }
+      }
       final path = await _databasePath(profileId);
       if (await File(path).exists()) {
         throw StateError('A database file already exists for this profile.');
@@ -185,8 +190,13 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           await pending;
         } catch (_) {/* Continue deleting after failed open. */}
       }
-      final existing = _openHandles.remove(id);
-      if (existing != null) await existing.close();
+      final existing = _openHandles[id];
+      if (existing != null) {
+        await existing.close();
+        if (identical(_openHandles[id], existing)) {
+          _openHandles.remove(id);
+        }
+      }
       await cipher.deleteDatabase(await _databasePath(profileId));
     } finally {
       _mutatingProfiles.remove(id);
