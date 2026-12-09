@@ -80,6 +80,13 @@ class MasterPasswordProfileDatabaseProvisioner {
     return handle;
   }
 
+  /// Whether a wrapped key remains for a profile after a failed create.
+  ///
+  /// A retained envelope is deliberately treated as recoverable state. The
+  /// caller must not remove the registry entry while this returns true.
+  Future<bool> hasRecoverableDatabaseKey(ProfileId profileId) =>
+      _envelopes.contains(profileId);
+
   Future<void> delete(ProfileId profileId) async {
     // Preserve the wrapped key if DB deletion fails, avoiding data lockout.
     await _databaseFactory.delete(profileId);
