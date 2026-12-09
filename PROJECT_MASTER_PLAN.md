@@ -839,3 +839,11 @@ The user reported serious Android runtime failures on 2026-12-09: Master Passwor
 - Extended the existing profile database provisioner fault-injection test: when database open and cleanup both fail, the test confirms the wrapped key and partial database remain; after clearing the injected failures, it retries opening the same profile with the same master password and asserts the returned handle belongs to that profile.
 - Test commit: `09682cc51a696b9039bbab8ae5223cb17e16a71a`. Bug register commit: `251b60e71a0f3da044db9b9c5c20d01eb51d108c`. Execution-plan commit: `3e99788736dbc4ff465e44cfc4d63789ade5dc1b`.
 - This is source-level regression coverage using in-memory stores only. It has not been executed. It does not prove Android UI recovery, on-disk SQLCipher repair, or crash/device durability. BUG-004 remains open; M210 remains in progress; PR #1 remains draft and unmerged.
+
+
+### M210 profile provisioning recovery UI correction (2026-12-09)
+
+- Fixed a concrete failure-message lifecycle bug in ProfilesScreen: the creation catch handler previously set `_error` and then called `_load()`, whose successful path cleared `_error`. It now reloads first and then publishes the creation failure and recovery guidance.
+- If a wrapped profile key remains or cleanup cannot be confirmed, the screen retains the existing profile reference and offers an explicit Retry opening action. Retry uses the normal profile-selection flow, re-verifies the master password, recovers pending password rotation and opens the same profile. It never creates a replacement profile or overwrites the envelope.
+- Added a Python source-contract regression for error ordering and retry action wiring. Commits: UI `ff918844678bfb5fd2cfe8351af6610ad56fe707`; test corrections `42806fcbc56befa3e8c9e833e163c766b5c4d9d0`, `e36531691f2ec39679ccaf349807c668dc7de471`; bug register `e7170c2979de720cd3976b950b0dff05f63dee9a`; execution plan `7fd27ed082078418529325ae477fc6d6ae9b926a`.
+- Test has not been executed. No Flutter widget test, analyzer, Android build or Pixel 6 Pro verification is claimed. BUG-004 and M210 remain open; PR #1 remains draft/unmerged.
