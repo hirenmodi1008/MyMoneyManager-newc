@@ -866,3 +866,8 @@ The user reported serious Android runtime failures on 2026-12-09: Master Passwor
 ### M210 BUG-003 manual category validation hardening (2026-12-09)
 
 CategoryRepository.create now trims category names, rejects blank IDs/names, rejects case-insensitive duplicate active names in the same category tree, allows same labels in distinct parent/kind scopes, and validates subcategory parents. Added repository regression tests. Commits: `036d5c17858446f62da8b11f1d7df324f4220909` and `1ad95cd8a59b59797185af0ed38caddf975e223e`. Tests not executed; UI-to-SQLCipher and device verification remain open.
+
+
+### M210 BUG-005 bank account validation hardening (2026-12-09)
+
+AccountRepository.create now validates nonblank ID/name, trims both, validates supported account types, preserves uppercase three-letter currency validation, and validates optional four-digit suffix. Added regression source for bank/cash/savings/credit/other and INR/USD plus invalid inputs. Commits: `420a2e5613ff930cc2df102427d87a4ec5293108`, `357e440fc564fb6b1fa9c5a93c9396a8fdc8ceb8`. Tests are not executed; Accounts UI, SQLCipher and device verification remain open.
