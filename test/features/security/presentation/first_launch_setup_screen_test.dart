@@ -67,8 +67,9 @@ void main() {
     session.dispose();
   });
 
-  testWidgets('fresh install gate shows welcome setup instead of app lock',
-      (tester) async {
+  testWidgets(
+    'fresh install gate shows welcome setup instead of app lock',
+    (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: AppSessionGate(
@@ -88,8 +89,9 @@ void main() {
     );
   });
 
-  testWidgets('configured installation keeps the existing lock screen',
-      (tester) async {
+  testWidgets(
+    'configured installation keeps the existing lock screen',
+    (tester) async {
     await credentials.setMasterPassword('Existing-passphrase-2026');
 
     await tester.pumpWidget(
@@ -112,8 +114,8 @@ void main() {
   });
 
   testWidgets(
-      'missing credential with existing encrypted registry requires recovery',
-      (tester) async {
+    'missing credential with existing encrypted registry requires recovery',
+    (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: AppSessionGate(
@@ -161,8 +163,9 @@ void main() {
     expect(button.onPressed, isNotNull);
   });
 
-  testWidgets('master password CTA stays disabled below minimum length',
-      (tester) async {
+  testWidgets(
+    'master password CTA stays disabled below minimum length',
+    (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     final passwordField =
         find.byKey(const ValueKey('first-launch-master-password'));
@@ -189,7 +192,8 @@ void main() {
   });
 
   testWidgets(
-      'master password field accepts backspace editing', (tester) async {
+    'master password field accepts backspace editing',
+    (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     final passwordField =
         find.byKey(const ValueKey('first-launch-master-password'));
@@ -209,8 +213,8 @@ void main() {
   });
 
   testWidgets(
-      'erased password can be replaced without stale characters',
-      (tester) async {
+    'erased password can be replaced without stale characters',
+    (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     final passwordField =
         find.byKey(const ValueKey('first-launch-master-password'));
@@ -234,8 +238,9 @@ void main() {
     expect(find.text('15 characters'), findsNothing);
   });
 
-  testWidgets('mismatched passwords are rejected without saving a credential',
-      (tester) async {
+  testWidgets(
+    'mismatched passwords are rejected without saving a credential',
+    (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.enterText(
       find.byKey(const ValueKey('first-launch-master-password')),
@@ -253,8 +258,9 @@ void main() {
     expect(session.isLocked, isTrue);
   });
 
-  testWidgets('creates credential, unlocks session and continues to profiles',
-      (tester) async {
+  testWidgets(
+    'creates credential, unlocks session and continues to profiles',
+    (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.enterText(
       find.byKey(const ValueKey('first-launch-master-password')),
