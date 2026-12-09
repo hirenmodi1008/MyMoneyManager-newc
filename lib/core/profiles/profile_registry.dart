@@ -58,6 +58,24 @@ class ProfileRegistry {
     _activeProfileId = profileId;
   }
 
+  /// Removes a profile record only when its database provisioning has
+  /// already been proven to have left no recoverable database key behind.
+  ///
+  /// Callers must first confirm that the provisioner has no wrapped key for
+  /// [profileId]. This is a compensation operation for a just-created profile,
+  /// not a general-purpose profile deletion API.
+  Future<void> removeAfterFailedProvisioning(String profileId) async {
+    final profiles = await _store.readAll();
+    final exists = profiles.any((profile) => profile.id == profileId);
+    if (!exists) return;
+    await _store.writeAll(
+      profiles.where((profile) => profile.id != profileId).toList(
+            growable: false,
+          ),
+    );
+    if (_activeProfileId == profileId) _activeProfileId = null;
+  }
+
   Future<void> rename(String profileId, String newName) async {
     final normalized = newName.trim();
     if (normalized.isEmpty)
