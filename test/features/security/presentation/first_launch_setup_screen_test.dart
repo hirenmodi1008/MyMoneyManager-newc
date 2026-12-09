@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cryptography/cryptography.dart';
 import 'package:go_router/go_router.dart';
 import 'package:my_money_manager/core/security/app_session_manager.dart';
 import 'package:my_money_manager/core/security/biometric_auth_service.dart';
