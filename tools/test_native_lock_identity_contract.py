@@ -128,7 +128,7 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertIn("func renameExclusive(_ source: String, _ destination: String)", adapter)
         self.assertIn("renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))", adapter)
         self.assertIn("func openAndSyncRegularFile(_ path: String)", adapter)
-        self.assertIn("open(path, O_RDONLY | O_NOFOLLOW)", adapter)
+        self.assertIn("open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)", adapter)
         self.assertIn("fstat(fd, &info)", adapter)
         self.assertIn("fsync(fd)", adapter)
 
