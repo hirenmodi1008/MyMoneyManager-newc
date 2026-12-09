@@ -53,6 +53,20 @@ void main() {
       ]);
     });
 
+    test('discovers unknown restore-shaped suffixes for manual review', () async {
+      const name = 'p_profile-unknown.db.restore-stage-extra';
+      await File('${temporary.path}/$name').writeAsString('unknown artifact');
+
+      final result =
+          await SqlCipherProfileDatabaseFactory.inspectSqlCipherRestoreArtifactsInDirectory(
+        temporary,
+      );
+
+      expect(result, hasLength(1));
+      expect(result.single.profileId.value, 'profile-unknown');
+      expect(result.single.artifactNames, [name]);
+    });
+
     test('includes a matching symlink without following its target', () async {
       final outside = await File('${temporary.parent.path}/mmm-outside-artifact');
       await outside.writeAsString('do not read');
