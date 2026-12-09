@@ -84,7 +84,9 @@ class BackupRestoreCommitCoordinator {
 
     var oldReceiptsMoved = false;
     var newReceiptsInstalled = false;
-    var databaseInstalled = false;
+    // Arm rollback before invoking the adapter: a failed restore call may already have
+    // truncated or replaced the live database before throwing.
+    var databaseMutationStarted = false;
     // Once the installed generation has passed live cryptographic
     // authentication, cleanup failures must never enter the rollback path.
     // The durable journal is retained for conservative startup inspection.
@@ -120,12 +122,12 @@ class BackupRestoreCommitCoordinator {
       await _writeJournal(journal, profileId, 'new_receipts_installed',
           rollbackDbPath, rollbackReceipts.path, databaseExists);
 
+      databaseMutationStarted = true;
       await _databaseFactory.restoreEncryptedDatabase(
         profileId: profileId,
         sourcePath: stagedDb.path,
         databaseKey: databaseKey,
       );
-      databaseInstalled = true;
       await _writeJournal(journal, profileId, 'database_installed',
           rollbackDbPath, rollbackReceipts.path, databaseExists);
 
@@ -186,7 +188,7 @@ class BackupRestoreCommitCoordinator {
           await rollbackReceipts.delete();
         }
       }
-      if (databaseInstalled) {
+      if (databaseMutationStarted) {
         if (databaseExists && await File(rollbackDbPath).exists()) {
           await _databaseFactory.restoreEncryptedDatabase(
             profileId: profileId,
