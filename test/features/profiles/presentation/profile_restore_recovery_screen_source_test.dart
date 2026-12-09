@@ -23,6 +23,10 @@ void main() {
         contains('FreshAuthorizedNativeJournalPreparationCoordinator('));
     expect(source, contains('PRESERVE CURRENT DATA'));
     expect(source, contains('await scope.credentials.verify(password)'));
+    expect(source, contains('hasDatabaseArtifacts'));
+    expect(source, contains('dedicated file-level recovery procedure'));
+    expect(source, contains('remainingFileArtifacts'));
+
   });
   test('profiles screen exposes recovery review navigation', () {
     final source =
