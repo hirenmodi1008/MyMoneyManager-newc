@@ -1,3 +1,4 @@
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/security/master_credential_service.dart';
 import 'package:my_money_manager/core/security/master_credential_store.dart';
@@ -19,7 +20,14 @@ void main() {
 
     setUp(() {
       store = MemoryCredentialStore();
-      service = MasterCredentialService(store: store);
+      service = MasterCredentialService(
+        store: store,
+        derivation: Pbkdf2(
+          macAlgorithm: Hmac.sha256(),
+          iterations: 1000,
+          bits: 256,
+        ),
+      );
     });
 
     test('stores verifier and verifies correct password only', () async {
@@ -30,12 +38,19 @@ void main() {
       expect(store.record, isNot(contains('A-long-passphrase-2026')));
     });
 
-    test('rejects short password', () async {
+    test('rejects passwords shorter than eight characters', () async {
       await expectLater(
-        service.setMasterPassword('short'),
+        service.setMasterPassword('Abc1234'),
         throwsArgumentError,
       );
       expect(await service.isConfigured, isFalse);
+    });
+
+    test('accepts exactly eight characters and verifies them', () async {
+      await service.setMasterPassword('Abcd1234');
+      expect(await service.isConfigured, isTrue);
+      expect(await service.verify('Abcd1234'), isTrue);
+      expect(await service.verify('Abcd123'), isFalse);
     });
 
     test('does not overwrite an existing credential', () async {
