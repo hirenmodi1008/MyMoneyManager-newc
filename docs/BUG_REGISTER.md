@@ -87,6 +87,13 @@ The user stated that many features are not working in the installed app and desc
 - **Regression test added:** Inject one native close failure, assert the handle and active profile remain reachable, then retry and assert all session references clear after success. Test not executed.
 - **Status:** FIX IMPLEMENTED, NOT TESTED. Native close failure and concurrent close/lock behavior still require Flutter and platform integration tests. BUG-004 remains open.
 
+## BUG-004 follow-up: factory closeAll retains handles after native close failure (2026-12-09)
+- **Priority:** P0.
+- **Finding:** The SQLCipher factory's own `closeAll()` copied registered handles and cleared `_openHandles` before awaiting native close. A native close failure therefore removed the factory's retry reference even though the session controller retained its own handle.
+- **Fix implemented:** Factory close now iterates stable map entries and only removes the same registered handle after `handle.close()` succeeds. Failed native closes remain registered for a later close retry. Successful handle callbacks also remove only the matching instance.
+- **Regression guard added:** Source-contract test checks registration is retained until close succeeds. Not executed.
+- **Status:** FIX IMPLEMENTED, NOT TESTED. Native SQLCipher close-failure/retry must be exercised with the real adapter and on Android/iOS. BUG-004 remains open.
+
 ## BUG-004 follow-up: preserve controller handle when lock close fails (2026-12-09)
 - **Priority:** P0.
 - **Finding:** The earlier retry fix covered `closeProfile()`, but `closeAll()` still cleared every controller handle and active-profile ID before awaiting native close. A native close error could therefore leave the database open while discarding the controller's retry reference.
