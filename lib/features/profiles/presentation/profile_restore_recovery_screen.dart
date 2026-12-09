@@ -42,6 +42,7 @@ class _ProfileRestoreRecoveryScreenState
   String? _error;
   List<_RecoveryReview> _reviews = const [];
   List<RecoveryMarkerItem> _markers = const [];
+  List<RestoreDatabaseFileArtifact> _databaseArtifacts = const [];
   final Map<String, RestoreRollbackAuthenticationReport> _preservedReports = {};
   final Map<String, PreservedGenerationAuditIntegrityReport>
       _auditIntegrityReports = {};
@@ -79,6 +80,8 @@ class _ProfileRestoreRecoveryScreenState
         stagingRoot: stagingRoot,
         documentsDirectory: documents,
       );
+      final databaseArtifacts =
+          await scope.databaseFactory.inspectRestoreArtifacts();
       final markerItems = await RestoreRecoveryMarkerReconciler().inspect(
         stagingRoot: stagingRoot,
         documentsDirectory: documents,
@@ -111,6 +114,7 @@ class _ProfileRestoreRecoveryScreenState
         _loading = false;
         _reviews = reviews;
         _markers = markerItems;
+        _databaseArtifacts = databaseArtifacts;
         _compensationJournalReviews = compensationJournals;
       });
     } catch (error) {
@@ -1306,7 +1310,12 @@ class _ProfileRestoreRecoveryScreenState
                 child: Text(_error!),
               ),
             ),
-          if (!_loading && _error == null && _reviews.isEmpty)
+          if (!_loading &&
+              _error == null &&
+              _reviews.isEmpty &&
+              _databaseArtifacts.isEmpty &&
+              _markers.isEmpty &&
+              _compensationJournalReviews.isEmpty)
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
@@ -1314,6 +1323,41 @@ class _ProfileRestoreRecoveryScreenState
                     'No pending restore journals were found. A new backup restore can proceed through its normal verification steps.'),
               ),
             ),
+          if (_databaseArtifacts.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(
+              'Database restore files requiring manual review',
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'These stage/rollback files were found in the SQLCipher database directory. They are not automatically restored or deleted. The affected profiles remain blocked from opening until the files are safely reviewed.',
+            ),
+            for (final artifact in _databaseArtifacts)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Profile: ${artifact.profileId.value}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      for (final name in artifact.artifactNames)
+                        Text(name),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'MANUAL REVIEW REQUIRED. Do not delete or rename these files.',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
           for (final review in _reviews) ...[
             const SizedBox(height: 12),
             _RecoveryItemCard(
