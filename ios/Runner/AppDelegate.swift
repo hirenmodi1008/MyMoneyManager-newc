@@ -83,6 +83,56 @@ struct RestoreStagedPromotionCoordinator {
 }
 // END RESTORE STAGED PROMOTION COORDINATOR
 
+
+private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOperations {
+  func inspectRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
+    var info = stat()
+    guard lstat(path, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else {
+      throw NSError(domain: "RestoreFilesystem", code: 3, userInfo: [
+        NSLocalizedDescriptionKey: "Staged path must be a regular non-symlink file"
+      ])
+    }
+    return RestorePromotionFileIdentity(device: UInt64(info.st_dev), inode: UInt64(info.st_ino))
+  }
+
+  func assertPathAbsent(_ path: String) throws {
+    var info = stat()
+    guard lstat(path, &info) != 0 && errno == ENOENT else {
+      throw NSError(domain: "RestoreFilesystem", code: 4, userInfo: [
+        NSLocalizedDescriptionKey: "Destination already exists or cannot be inspected"
+      ])
+    }
+  }
+
+  func openAndSyncRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
+    let fd = open(path, O_RDONLY | O_NOFOLLOW)
+    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    defer { close(fd) }
+    var info = stat()
+    guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    return RestorePromotionFileIdentity(device: UInt64(info.st_dev), inode: UInt64(info.st_ino))
+  }
+
+  func renameExclusive(_ source: String, _ destination: String) throws {
+    let result = source.withCString { sourcePath in
+      destination.withCString { destinationPath in
+        renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))
+      }
+    }
+    guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+  }
+
+  func syncDirectory(_ path: String) throws {
+    let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    defer { close(fd) }
+    guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+  }
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private struct HeldProfileReceiptsLock {
