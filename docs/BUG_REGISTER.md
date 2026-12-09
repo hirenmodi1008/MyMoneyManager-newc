@@ -31,7 +31,7 @@ The user stated that many features are not working in the installed app and desc
 ### BUG-001: Master Password erase/retype restores deleted characters
 
 - **Priority:** P0 Critical
-- **Status:** REPORTED; source investigation started
+- **Status:** FIX IMPLEMENTED; regression test added but not executed; DEVICE VERIFIED not established
 - **Platform:** Android (user's Pixel 6 Pro is the known target device; exact build to confirm)
 - **User symptom:** On the second/subsequent app launch, while entering the Master Password, the user erases characters and types again, but previously erased characters reappear.
 - **Expected:** Text field and controller always represent exactly the characters currently entered. Erased characters must never return.
@@ -41,7 +41,8 @@ The user stated that many features are not working in the installed app and desc
 - **Investigation:** Reproduce with erase/backspace, select-all/delete, retype, show/hide, paste, autofill and keyboard composition. Inspect controller value, selection/composing ranges and widget lifecycle on each input event. Check duplicate listeners and controller synchronization.
 - **Required regression:** Widget test that reproduces the exact sequence on subsequent launch and asserts the final controller/text-field value character-for-character. Include password show/hide and focus rebuild.
 - **Device gate:** Verify on Pixel 6 Pro with actual Android keyboard.
-- **Fix evidence:** None yet.
+- **Fix evidence (2026-12-09, branch `m210-native-fault-injection-foundation`):** Existing-install `AppLockScreen` now explicitly requests `TextInputType.visiblePassword` and exposes a stable field key for regression coverage. Added an existing-install widget test that configures a credential, opens the password fallback, erases/retypes, asserts the exact controller value, and checks that show/hide preserves the value. This is a mitigation and regression-test addition, not proof of the reported Android IME root cause.
+- **Verification:** Flutter test has not run because the current GitHub Actions run has no executed steps and this environment has no confirmed Flutter SDK. Pixel 6 Pro keyboard test remains outstanding.
 - **Closure:** Must pass regression and device test.
 
 ### BUG-002: Built-in/default categories missing (including TrackWallet-style familiar categories)
@@ -169,6 +170,7 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 | 2026-12-09 | Source inspection of `accounts_screen.dart` | Account dialog and repository call exist; runtime success not established. |
 | 2026-12-09 | Source inspection of `profiles_screen.dart` | Profile creation is a multi-stage registry/provisioner/session operation; failure/retry integration tests needed. |
 | 2026-12-09 | Source inspection of `app_lock_screen.dart` and `app_session_manager.dart` | App-level unlock is distinct from profile database unlock. User's password text-field issue not reproduced in this inspection. |
+| 2026-12-09 | M210 HEAD `9a89d46a224b5dbabc2e7eae78ed4efdb857e156`: existing-install password field and widget regression addition | Added explicit visible-password keyboard type and erase/retype + show/hide widget regression. Test not executed; device verification outstanding. |
 
 ## Update rules
 
