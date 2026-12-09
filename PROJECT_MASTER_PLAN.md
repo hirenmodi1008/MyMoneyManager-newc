@@ -697,3 +697,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - Corrected the password erase-and-retype regression test to send explicit platform text-editing values for deletion and replacement, rather than relying on a physical backspace key event. Commit `e069c25b14923d849c3c38a6293bdfcdd49ac161`.
 - The earlier first-launch test corrections remain in commits `2f8490548a863da4ae7287c00836c6cf1973263f`, `65a19ea1f1805e28fa306420e7de05097831461a`, and `2cbd5e665791aec0e5f1c628bfb1f587f88016e7`.
 - These newest commits have not yet been run by Flutter CI or Codemagic. Latest PR head is `e069c25b14923d849c3c38a6293bdfcdd49ac161`. Do not claim analyzer, widget-test, Android, or iOS build success. M210 remains open; PR #1 stays draft/unmerged and destructive restore remains disabled.
+
+
+### M210 iOS staged-promotion FIFO race hardening (2026-12-09)
+
+- Reviewed the production `DarwinRestoreStagedPromotionOperations.openAndSyncRegularFile` adapter after extracting the injectable iOS promotion coordinator. The source path is first inspected with `lstat`, then opened and checked with `fstat`. A path could be replaced with a FIFO between those operations; opening a FIFO read-only without `O_NONBLOCK` can block before the descriptor-type check is reached.
+- Added `O_NONBLOCK` to the descriptor open flags. Regular staged files retain normal read-only, no-follow, descriptor-identity and `fsync` checks; a raced FIFO cannot stall the restore promotion path waiting for a writer. Production fix: `845e40bffdaf5ccb608b9a71666481c0eac1f0ee`.
+- Updated the Python source-contract test to require the nonblocking flag: `76f8d17a69f91b5c2c061a514b27f61f83fb9961`.
+- This is a source-level hardening and contract-test update only. The Python contract suite, Swift host suite, iOS Simulator build and device race test have not yet run against this revision. M210 remains open; PR #1 remains draft/unmerged; destructive restore remains disabled.
