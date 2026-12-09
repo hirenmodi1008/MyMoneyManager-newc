@@ -122,7 +122,7 @@ void main() {
 
     test('schema version matches the current v19 schema', () {
       expect(
-        RegExp(r'static const version\s*=\s*18\s*;').hasMatch(schemaSource),
+        RegExp(r'static const version\s*=\s*19\s*;').hasMatch(schemaSource),
         isTrue,
       );
     });
