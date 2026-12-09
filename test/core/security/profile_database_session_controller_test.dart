@@ -295,6 +295,40 @@ void main() {
     expect(controller.activeProfileId, isNull);
   });
 
+  test('failed profile close retains handle and active profile for retry',
+      () async {
+    final credentials = _FakeCredentials(() async => true);
+    final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 6));
+    final factory = _SequentialDatabaseFactory();
+    final controller = ProfileDatabaseSessionController(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: factory,
+    );
+    final handle = await controller.openProfile(
+      profileId: ProfileId('profile-close-retry'),
+      masterPassword: 'test-password',
+    ) as _FakeHandle;
+    handle.failCloseCount = 1;
+
+    await expectLater(
+      controller.closeProfile(ProfileId('profile-close-retry')),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(handle.closed, isFalse);
+    expect(controller.activeProfileId, ProfileId('profile-close-retry'));
+    expect(controller.activeDatabaseHandle, same(handle));
+    expect(controller.openProfileIds, [ProfileId('profile-close-retry')]);
+
+    await controller.closeProfile(ProfileId('profile-close-retry'));
+
+    expect(handle.closed, isTrue);
+    expect(controller.activeProfileId, isNull);
+    expect(controller.activeDatabaseHandle, isNull);
+    expect(controller.openProfileIds, isEmpty);
+  });
+
   test('a lock invalidates an open waiting for credential verification',
       () async {
     final verify = Completer<bool>();
@@ -630,8 +664,13 @@ class _FakeHandle implements ProfileDatabaseHandle {
   @override
   final ProfileId ownerProfileId;
   bool closed = false;
+  int failCloseCount = 0;
   @override
   Future<void> close() async {
+    if (failCloseCount > 0) {
+      failCloseCount--;
+      throw StateError('Injected native close failure.');
+    }
     closed = true;
   }
 
