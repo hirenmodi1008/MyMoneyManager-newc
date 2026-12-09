@@ -41,25 +41,25 @@ final class FakePromotionOperations: RestoreStagedPromotionOperations {
     return destinationIdentity
   }
 
-  mutating func assertPathAbsent(_ path: String) throws {
+  func assertPathAbsent(_ path: String) throws {
     events.append("absent:\(path)")
     if destinationExists { throw NSError(domain: "fake", code: 3) }
   }
 
-  mutating func openAndSyncRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
+  func openAndSyncRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
     events.append("open-sync:\(path)")
     if fail == .open { throw NSError(domain: "fake", code: 4) }
     return openedIdentity
   }
 
-  mutating func renameExclusive(_ source: String, _ destination: String) throws {
+  func renameExclusive(_ source: String, _ destination: String) throws {
     events.append("rename-exclusive")
     if fail == .rename { throw PromotionFailure.rename }
     sourceExists = false
     destinationExists = true
   }
 
-  mutating func syncDirectory(_ path: String) throws {
+  func syncDirectory(_ path: String) throws {
     events.append("sync-directory")
     if fail == .directorySync { throw PromotionFailure.directorySync }
   }
