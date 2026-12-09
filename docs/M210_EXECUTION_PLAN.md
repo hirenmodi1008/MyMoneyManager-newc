@@ -257,6 +257,10 @@ Verification boundary: Python source-contract test added but not executed here. 
 
 ## 6J. BUG-002 versioned default category catalogue (2026-12-09)
 
+**TrackWallet exact-parity requirement added (2026-12-09):** The user clarified that the built-in categories and subcategories must be the same as TrackWallet. Exact parity means category labels, income/expense grouping, parent-child hierarchy and ordering. Public app listings establish that TrackWallet supports categories/subcategories, but do not expose the complete built-in catalogue. The current 15-root/15-child catalogue is therefore provisional, not verified parity. Do not invent additional labels or claim a match. The next implementation gate is to obtain screenshots of the user's TrackWallet category screens or a genuine TrackWallet export/backup sample, record app version and exact visible structure, then implement a versioned, idempotent migration while preserving all user data and existing transaction category references.
+
+## 6J. BUG-002 versioned default category catalogue (2026-12-09)
+
 Implemented a profile-local default category catalogue in FinanceSchema:
 - Bumped schema version 18 -> 19.
 - Fresh profile creation inserts 15 stable-ID root categories across income and expense plus 15 expense subcategories.
