@@ -237,6 +237,8 @@ class _TransactionEntryScreenState extends State<TransactionEntryScreen> {
                   DropdownMenuItem(
                       value: 'savings', child: Text(ctx.tr('Savings'))),
                   DropdownMenuItem(
+                      value: 'credit', child: Text(ctx.tr('Credit'))),
+                  DropdownMenuItem(
                       value: 'other', child: Text(ctx.tr('Other'))),
                 ],
                 onChanged: (v) {
