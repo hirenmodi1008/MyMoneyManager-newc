@@ -202,7 +202,9 @@ Files changed:
 - `lib/features/security/presentation/app_lock_screen.dart`
 - `test/features/security/presentation/first_launch_setup_screen_test.dart`
 
-Test added: `successful app unlock navigates to profiles for explicit database reopen`. The existing lock-screen password-edit test was updated for the callback. Test source has not been executed.
+Test added: `successful app unlock navigates to profiles for explicit database reopen`. It first submits an incorrect password and asserts the lock screen remains visible, then submits the correct password and asserts navigation to Profiles. The existing lock-screen password-edit test was updated for the callback. Test source has not been executed.
+
+CI observation: GitHub Actions run `48312125603` is attached to prior HEAD `7456d440aa349a6f3b9627eb6b7bd40882cada5c`. Flutter setup/format and Android jobs reported immediate failure with empty step lists and no runner name; iOS remained queued. No formatter, analyzer, unit-test or build step ran, so this is not evidence of a Dart source failure or pass. The latest source HEAD after this run has not yet received a usable CI result.
 
 Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
 
