@@ -70,69 +70,72 @@ void main() {
   testWidgets(
     'fresh install gate shows welcome setup instead of app lock',
     (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AppSessionGate(
-          credentials: credentials,
-          session: session,
-          hasExistingProfileRegistry: () async => false,
-          child: const Scaffold(body: Text('Dashboard')),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppSessionGate(
+            credentials: credentials,
+            session: session,
+            hasExistingProfileRegistry: () async => false,
+            child: const Scaffold(body: Text('Dashboard')),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Welcome to My Money Manager'), findsOneWidget);
-    expect(
-      find.text('Unlock to open your financial workspace.'),
-      findsNothing,
-    );
-  });
+      expect(find.text('Welcome to My Money Manager'), findsOneWidget);
+      expect(
+        find.text('Unlock to open your financial workspace.'),
+        findsNothing,
+      );
+    },
+  ););
 
   testWidgets(
     'configured installation keeps the existing lock screen',
     (tester) async {
-    await credentials.setMasterPassword('Existing-passphrase-2026');
+      await credentials.setMasterPassword('Existing-passphrase-2026');
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AppSessionGate(
-          credentials: credentials,
-          session: session,
-          hasExistingProfileRegistry: () async => false,
-          child: const Scaffold(body: Text('Dashboard')),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppSessionGate(
+            credentials: credentials,
+            session: session,
+            hasExistingProfileRegistry: () async => false,
+            child: const Scaffold(body: Text('Dashboard')),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text('Unlock to open your financial workspace.'),
-      findsOneWidget,
-    );
-    expect(find.text('Welcome to My Money Manager'), findsNothing);
-  });
+      expect(
+        find.text('Unlock to open your financial workspace.'),
+        findsOneWidget,
+      );
+      expect(find.text('Welcome to My Money Manager'), findsNothing);
+    },
+  ););
 
   testWidgets(
     'missing credential with existing encrypted registry requires recovery',
     (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AppSessionGate(
-          credentials: credentials,
-          session: session,
-          hasExistingProfileRegistry: () async => true,
-          child: const Scaffold(body: Text('Dashboard')),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppSessionGate(
+            credentials: credentials,
+            session: session,
+            hasExistingProfileRegistry: () async => true,
+            child: const Scaffold(body: Text('Dashboard')),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Existing financial data needs recovery'), findsOneWidget);
-    expect(find.text('Welcome to My Money Manager'), findsNothing);
-    expect(find.text('Create master password'), findsNothing);
-    expect(await credentials.isConfigured, isFalse);
-  });
+      expect(find.text('Existing financial data needs recovery'), findsOneWidget);
+      expect(find.text('Welcome to My Money Manager'), findsNothing);
+      expect(find.text('Create master password'), findsNothing);
+      expect(await credentials.isConfigured, isFalse);
+    },
+  ););
 
   testWidgets('first launch exposes editable password fields', (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -166,116 +169,121 @@ void main() {
   testWidgets(
     'master password CTA stays disabled below minimum length',
     (tester) async {
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    final passwordField =
-        find.byKey(const ValueKey('first-launch-master-password'));
-    final confirmationField =
-        find.byKey(const ValueKey('first-launch-confirm-password'));
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      final passwordField =
+          find.byKey(const ValueKey('first-launch-master-password'));
+      final confirmationField =
+          find.byKey(const ValueKey('first-launch-confirm-password'));
 
-    await tester.enterText(passwordField, 'short');
-    await tester.enterText(confirmationField, 'short');
-    await tester.pump();
+      await tester.enterText(passwordField, 'short');
+      await tester.enterText(confirmationField, 'short');
+      await tester.pump();
 
-    var button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Create master password'),
-    );
-    expect(button.onPressed, isNull);
+      var button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Create master password'),
+      );
+      expect(button.onPressed, isNull);
 
-    await tester.enterText(passwordField, 'Long-enough-pass-2026');
-    await tester.enterText(confirmationField, 'Long-enough-pass-2026');
-    await tester.pump();
+      await tester.enterText(passwordField, 'Long-enough-pass-2026');
+      await tester.enterText(confirmationField, 'Long-enough-pass-2026');
+      await tester.pump();
 
-    button = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Create master password'),
-    );
-    expect(button.onPressed, isNotNull);
-  });
+      button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Create master password'),
+      );
+      expect(button.onPressed, isNotNull);
+    },
+  ););
 
   testWidgets(
     'master password field accepts backspace editing',
     (tester) async {
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    final passwordField =
-        find.byKey(const ValueKey('first-launch-master-password'));
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      final passwordField =
+          find.byKey(const ValueKey('first-launch-master-password'));
 
-    await tester.enterText(passwordField, 'First-passphrase-2026');
-    await tester.tap(passwordField);
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await tester.pump();
+      await tester.enterText(passwordField, 'First-passphrase-2026');
+      await tester.tap(passwordField);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
 
-    final editable = tester.widget<EditableText>(
-      find.descendant(
-        of: passwordField,
-        matching: find.byType(EditableText),
-      ),
-    );
-    expect(editable.controller.text, 'First-passphrase-202');
-  });
+      final editable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, 'First-passphrase-202');
+    },
+  ););
 
   testWidgets(
     'erased password can be replaced without stale characters',
     (tester) async {
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    final passwordField =
-        find.byKey(const ValueKey('first-launch-master-password'));
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      final passwordField =
+          find.byKey(const ValueKey('first-launch-master-password'));
 
-    await tester.enterText(passwordField, 'Old-password-123');
-    await tester.tap(passwordField);
-    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
-    await tester.pump();
+      await tester.enterText(passwordField, 'Old-password-123');
+      await tester.tap(passwordField);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
 
-    await tester.testTextInput.enterText('New-password-456');
-    await tester.pump();
+      await tester.testTextInput.enterText('New-password-456');
+      await tester.pump();
 
-    final editable = tester.widget<EditableText>(
-      find.descendant(
-        of: passwordField,
-        matching: find.byType(EditableText),
-      ),
-    );
-    expect(editable.controller.text, 'New-password-456');
-    expect(find.text('16 characters'), findsOneWidget);
-    expect(find.text('15 characters'), findsNothing);
-  });
+      final editable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, 'New-password-456');
+      expect(find.text('16 characters'), findsOneWidget);
+      expect(find.text('15 characters'), findsNothing);
+    },
+  ););
 
   testWidgets(
     'mismatched passwords are rejected without saving a credential',
     (tester) async {
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.enterText(
-      find.byKey(const ValueKey('first-launch-master-password')),
-      'First-passphrase-2026',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('first-launch-confirm-password')),
-      'Different-passphrase-2026',
-    );
-    await tester.tap(find.text('Create master password'));
-    await tester.pump();
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.enterText(
+        find.byKey(const ValueKey('first-launch-master-password')),
+        'First-passphrase-2026',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('first-launch-confirm-password')),
+        'Different-passphrase-2026',
+      );
+      await tester.tap(find.text('Create master password'));
+      await tester.pump();
 
-    expect(find.text('The passwords do not match.'), findsOneWidget);
-    expect(await credentials.isConfigured, isFalse);
-    expect(session.isLocked, isTrue);
-  });
+      expect(find.text('The passwords do not match.'), findsOneWidget);
+      expect(await credentials.isConfigured, isFalse);
+      expect(session.isLocked, isTrue);
+    },
+  ););
 
   testWidgets(
     'creates credential, unlocks session and continues to profiles',
     (tester) async {
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.enterText(
-      find.byKey(const ValueKey('first-launch-master-password')),
-      'First-passphrase-2026',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('first-launch-confirm-password')),
-      'First-passphrase-2026',
-    );
-    await tester.tap(find.text('Create master password'));
-    await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.enterText(
+        find.byKey(const ValueKey('first-launch-master-password')),
+        'First-passphrase-2026',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('first-launch-confirm-password')),
+        'First-passphrase-2026',
+      );
+      await tester.tap(find.text('Create master password'));
+      await tester.pumpAndSettle(const Duration(milliseconds: 100));
 
-    expect(await credentials.isConfigured, isTrue);
-    expect(await credentials.verify('First-passphrase-2026'), isTrue);
-    expect(session.isLocked, isFalse);
-    expect(find.text('First profile setup'), findsOneWidget);
-  });
+      expect(await credentials.isConfigured, isTrue);
+      expect(await credentials.verify('First-passphrase-2026'), isTrue);
+      expect(session.isLocked, isFalse);
+      expect(find.text('First profile setup'), findsOneWidget);
+    },
+  ););
 }
