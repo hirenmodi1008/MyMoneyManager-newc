@@ -172,3 +172,53 @@ Build a dedicated new-device restore coordinator and first-run route, not a shor
 8. Test clean-install recovery, wrong backup password, wrong recovery key, wrong master password policy, tampered/missing archive entries, profile-ID substitution, duplicate profile IDs, pre-existing local data, interruption at every commit boundary, rollback and successful reopen.
 
 Do not silently reuse the existing same-device restore coordinator if its preconditions assume an already-open profile and installed local credential. Keep the existing restore flow intact until the separate new-device flow is proven by tests.
+
+## 12. Additional new-device restore API audit and transaction gap
+
+A deeper source inspection on 2026-12-09 found that several lower-level APIs needed for a new-device restore already exist. This refines, but does not remove, the orchestration blocker in section 11.
+
+### Existing primitives confirmed in the current M210 branch
+
+- \`RegistryRecoveryManager.decryptRecoveryEnvelope\` authenticates a supplied registry recovery envelope with the user-held recovery key and returns the 32-byte registry key in memory without persisting it. The caller owns and must clear that buffer.
+- \`EncryptedFileProfileRegistryStore.verifyProfileEncryptedSnapshotWithKey\` can authenticate the profile-scoped encrypted registry snapshot using that in-memory registry key and check the expected profile ID before secure storage or registry-file mutation.
+- \`RegistryRecoveryManager.assertNewDeviceInstallTargetIsEmpty\`, \`importRecoveryEnvelope\`, and \`installAndRecoverOnNewDevice\` provide clean-target checks and first-install registry recovery operations. The last method persists the registry key after importing the envelope; it is not a cross-store transaction.
+- \`EncryptedFileProfileRegistryStore.importEncryptedSnapshot\` installs a snapshot only when the registry file does not already exist and the registry key is already present. It validates the snapshot before and after staging and uses an atomic file rename.
+- \`EncryptedAttachmentService.decryptPortableKeyEnvelope\` and \`importPortableKeyEnvelope\` support receipt-key recovery using the original Master Password. It also has a distinct recovery-key-protected receipt envelope import API, but the current \`.mmbak\` export coordinator includes the portable receipt-key envelope, not that recovery-key-protected envelope.
+- \`ProfileKeyEnvelopeService.unwrapPortableDatabaseKeyEnvelope\` can decrypt a portable SQLCipher key in memory using the original Master Password. \`importPortableDatabaseKeyEnvelope\` then rewraps it into the new device's local profile-key envelope store using the local MasterCredentialStore record.
+- \`MasterCredentialService.setMasterPassword\` can create a new local verifier only when none exists. The portable DB-key and receipt-key envelopes are still protected by the password used at backup export. If the user chooses a different new-device Master Password, the existing portable envelopes cannot be opened with that new password. A safe first implementation must either explicitly reuse the original Master Password as the new device's local Master Password, or introduce and review a separate recovery-key-protected DB-key envelope format. Do not silently imply the recovery key can replace the original Master Password.
+
+### Missing atomicity and recovery contract
+
+The existing APIs are individually guarded against overwriting some destinations, but they do not provide a single durable transaction across all restore state. In particular:
+
+- Registry key installation, registry recovery-envelope file installation, registry snapshot installation, master-verifier creation, per-profile DB-key envelope installation, receipt-key installation, database installation and receipt-file installation are separate writes.
+- The current registry-key provider interface has no delete/rollback operation. The receipt-key storage interface exposes read/write but no delete operation. Registry snapshot import has no matching transactional rollback API.
+- The current profile restore commit journal covers the profile database and receipt directory. It does not journal or compensate registry state and secure-storage key-envelope writes.
+- Calling \`installAndRecoverOnNewDevice\` early mutates secure storage and writes the recovery-envelope file before all other restore phases have been proven. Snapshot import and key imports afterward can therefore leave a partially initialized installation if a later operation fails.
+- The snapshot preflight method that accepts an in-memory registry key is the correct validation primitive to use before persistence. Do not use the ordinary snapshot verifier on a clean device before the registry key has been installed.
+
+### Required safe implementation sequence
+
+1. Read and validate the complete backup byte-size limits and archive manifest. Authenticate the outer backup password and profile binding before trusting any inner entry.
+2. Confirm the destination is genuinely clean without creating keys, credentials, profiles or registry files. Refuse to proceed if any related secure-storage record, registry file, profile DB, receipt directory or pending restore journal exists.
+3. Decrypt the registry recovery envelope into a transient registry-key buffer. Use that key to authenticate the registry snapshot in memory and verify that exactly one profile with the expected ID is present. Clear the transient registry-key buffer on every exit path.
+4. Authenticate/decrypt the portable database-key and receipt-key envelopes using the original backup-time Master Password. Verify the staged SQLCipher database, foreign keys, profile ownership and every referenced encrypted receipt before changing live state. Keep all decrypted keys transient and clear them on every exit path.
+5. Collect explicit user confirmation of the local Master Password choice. For the current envelope format, the first implementation must clearly state that the original Master Password is required and use it to create the new device's local verifier. A changed-password recovery flow requires a separately specified DB-key recovery envelope and is not part of the current format.
+6. Add a versioned durable new-device restore journal and explicit rollback capabilities for every mutated destination, including secure-storage registry key, master verifier, per-profile DB-key envelope, receipt key, registry recovery file, registry snapshot, profile DB and receipt directory. Write and fsync the journal before each mutation; persist each completed phase; make restart recovery idempotent.
+7. Do not mark the installation usable until the restored registry, keys, database and receipts have all been reopened and authenticated together. On any failure, either restore the original clean target state or leave a documented, recoverable pending journal. Never delete the only remaining recovery material during cleanup.
+8. Keep the current same-device restore screen and commit coordinator unchanged until this separate new-device flow has its own negative, interruption, rollback and successful-reopen tests.
+
+### Required tests for the next implementation slice
+
+- Clean-install restore using the original Master Password.
+- Wrong backup password, wrong registry recovery key, wrong original Master Password and malformed recovery-key encoding.
+- Corrupted or missing required archive entries, oversized archive, duplicate/unsafe entry names and trailing payload bytes.
+- Profile-ID substitution across manifest, recovery envelope, registry snapshot, DB-key envelope, receipt-key envelope and SQLCipher metadata.
+- Different proposed new Master Password is rejected with a clear explanation until a DB-key recovery envelope exists.
+- Existing verifier, registry key, registry snapshot, recovery envelope, DB-key envelope, receipt key, database, receipt directory or pending journal causes a no-overwrite refusal.
+- Process interruption after every journal write and every secure-storage/filesystem mutation; restart recovery must be idempotent.
+- Rollback leaves no orphaned key or registry file and never destroys pre-existing user data.
+- Final database open and encrypted receipt authentication succeed after restore.
+
+This section is a source audit and implementation contract only. No new-device restore coordinator has been implemented or executed by adding this section. Flutter tests, Dart analysis/format, Android/iOS builds and real-device restore validation remain pending.
+
