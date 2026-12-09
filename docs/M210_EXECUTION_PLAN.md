@@ -239,3 +239,16 @@ File changed:
 Commit: 09682cc51a696b9039bbab8ae5223cb17e16a71a.
 
 Verification boundary: test source only; Flutter test has not run in this environment. This exercises the provisioner-level retry path using the in-memory database/envelope stores. It does not prove that the Android UI presents a clear retry action, that a partially-created on-disk SQLCipher database is structurally recoverable, or that the retry survives process death/device interruption. BUG-004 remains open.
+
+
+## 6I. BUG-004 profile-creation failure visibility and retry action (2026-12-09)
+
+Source audit found that the failed-create handler set its error message and then called `_load()`. A successful `_load()` clears `_error`, hiding the original creation failure and its recovery guidance. Corrected the ordering: reload the registry first, then publish the original failure and recovery note. When wrapped-key state is confirmed present, or cleanup state cannot be confirmed, the screen retains the failed profile reference and displays an explicit `Retry opening <profile>` action. The action calls the normal `_select` path, which prompts for the Master Password, recovers any pending password rotation, verifies credentials, unwraps the existing profile key and opens the same profile. It does not create a replacement profile or overwrite key material.
+
+Files changed:
+- `lib/features/profiles/presentation/profiles_screen.dart`
+- `test/tooling/test_profile_database_lifecycle_regressions.py`
+
+Commits: `ff918844678bfb5fd2cfe8351af6610ad56fe707` (UI) and `42806fcbc56befa3e8c9e833e163c766b5c4d9d0` (source-contract test).
+
+Verification boundary: Python source-contract test added but not executed here. No Flutter widget test, analyzer, APK build or Pixel 6 Pro retry test has run. If cleanup is confirmed successful and no wrapped key remains, the profile entry is removed and no retry is offered. If cleanup state is uncertain, the profile is preserved and the retry may report a further actionable error; it must never silently delete or recreate the preserved profile. BUG-004 remains open.
