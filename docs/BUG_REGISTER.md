@@ -389,3 +389,11 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Fix:** Commit `00c72342bbf7553cf6afa7e5056724e0d8490361` updates the alignment guard to require v19.
 - **Verification boundary:** Source inspected and test assertions updated. Python execution remains pending; do not mark TESTED or CLOSED until the complete suite runs.
 
+### BUG-018: Three additional Python schema contracts still expected v18
+
+- **Priority:** P1 Test-suite correctness
+- **Status:** SOURCE FIXES COMMITTED; Python execution pending.
+- **Finding:** A targeted scan of migration-related Python tests found three more stale current-version assertions: `test_milestone_197_budget_threshold_notifications.py`, `test_milestone_198_configurable_budget_thresholds.py`, and `test_notification_schema_v10_sqlite_migration.py`. Each asserted that schema v18 was current although production is v19.
+- **Fixes:** Commits `448cce3f0ef7540d474524d8ad46f7ef1d0685f5`, `b1774c74aea91e11d688e323b49a10e34909148e`, and `68986645fe32065430152e7776578f78cbcc8f39` update current-version assertions and test names to v19. Historical v10, v16 and v17 migration checks remain intact.
+- **Verification boundary:** Source assertions reviewed and updated; tests not executed because hosted runners have not started. Keep open until the full Python suite passes.
+
