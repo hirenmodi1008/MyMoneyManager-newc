@@ -311,7 +311,22 @@ void main() {
         find.byKey(const ValueKey('first-launch-confirm-password')),
         'First-passphrase-2026',
       );
-      await tester.tap(find.text('Create master password'));
+      await tester.pump();
+
+      final createButton = find.text('Create master password');
+      await tester.ensureVisible(createButton);
+      await tester.pump();
+      final createButtonWidget = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Create master password'),
+      );
+      expect(
+        createButtonWidget.onPressed,
+        isNotNull,
+        reason: 'Matching valid passwords must enable credential creation.',
+      );
+
+      await tester.tap(createButton);
+      await tester.pump();
       await tester.runAsync(() async {
         final deadline = DateTime.now().add(const Duration(seconds: 10));
         while (session.isLocked && DateTime.now().isBefore(deadline)) {
@@ -320,6 +335,11 @@ void main() {
       });
       await tester.pumpAndSettle();
 
+      expect(
+        store.record,
+        isNotNull,
+        reason: 'The create-password action must persist a verifier record.',
+      );
       expect(await credentials.isConfigured, isTrue);
       expect(await credentials.verify('First-passphrase-2026'), isTrue);
       expect(session.isLocked, isFalse);
