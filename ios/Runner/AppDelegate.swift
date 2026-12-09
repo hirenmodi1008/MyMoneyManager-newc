@@ -36,6 +36,53 @@ struct RestoreDurableJournalWriteCoordinator {
 }
 // END RESTORE JOURNAL WRITE COORDINATOR
 
+// BEGIN RESTORE STAGED PROMOTION COORDINATOR
+struct RestorePromotionFileIdentity: Equatable {
+  let device: UInt64
+  let inode: UInt64
+}
+
+protocol RestoreStagedPromotionOperations {
+  func inspectRegularFile(_ path: String) throws -> RestorePromotionFileIdentity
+  func assertPathAbsent(_ path: String) throws
+  func openAndSyncRegularFile(_ path: String) throws -> RestorePromotionFileIdentity
+  func renameExclusive(_ source: String, _ destination: String) throws
+  func syncDirectory(_ path: String) throws
+}
+
+struct RestoreStagedPromotionCoordinator {
+  static func promote(
+    source: String,
+    destination: String,
+    directory: String,
+    operations: RestoreStagedPromotionOperations
+  ) throws {
+    let inspectedSource = try operations.inspectRegularFile(source)
+    try operations.assertPathAbsent(destination)
+    let openedSource = try operations.openAndSyncRegularFile(source)
+    guard openedSource == inspectedSource else {
+      throw NSError(domain: "RestoreFilesystem", code: 35, userInfo: [
+        NSLocalizedDescriptionKey: "Opened staged source changed identity"
+      ])
+    }
+    let currentSource = try operations.inspectRegularFile(source)
+    guard currentSource == openedSource else {
+      throw NSError(domain: "RestoreFilesystem", code: 36, userInfo: [
+        NSLocalizedDescriptionKey: "Staged source changed before exclusive rename"
+      ])
+    }
+    try operations.renameExclusive(source, destination)
+    let promotedDestination = try operations.inspectRegularFile(destination)
+    guard promotedDestination == openedSource else {
+      throw NSError(domain: "RestoreFilesystem", code: 37, userInfo: [
+        NSLocalizedDescriptionKey: "Promoted destination does not match staged source"
+      ])
+    }
+    try operations.syncDirectory(directory)
+  }
+}
+// END RESTORE STAGED PROMOTION COORDINATOR
+
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private struct HeldProfileReceiptsLock {
@@ -249,62 +296,12 @@ struct RestoreDurableJournalWriteCoordinator {
     let directory = try restoreStagingDirectory()
     let source = try validChild(sourceName, suffix: ".stage", in: directory)
     let destination = try validChild(destinationName, suffix: ".ready", in: directory)
-
-    var sourceInfo = stat()
-    guard lstat(source.path, &sourceInfo) == 0,
-          (sourceInfo.st_mode & S_IFMT) == S_IFREG else {
-      throw NSError(domain: "RestoreFilesystem", code: 3, userInfo: [
-        NSLocalizedDescriptionKey: "Staged source must be a regular non-symlink file"
-      ])
-    }
-    var destinationInfo = stat()
-    guard lstat(destination.path, &destinationInfo) != 0 && errno == ENOENT else {
-      throw NSError(domain: "RestoreFilesystem", code: 4, userInfo: [
-        NSLocalizedDescriptionKey: "Destination already exists or cannot be inspected"
-      ])
-    }
-
-    let sourceFD = open(source.path, O_RDONLY | O_NOFOLLOW)
-    guard sourceFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-    defer { close(sourceFD) }
-    var openedSourceInfo = stat()
-    guard fstat(sourceFD, &openedSourceInfo) == 0,
-          (openedSourceInfo.st_mode & S_IFMT) == S_IFREG,
-          openedSourceInfo.st_dev == sourceInfo.st_dev,
-          openedSourceInfo.st_ino == sourceInfo.st_ino else {
-      throw NSError(domain: "RestoreFilesystem", code: 35, userInfo: [
-        NSLocalizedDescriptionKey: "Opened staged source changed identity"
-      ])
-    }
-    guard fsync(sourceFD) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-
-    var currentSourceInfo = stat()
-    guard lstat(source.path, &currentSourceInfo) == 0,
-          (currentSourceInfo.st_mode & S_IFMT) == S_IFREG,
-          currentSourceInfo.st_dev == openedSourceInfo.st_dev,
-          currentSourceInfo.st_ino == openedSourceInfo.st_ino else {
-      throw NSError(domain: "RestoreFilesystem", code: 36, userInfo: [
-        NSLocalizedDescriptionKey: "Staged source changed before exclusive rename"
-      ])
-    }
-    let renameResult = source.path.withCString { sourcePath in
-      destination.path.withCString { destinationPath in
-        renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))
-      }
-    }
-    guard renameResult == 0 else {
-      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-    }
-    var promotedInfo = stat()
-    guard lstat(destination.path, &promotedInfo) == 0,
-          (promotedInfo.st_mode & S_IFMT) == S_IFREG,
-          promotedInfo.st_dev == openedSourceInfo.st_dev,
-          promotedInfo.st_ino == openedSourceInfo.st_ino else {
-      throw NSError(domain: "RestoreFilesystem", code: 37, userInfo: [
-        NSLocalizedDescriptionKey: "Promoted destination does not match staged source"
-      ])
-    }
-    try syncDirectory(directory)
+    try RestoreStagedPromotionCoordinator.promote(
+      source: source.path,
+      destination: destination.path,
+      directory: directory.path,
+      operations: DarwinRestoreStagedPromotionOperations()
+    )
     return true
   }
 
