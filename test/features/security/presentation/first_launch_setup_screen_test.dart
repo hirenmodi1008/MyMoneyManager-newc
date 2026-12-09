@@ -96,6 +96,7 @@ void main() {
             credentials: credentials,
             session: session,
             hasExistingProfileRegistry: () async => false,
+            onUnlocked: () {},
             child: const Scaffold(body: Text('Dashboard')),
           ),
         ),
@@ -144,6 +145,7 @@ void main() {
             credentials: credentials,
             session: session,
             hasExistingProfileRegistry: () async => true,
+            onUnlocked: () {},
             child: const Scaffold(body: Text('Dashboard')),
           ),
         ),
@@ -351,6 +353,57 @@ void main() {
       expect(session.isLocked, isFalse);
       expect(credentialConfigured, isTrue);
       expect(find.text('First profile setup'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'successful app unlock navigates to profiles for explicit database reopen',
+    (tester) async {
+      await credentials.setMasterPassword('Existing-passphrase-2026');
+      router.dispose();
+      router = GoRouter(
+        initialLocation: '/dashboard',
+        routes: [
+          GoRoute(
+            path: '/dashboard',
+            builder: (context, state) =>
+                const Scaffold(body: Text('Dashboard')),
+          ),
+          GoRoute(
+            path: '/profiles',
+            builder: (context, state) =>
+                const Scaffold(body: Text('Choose profile to reopen')),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => AppSessionGate(
+            credentials: credentials,
+            session: session,
+            hasExistingProfileRegistry: () async => true,
+            onUnlocked: () => router.go('/profiles'),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unlock to open your financial workspace.'), findsOneWidget);
+      await tester.tap(find.text('Use master password'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('app-lock-master-password')),
+        'Existing-passphrase-2026',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Unlock'));
+      await tester.pumpAndSettle();
+
+      expect(session.isLocked, isFalse);
+      expect(find.text('Choose profile to reopen'), findsOneWidget);
     },
   );
 
