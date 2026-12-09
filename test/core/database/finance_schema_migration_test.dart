@@ -26,6 +26,23 @@ class _RecordingDatabase {
     updates.add(MapEntry(table, Map<String, Object?>.from(values)));
     return 1;
   }
+
+  Future<List<Map<String, Object?>>> query(
+    String table, {
+    List<String>? columns,
+    String? where,
+    List<Object?>? whereArgs,
+    int? limit,
+  }) async {
+    if (table != 'categories') return [];
+    final rows = inserts
+        .where((entry) => entry.key == 'categories')
+        .map((entry) => entry.value)
+        .where((row) => where == null || row['id'] == whereArgs?.first)
+        .map((row) => Map<String, Object?>.from(row))
+        .toList();
+    return limit == null ? rows : rows.take(limit).toList();
+  }
 }
 
 void main() {
@@ -69,15 +86,25 @@ void main() {
         ),
         isTrue,
       );
-      expect(database.inserts, hasLength(2));
+      expect(database.inserts.where((row) => row.key == 'categories'), hasLength(30));
       expect(database.inserts.first.key, 'mmm_profile_metadata');
       expect(database.inserts.first.value, {
         'profile_id': 'profile_personal',
         'schema_version': FinanceSchema.version,
       });
-      expect(database.inserts.last.key, 'notification_preferences');
-      expect(database.inserts.last.value['enabled'], 0);
-      expect(database.inserts.last.value['daily_summary_enabled'], 0);
+      expect(database.inserts.first.key, 'mmm_profile_metadata');
+      final preferences = database.inserts.singleWhere(
+        (row) => row.key == 'notification_preferences',
+      );
+      expect(preferences.value['enabled'], 0);
+      expect(preferences.value['daily_summary_enabled'], 0);
+      final seeded = database.inserts
+          .where((row) => row.key == 'categories')
+          .map((row) => row.value)
+          .toList();
+      expect(seeded.where((row) => row['parent_id'] == null), hasLength(15));
+      expect(seeded.where((row) => row['parent_id'] != null), hasLength(15));
+      expect(seeded.every((row) => row['is_system'] == 1), isTrue);
     });
   });
 
@@ -337,10 +364,41 @@ void main() {
       expect(database.updates.single.value, {'schema_version': 18});
     });
 
+    test('upgrade from v18 seeds built-in categories without touching other rows', () async {
+      final database = _RecordingDatabase();
+      await FinanceSchema.migrate(database, 18, 19);
+      final seeded = database.inserts.where((row) => row.key == 'categories');
+      expect(seeded, hasLength(30));
+      expect(seeded.any((row) => row.value['id'] == 'sys_exp_food'), isTrue);
+      expect(seeded.any((row) => row.value['id'] == 'sys_inc_salary'), isTrue);
+      expect(database.updates.single.value, {'schema_version': 19});
+    });
+
+    test('default category seeding is idempotent and preserves existing edits', () async {
+      final database = _RecordingDatabase();
+      await FinanceSchema.seedDefaultCategories(database);
+      final countAfterFirstSeed =
+          database.inserts.where((row) => row.key == 'categories').length;
+      final food = database.inserts.firstWhere(
+        (row) => row.key == 'categories' && row.value['id'] == 'sys_exp_food',
+      );
+      food.value['name'] = 'My renamed Food category';
+      food.value['is_archived'] = 1;
+
+      await FinanceSchema.seedDefaultCategories(database);
+
+      expect(
+        database.inserts.where((row) => row.key == 'categories'),
+        hasLength(countAfterFirstSeed),
+      );
+      expect(food.value['name'], 'My renamed Food category');
+      expect(food.value['is_archived'], 1);
+    });
+
     test('current version does not rerun migrations', () async {
       final database = _RecordingDatabase();
 
-      await FinanceSchema.migrate(database, 18, 18);
+      await FinanceSchema.migrate(database, 19, 19);
 
       expect(database.statements, isEmpty);
       expect(database.updates, isEmpty);
