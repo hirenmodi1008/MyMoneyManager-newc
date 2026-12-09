@@ -28,7 +28,8 @@ import '../../features/security/presentation/profile_migration_dashboard_screen.
 import '../../shared/widgets/app_shell.dart';
 
 final appRouter = GoRouter(
-  initialLocation: '/dashboard',
+  // Every fresh app session must reopen a profile explicitly after unlock.
+  initialLocation: '/profiles',
   routes: [
     ShellRoute(
       builder: (context, state, child) =>
