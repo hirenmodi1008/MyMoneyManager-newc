@@ -112,6 +112,25 @@ The earlier design document's "Android production methods call Os directly/no in
 - These are real source-level implementation advances, but no current-HEAD Kotlin/JUnit or Swift host-test pass has been obtained. Android APK and iOS Simulator builds, device interruption and real power-loss evidence remain outstanding.
 - The design record was updated to reflect implementation versus verification accurately. Destructive restore remains disabled.
 
+## 6C. BUG-004 profile-switch credential safety (2026-12-09)
+
+Source inspection found a concrete profile lifecycle defect: `switchProfile` closed the active database before checking whether the supplied master password was correct. A mistyped password could therefore close a working profile. The profile picker also updated the registry's in-memory selected ID before the target database had opened.
+
+Implementation committed on the active M210 branch:
+- `ProfileDatabaseSessionController.switchProfile` verifies the credential before closing the current handle.
+- The successful verification is carried into the internal open request, avoiding a second expensive password derivation.
+- `ProfilesScreen._select` updates registry selection only after the target database open succeeds.
+- Added two controller regression tests: wrong password preserves the active profile and its live handle; a pending credential verification does not close the old handle until verification succeeds.
+
+Files changed:
+- `lib/core/security/profile_database_session_controller.dart`
+- `lib/features/profiles/presentation/profiles_screen.dart`
+- `test/core/security/profile_database_session_controller_test.dart`
+
+Implementation commits: `691ba032cb17b3f0291a6dea4a5153401e51b3ea`, `75b92fc4260a86958af2a650baae48a53a4730b4`, `6bb6519d1b61599cab72e19c26b11d46ebfd16fa`.
+
+Verification: no Flutter SDK/test result is available. These tests are not claimed to pass. Remaining BUG-004 work includes profile-create partial-failure compensation, persisted/relaunch selection behaviour, two-profile database data-isolation tests, recovery/retry, and Pixel device verification. Do not close BUG-004.
+
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
