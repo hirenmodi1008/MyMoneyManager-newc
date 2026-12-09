@@ -171,6 +171,12 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     try {
       final scope = ProfileAccessScope.of(context);
       creationScope = scope;
+      // Reject an incorrect password before recovery work, closing the active
+      // database, or writing a new profile registry entry. The provisioner
+      // verifies again immediately before key creation.
+      if (!await scope.credentials.verify(password)) {
+        throw StateError('Master password is incorrect.');
+      }
       await scope.passwordRotation.recoverBeforeProfileUnlock();
       // Creating and adopting a profile must not leave the previously active
       // SQLCipher handle open alongside the new profile.
