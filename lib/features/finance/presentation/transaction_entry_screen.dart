@@ -418,7 +418,40 @@ class _TransactionEntryScreenState extends State<TransactionEntryScreen> {
         appBar: AppBar(title: Text(context.tr('Add transaction'))),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
-            : ListView(padding: const EdgeInsets.all(20), children: [
+            : _loadError != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.error_outline, size: 40),
+                          const SizedBox(height: 12),
+                          Text(
+                            context.tr('Could not load transaction setup:'),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          SelectableText(
+                            _loadError!,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton.icon(
+                            onPressed: _saving
+                                ? null
+                                : () {
+                                    setState(() => _loading = true);
+                                    _load();
+                                  },
+                            icon: const Icon(Icons.refresh),
+                            label: Text(context.tr('Retry')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView(padding: const EdgeInsets.all(20), children: [
                 SegmentedButton<String>(
                     segments: [
                       ButtonSegment(
