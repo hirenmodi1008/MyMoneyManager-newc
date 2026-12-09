@@ -203,7 +203,8 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                   animation: Listenable.merge([_password, _confirmation]),
                   builder: (context, _) {
                     final passwordLength = _password.text.characters.length;
-                    final passwordMeetsMinimum = _password.text.runes.length >= 10;
+                    final passwordMeetsMinimum =
+                        _password.text.runes.length >= 10;
                     final passwordsMatch = hasExistingCredential ||
                         (_confirmation.text.isNotEmpty &&
                             _password.text == _confirmation.text);
