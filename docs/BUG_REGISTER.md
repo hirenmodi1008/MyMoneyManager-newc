@@ -48,15 +48,16 @@ The user stated that many features are not working in the installed app and desc
 ### BUG-002: Built-in/default categories missing (including TrackWallet-style familiar categories)
 
 - **Priority:** P1 High
-- **Status:** REPORTED; source gap observed
+- **Status:** FIX IMPLEMENTED; regression tests added but not executed; DEVICE VERIFIED not established
 - **Expected:** Every newly created profile starts with a useful standard income and expense category tree, including common categories familiar to TrackWallet users. User can add their own categories.
 - **Impact:** Cannot record normal transactions without manually building the category catalogue.
 - **Code areas:** `lib/core/database/finance_schema.dart`, profile database provisioners, database migrations, `lib/features/finance/data/finance_repositories.dart`, `lib/features/finance/presentation/categories_screen.dart`.
+**Fix evidence (2026-12-09):** Finance schema version bumped from 18 to 19. New profiles seed a built-in catalogue of 15 stable-ID top-level categories and 15 subcategories (income and expense) after schema creation. Existing v18 profiles receive the same catalogue through the v19 migration. Seeding checks each stable ID before insertion, marks entries as system-owned, and never overwrites existing names, archive state or other user data. Regression tests cover fresh profile seed shape, v18-to-v19 migration, idempotent repeat seed and preservation of an edited/archived seeded row. The names are stored as canonical English labels; Gujarati/Hindi display localization has not been added or verified. Tests are source-added only and have not run.
 - **Known source evidence:** Inspected `FinanceSchema.create` creates the categories table but no default-category seed was found in that method. Trace all provisioning and migration paths before concluding no other seed exists.
 - **Required implementation:** Idempotent, versioned seed operation for new profile databases. Define category names, income/expense kind, parent/child hierarchy, system ownership, stable identifiers and localization display strategy. Do not duplicate on reopen or seed unsafely into existing databases. Preserve user edits and archives.
 - **Required tests:** Fresh profile gets expected categories; repeat initialization does not duplicate; migration of existing profile preserves user categories; system/user categories have safe edit/archive rules.
 - **Fix evidence:** None.
-- **Closure:** Seeded data queried from DB after fresh install and profile reopen.
+- **Closure:** Run migration/fresh-database tests, verify the seeded categories queried from real SQLCipher DB after fresh install and profile reopen, and confirm Gujarati/Hindi display strategy.
 
 ### BUG-003: Manual category creation does not work
 
