@@ -391,7 +391,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Unlock to open your financial workspace.'), findsOneWidget);
+      expect(
+        find.text('Unlock to open your financial workspace.'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Use master password'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -412,7 +415,7 @@ void main() {
     (tester) async {
       await credentials.setMasterPassword('Existing-passphrase-2026');
       await tester.pumpWidget(
-        MaterialApp(home: AppLockScreen(session: session)),
+        MaterialApp(home: AppLockScreen(session: session, onUnlocked: () {})),
       );
       await tester.tap(find.text('Use master password'));
       await tester.pumpAndSettle();
