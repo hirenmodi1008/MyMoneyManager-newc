@@ -27,9 +27,8 @@ void validateSqlCipherIntegrityResults({
 }
 
 
-/// Read-only inventory entry for a file-level interrupted SQLCipher restore.
-/// Artifact names are relative labels only; absolute database paths are never
-/// exposed to presentation code.
+/// Structural state of a canonical SQLCipher database and its restore files.
+/// It is not evidence that any candidate is authentic or usable.
 enum RestoreDatabaseArtifactLayout {
   clean,
   targetAndStage,
@@ -72,6 +71,9 @@ class RestoreDatabaseArtifactLayoutSnapshot {
       layout != RestoreDatabaseArtifactLayout.clean;
 }
 
+/// Read-only inventory entry for a file-level interrupted SQLCipher restore.
+/// Artifact names are relative labels only; absolute database paths are never
+/// exposed to presentation code.
 class RestoreDatabaseFileArtifact {
   const RestoreDatabaseFileArtifact({
     required this.profileId,
@@ -107,11 +109,10 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
 
   /// Lists interrupted file-level restore artifacts without following links
   /// or changing any file. Includes stage/rollback files and their SQLite
-  /// sidecars, even when the entry is a symlink or special filesystem object.
-/// Enumerates file-level restore artifacts in [root] without following
-/// symlinks or changing any filesystem entry. Kept separate from the plugin
-/// path lookup so the exact filesystem behavior can be tested with temp dirs.
-static Future<List<RestoreDatabaseFileArtifact>>
+    /// sidecars, even when the entry is a symlink or special filesystem object.
+  /// Kept separate from the plugin path lookup so filesystem behavior can be
+  /// tested with temporary directories.
+  static Future<List<RestoreDatabaseFileArtifact>>
       inspectSqlCipherRestoreArtifactsInDirectory(Directory root) async {
   final rootType = await FileSystemEntity.type(
     root.path,
