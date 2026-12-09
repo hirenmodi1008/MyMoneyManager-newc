@@ -209,6 +209,19 @@ CI observation: GitHub Actions run `48312125603` is attached to prior HEAD `7456
 
 Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
 
+## 6S. Restore verification connection close failure must preserve recovery artifacts (2026-12-09)
+
+Restore close-failure audit found two unsafe cleanup paths:
+1. If the initial staged-database probe's native close failed, the outer `finally` still deleted the stage file.
+2. If the final replacement verification connection's native close failed, the catch block treated it as an ordinary verification failure and deleted the replacement/renamed rollback while the connection might still be open.
+
+Implemented fail-closed handling:
+- Preserve the stage file and abort before touching the current target when the initial probe cannot be confirmed closed.
+- Preserve both replacement target and rollback file when final verification cannot be confirmed closed; do not delete/rename either file.
+- Release the profile mutation gate in all cases so a controlled recovery attempt can proceed.
+
+Source-contract tests were added but not run. Production native close fault injection, recovery enumeration and Android/iOS validation remain required. BUG-008 remains open.
+
 ## 6R. SQLCipher factory create/delete close-failure retention (2026-12-09)
 
 Audit of every `_openHandles.remove` call found two more unsafe lifecycle paths:
