@@ -131,7 +131,84 @@ The user stated that many features are not working in the installed app and desc
 - **Verification:** Neither the Python source-contract guard nor Flutter analyzer/widget tests have been executed on this change. No Android runtime result is claimed. This corrects error visibility only; it does not prove category/account creation or transaction persistence.
 - **Closure:** Full integrated workflow passes on Android.
 
-## BUG-004 follow-up: reject incorrect password before profile-create side effects (2026-12-09)
+## BUG-004 follow-up: preserve current profile until replacement profile provisions (2026-12-09)
+- **Priority:** P0.
+- **Finding:** Even after rejecting a wrong password before side effects, profile creation still closed the active database before creating/opening the new profile database. A provisioning failure could leave the user's existing profile unnecessarily closed.
+- **Fix implemented:** Create the registry record and provision/open the new profile first. Keep the current profile active while provisioning runs. Only after the new encrypted database handle is successfully returned, close the old session and adopt the new handle. If provisioning fails, the existing active database remains open; the existing compensation/retry path handles the incomplete new profile.
+- **Regression guard:** Added a source-order guard asserting provisioner creation precedes `closeAll()`, which precedes handle adoption. Not executed.
+- **Status:** FIX IMPLEMENTED, NOT TESTED. Verify actual SQLCipher supports simultaneous profile handles during provisioning, failure compensation, Flutter tests and Android device workflow. BUG-004 remains open.
+
+- **Priority:** P0, profile lifecycle safety.
+- **Finding:** `ProfilesScreen._create()` previously called `databaseSession.closeAll()` before `MasterPasswordProfileDatabaseProvisioner.create()` verified the supplied master password. A wrong password could therefore close the currently active profile even though profile creation subsequently failed.
+- **Fix implemented:** Explicitly call `scope.credentials.verify(password)` before password-rotation recovery, closing the active database, or creating a registry record. The provisioner retains its own verification as defense in depth.
+- **Regression guard:** Added a source-order test asserting credential verification precedes recovery, `closeAll()`, and registry creation. This guard has not been executed.
+- **Status:** FIX IMPLEMENTED, NOT TESTED. Flutter widget/runtime verification and wrong-password device reproduction remain open. BUG-004 remains open.
+
+## Additional pre-existing M210 defects and blockers to retain
+
+These are existing project audit items, not necessarily user-reproduced app bugs. Do not merge them into the user-reported items or imply the user observed them.
+
+### BUG-008: Restore compensation and rollback durability not fully verified
+- **Priority:** P0 Critical for destructive restore safety
+- **Status:** INVESTIGATING / BLOCKED on current platform verification
+- **Details:** Receipt/database mutation flags may not reflect partial mutation if a filesystem operation changes state then throws. Cleanup may remove staged artifacts needed after failed compensation. Journal durability and recovery reconciliation need fault injection. Destructive restore remains fail-closed.
+- **Required:** Inject failure at every mutation and cleanup boundary; assert on-disk identities, journal phase and retained recovery artifacts; verify Android and iOS separately.
+- **Closure:** All M210 durability gates pass on exact current branch and destructive actions remain disabled until approved.
+
+### BUG-009: iOS staged-file open must not block on a raced FIFO
+- **Priority:** P1 High security/reliability hardening
+- **Status:** FIX IMPLEMENTED; TESTED/DEVICE VERIFIED not established for latest HEAD
+- **Details:** iOS Darwin adapter open flags include `O_RDONLY | O_NOFOLLOW | O_NONBLOCK` before fstat/identity checks, preventing a raced FIFO from blocking at open.
+- **Recorded source commit:** `845e40bffdaf5ccb6089b71666481c0eac1f0ee`; subsequent source-contract and master-plan commits led to recorded HEAD `4dff095d68dbeb882cb6ac0a018af80cca18b7b0`.
+- **Validation gap:** Latest commit has not been proven by current Swift host test, iOS Simulator build or device race test.
+- **Closure:** Current-head host test + Simulator build; physical race test if available.
+
+### BUG-010: New-device restore orchestration incomplete
+- **Priority:** P0 Critical before advertising cross-device restore
+- **Status:** INVESTIGATING; feature incomplete
+- **Details:** Backup contains encrypted DB/key/receipt/registry materials, but restore UI is same-device oriented and depends on an existing local master verifier/profile. No complete atomic coordinator across registry, secure storage, DB key, receipt key, DB and receipts.
+- **Closure:** Dedicated new-device restore coordinator, durable journal, full rollback/crash tests and clean-device success/reopen validation. Do not advertise cross-device restore until then.
+
+### BUG-011: Google identity/cloud backup/sync backend not complete
+- **Priority:** P1 High before advertising cloud capability
+- **Status:** PLANNED / NOT IMPLEMENTED as a complete verified feature
+- **Details:** User wants optional Google sign-in, optional encrypted cloud backup/cross-device sync and full offline use without Google. Local Master Password and local profile creation must not depend on Google. Disconnect must not delete local data. A valid OAuth configuration and secure backend are prerequisites; no fake working sync claim.
+- **Closure:** End-to-end OAuth, encrypted backup/sync backend, conflict handling, disconnect/offline tests and explicit user authorization.
+
+## Current defect queue
+
+1. BUG-001 password erase/retype (P0)
+2. BUG-004 profile lifecycle/errors and isolation (P0)
+3. BUG-006 app-wide smoke test inventory (P0)
+4. BUG-008 restore durability (P0)
+5. BUG-010 new-device restore incomplete (P0 before feature claim)
+6. BUG-002 default category seed (P1)
+7. BUG-003 manual category creation (P1)
+8. BUG-005 bank account creation (P1)
+9. BUG-007 integrated category/account/transaction workflow (P1)
+10. BUG-009 iOS FIFO nonblocking hardening validation (P1)
+11. BUG-011 optional Google/cloud capability incomplete (P1 before feature claim)
+
+## Evidence log
+
+| Date | Evidence | Result |
+|---|---|---|
+| 2026-12-09 | Source inspection of `finance_schema.dart` | Categories table is created; no default seed insertion found in inspected create path. Trace all provisioners/migrations before final conclusion. |
+| 2026-12-09 | Source inspection of `categories_screen.dart` | Manual category dialog and repository call exist; runtime success not established. |
+| 2026-12-09 | Source inspection of `accounts_screen.dart` | Account dialog and repository call exist; runtime success not established. |
+| 2026-12-09 | Source inspection of `profiles_screen.dart` | Profile creation is a multi-stage registry/provisioner/session operation; failure/retry integration tests needed. |
+| 2026-12-09 | Source inspection of `app_lock_screen.dart` and `app_session_manager.dart` | App-level unlock is distinct from profile database unlock. User's password text-field issue not reproduced in this inspection. |
+| 2026-12-09 | M210 HEAD `9a89d46a224b5dbabc2e7eae78ed4efdb857e156`: existing-install password field and widget regression addition | Added explicit visible-password keyboard type and erase/retype + show/hide widget regression. Test not executed; device verification outstanding. |
+
+## Update rules
+
+- Append new reports; do not overwrite older symptom details.
+- Update status only with evidence. Include exact commit SHA, test command/count, build ID and device/platform when available.
+- Keep root-cause hypotheses labelled as hypotheses until reproduced.
+- A source-code presence check is not a pass.
+- A test pass on a stale commit is not evidence for current HEAD.
+- Never mark CLOSED without required retest.
+ (2026-12-09)
 - **Priority:** P0, profile lifecycle safety.
 - **Finding:** `ProfilesScreen._create()` previously called `databaseSession.closeAll()` before `MasterPasswordProfileDatabaseProvisioner.create()` verified the supplied master password. A wrong password could therefore close the currently active profile even though profile creation subsequently failed.
 - **Fix implemented:** Explicitly call `scope.credentials.verify(password)` before password-rotation recovery, closing the active database, or creating a registry record. The provisioner retains its own verification as defense in depth.
