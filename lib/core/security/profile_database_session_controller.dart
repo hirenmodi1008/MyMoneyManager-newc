@@ -47,6 +47,17 @@ class ProfileDatabaseSessionController {
   Future<ProfileDatabaseHandle> openProfile({
     required ProfileId profileId,
     required String masterPassword,
+  }) =>
+      _openProfileRequest(
+        profileId: profileId,
+        masterPassword: masterPassword,
+        credentialAlreadyVerified: false,
+      );
+
+  Future<ProfileDatabaseHandle> _openProfileRequest({
+    required ProfileId profileId,
+    required String masterPassword,
+    required bool credentialAlreadyVerified,
   }) {
     if (_closing) {
       return Future.error(StateError('Database session is closing.'));
@@ -68,6 +79,7 @@ class ProfileDatabaseSessionController {
     tracked = _openProfileInternal(
       profileId: profileId,
       masterPassword: masterPassword,
+      credentialAlreadyVerified: credentialAlreadyVerified,
     ).whenComplete(() {
       if (identical(_openingOperation, tracked)) {
         _openingOperation = null;
@@ -81,6 +93,7 @@ class ProfileDatabaseSessionController {
   Future<ProfileDatabaseHandle> _openProfileInternal({
     required ProfileId profileId,
     required String masterPassword,
+    required bool credentialAlreadyVerified,
   }) async {
     if (_activeProfileId != null && _activeProfileId != profileId) {
       throw StateError(
@@ -101,10 +114,12 @@ class ProfileDatabaseSessionController {
       }
     }
 
-    final valid = await _credentials.verify(masterPassword);
-    ensureCurrentSession();
-    if (!valid) {
-      throw StateError('Master password verification failed.');
+    if (!credentialAlreadyVerified) {
+      final valid = await _credentials.verify(masterPassword);
+      ensureCurrentSession();
+      if (!valid) {
+        throw StateError('Master password verification failed.');
+      }
     }
 
     final existing = _handles[profileId.value];
@@ -152,6 +167,14 @@ class ProfileDatabaseSessionController {
     required ProfileId profileId,
     required String masterPassword,
   }) async {
+    // Verify the shared master credential before closing the currently active
+    // database. A typo must never lock the user out of the profile they already
+    // have open.
+    final valid = await _credentials.verify(masterPassword);
+    if (!valid) {
+      throw StateError('Master password verification failed.');
+    }
+
     final pending = _openingOperation;
     if (pending != null && _openingProfileId != profileId) {
       // Let the current open settle first. A failed/cancelled open leaves no
@@ -163,7 +186,11 @@ class ProfileDatabaseSessionController {
     if (_activeProfileId != null && _activeProfileId != profileId) {
       await closeAll();
     }
-    return openProfile(profileId: profileId, masterPassword: masterPassword);
+    return _openProfileRequest(
+      profileId: profileId,
+      masterPassword: masterPassword,
+      credentialAlreadyVerified: true,
+    );
   }
 
   /// Registers a handle returned by the profile provisioner in this session.
