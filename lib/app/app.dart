@@ -433,6 +433,7 @@ class _MyMoneyManagerAppState extends State<MyMoneyManagerApp>
               credentials: _credentials,
               hasExistingProfileRegistry:
                   _profileRegistryStore.hasEncryptedSnapshot,
+              onUnlocked: () => appRouter.go('/profiles'),
               child: child ?? const SizedBox.shrink(),
             ),
           ),
