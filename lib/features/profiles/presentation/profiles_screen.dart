@@ -17,6 +17,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   bool _working = false;
   String? _error;
   String? _activeProfileId;
+  FinanceProfile? _retryProfile;
 
   @override
   void didChangeDependencies() {
@@ -114,6 +115,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       if (!mounted) return;
       setState(() {
         _activeProfileId = profile.id;
+        _retryProfile = null;
         _working = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
@@ -202,6 +204,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       }
     } catch (error) {
       var recoveryNote = '';
+      FinanceProfile? retryProfile;
       final profile = registeredProfile;
       final scope = creationScope;
       if (profile != null && scope != null) {
@@ -214,20 +217,25 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
             await scope.registry.removeAfterFailedProvisioning(profile.id);
             recoveryNote = ' The incomplete profile registration was cleaned up.';
           } else {
+            retryProfile = profile;
             recoveryNote =
-                ' Recoverable encrypted profile material was preserved; do not delete this profile.';
+                ' Recoverable encrypted profile material was preserved. You can retry opening this profile; do not delete it.';
           }
         } catch (cleanupError) {
+          retryProfile = profile;
           recoveryNote =
-              ' Automatic cleanup could not be confirmed: $cleanupError. The profile entry was preserved.';
+              ' Automatic cleanup could not be confirmed: $cleanupError. The profile entry was preserved for a safe retry.';
         }
       }
+      // Reload first. _load clears its previous error on success, so assigning
+      // the creation failure before it would hide the recovery instructions.
+      await _load();
       if (!mounted) return;
       setState(() {
         _working = false;
+        _retryProfile = retryProfile;
         _error = 'Profile creation failed: $error.$recoveryNote';
       });
-      await _load();
     }
   }
 
@@ -253,7 +261,22 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                 color: theme.colorScheme.errorContainer,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Text(_error!),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_error!),
+                      if (_retryProfile != null) ...[
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: _working
+                              ? null
+                              : () => _select(_retryProfile!),
+                          icon: const Icon(Icons.refresh),
+                          label: Text('Retry opening ${_retryProfile!.name}'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
