@@ -57,7 +57,6 @@ final class FakePromotionOperations: RestoreStagedPromotionOperations {
     if fail == .rename { throw PromotionFailure.rename }
     sourceExists = false
     destinationExists = true
-    destinationIdentity = sourceIdentity
   }
 
   mutating func syncDirectory(_ path: String) throws {
