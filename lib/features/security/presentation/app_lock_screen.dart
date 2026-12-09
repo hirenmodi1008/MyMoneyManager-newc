@@ -126,6 +126,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
                     valueListenable: _obscure,
                     builder: (context, obscure, _) => TextField(
                       controller: _password,
+                      key: const ValueKey('app-lock-master-password'),
+                      keyboardType: TextInputType.visiblePassword,
                       obscureText: obscure,
                       autocorrect: false,
                       enableSuggestions: false,
