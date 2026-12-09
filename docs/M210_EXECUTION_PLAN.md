@@ -622,3 +622,14 @@ Local isolated validation of the exact helper and failure-injection test logic p
 
 Next: obtain one hosted run when the runner is available, collect all aggregated diagnostics, fix every source/test failure, rerun all suites, then permit Android/iOS builds only after the full gate passes. Keep M210 active and PR #1 open/draft/unmerged.
 
+## 6Q. Fix stale schema-version audit contract (2026-12-10)
+
+Reviewing the newly included Python regression suite exposed a stale assertion in `test/tooling/test_milestone_200_full_project_audit.py`: it expected `FinanceSchema.version == 18`, although the current schema is v19. The historical v17→v18 threshold migration remains valid, but current schema verification must cover v18→v19 default-category seeding and the v19→v19 no-op path.
+
+Committed `7bfc76a360619f9cb2b570e60cd64903fcf5918a`:
+- Updated current schema assertion to v19.
+- Added source guard for the v18→v19 category seeding migration.
+- Updated Dart migration contract checks for v17→v18, v18→v19, and v19→v19.
+
+The production migration and existing Dart tests were inspected to ensure the updated assertions match the actual implementation. The Python test itself has not yet executed. The latest GitHub Actions run for this commit again shows the formatting job completing as failure with `runner_id: 0` and an empty steps array; Android is queued and iOS remains queued. No Flutter/Dart command has started, so this is not evidence of a source-code failure or pass. Hosted execution remains blocked by runner allocation. Continue auditing for stale contracts while preserving all regression checks; do not skip tests to obtain a green build.
+
