@@ -263,6 +263,8 @@ Verification boundary: Python source-contract test added but not executed here. 
 
 **Public TrackWallet research (2026-12-09):** Official Play listing confirms category/subcategory support but publishes no full default catalogue. Public version history reports v3.1.0 drag-and-drop category/account ordering, v3.4.0 subcategory creation, v5.7.1/v5.7.8 subcategory filtering, and v6.5.0 category/subcategory conversion with budget tracking retained. These findings support auditing reorder and subcategory UX, but do not establish exact default names or current default order. No guessed catalogue is to be seeded.
 
+**Screenshot research follow-up (2026-12-09):** Located public Google Play screenshot URLs for the exact Android package via AppFollow, plus older public marketing/editorial images showing example category labels such as Shopping, Bills, Home, Food & Drinks, Trips, Transport, Housing, Vehicle and Lifestyle. The latter are not a verified full default category tree. Preserve them as examples only; do not use them to fabricate the complete default catalogue.
+
 ## 6J. BUG-002 versioned default category catalogue (2026-12-09)
 
 Implemented a profile-local default category catalogue in FinanceSchema:
