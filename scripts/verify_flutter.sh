@@ -35,16 +35,23 @@ CI_CHECK_FAILURES=0
 source "$ROOT_DIR/scripts/ci_check_runner.sh"
 
 ci_run_check "CI check aggregator failure-injection regression" bash "$ROOT_DIR/tools/ci_tests/test_check_aggregator.sh"
-ci_run_check "Shell syntax for CI scripts and test harness" bash -n \
+ci_run_check "Shell syntax for every CI script and test harness" bash -c '
+  for file in "$@"; do
+    bash -n "$file" || exit $?
+  done
+' _ \
   "$ROOT_DIR/scripts/verify_flutter.sh" \
   "$ROOT_DIR/scripts/ci_check_runner.sh" \
-  "$ROOT_DIR/tools/ci_tests/test_check_aggregator.sh"
+  "$ROOT_DIR/tools/ci_tests/test_check_aggregator.sh" \
+  "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh" \
+  "$ROOT_DIR/tools/ios_journal_host_tests/run_host_tests.sh"
 
 if [ -f "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh" ]; then
   ci_run_check "Native restore filesystem inspector host tests" bash "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh"
 fi
 
-ci_run_check "Native lock identity source contract tests" python3 -m unittest tools/test_native_lock_identity_contract.py
+ci_run_check "All Python tooling regression and source-contract tests" python3 -m unittest discover -s test/tooling -p 'test_*.py'
+ci_run_check "All native/tooling Python contract tests" python3 -m unittest discover -s tools -p 'test_*.py'
 
 if command -v swiftc >/dev/null 2>&1; then
   ci_run_check "Portable Swift production journal coordinator fault-injection tests" bash "$ROOT_DIR/tools/ios_journal_host_tests/run_host_tests.sh"
@@ -63,7 +70,7 @@ if [ -d integration_test ]; then
   FORMAT_PATHS+=(integration_test)
 fi
 ci_run_check "Dart formatting across all production and test sources" dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}"
-ci_run_check "Flutter analyzer across the complete project" flutter analyze --no-fatal-infos
+ci_run_check "Flutter analyzer across the complete project" flutter analyze --fatal-infos
 ci_run_check "Complete Flutter unit and widget test suite" flutter test --reporter expanded
 
 if [ "$CI_CHECK_FAILURES" -ne 0 ]; then
