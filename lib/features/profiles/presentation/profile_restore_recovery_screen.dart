@@ -722,6 +722,7 @@ class _ProfileRestoreRecoveryScreenState
       }
       return;
     }
+    if (!mounted) return;
     if (fileArtifacts.any((artifact) => artifact.profileId == item.profileId)) {
       if (mounted) {
         setState(() => _error =
