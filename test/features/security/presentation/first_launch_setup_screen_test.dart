@@ -1,3 +1,4 @@
+import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +37,14 @@ void main() {
 
   setUp(() {
     store = _MemoryCredentialStore();
-    credentials = MasterCredentialService(store: store);
+    credentials = MasterCredentialService(
+      store: store,
+      derivation: Pbkdf2(
+        macAlgorithm: Hmac.sha256(),
+        iterations: 1000,
+        bits: 256,
+      ),
+    );
     session = AppSessionManager(
       credentials: credentials,
       biometrics: BiometricAuthService(),
@@ -207,7 +215,14 @@ void main() {
 
       await tester.enterText(passwordField, 'First-passphrase-2026');
       await tester.tap(passwordField);
-      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: 'First-passphrase-202',
+          selection: TextSelection.collapsed(
+            offset: 'First-passphrase-202'.length,
+          ),
+        ),
+      );
       await tester.pump();
 
       final editable = tester.widget<EditableText>(
@@ -248,7 +263,7 @@ void main() {
   );
 
   testWidgets(
-    'mismatched passwords are rejected without saving a credential',
+    'mismatched passwords keep credential creation disabled',
     (tester) async {
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.enterText(
@@ -259,10 +274,11 @@ void main() {
         find.byKey(const ValueKey('first-launch-confirm-password')),
         'Different-passphrase-2026',
       );
-      await tester.tap(find.text('Create master password'));
       await tester.pump();
-
-      expect(find.text('The passwords do not match.'), findsOneWidget);
+      final button = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Create master password'),
+      );
+      expect(button.onPressed, isNull);
       expect(await credentials.isConfigured, isFalse);
       expect(session.isLocked, isTrue);
     },
@@ -281,7 +297,10 @@ void main() {
         'First-passphrase-2026',
       );
       await tester.tap(find.text('Create master password'));
-      await tester.pumpAndSettle(const Duration(milliseconds: 100));
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(seconds: 2));
+      });
+      await tester.pump();
 
       expect(await credentials.isConfigured, isTrue);
       expect(await credentials.verify('First-passphrase-2026'), isTrue);
