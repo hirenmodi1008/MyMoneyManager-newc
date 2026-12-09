@@ -8,6 +8,7 @@ import 'package:my_money_manager/core/security/biometric_auth_service.dart';
 import 'package:my_money_manager/core/security/master_credential_service.dart';
 import 'package:my_money_manager/core/security/master_credential_store.dart';
 import 'package:my_money_manager/features/security/presentation/app_session_gate.dart';
+import 'package:my_money_manager/features/security/presentation/app_lock_screen.dart';
 import 'package:my_money_manager/features/security/presentation/first_launch_setup_screen.dart';
 
 class _MemoryCredentialStore implements MasterCredentialStore {
@@ -350,6 +351,60 @@ void main() {
       expect(session.isLocked, isFalse);
       expect(credentialConfigured, isTrue);
       expect(find.text('First profile setup'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'existing-install password field preserves exact erase and retype input',
+    (tester) async {
+      await credentials.setMasterPassword('Existing-passphrase-2026');
+      await tester.pumpWidget(
+        MaterialApp(home: AppLockScreen(session: session)),
+      );
+      await tester.tap(find.text('Use master password'));
+      await tester.pumpAndSettle();
+
+      final passwordField =
+          find.byKey(const ValueKey('app-lock-master-password'));
+      expect(passwordField, findsOneWidget);
+      expect(
+        tester.widget<TextField>(passwordField).keyboardType,
+        TextInputType.visiblePassword,
+      );
+
+      await tester.enterText(passwordField, 'Old-password-123');
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: 'Old-password-12',
+          selection: TextSelection.collapsed(offset: 'Old-password-12'.length),
+        ),
+      );
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: 'New-password-456',
+          selection: TextSelection.collapsed(offset: 'New-password-456'.length),
+        ),
+      );
+      await tester.pump();
+
+      var editable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, 'New-password-456');
+
+      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.pump();
+      editable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, 'New-password-456');
     },
   );
 }
