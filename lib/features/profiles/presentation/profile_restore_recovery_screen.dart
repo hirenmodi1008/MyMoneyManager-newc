@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/backup/backup_restore_crash_recovery.dart';
+import '../../../core/database/sqlcipher_profile_database_factory.dart';
 import '../../../core/backup/backup_restore_recovery_decision.dart';
 import '../../../core/backup/restore_rollback_crypto_authenticator.dart';
 import '../../../core/backup/restore_compensation_execution_approval.dart';
