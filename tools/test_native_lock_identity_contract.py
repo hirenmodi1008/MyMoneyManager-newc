@@ -141,7 +141,12 @@ class NativeLockIdentityContractTests(unittest.TestCase):
             "operations.inspectRegularFile(destination)",
             "operations.syncDirectory(directory)",
         ]
-        positions = [coordinator.index(operation) for operation in operations]
+        positions = []
+        cursor = 0
+        for operation in operations:
+            position = coordinator.index(operation, cursor)
+            positions.append(position)
+            cursor = position + len(operation)
         self.assertEqual(positions, sorted(positions))
         self.assertIn("promotedDestination == openedSource", coordinator)
         self.assertNotIn("Os.link", adapter)
