@@ -279,9 +279,9 @@ class MasterPasswordRotationService {
   }
 
   void _validate(String p) {
-    if (p.trim().isEmpty || p.runes.length < 10) {
+    if (p.trim().isEmpty || p.runes.length < 8) {
       throw ArgumentError(
-          'Master password must contain at least 10 characters.');
+          'Master password must contain at least 8 characters.');
     }
   }
 }
