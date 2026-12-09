@@ -45,10 +45,10 @@ The user stated that many features are not working in the installed app and desc
 - **Verification:** Flutter test has not run because the current GitHub Actions run has no executed steps and this environment has no confirmed Flutter SDK. Pixel 6 Pro keyboard test remains outstanding.
 - **Closure:** Must pass regression and device test.
 
-### BUG-002: Built-in/default categories missing (including TrackWallet-style familiar categories)
+### BUG-002: Built-in/default categories missing (including exact TrackWallet category and subcategory parity)
 
 - **Priority:** P1 High
-- **Status:** FIX IMPLEMENTED; regression tests added but not executed; DEVICE VERIFIED not established
+- **Status:** PARTIAL IMPLEMENTATION; exact TrackWallet catalogue not yet sourced or verified; existing generic seed is provisional; tests not executed; DEVICE VERIFIED not established
 - **Expected:** Every newly created profile starts with a useful standard income and expense category tree, including common categories familiar to TrackWallet users. User can add their own categories.
 - **Impact:** Cannot record normal transactions without manually building the category catalogue.
 - **Code areas:** `lib/core/database/finance_schema.dart`, profile database provisioners, database migrations, `lib/features/finance/data/finance_repositories.dart`, `lib/features/finance/presentation/categories_screen.dart`.
@@ -57,6 +57,7 @@ The user stated that many features are not working in the installed app and desc
 - **Required implementation:** Idempotent, versioned seed operation for new profile databases. Define category names, income/expense kind, parent/child hierarchy, system ownership, stable identifiers and localization display strategy. Do not duplicate on reopen or seed unsafely into existing databases. Preserve user edits and archives.
 - **Required tests:** Fresh profile gets expected categories; repeat initialization does not duplicate; migration of existing profile preserves user categories; system/user categories have safe edit/archive rules.
 - **Fix evidence:** None.
+- **Additional user requirement (2026-12-09):** The user explicitly requires the built-in category and subcategory names, parent-child hierarchy, category type (income/expense), and display ordering to match TrackWallet exactly, not merely provide a generic familiar catalogue. Public TrackWallet app listings confirm that it supports categories and subcategories, but do not publish the complete default catalogue. Therefore the current 15-root/15-child seed must not be represented as an exact match or expanded by guesswork. Obtain a user-provided TrackWallet category-screen capture or a genuine exported/backup sample, document the observed catalogue and version, then implement a versioned migration that preserves existing transactions, user-created categories, renamed/archived rows, and stable IDs. The user has been asked to provide screenshots or an export.
 - **Closure:** Run migration/fresh-database tests, verify the seeded categories queried from real SQLCipher DB after fresh install and profile reopen, and confirm Gujarati/Hindi display strategy.
 
 ### BUG-003: Manual category creation does not work
