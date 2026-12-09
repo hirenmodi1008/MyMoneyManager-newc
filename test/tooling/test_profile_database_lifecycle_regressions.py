@@ -26,6 +26,16 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
         self.assertIn("expect(gate.isClosed, isFalse)", source)
         self.assertIn("expect(gate.isClosed, isTrue)", source)
 
+
+    def test_failed_profile_provisioning_keeps_error_and_offers_retry(self):
+        screen = (ROOT / "lib/features/profiles/presentation/profiles_screen.dart").read_text(encoding="utf-8")
+        failure_path = screen.split("    } catch (error) {", 1)[1].split("\n  }\n\n  @override", 1)[0]
+        self.assertLess(failure_path.index("await _load();"), failure_path.index("_error = 'Profile creation failed:"))
+        self.assertIn("_retryProfile = retryProfile", failure_path)
+        self.assertIn("Retry opening ${_retryProfile!.name}", screen)
+        self.assertIn("onPressed: _working", screen)
+        self.assertIn("() => _select(_retryProfile!)", screen)
+
     def test_gate_clears_close_future_only_after_attempt_finishes(self):
         source = GATE.read_text(encoding="utf-8")
         self.assertIn("identical(_closeOperation, tracked)", source)
