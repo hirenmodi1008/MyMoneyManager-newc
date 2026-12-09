@@ -86,7 +86,10 @@ void main() {
         ),
         isTrue,
       );
-      expect(database.inserts.where((row) => row.key == 'categories'), hasLength(30));
+      expect(
+        database.inserts.where((row) => row.key == 'categories'),
+        hasLength(30),
+      );
       expect(database.inserts.first.key, 'mmm_profile_metadata');
       expect(database.inserts.first.value, {
         'profile_id': 'profile_personal',
