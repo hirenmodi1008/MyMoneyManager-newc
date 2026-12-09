@@ -232,7 +232,8 @@ Implemented:
 - Profile database open, create, delete and restore now fail closed when file-level restore artifacts remain.
 - Restore recovery review lists these artifacts with a manual-review warning and no automatic cleanup action.
 - Backup restore preflight blocks if file-level artifacts are present.
-- Added source-contract regression guards. They have not been executed.
+- Added a Dart filesystem test for multiple profiles, stage/rollback and sidecar names, stable ordering, unrelated-file exclusion, symlink inventory without following targets, missing roots and invalid roots.
+- Added source-contract regression guards. Neither the Dart filesystem test nor the source-contract checks have been executed in this environment.
 
 Limitations:
 - This is discovery and containment, not an automatic recovery executor.
