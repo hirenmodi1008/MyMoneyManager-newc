@@ -97,11 +97,14 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     try {
       final scope = ProfileAccessScope.of(context);
       await scope.passwordRotation.recoverBeforeProfileUnlock();
-      await scope.registry.select(profile.id);
+      // switchProfile verifies the master password before closing the
+      // currently active database. Commit registry selection only after the
+      // target database has opened successfully.
       await scope.databaseSession.switchProfile(
         profileId: ProfileId(profile.id),
         masterPassword: password,
       );
+      await scope.registry.select(profile.id);
       try {
         await scope.notificationRuntime.activateProfile(profile.id);
       } catch (_) {
