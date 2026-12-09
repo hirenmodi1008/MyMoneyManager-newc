@@ -858,3 +858,6 @@ The user reported serious Android runtime failures on 2026-12-09: Master Passwor
 - Regression source covers fresh creation, migration, idempotent repeat seed, and preservation of renamed/archived category state.
 - Commits: schema `1eea46174c0d25a6b8300e11589bed5e52b0edb6`; tests `3263a7b3a8d261f77bcf0adb1c65de2b02b617ec`, `ef0a326ecef00d39e08364198257e364fc1ebbc8`, `4c85e75547138f25770db16888722b17f0aeaf15`; bug register `8a4d4f516316393a5f3555eaeea3e0bb1282b3a6`; execution plan `fdd7c22cd5b4b656c80b2f8cdc27af41db288c93`.
 - No tests have been executed. Real SQLCipher migration/reopen and Gujarati/Hindi display localization remain unverified. BUG-002 remains open pending those gates.
+
+
+- Follow-up test hygiene commit for BUG-002: `bfc65f235f7e2b66b632658d0f435b21392b2a4a` removes a duplicate assertion and formats the category-count assertion. This is source cleanup only; no test execution is claimed.
