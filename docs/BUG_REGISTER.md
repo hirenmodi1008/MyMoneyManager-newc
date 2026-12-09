@@ -373,3 +373,11 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Additional CI regression protection:** The failure aggregator now has a dedicated injected-failure test proving a failed check does not suppress later independent checks. Shell syntax validation checks each CI/test shell script individually.
 - **Verification boundary:** Source changes only. The new Python suites and the full verification script have not yet run in Codemagic. Any stale or failing contract tests discovered by the first full run must be triaged and fixed, not skipped.
 
+### BUG-016: Full-project audit Python test retained stale schema-v18 expectations
+
+- **Priority:** P1 Test-suite correctness
+- **Status:** SOURCE FIX COMMITTED; execution pending.
+- **Finding:** `test/tooling/test_milestone_200_full_project_audit.py` asserted that the current `FinanceSchema.version` was 18 and that the current-version no-op migration was 18→18. The production schema is now v19. The v18 threshold widening migration remains a historical migration and must still be tested, but v18 is no longer the current schema.
+- **Fix:** Commit `7bfc76a360619f9cb2b570e60cd64903fcf5918a` updates the guard to require schema v19, the v18→v19 default-category seeding migration, and Dart migration coverage for v17→v18, v18→v19, and v19→v19.
+- **Verification boundary:** Reviewed the current production migration implementation and Dart migration tests against the updated assertions. Python test execution is still pending because GitHub Actions jobs continue to fail before runner allocation (runner_id 0, no steps). Do not mark TESTED or CLOSED until the complete suite runs.
+
