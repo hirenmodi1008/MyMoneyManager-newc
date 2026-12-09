@@ -31,11 +31,11 @@ dart --version
 # Collect every independent diagnostic result before deciding whether the
 # platform build is allowed. A formatting/analyzer failure must not hide
 # failures in the remaining test suites.
-CI_CI_CHECK_FAILURES=0
+CI_CHECK_FAILURES=0
 source "$ROOT_DIR/scripts/ci_check_runner.sh"
 
-ci_ci_run_check "CI check aggregator failure-injection regression" bash "$ROOT_DIR/tools/ci_tests/test_check_aggregator.sh"
-ci_ci_run_check "Shell syntax for CI scripts and test harness" bash -n \
+ci_run_check "CI check aggregator failure-injection regression" bash "$ROOT_DIR/tools/ci_tests/test_check_aggregator.sh"
+ci_run_check "Shell syntax for CI scripts and test harness" bash -n \
   "$ROOT_DIR/scripts/verify_flutter.sh" \
   "$ROOT_DIR/scripts/ci_check_runner.sh" \
   "$ROOT_DIR/tools/ci_tests/test_check_aggregator.sh"
