@@ -85,7 +85,7 @@ static Future<List<RestoreDatabaseFileArtifact>>
 
   final artifactsByProfile = <String, Set<String>>{};
   final pattern = RegExp(
-    r'^p_([A-Za-z0-9_-]{1,128})\.db\.restore-(stage|rollback)(?:-(wal|shm|journal))?,
+    r'^p_([A-Za-z0-9_-]{1,128})\.db\.restore-(stage|rollback)(?:-(wal|shm|journal))?$',
   );
   await for (final entity in root.list(followLinks: false)) {
     final name = p.basename(entity.path);
