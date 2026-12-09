@@ -183,7 +183,7 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                 ],
                 const SizedBox(height: 12),
                 Text(
-                  'Use at least 10 characters. Your password is stored as a secure verifier, not plain text.',
+                  'Use at least 8 characters. Your password is stored as a secure verifier, not plain text.',
                   style: theme.textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
@@ -204,7 +204,7 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                   builder: (context, _) {
                     final passwordLength = _password.text.characters.length;
                     final passwordMeetsMinimum =
-                        _password.text.runes.length >= 10;
+                        _password.text.runes.length >= 8;
                     final passwordsMatch = hasExistingCredential ||
                         (_confirmation.text.isNotEmpty &&
                             _password.text == _confirmation.text);
