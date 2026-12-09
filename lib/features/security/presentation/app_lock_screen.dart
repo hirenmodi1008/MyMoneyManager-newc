@@ -6,10 +6,12 @@ import '../../../core/security/biometric_auth_service.dart';
 class AppLockScreen extends StatefulWidget {
   const AppLockScreen({
     required this.session,
+    required this.onUnlocked,
     super.key,
   });
 
   final AppSessionManager session;
+  final VoidCallback onUnlocked;
 
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
@@ -35,11 +37,16 @@ class _AppLockScreenState extends State<AppLockScreen> {
       _message = ok ? null : 'Incorrect master password. Please try again.';
       if (ok) _password.clear();
     });
+    if (ok) widget.onUnlocked();
   }
 
   Future<void> _unlockBiometric() async {
     final result = await widget.session.unlockWithBiometrics();
     if (!mounted) return;
+    if (result == BiometricStatus.authenticated) {
+      widget.onUnlocked();
+      return;
+    }
     if (result != BiometricStatus.authenticated) {
       setState(() {
         _message = switch (result) {
