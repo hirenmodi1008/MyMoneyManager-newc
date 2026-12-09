@@ -232,7 +232,7 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
       await tester.pump();
 
-      await tester.testTextInput.enterText('New-password-456');
+      tester.testTextInput.enterText('New-password-456');
       await tester.pump();
 
       final editable = tester.widget<EditableText>(
