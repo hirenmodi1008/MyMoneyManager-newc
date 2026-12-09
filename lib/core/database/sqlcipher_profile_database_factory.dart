@@ -69,8 +69,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
 /// Enumerates file-level restore artifacts in [root] without following
 /// symlinks or changing any filesystem entry. Kept separate from the plugin
 /// path lookup so the exact filesystem behavior can be tested with temp dirs.
-Future<List<RestoreDatabaseFileArtifact>>
-    inspectSqlCipherRestoreArtifactsInDirectory(Directory root) async {
+static Future<List<RestoreDatabaseFileArtifact>>
+      inspectSqlCipherRestoreArtifactsInDirectory(Directory root) async {
   final rootType = await FileSystemEntity.type(
     root.path,
     followLinks: false,
@@ -107,7 +107,9 @@ Future<List<RestoreDatabaseFileArtifact>>
 
   Future<List<RestoreDatabaseFileArtifact>> inspectRestoreArtifacts() async {
     final rootPath = await cipher.getDatabasesPath();
-    return inspectSqlCipherRestoreArtifactsInDirectory(Directory(rootPath));
+    return SqlCipherProfileDatabaseFactory.inspectSqlCipherRestoreArtifactsInDirectory(
+      Directory(rootPath),
+    );
   }
 
   Future<List<String>> _restoreArtifactNamesForProfile(
