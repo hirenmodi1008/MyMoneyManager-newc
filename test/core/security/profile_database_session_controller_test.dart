@@ -329,6 +329,37 @@ void main() {
     expect(controller.openProfileIds, isEmpty);
   });
 
+  test('failed closeAll retains active handle so lock can be retried',
+      () async {
+    final credentials = _FakeCredentials(() async => true);
+    final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 6));
+    final factory = _SequentialDatabaseFactory();
+    final controller = ProfileDatabaseSessionController(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: factory,
+    );
+    final handle = await controller.openProfile(
+      profileId: ProfileId('profile-lock-retry'),
+      masterPassword: 'test-password',
+    ) as _FakeHandle;
+    handle.failCloseCount = 1;
+
+    await expectLater(controller.closeAll(), throwsA(isA<StateError>()));
+
+    expect(handle.closed, isFalse);
+    expect(controller.activeProfileId, ProfileId('profile-lock-retry'));
+    expect(controller.activeDatabaseHandle, same(handle));
+    expect(controller.openProfileIds, [ProfileId('profile-lock-retry')]);
+
+    await controller.closeAll();
+
+    expect(handle.closed, isTrue);
+    expect(controller.activeProfileId, isNull);
+    expect(controller.activeDatabaseHandle, isNull);
+    expect(controller.openProfileIds, isEmpty);
+  });
+
   test('a lock invalidates an open waiting for credential verification',
       () async {
     final verify = Completer<bool>();
