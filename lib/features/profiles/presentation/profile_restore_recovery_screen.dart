@@ -711,6 +711,15 @@ class _ProfileRestoreRecoveryScreenState
   Future<void> _recoverPreviousGeneration(_RecoveryReview review) async {
     if (_loading) return;
     final item = review.item;
+    final scope = ProfileAccessScope.of(context);
+    final fileArtifacts = await scope.databaseFactory.inspectRestoreArtifacts();
+    if (fileArtifacts.any((artifact) => artifact.profileId == item.profileId)) {
+      if (mounted) {
+        setState(() => _error =
+            'This profile has file-level restore artifacts. The previous-generation action is blocked until a dedicated file-level recovery procedure is available. Preserve every artifact.');
+      }
+      return;
+    }
     if (!review.restorePrevious.canProceed ||
         item.status != RestoreRecoveryStatus.journalNeedsManualRecovery ||
         item.hadDatabase != true) {
@@ -730,7 +739,6 @@ class _ProfileRestoreRecoveryScreenState
     List<int>? databaseKey;
     List<int>? receiptKey;
     try {
-      final scope = ProfileAccessScope.of(context);
       if (scope.databaseSession.activeProfileId != item.profileId) {
         throw StateError(
           'Select and unlock this profile before recovering its previous generation.',
@@ -844,6 +852,15 @@ class _ProfileRestoreRecoveryScreenState
               item.liveReceiptDirectoryExists) {
         throw StateError(
             'Recovery artifacts changed before execution. No recovery files were moved.');
+      }
+
+      final remainingFileArtifacts =
+          await scope.databaseFactory.inspectRestoreArtifacts();
+      if (remainingFileArtifacts
+          .any((artifact) => artifact.profileId == item.profileId)) {
+        throw StateError(
+          'File-level restore artifacts appeared before rollback execution. No rollback files were moved.',
+        );
       }
 
       final result = await RestoreRollbackExecutor(
@@ -1365,6 +1382,9 @@ class _ProfileRestoreRecoveryScreenState
             _RecoveryItemCard(
               review: review,
               loading: _loading,
+              hasDatabaseArtifacts: _databaseArtifacts.any(
+                (artifact) => artifact.profileId == review.item.profileId,
+              ),
               onRecoverPrevious: () => _recoverPreviousGeneration(review),
             ),
           ],
@@ -1817,11 +1837,13 @@ class _RecoveryItemCard extends StatelessWidget {
   const _RecoveryItemCard({
     required this.review,
     required this.loading,
+    required this.hasDatabaseArtifacts,
     required this.onRecoverPrevious,
   });
 
   final _RecoveryReview review;
   final bool loading;
+  final bool hasDatabaseArtifacts;
   final VoidCallback onRecoverPrevious;
 
   @override
@@ -1870,7 +1892,12 @@ class _RecoveryItemCard extends StatelessWidget {
               decision: review.restorePrevious,
             ),
             const SizedBox(height: 8),
-            if (review.restorePrevious.canProceed)
+            if (hasDatabaseArtifacts)
+              const Text(
+                'Previous-generation restore is disabled because file-level stage/rollback artifacts exist. Preserve them for dedicated recovery review.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            if (review.restorePrevious.canProceed && !hasDatabaseArtifacts)
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
