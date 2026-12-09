@@ -832,3 +832,10 @@ The user reported serious Android runtime failures on 2026-12-09: Master Passwor
 **Execution rule:** M210 remains active. Do not start M211 or declare M210 complete while its restore durability gates and newly added P0/P1 core-workflow acceptance gates remain open. Prioritize reproducing password/profile failures, then default category seeding, manual categories, account creation and the integrated transaction workflow. Continue restore durability work without enabling destructive restore. Every fix requires a regression test and appropriate device verification.
 
 **Cross-chat rule:** At the start of each new work session, read this file, `docs/M210_EXECUTION_PLAN.md` and `docs/BUG_REGISTER.md`; inspect the actual current branch HEAD, PR #1 and latest CI/build evidence for that exact commit. Continue the highest-priority open item without asking the user to repeat stored requirements. Repository documents make the project state recoverable, but cannot technically force a future chat to auto-load context; the new session must follow these instructions. No user-authored handover message should be requested when these repository records are available.
+
+
+### M210 BUG-004 retained profile retry regression (2026-12-09)
+
+- Extended the existing profile database provisioner fault-injection test: when database open and cleanup both fail, the test confirms the wrapped key and partial database remain; after clearing the injected failures, it retries opening the same profile with the same master password and asserts the returned handle belongs to that profile.
+- Test commit: `09682cc51a696b9039bbab8ae5223cb17e16a71a`. Bug register commit: `251b60e71a0f3da044db9b9c5c20d01eb51d108c`. Execution-plan commit: `3e99788736dbc4ff465e44cfc4d63789ade5dc1b`.
+- This is source-level regression coverage using in-memory stores only. It has not been executed. It does not prove Android UI recovery, on-disk SQLCipher repair, or crash/device durability. BUG-004 remains open; M210 remains in progress; PR #1 remains draft and unmerged.
