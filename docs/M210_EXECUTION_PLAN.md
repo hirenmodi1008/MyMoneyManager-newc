@@ -92,6 +92,15 @@ Never mark FIXED based only on a source edit. Use these statuses: REPORTED, INVE
 - Latest recorded M210 branch HEAD before this plan update: `4dff095d68dbeb882cb6ac0a018af80cca18b7b0`. The iOS staged-file open now includes `O_NONBLOCK | O_NOFOLLOW` with identity checks; this is source-reviewed only, not current-HEAD runtime/device validation.
 - Latest recorded GitHub Actions run #254 had Android and formatter jobs fail before any steps were recorded, and iOS queued. This is not evidence that source tests ran or failed. A fresh hosted Codemagic verification against the exact current branch HEAD is still required.
 
+## 6A. BUG-001 existing-install password field follow-up (2026-12-09)
+
+- Inspected the exact current PR HEAD `9a89d46a224b5dbabc2e7eae78ed4efdb857e156`, not the older recorded onboarding commit.
+- The first-launch password field already requested `TextInputType.visiblePassword`; the existing-install `AppLockScreen` did not. Its other safeguards (autocorrect/suggestions disabled, password autofill hint and smart punctuation disabled) were present.
+- Added the same explicit visible-password keyboard type to the existing-install field and a stable widget key.
+- Added a widget regression for a configured existing installation: open password fallback, enter text, erase/retype, assert exact controller contents, then toggle show/hide and assert the value is unchanged.
+- This is a source-level mitigation plus a regression test. It does not establish the reported physical Android IME failure's root cause or prove the test passes.
+- Verification blocker: latest run `48307459292` has formatter and Android jobs failed with no workflow steps, while iOS remains queued. No Dart or native source test result is available. Pixel 6 Pro device verification remains required.
+
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
