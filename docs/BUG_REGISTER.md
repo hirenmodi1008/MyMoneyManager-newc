@@ -115,11 +115,13 @@ The user stated that many features are not working in the installed app and desc
 ### BUG-007: Core category and bank account setup unavailable together
 
 - **Priority:** P1 High
-- **Status:** REPORTED; linked to BUG-003 and BUG-005; retain as cross-workflow integration case
+- **Status:** INVESTIGATING; one transaction-entry failure-visibility defect fixed in source; integrated workflow remains unverified
 - **Expected:** After profile unlock, user can create a category and bank account and then create an income/expense transaction using both.
 - **Impact:** Even if individual screens work in isolation, inability to connect setup -> transaction makes the app unusable.
 - **Required test:** Fresh install -> create master password -> create profile -> verify defaults -> create manual category -> create bank account -> save income and expense -> relaunch -> verify category/account/transaction/balance.
-- **Fix evidence:** None.
+- **Source audit finding (2026-12-09):** TransactionEntryScreen._load() already stored database/profile loading failures in _loadError, but build() never read that field. A failed account/category load therefore fell through to the normal entry form with empty dropdowns, hiding the actual setup error and making the user-facing failure misleading.
+- **Fix evidence (2026-12-09):** Transaction entry now renders the captured load error and a Retry action instead of showing an apparently usable empty form. Retry reruns the existing profile-scoped load path. Commit: 906b7a5663718b46d18b7bd4d84b9e7ebcd6162e. Added source-contract regression guard: e31c81df049d6665d191b378918b73895bf89169.
+- **Verification:** Neither the Python source-contract guard nor Flutter analyzer/widget tests have been executed on this change. No Android runtime result is claimed. This corrects error visibility only; it does not prove category/account creation or transaction persistence.
 - **Closure:** Full integrated workflow passes on Android.
 
 ## Additional pre-existing M210 defects and blockers to retain
