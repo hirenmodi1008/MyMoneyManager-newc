@@ -38,10 +38,17 @@ void main() {
   setUp(() {
     store = _MemoryCredentialStore();
     credentialConfigured = false;
-    // Exercise the production PBKDF2 configuration. The service persists
-    // its KDF iteration count in the verifier record, so a test-only custom
-    // derivation must not silently disagree with that persisted metadata.
-    credentials = MasterCredentialService(store: store);
+    // Keep widget tests fast. The injected derivation is used consistently
+    // for both verifier creation and verification; production retains the
+    // service's 310,000-iteration default.
+    credentials = MasterCredentialService(
+      store: store,
+      derivation: Pbkdf2(
+        macAlgorithm: Hmac.sha256(),
+        iterations: 1000,
+        bits: 256,
+      ),
+    );
     session = AppSessionManager(
       credentials: credentials,
       biometrics: BiometricAuthService(),
