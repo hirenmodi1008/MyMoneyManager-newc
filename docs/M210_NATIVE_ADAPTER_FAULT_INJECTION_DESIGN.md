@@ -2,7 +2,7 @@
 
 ## Status
 
-Design record only. This document does not claim that production fault injection has been implemented or tested. Restore execution remains fail-closed.
+Partially implemented in production source and test harnesses, but current-revision execution and platform verification remain outstanding. This document is both the design and acceptance record. Restore execution remains fail-closed.
 
 ## Objective
 
@@ -86,15 +86,17 @@ Required iOS failure cases:
 6. Existing Dart tests, portable native host tests, source-contract checks, Android APK build, and iOS simulator build remain green.
 7. Device-level interruption and real power-loss behavior are recorded separately. Passing injected tests does not prove physical power-loss durability on every filesystem/device.
 
-## Current verified gaps
+## Current source implementation and verification gaps (rechecked at PR HEAD 2026-12-09)
 
-- Android production methods call Os directly; no injectable operations contract exists.
-- Android Gradle dependencies currently contain only core-library desugaring; no unit-test dependency is configured.
-- No Android src/test directory is tracked.
-- iOS journal and staged-promotion production coordinators now expose injectable operation contracts in AppDelegate.swift; the Darwin adapter remains the only production syscall implementation.
-- The iOS host test runner extracts the production coordinators and compiles them with deterministic injected operations. The generated Xcode project remains untracked; the separate simulator build compiles the production Darwin adapter.
-- The existing C++ JournalIo and PromotionIo harness is separate from production Kotlin/Swift adapters.
-- Existing source-contract tests inspect source text and are not runtime fault-injection tests.
+- Android now has production-shared `DurableJournalWriteCoordinator`, `DurableJournalAppendCoordinator`, and `StagedPromotionCoordinator` Kotlin classes. `MainActivity` supplies the real Android filesystem operations and delegates staged promotion to the coordinator.
+- Android Gradle now includes JUnit 4.13.2, and `android/app/src/test` contains coordinator, append, process-lock and integration test classes. These tests are present but have not been confirmed running on the current PR HEAD.
+- Android staged promotion preserves link + directory sync + source unlink + directory sync semantics. A failure after link does not attempt automatic compensation.
+- iOS journal-write and staged-promotion coordinators are embedded in `AppDelegate.swift` behind injectable operation protocols. The Darwin adapter supplies production POSIX operations; the host runner extracts the same coordinator blocks and compiles separate Swift test executables.
+- iOS host test source covers injected journal/promotion failures, but the host runner has not been confirmed passing on the current PR HEAD. The generated Xcode project remains untracked; the separate simulator build is still required to compile the production Darwin adapter.
+- The portable C++ fault-core and Linux cross-process lock harness remain supplementary tests. They do not replace Kotlin/Swift production-coordinator tests.
+- Existing Python source-contract tests remain static checks, not runtime fault-injection tests.
+- Current PR workflow run `48307459292` was tied to the previously inspected commit `9a89d46a224b5dbabc2e7eae78ed4efdb857e156`; Android and formatter jobs failed without workflow steps, iOS remained queued, and no artifacts were produced. No workflow run was returned for the subsequent source/test/document commits at the time of inspection.
+- No current-HEAD Kotlin/JUnit, Swift host, Flutter, Android APK, iOS Simulator or physical-device durability pass is claimed.
 
 ## Completion rule
 
