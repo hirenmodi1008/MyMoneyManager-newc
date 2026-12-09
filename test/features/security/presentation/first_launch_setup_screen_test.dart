@@ -323,6 +323,7 @@ void main() {
       expect(await credentials.isConfigured, isTrue);
       expect(await credentials.verify('First-passphrase-2026'), isTrue);
       expect(session.isLocked, isFalse);
+      expect(credentialConfigured, isTrue);
       expect(find.text('First profile setup'), findsOneWidget);
     },
   );
