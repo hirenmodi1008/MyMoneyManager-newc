@@ -53,6 +53,10 @@ void main() {
     session = AppSessionManager(
       credentials: credentials,
       biometrics: BiometricAuthService(),
+      // This widget test verifies credential creation and unlock, not idle
+      // locking. Disable the production inactivity timer to avoid leaving a
+      // two-minute timer pending in Flutter's fake-async test zone.
+      inactivityTimeout: Duration.zero,
       lockOnBackground: false,
     );
     router = GoRouter(
