@@ -261,6 +261,8 @@ Verification boundary: Python source-contract test added but not executed here. 
 
 **Category implementation audit (2026-12-09):** `CategoriesScreen` displays only roots and immediate children; `CategoryRepository.create` permits only a top-level parent. Both category list queries sort alphabetically within kind/parent rather than storing a user-defined catalogue order. This is the confirmed My Money Manager source behaviour. Do not change nesting depth or ordering until TrackWallet's real category screens/export establish the target semantics.
 
+**Public TrackWallet research (2026-12-09):** Official Play listing confirms category/subcategory support but publishes no full default catalogue. Public version history reports v3.1.0 drag-and-drop category/account ordering, v3.4.0 subcategory creation, v5.7.1/v5.7.8 subcategory filtering, and v6.5.0 category/subcategory conversion with budget tracking retained. These findings support auditing reorder and subcategory UX, but do not establish exact default names or current default order. No guessed catalogue is to be seeded.
+
 ## 6J. BUG-002 versioned default category catalogue (2026-12-09)
 
 Implemented a profile-local default category catalogue in FinanceSchema:
