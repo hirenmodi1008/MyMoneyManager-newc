@@ -192,6 +192,14 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Additional containment:** If a journal recovery item and file-level stage/rollback artifacts belong to the same profile, the UI disables the previous-generation action. The handler also rescans before proceeding and fails closed if the scan itself errors or artifacts appear before execution. This avoids entering the journal rollback executor, which relies on the normal restore primitive and cannot safely consume unresolved file-level artifacts.
 - **Status:** FIX IMPLEMENTED, NOT TESTED. No automatic file-level recovery executor exists yet. BUG-008 remains open until explicit recovery decisions, native fault injection and device validation are complete.
 
+### BUG-008 follow-up: read-only SQLCipher restore layout classifier (2026-12-09)
+- **Priority:** P0.
+- **Finding:** File inventory alone reports artifact names but cannot distinguish canonical-target/stage/rollback combinations. Recovery review needs a deterministic structural snapshot without treating file existence as proof of database validity.
+- **Implemented:** Added a read-only per-profile layout classifier for clean state, target+stage, target+rollback, target+both, missing-target+stage, missing-target+rollback, missing-target+both, sidecars-only, and ambiguous/unrecognized/non-regular entries. It uses no-follow directory enumeration and does not open, authenticate, rename, promote or delete any file.
+- **Safety boundary:** The result is structural evidence only. Every candidate still requires correct profile-key authentication, SQLCipher integrity and foreign-key checks, embedded profile-ID verification, successful native connection close, and a separately designed durable installation protocol before any recovery mutation.
+- **Regression coverage added:** 12 Dart filesystem tests cover the layout matrix, sidecar reporting, unrecognized entries, symlink classification without following the target, missing roots and invalid roots. Tests are added but have not been executed.
+- **Status:** CLASSIFIER IMPLEMENTED, NOT TESTED OR WIRED TO A RECOVERY ACTION. No automatic recovery is enabled. BUG-008 remains open.
+
 ## BUG-008: Restore compensation and rollback durability not fully verified
 - **Priority:** P0 Critical for destructive restore safety
 - **Status:** INVESTIGATING / BLOCKED on current platform verification
