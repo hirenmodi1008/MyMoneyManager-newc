@@ -28,33 +28,57 @@ fi
 flutter --version
 dart --version
 
+# Collect every independent diagnostic result before deciding whether the
+# platform build is allowed. A formatting/analyzer failure must not hide
+# failures in the remaining test suites.
+CHECK_FAILURES=0
+run_check() {
+  local label="$1"
+  shift
+  echo
+  echo "========== CHECK: $label =========="
+  "$@"
+  local status=$?
+  if [ "$status" -eq 0 ]; then
+    echo "PASS: $label"
+  else
+    echo "FAIL: $label (exit $status)"
+    CHECK_FAILURES=1
+  fi
+}
+
 if [ -f "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh" ]; then
-  echo "Running native restore filesystem inspector host tests."
-  bash "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh"
+  run_check "Native restore filesystem inspector host tests" bash "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh"
 fi
 
-echo "Running native lock identity source contract tests."
-python3 -m unittest tools/test_native_lock_identity_contract.py
+run_check "Native lock identity source contract tests" python3 -m unittest tools/test_native_lock_identity_contract.py
 
 if command -v swiftc >/dev/null 2>&1; then
-  echo "Running portable Swift production journal coordinator fault-injection tests."
-  bash "$ROOT_DIR/tools/ios_journal_host_tests/run_host_tests.sh"
+  run_check "Portable Swift production journal coordinator fault-injection tests" bash "$ROOT_DIR/tools/ios_journal_host_tests/run_host_tests.sh"
 elif [ "$(uname -s)" = "Darwin" ]; then
   echo "Swift compiler is required for iOS journal fault-injection host tests." >&2
-  exit 12
+  CHECK_FAILURES=1
 else
   echo "Swift compiler unavailable; skipping portable Swift host tests on this non-Apple host."
 fi
 
+# Dependency resolution is a prerequisite for Dart/Flutter checks.
 flutter pub get
 
 FORMAT_PATHS=(lib test)
 if [ -d integration_test ]; then
   FORMAT_PATHS+=(integration_test)
 fi
-dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}"
-flutter analyze --no-fatal-infos
-flutter test --reporter expanded
+run_check "Dart formatting across all production and test sources" dart format --output=none --set-exit-if-changed "${FORMAT_PATHS[@]}"
+run_check "Flutter analyzer across the complete project" flutter analyze --no-fatal-infos
+run_check "Complete Flutter unit and widget test suite" flutter test --reporter expanded
+
+if [ "$CHECK_FAILURES" -ne 0 ]; then
+  echo "VERIFICATION FAILED: one or more independent checks failed. All eligible checks above were attempted; platform builds are blocked until the failures are fixed and the full check set passes." >&2
+  exit 40
+fi
+
+echo "ALL PRE-BUILD CHECKS PASSED. Platform build may proceed."
 
 ensure_android_wrapper() {
   local wrapper="$ROOT_DIR/android/gradlew"
