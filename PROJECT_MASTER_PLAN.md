@@ -605,3 +605,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - IMPORTANT validation pending: these new Swift tests have not yet been executed. A real macOS cloud run must prove Swift compilation/tests and iOS Simulator build; a real Ubuntu cloud run must prove Kotlin/JUnit tests and Android APK build. The existing Actions runner-allocation failures do not count as test results. Confirm the exact commit and all job results before marking platform gates passed. No production promotion or destructive restore gate is enabled by these changes. PR #1 remains draft and unmerged.
 
 - Cloud runner attempt evidence: GitHub Actions run `48237226821` (run #220, head `79bf7a5961bd95a6a61be32a519c8b42211a95d3`) was retried once. Both attempts ended before any job step executed: all three jobs report `runner_id=0`, empty `steps`, and no runner name. This is runner allocation/infrastructure failure, not a pass and not a source-test failure. No Swift/Kotlin/Flutter test result or platform build result can be claimed from this run. A new cloud execution is still required after the current test-fake correction commit `491070c8171b3bd41909c77043df55f13f0a0291`.
+
+
+### Codemagic manual build failure correction (2026-12-09)
+
+- The first manual Codemagic build on the M210 branch successfully initialized Flutter 3.38.5, Dart 3.10.4 and Xcode 26.6. All 28 native restore filesystem host tests passed.
+- The build then stopped in tools/test_native_lock_identity_contract.py: the iOS promotion source-contract test still expected raw POSIX calls inside promoteStagedFile, although production promotion had been refactored into the injectable RestoreStagedPromotionCoordinator plus DarwinRestoreStagedPromotionOperations adapter.
+- Updated the contract test to verify the production delegation, exclusive renamex_np(RENAME_EXCL) adapter, descriptor open/fstat/fsync checks, and coordinator operation ordering. Commit: 8b26919d38ab149038bec76bd7499391759b1650.
+- This is a test expectation correction, not proof of a passing build. The updated Python test and subsequent Android/iOS builds still require a new manual Codemagic run on branch m210-native-fault-injection-foundation. The failed run did not reach or complete either platform build. M210 remains open; PR #1 remains draft and unmerged; destructive restore remains disabled.
