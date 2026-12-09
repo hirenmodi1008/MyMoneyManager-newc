@@ -47,7 +47,7 @@ class _RecordingDatabase {
 
 void main() {
   group('Finance schema fresh database creation', () {
-    test('creates profile metadata, finance tables, and stable history index',
+    test('creates profile metadata, finance tables, default categories, and stable history index',
         () async {
       final database = _RecordingDatabase();
 
@@ -120,7 +120,7 @@ void main() {
               .readAsStringSync();
     });
 
-    test('schema version matches the current v18 schema', () {
+    test('schema version matches the current v19 schema', () {
       expect(
         RegExp(r'static const version\s*=\s*18\s*;').hasMatch(schemaSource),
         isTrue,
