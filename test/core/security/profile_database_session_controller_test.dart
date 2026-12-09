@@ -178,6 +178,71 @@ void main() {
     expect(factory.openCalls, 2);
   });
 
+  test(
+      'two profiles keep accounts categories and transactions isolated across switches',
+      () async {
+    final credentials = _FakeCredentials(() async => true);
+    final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 11));
+    final factory = _IsolatedDatabaseFactory();
+    final controller = ProfileDatabaseSessionController(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: factory,
+    );
+
+    final personal = await controller.openProfile(
+      profileId: ProfileId('profile-personal'),
+      masterPassword: 'test-password',
+    );
+    await personal.insert('accounts', {'name': 'Personal Bank'});
+    await personal.insert('categories', {'name': 'Groceries'});
+    await personal.insert('transactions', {'description': 'Personal expense'});
+
+    final shop = await controller.switchProfile(
+      profileId: ProfileId('profile-shop'),
+      masterPassword: 'test-password',
+    );
+    await shop.insert('accounts', {'name': 'Shop Current Account'});
+    await shop.insert('categories', {'name': 'Inventory'});
+    await shop.insert('transactions', {'description': 'Stock purchase'});
+
+    final reopenedPersonal = await controller.switchProfile(
+      profileId: ProfileId('profile-personal'),
+      masterPassword: 'test-password',
+    );
+    expect(
+      await reopenedPersonal.query('accounts'),
+      [{'name': 'Personal Bank'}],
+    );
+    expect(
+      await reopenedPersonal.query('categories'),
+      [{'name': 'Groceries'}],
+    );
+    expect(
+      await reopenedPersonal.query('transactions'),
+      [{'description': 'Personal expense'}],
+    );
+
+    final reopenedShop = await controller.switchProfile(
+      profileId: ProfileId('profile-shop'),
+      masterPassword: 'test-password',
+    );
+    expect(
+      await reopenedShop.query('accounts'),
+      [{'name': 'Shop Current Account'}],
+    );
+    expect(
+      await reopenedShop.query('categories'),
+      [{'name': 'Inventory'}],
+    );
+    expect(
+      await reopenedShop.query('transactions'),
+      [{'description': 'Stock purchase'}],
+    );
+    expect(controller.activeProfileId, ProfileId('profile-shop'));
+    expect(controller.openProfileIds, [ProfileId('profile-shop')]);
+  });
+
   test('direct open cannot leave two different profiles active', () async {
     final credentials = _FakeCredentials(() async => true);
     final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 4));
@@ -393,6 +458,110 @@ class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
   Future<String?> read(ProfileId profileId) async => null;
   @override
   Future<void> write(ProfileId profileId, String envelope) async {}
+}
+
+class _IsolatedDatabaseFactory extends SqlCipherProfileDatabaseFactory {
+  final Map<String, Map<String, List<Map<String, Object?>>>> data = {};
+
+  @override
+  Future<ProfileDatabaseHandle> open(
+      ProfileId profileId, List<int> databaseKey) async {
+    final profileData = data.putIfAbsent(profileId.value, () => {});
+    return _IsolatedDatabaseHandle(profileId, profileData);
+  }
+
+  @override
+  Future<void> closeAll() async {}
+}
+
+class _IsolatedDatabaseHandle implements ProfileDatabaseHandle {
+  _IsolatedDatabaseHandle(this.ownerProfileId, this._data);
+  @override
+  final ProfileId ownerProfileId;
+  final Map<String, List<Map<String, Object?>>> _data;
+  bool _closed = false;
+
+  void _ensureOpen() {
+    if (_closed) throw StateError('Database handle is closed.');
+  }
+
+  @override
+  Future<void> close() async {
+    _closed = true;
+  }
+
+  @override
+  Future<void> verifyIntegrity() async {}
+
+  @override
+  Future<int> insert(String table, Map<String, Object?> values) async {
+    _ensureOpen();
+    final rows = _data.putIfAbsent(table, () => []);
+    rows.add(Map<String, Object?>.of(values));
+    return rows.length;
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> query(
+    String table, {
+    List<String>? columns,
+    String? where,
+    List<Object?>? whereArgs,
+    String? orderBy,
+    int? limit,
+  }) async {
+    _ensureOpen();
+    final rows = _data[table] ?? const <Map<String, Object?>>[];
+    final selected = rows.map((row) {
+      if (columns == null) return Map<String, Object?>.of(row);
+      return <String, Object?>{
+        for (final column in columns)
+          if (row.containsKey(column)) column: row[column],
+      };
+    }).toList(growable: false);
+    return limit == null ? selected : selected.take(limit).toList();
+  }
+
+  @override
+  Future<int> update(
+    String table,
+    Map<String, Object?> values, {
+    required String where,
+    required List<Object?> whereArgs,
+  }) async {
+    _ensureOpen();
+    return 0;
+  }
+
+  @override
+  Future<int> delete(
+    String table, {
+    required String where,
+    required List<Object?> whereArgs,
+  }) async {
+    _ensureOpen();
+    return 0;
+  }
+
+  @override
+  Future<void> execute(String sql, [List<Object?>? arguments]) async {
+    _ensureOpen();
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> rawQuery(
+    String sql, [
+    List<Object?>? arguments,
+  ]) async {
+    _ensureOpen();
+    return [];
+  }
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function(ProfileDatabaseHandle txn) action,
+  ) =>
+      action(this);
 }
 
 class _FakeDatabaseFactory extends SqlCipherProfileDatabaseFactory {
