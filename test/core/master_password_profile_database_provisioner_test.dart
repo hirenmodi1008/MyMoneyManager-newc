@@ -44,6 +44,70 @@ void main() {
     expect(opened.ownerProfileId, id);
   });
 
+  test(
+      'failed database open removes the newly created database and wrapped key',
+      () async {
+    final credentialStore = _MemoryCredentialStore();
+    final credentials = MasterCredentialService(store: credentialStore);
+    await credentials.setMasterPassword('correct horse battery');
+    final envelopeStore = _MemoryEnvelopeStore();
+    final envelopes = ProfileKeyEnvelopeService(
+      credentialStore: credentialStore,
+      envelopeStore: envelopeStore,
+    );
+    final db = _MemoryDatabaseFactory()..failOpen = true;
+    final provisioner = MasterPasswordProfileDatabaseProvisioner(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: db,
+    );
+    final id = ProfileId('profile-open-failure');
+
+    await expectLater(
+      provisioner.create(
+        profileId: id,
+        verifiedMasterPassword: 'correct horse battery',
+      ),
+      throwsStateError,
+    );
+
+    expect(db.keys.containsKey(id.value), isFalse);
+    expect(await provisioner.hasRecoverableDatabaseKey(id), isFalse);
+  });
+
+  test(
+      'failed cleanup preserves wrapped key so registry can retain recoverable profile',
+      () async {
+    final credentialStore = _MemoryCredentialStore();
+    final credentials = MasterCredentialService(store: credentialStore);
+    await credentials.setMasterPassword('correct horse battery');
+    final envelopeStore = _MemoryEnvelopeStore();
+    final envelopes = ProfileKeyEnvelopeService(
+      credentialStore: credentialStore,
+      envelopeStore: envelopeStore,
+    );
+    final db = _MemoryDatabaseFactory()
+      ..failOpen = true
+      ..failDelete = true;
+    final provisioner = MasterPasswordProfileDatabaseProvisioner(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: db,
+    );
+    final id = ProfileId('profile-cleanup-failure');
+
+    await expectLater(
+      provisioner.create(
+        profileId: id,
+        verifiedMasterPassword: 'correct horse battery',
+      ),
+      throwsStateError,
+    );
+
+    expect(db.keys.containsKey(id.value), isTrue);
+    expect(await provisioner.hasRecoverableDatabaseKey(id), isTrue);
+  });
+
   test('rejects wrong master password before database access', () async {
     final credentialStore = _MemoryCredentialStore();
     final credentials = MasterCredentialService(store: credentialStore);
@@ -91,6 +155,8 @@ class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
 class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
   final Map<String, List<int>> keys = {};
   int openCalls = 0;
+  bool failOpen = false;
+  bool failDelete = false;
   @override
   Future<void> createEmpty(ProfileId id, List<int> key) async {
     keys[id.value] = List.of(key);
@@ -98,12 +164,14 @@ class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
 
   @override
   Future<void> delete(ProfileId id) async {
+    if (failDelete) throw StateError('Injected database deletion failure.');
     keys.remove(id.value);
   }
 
   @override
   Future<ProfileDatabaseHandle> open(ProfileId id, List<int> key) async {
     openCalls++;
+    if (failOpen) throw StateError('Injected database open failure.');
     final expected = keys[id.value];
     if (expected == null || base64Encode(expected) != base64Encode(key)) {
       throw StateError('Database key mismatch.');
