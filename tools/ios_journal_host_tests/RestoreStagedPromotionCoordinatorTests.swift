@@ -1,10 +1,10 @@
 import Foundation
 
-enum PromotionFailure: Error {
+enum PromotionFailure: Error, Equatable {
   case open, rename, directorySync
 }
 
-struct FakePromotionOperations: RestoreStagedPromotionOperations {
+final class FakePromotionOperations: RestoreStagedPromotionOperations {
   var sourceExists = true
   var destinationExists = false
   var sourceIdentity = RestorePromotionFileIdentity(device: 1, inode: 10)
@@ -15,7 +15,19 @@ struct FakePromotionOperations: RestoreStagedPromotionOperations {
   var inspections = 0
   var events: [String] = []
 
-  mutating func inspectRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
+  init(fail: PromotionFailure? = nil,
+       openedIdentity: RestorePromotionFileIdentity = RestorePromotionFileIdentity(device: 1, inode: 10),
+       destinationIdentity: RestorePromotionFileIdentity = RestorePromotionFileIdentity(device: 1, inode: 10),
+       changeSourceOnSecondInspection: Bool = false,
+       destinationExists: Bool = false) {
+    self.fail = fail
+    self.openedIdentity = openedIdentity
+    self.destinationIdentity = destinationIdentity
+    self.changeSourceOnSecondInspection = changeSourceOnSecondInspection
+    self.destinationExists = destinationExists
+  }
+
+  func inspectRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
     inspections += 1
     events.append("inspect:\(path)")
     if path == "source" {
