@@ -66,41 +66,48 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
   /// Lists interrupted file-level restore artifacts without following links
   /// or changing any file. Includes stage/rollback files and their SQLite
   /// sidecars, even when the entry is a symlink or special filesystem object.
+/// Enumerates file-level restore artifacts in [root] without following
+/// symlinks or changing any filesystem entry. Kept separate from the plugin
+/// path lookup so the exact filesystem behavior can be tested with temp dirs.
+Future<List<RestoreDatabaseFileArtifact>>
+    inspectSqlCipherRestoreArtifactsInDirectory(Directory root) async {
+  final rootType = await FileSystemEntity.type(
+    root.path,
+    followLinks: false,
+  );
+  if (rootType == FileSystemEntityType.notFound) return const [];
+  if (rootType != FileSystemEntityType.directory) {
+    throw FileSystemException(
+      'Database directory is not a real directory.',
+      root.path,
+    );
+  }
+
+  final artifactsByProfile = <String, Set<String>>{};
+  final pattern = RegExp(
+    r'^p_([A-Za-z0-9_-]{1,128})\\.db\\.restore-(stage|rollback)(?:-(wal|shm|journal))?$',
+  );
+  await for (final entity in root.list(followLinks: false)) {
+    final name = p.basename(entity.path);
+    final match = pattern.firstMatch(name);
+    if (match == null) continue;
+    final profileId = match.group(1)!;
+    artifactsByProfile.putIfAbsent(profileId, () => <String>{}).add(name);
+  }
+
+  final result = artifactsByProfile.entries
+      .map((entry) => RestoreDatabaseFileArtifact(
+            profileId: ProfileId(entry.key),
+            artifactNames: List.unmodifiable(entry.value.toList()..sort()),
+          ))
+      .toList()
+    ..sort((a, b) => a.profileId.value.compareTo(b.profileId.value));
+  return List.unmodifiable(result);
+}
+
   Future<List<RestoreDatabaseFileArtifact>> inspectRestoreArtifacts() async {
     final rootPath = await cipher.getDatabasesPath();
-    final root = Directory(rootPath);
-    final rootType = await FileSystemEntity.type(
-      rootPath,
-      followLinks: false,
-    );
-    if (rootType == FileSystemEntityType.notFound) return const [];
-    if (rootType != FileSystemEntityType.directory) {
-      throw FileSystemException(
-        'Database directory is not a real directory.',
-        rootPath,
-      );
-    }
-
-    final artifactsByProfile = <String, Set<String>>{};
-    final pattern = RegExp(
-      r'^p_([A-Za-z0-9_-]{1,128})\.db\.restore-(stage|rollback)(?:-(wal|shm|journal))?$',
-    );
-    await for (final entity in root.list(followLinks: false)) {
-      final name = p.basename(entity.path);
-      final match = pattern.firstMatch(name);
-      if (match == null) continue;
-      final profileId = match.group(1)!;
-      artifactsByProfile.putIfAbsent(profileId, () => <String>{}).add(name);
-    }
-
-    final result = artifactsByProfile.entries
-        .map((entry) => RestoreDatabaseFileArtifact(
-              profileId: ProfileId(entry.key),
-              artifactNames: List.unmodifiable(entry.value.toList()..sort()),
-            ))
-        .toList()
-      ..sort((a, b) => a.profileId.value.compareTo(b.profileId.value));
-    return List.unmodifiable(result);
+    return inspectSqlCipherRestoreArtifactsInDirectory(Directory(rootPath));
   }
 
   Future<List<String>> _restoreArtifactNamesForProfile(
