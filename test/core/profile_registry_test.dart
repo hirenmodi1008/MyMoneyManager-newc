@@ -37,6 +37,26 @@ void main() {
         throwsA(isA<DuplicateProfileNameException>()));
   });
 
+  test('failed provisioning compensation removes only the new profile',
+      () async {
+    final existing = await registry.create(name: 'Personal');
+    final failed = await registry.create(name: 'Shop');
+    await registry.removeAfterFailedProvisioning(failed.id);
+
+    final remaining = await registry.listProfiles();
+    expect(remaining.map((profile) => profile.id), [existing.id]);
+    expect(registry.activeProfileId, existing.id);
+  });
+
+  test('failed provisioning compensation is safe for a missing profile',
+      () async {
+    await expectLater(
+      registry.removeAfterFailedProvisioning('not-registered'),
+      completes,
+    );
+    expect(await registry.listProfiles(), isEmpty);
+  });
+
   test('renaming does not change immutable profile id', () async {
     final profile = await registry.create(name: 'Shop');
     await registry.rename(profile.id, 'Shop West');
