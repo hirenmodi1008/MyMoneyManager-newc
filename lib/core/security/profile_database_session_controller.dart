@@ -270,22 +270,33 @@ class ProfileDatabaseSessionController {
         // The still-registered handle is retried in the snapshot below.
       }
     }
-    final handles = _handles.values.toList(growable: false);
-    _handles.clear();
-    _activeProfileId = null;
+    final handles = _handles.entries.toList(growable: false);
     Object? firstError;
-    for (final handle in handles) {
+    for (final entry in handles) {
+      final handle = entry.value;
       try {
         await handle.close();
+        if (identical(_handles[entry.key], handle)) {
+          _handles.remove(entry.key);
+        }
       } catch (error) {
+        // Keep the handle registered so the caller can retry native close.
         firstError ??= error;
       }
     }
-    try {
-      // The factory waits for its own in-flight native opens and mutations.
-      await _databaseFactory.closeAll();
-    } catch (error) {
-      firstError ??= error;
+    final activeId = _activeProfileId;
+    if (activeId == null || !_handles.containsKey(activeId.value)) {
+      _activeProfileId = null;
+    }
+    if (firstError == null) {
+      try {
+        // Only ask the factory to drain its in-flight opens/mutations after
+        // every session-owned handle has closed successfully. Otherwise its
+        // closeAll retry could close a retained handle behind this controller.
+        await _databaseFactory.closeAll();
+      } catch (error) {
+        firstError ??= error;
+      }
     }
     if (firstError != null) {
       throw StateError(
