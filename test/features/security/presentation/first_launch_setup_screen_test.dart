@@ -36,11 +36,11 @@ void main() {
   late MasterCredentialService credentials;
   late AppSessionManager session;
   late GoRouter router;
-  late Completer<void> credentialConfigured;
+  var credentialConfigured = false;
 
   setUp(() {
     store = _MemoryCredentialStore();
-    credentialConfigured = Completer<void>();
+    credentialConfigured = false;
     credentials = MasterCredentialService(
       store: store,
       derivation: Pbkdf2(
@@ -63,9 +63,7 @@ void main() {
             credentials: credentials,
             session: session,
             onCredentialConfigured: () {
-              if (!credentialConfigured.isCompleted) {
-                credentialConfigured.complete();
-              }
+              credentialConfigured = true;
             },
           ),
         ),
@@ -314,9 +312,12 @@ void main() {
         'First-passphrase-2026',
       );
       await tester.tap(find.text('Create master password'));
-      await tester.runAsync(() => credentialConfigured.future.timeout(
-            const Duration(seconds: 10),
-          ));
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(seconds: 10));
+        while (session.isLocked && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
       await tester.pumpAndSettle();
 
       expect(await credentials.isConfigured, isTrue);
