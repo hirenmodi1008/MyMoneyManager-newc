@@ -152,5 +152,14 @@ class NativeLockIdentityContractTests(unittest.TestCase):
         self.assertNotIn("Os.link", adapter)
 
 
+    def test_ios_host_runner_resolves_repository_root_from_script_location(self):
+        runner = ROOT / "tools/ios_journal_host_tests/run_host_tests.sh"
+        source = runner.read_text(encoding="utf-8")
+        self.assertIn('dirname -- "${BASH_SOURCE[0]}"', source)
+        self.assertIn('"$SCRIPT_DIR/../.."', source)
+        self.assertNotIn(r'\\${BASH_SOURCE[0]}', source)
+        self.assertIn('ios/Runner/AppDelegate.swift', source)
+
+
 if __name__ == "__main__":
     unittest.main()
