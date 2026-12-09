@@ -1,38 +1,23 @@
 {
-  "artifact_names": [
-    "Runner.app.zip",
-    "app-debug.apk"
-  ],
-  "artifact_urls": {
-    "Runner.app.zip": "https://api.codemagic.io/artifacts/9b97b250-2d22-4fa7-bdd1-9315ed358ad0/6866881c-8504-4908-898c-9a775337cd70/Runner.app.zip",
-    "app-debug.apk": "https://api.codemagic.io/artifacts/c1fe2f04-c82b-4dbc-8371-a82e3dc1a221/1f40b722-c9a7-4281-9ed5-0841dcfe0285/app-debug.apk"
-  },
-  "artifacts": [
-    {
-      "md5": "3340867916b9e3f2380b982abf01aba9",
-      "name": "Runner.app.zip",
-      "type": "app",
-      "url": "https://api.codemagic.io/artifacts/9b97b250-2d22-4fa7-bdd1-9315ed358ad0/6866881c-8504-4908-898c-9a775337cd70/Runner.app.zip"
-    },
-    {
-      "md5": "299b16157afbd43c7ff6bef3cc61475a",
-      "name": "app-debug.apk",
-      "type": "apk",
-      "url": "https://api.codemagic.io/artifacts/c1fe2f04-c82b-4dbc-8371-a82e3dc1a221/1f40b722-c9a7-4281-9ed5-0841dcfe0285/app-debug.apk"
-    }
-  ],
-  "artifacts_complete": true,
+  "artifact_names": [],
+  "artifact_urls": {},
+  "artifacts": [],
+  "artifacts_complete": false,
   "branch": "m210-native-fault-injection-foundation",
-  "build_id": "6b18557d519fdb66d5c5e758",
-  "build_number": "12",
-  "build_steps_succeeded": true,
-  "build_url": "https://codemagic.io/app/6b16ccbb43ed13614e5b0714/build/6b18557d519fdb66d5c5e758",
-  "commit": "9f4531f9ea22329525207835efefbedb368bde73",
-  "failure_reasons": [],
+  "build_id": "6b18ec3f519fdb66d5c61f74",
+  "build_number": "13",
+  "build_steps_succeeded": false,
+  "build_url": "https://codemagic.io/app/6b16ccbb43ed13614e5b0714/build/6b18ec3f519fdb66d5c61f74",
+  "commit": "fb3e5b21bf77a18f7e1b2a8987706789c864cfa9",
+  "failure_reasons": [
+    "Flutter checks or one of the platform builds failed",
+    "Android APK artifact missing from Codemagic publishing results",
+    "iOS Simulator .app artifact missing from Codemagic publishing results"
+  ],
   "project_id": "6b16ccbb43ed13614e5b0714",
   "provider": "Codemagic",
-  "reported_at_utc": "2026-12-08T19:19:31.141057+00:00",
+  "reported_at_utc": "2026-12-09T05:52:48.554282+00:00",
   "repository": "hirenmodi1008/MyMoneyManager",
-  "status": "success",
+  "status": "failure",
   "workflow": "My Money Manager - Flutter checks, Android APK and iOS Simulator"
 }
