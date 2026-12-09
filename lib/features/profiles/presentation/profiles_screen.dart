@@ -187,9 +187,13 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
         verifiedMasterPassword: password,
       );
       // Switch only after the new encrypted database has been created and
-      // opened successfully. The session controller permits one active
-      // profile, so close the old session immediately before adoption.
-      await scope.databaseSession.closeAll();
+      // opened successfully. Close just the previous profile: factory-wide
+      // closeAll would also close the newly provisioned handle before adoption.
+      final previousProfileId = scope.databaseSession.activeProfileId;
+      if (previousProfileId != null &&
+          previousProfileId != handle.ownerProfileId) {
+        await scope.databaseSession.closeProfile(previousProfileId);
+      }
       scope.databaseSession.adoptCreatedHandle(handle);
       try {
         await scope.notificationRuntime.activateProfile(profile.id);
