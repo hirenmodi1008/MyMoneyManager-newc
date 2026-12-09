@@ -1,0 +1,180 @@
+# My Money Manager: Permanent Bug Register
+
+**Repository:** `hirenmodi1008/MyMoneyManager`  
+**Active branch:** `m210-native-fault-injection-foundation`  
+**Current milestone:** M210  
+**Last updated:** 2026-12-09
+
+This is the durable defect register. Keep every user-reported defect, reproduction detail, code evidence, root-cause hypothesis, fix, test and device result here. Never delete a defect because it is inconvenient. If duplicate reports are merged, retain both report dates/symptoms.
+
+## Status definitions
+
+- **REPORTED:** User reported; not independently reproduced.
+- **INVESTIGATING:** Source/runtime investigation started.
+- **REPRODUCED:** Exact failure reproduced with evidence.
+- **FIX IMPLEMENTED:** Code changed; not yet proven by regression test.
+- **TESTED:** Relevant regression tests passed.
+- **DEVICE VERIFIED:** Affected workflow passed on target device/platform.
+- **CLOSED:** Required verification evidence recorded and no known regression.
+- **BLOCKED:** Verification cannot proceed; exact dependency must be documented.
+
+Priority:
+- **P0 Critical:** Security, first-run access, password, profile/data loss/isolation, or app unusable.
+- **P1 High:** Core finance setup and transaction workflows fail.
+- **P2 Medium:** Important secondary feature or usability defect.
+- **P3 Low:** Cosmetic or low-impact issue.
+
+## User report batch: Android app hands-on testing (2026-12-09)
+
+The user stated that many features are not working in the installed app and described the following specific problems. The reports below are preserved as reported. None is marked reproduced or fixed without evidence.
+
+### BUG-001: Master Password erase/retype restores deleted characters
+
+- **Priority:** P0 Critical
+- **Status:** REPORTED; source investigation started
+- **Platform:** Android (user's Pixel 6 Pro is the known target device; exact build to confirm)
+- **User symptom:** On the second/subsequent app launch, while entering the Master Password, the user erases characters and types again, but previously erased characters reappear.
+- **Expected:** Text field and controller always represent exactly the characters currently entered. Erased characters must never return.
+- **Impact:** User cannot reliably enter password; blocks secure app access.
+- **Code areas to inspect:** `lib/features/security/presentation/app_lock_screen.dart`, `lib/features/security/presentation/first_launch_setup_screen.dart`, master credential/session gate, any custom keyboard/autofill/controller listeners.
+- **Known source observations:** AppLockScreen uses a persistent TextEditingController and AnimatedBuilder; FirstLaunchSetupScreen has separate password and confirmation controllers. Earlier password regression fixes exist, but do not establish this second-launch issue as resolved.
+- **Investigation:** Reproduce with erase/backspace, select-all/delete, retype, show/hide, paste, autofill and keyboard composition. Inspect controller value, selection/composing ranges and widget lifecycle on each input event. Check duplicate listeners and controller synchronization.
+- **Required regression:** Widget test that reproduces the exact sequence on subsequent launch and asserts the final controller/text-field value character-for-character. Include password show/hide and focus rebuild.
+- **Device gate:** Verify on Pixel 6 Pro with actual Android keyboard.
+- **Fix evidence:** None yet.
+- **Closure:** Must pass regression and device test.
+
+### BUG-002: Built-in/default categories missing (including TrackWallet-style familiar categories)
+
+- **Priority:** P1 High
+- **Status:** REPORTED; source gap observed
+- **Expected:** Every newly created profile starts with a useful standard income and expense category tree, including common categories familiar to TrackWallet users. User can add their own categories.
+- **Impact:** Cannot record normal transactions without manually building the category catalogue.
+- **Code areas:** `lib/core/database/finance_schema.dart`, profile database provisioners, database migrations, `lib/features/finance/data/finance_repositories.dart`, `lib/features/finance/presentation/categories_screen.dart`.
+- **Known source evidence:** Inspected `FinanceSchema.create` creates the categories table but no default-category seed was found in that method. Trace all provisioning and migration paths before concluding no other seed exists.
+- **Required implementation:** Idempotent, versioned seed operation for new profile databases. Define category names, income/expense kind, parent/child hierarchy, system ownership, stable identifiers and localization display strategy. Do not duplicate on reopen or seed unsafely into existing databases. Preserve user edits and archives.
+- **Required tests:** Fresh profile gets expected categories; repeat initialization does not duplicate; migration of existing profile preserves user categories; system/user categories have safe edit/archive rules.
+- **Fix evidence:** None.
+- **Closure:** Seeded data queried from DB after fresh install and profile reopen.
+
+### BUG-003: Manual category creation does not work
+
+- **Priority:** P1 High
+- **Status:** REPORTED; source path inspected
+- **Expected:** User can add income/expense category and subcategory, then use it in transaction entry.
+- **Code areas:** `lib/features/finance/presentation/categories_screen.dart`, `CategoryRepository`, `ProfileAccessScope`, active profile database session.
+- **Known source observations:** UI has Add Category dialog and calls CategoryRepository.create using active profile ID/database handle. This source presence does not prove it works in the user's runtime. The screen throws if no active profile/database is available.
+- **Investigation:** Capture exact error text; verify profile/session handle; validate schema version, category constraints, generated ID, kind and parent ID; inspect DB exception and refresh state.
+- **Required tests:** Create income and expense roots and subcategories; duplicate/blank names; invalid parent/kind; archive restrictions; persistence after app restart.
+- **Fix evidence:** None.
+- **Closure:** Device creates category and it appears in category list and transaction form after relaunch.
+
+### BUG-004: Profile functionality produces errors / profiles do not work
+
+- **Priority:** P0 Critical
+- **Status:** REPORTED; source path inspected
+- **Expected:** Create, list, select, switch, lock, reopen and delete/archive (if supported) profiles safely. Each profile has an isolated encrypted database and key lifecycle.
+- **Code areas:** `lib/features/profiles/presentation/profiles_screen.dart`, `lib/core/profiles/profile_registry.dart`, encrypted registry store, profile database provisioner, `ProfileDatabaseSessionController`, master credential/key envelope services, `ProfileAccessScope`.
+- **Known source observations:** Profile creation spans registry creation, database provisioning, database-handle adoption and optional notification activation. A failure after registry creation can leave a registered profile without a fully provisioned database; UI itself warns about retry/cleanup. Profile selection selects registry profile then opens database using the entered password. These multi-stage operations need integration/failure tests.
+- **Required investigation:** Obtain exact error text and identify failing stage. Test clean install, first profile, second profile, switch, app relaunch, wrong password, failed provisioning and retry. Audit orphan cleanup and recovery without deleting valid data.
+- **Required tests:** Two-profile isolation test with distinct accounts/categories/transactions; reopen each and prove no cross-profile visibility; failure injection at each creation stage.
+- **Fix evidence:** None.
+- **Closure:** Profile lifecycle and isolation tests plus Android device verification.
+
+### BUG-005: Bank account cannot be added
+
+- **Priority:** P1 High
+- **Status:** REPORTED; source path inspected
+- **Expected:** Add a bank account with name, optional last four digits, currency and opening balance; account is persisted and selectable in transactions.
+- **Code areas:** `lib/features/finance/presentation/accounts_screen.dart`, `AccountRepository`, finance schema and active database session.
+- **Known source observations:** Add Account dialog calls AccountRepository.create with active profile/database. The form validates account name, decimal opening balance and three-letter currency. This is not evidence of a successful insert on-device.
+- **Investigation:** Capture exact error; check active DB handle, schema version, type CHECK constraint, account_last4 validation, currency normalization, opening balance conversion, unique constraints and repository SQL.
+- **Required tests:** Bank/cash/savings creation; INR and USD; optional/invalid last4; zero and decimal opening balance; duplicate names policy; persistence and transaction selector.
+- **Fix evidence:** None.
+- **Closure:** Device creates account, displays it, survives restart and can be used in transaction.
+
+### BUG-006: User reports that most app features do not work (broad app-wide reliability complaint)
+
+- **Priority:** P0 Critical release-blocking umbrella issue
+- **Status:** REPORTED; systematic smoke-test inventory required
+- **User wording/meaning:** User described the app as having too many issues and said approximately 99% of features are not working.
+- **Important qualification:** The 99% figure is the user's assessment, not a measured defect rate. Do not repeat it as an objectively measured statistic.
+- **Expected:** Every visible feature has a usable, tested end-to-end workflow or is clearly marked unavailable/unfinished.
+- **Required action:** Create a route-by-route and workflow-by-workflow test matrix. Include Dashboard, accounts, categories, transaction entry/history/bin, budgets, reports, ledger/settlements, recurring rules, profiles, backup/restore, TrackWallet CSV/PDF, bank SMS manual import, settings/localization/theme/date format, notifications and Android Quick Entry.
+- **Required outcome:** Each feature classified PASS, FAIL, BLOCKED or NOT TESTED with exact evidence. Do not infer feature completion from source files or navigation entries.
+- **Fix evidence:** None.
+- **Closure:** No P0/P1 defect remains open; every advertised core workflow has an evidence-backed status.
+
+### BUG-007: Core category and bank account setup unavailable together
+
+- **Priority:** P1 High
+- **Status:** REPORTED; linked to BUG-003 and BUG-005; retain as cross-workflow integration case
+- **Expected:** After profile unlock, user can create a category and bank account and then create an income/expense transaction using both.
+- **Impact:** Even if individual screens work in isolation, inability to connect setup -> transaction makes the app unusable.
+- **Required test:** Fresh install -> create master password -> create profile -> verify defaults -> create manual category -> create bank account -> save income and expense -> relaunch -> verify category/account/transaction/balance.
+- **Fix evidence:** None.
+- **Closure:** Full integrated workflow passes on Android.
+
+## Additional pre-existing M210 defects and blockers to retain
+
+These are existing project audit items, not necessarily user-reproduced app bugs. Do not merge them into the user-reported items or imply the user observed them.
+
+### BUG-008: Restore compensation and rollback durability not fully verified
+- **Priority:** P0 Critical for destructive restore safety
+- **Status:** INVESTIGATING / BLOCKED on current platform verification
+- **Details:** Receipt/database mutation flags may not reflect partial mutation if a filesystem operation changes state then throws. Cleanup may remove staged artifacts needed after failed compensation. Journal durability and recovery reconciliation need fault injection. Destructive restore remains fail-closed.
+- **Required:** Inject failure at every mutation and cleanup boundary; assert on-disk identities, journal phase and retained recovery artifacts; verify Android and iOS separately.
+- **Closure:** All M210 durability gates pass on exact current branch and destructive actions remain disabled until approved.
+
+### BUG-009: iOS staged-file open must not block on a raced FIFO
+- **Priority:** P1 High security/reliability hardening
+- **Status:** FIX IMPLEMENTED; TESTED/DEVICE VERIFIED not established for latest HEAD
+- **Details:** iOS Darwin adapter open flags include `O_RDONLY | O_NOFOLLOW | O_NONBLOCK` before fstat/identity checks, preventing a raced FIFO from blocking at open.
+- **Recorded source commit:** `845e40bffdaf5ccb6089b71666481c0eac1f0ee`; subsequent source-contract and master-plan commits led to recorded HEAD `4dff095d68dbeb882cb6ac0a018af80cca18b7b0`.
+- **Validation gap:** Latest commit has not been proven by current Swift host test, iOS Simulator build or device race test.
+- **Closure:** Current-head host test + Simulator build; physical race test if available.
+
+### BUG-010: New-device restore orchestration incomplete
+- **Priority:** P0 Critical before advertising cross-device restore
+- **Status:** INVESTIGATING; feature incomplete
+- **Details:** Backup contains encrypted DB/key/receipt/registry materials, but restore UI is same-device oriented and depends on an existing local master verifier/profile. No complete atomic coordinator across registry, secure storage, DB key, receipt key, DB and receipts.
+- **Closure:** Dedicated new-device restore coordinator, durable journal, full rollback/crash tests and clean-device success/reopen validation. Do not advertise cross-device restore until then.
+
+### BUG-011: Google identity/cloud backup/sync backend not complete
+- **Priority:** P1 High before advertising cloud capability
+- **Status:** PLANNED / NOT IMPLEMENTED as a complete verified feature
+- **Details:** User wants optional Google sign-in, optional encrypted cloud backup/cross-device sync and full offline use without Google. Local Master Password and local profile creation must not depend on Google. Disconnect must not delete local data. A valid OAuth configuration and secure backend are prerequisites; no fake working sync claim.
+- **Closure:** End-to-end OAuth, encrypted backup/sync backend, conflict handling, disconnect/offline tests and explicit user authorization.
+
+## Current defect queue
+
+1. BUG-001 password erase/retype (P0)
+2. BUG-004 profile lifecycle/errors and isolation (P0)
+3. BUG-006 app-wide smoke test inventory (P0)
+4. BUG-008 restore durability (P0)
+5. BUG-010 new-device restore incomplete (P0 before feature claim)
+6. BUG-002 default category seed (P1)
+7. BUG-003 manual category creation (P1)
+8. BUG-005 bank account creation (P1)
+9. BUG-007 integrated category/account/transaction workflow (P1)
+10. BUG-009 iOS FIFO nonblocking hardening validation (P1)
+11. BUG-011 optional Google/cloud capability incomplete (P1 before feature claim)
+
+## Evidence log
+
+| Date | Evidence | Result |
+|---|---|---|
+| 2026-12-09 | Source inspection of `finance_schema.dart` | Categories table is created; no default seed insertion found in inspected create path. Trace all provisioners/migrations before final conclusion. |
+| 2026-12-09 | Source inspection of `categories_screen.dart` | Manual category dialog and repository call exist; runtime success not established. |
+| 2026-12-09 | Source inspection of `accounts_screen.dart` | Account dialog and repository call exist; runtime success not established. |
+| 2026-12-09 | Source inspection of `profiles_screen.dart` | Profile creation is a multi-stage registry/provisioner/session operation; failure/retry integration tests needed. |
+| 2026-12-09 | Source inspection of `app_lock_screen.dart` and `app_session_manager.dart` | App-level unlock is distinct from profile database unlock. User's password text-field issue not reproduced in this inspection. |
+
+## Update rules
+
+- Append new reports; do not overwrite older symptom details.
+- Update status only with evidence. Include exact commit SHA, test command/count, build ID and device/platform when available.
+- Keep root-cause hypotheses labelled as hypotheses until reproduced.
+- A source-code presence check is not a pass.
+- A test pass on a stale commit is not evidence for current HEAD.
+- Never mark CLOSED without required retest.
