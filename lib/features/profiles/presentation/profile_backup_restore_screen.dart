@@ -97,6 +97,16 @@ class _ProfileBackupRestoreScreenState
     }
 
     try {
+      final fileArtifacts =
+          await scope.databaseFactory.inspectRestoreArtifacts();
+      if (fileArtifacts.isNotEmpty) {
+        final profiles = fileArtifacts
+            .map((item) => item.profileId.value)
+            .join(', ');
+        throw StateError(
+          'Interrupted SQLCipher restore files need manual review for profiles: $profiles',
+        );
+      }
       final temporary = await getTemporaryDirectory();
       await RestoreRecoveryPreflightGuard(
         BackupRestorePendingJournalLookup(
@@ -366,6 +376,16 @@ class _ProfileBackupRestoreScreenState
 
     try {
       final scope = ProfileAccessScope.of(context);
+      final fileArtifacts =
+          await scope.databaseFactory.inspectRestoreArtifacts();
+      if (fileArtifacts.isNotEmpty) {
+        final profiles = fileArtifacts
+            .map((item) => item.profileId.value)
+            .join(', ');
+        throw StateError(
+          'Interrupted SQLCipher restore files need manual review for profiles: $profiles',
+        );
+      }
       final temporary = await getTemporaryDirectory();
       await RestoreRecoveryPreflightGuard(
         BackupRestorePendingJournalLookup(
