@@ -209,7 +209,142 @@ CI observation: GitHub Actions run `48312125603` is attached to prior HEAD `7456
 
 Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
 
-## 6M. BUG-004 reject incorrect password before profile-create side effects (2026-12-09)
+## 6N. BUG-004 preserve active profile during new-profile provisioning (2026-12-09)
+
+A further lifecycle audit found that the existing profile was closed before the new profile database had been created and opened. This meant a failed new-profile provisioning attempt could unnecessarily leave the user without an active database.
+
+Changed `ProfilesScreen._create()` to:
+1. Verify the master password.
+2. Recover any pending password rotation.
+3. Create the new registry record and provision/open its encrypted database while the old profile remains active.
+4. Close the old session only after the new handle is successfully returned.
+5. Adopt the new handle.
+
+Added a source-order regression guard verifying provisioner creation precedes `closeAll()`, and `closeAll()` precedes handle adoption.
+
+**Verification boundary:** not executed. The SQLCipher integration/device workflow must confirm that provisioning one profile while another profile remains open is supported on Android and iOS. BUG-004 remains open.
+
+
+A source audit found that profile creation closed every active SQLCipher handle before the provisioner checked the supplied Master Password. A mistyped password could therefore disrupt the currently open profile despite creation failing.
+
+Implemented in `lib/features/profiles/presentation/profiles_screen.dart`: verify the supplied password through the shared credential service before password-rotation recovery, `databaseSession.closeAll()`, or registry creation. The provisioner independently verifies again before wrapping a new database key.
+
+Added `test_profile_create_verifies_master_password_before_any_mutation` to `test/tooling/test_profile_database_lifecycle_regressions.py`. It asserts verification precedes recovery, active database closure and registry creation.
+
+**Verification boundary:** source change and guard are committed, but neither the Python guard nor Flutter tests/analyzer/build have been run in this environment. BUG-004 remains open pending actual execution and wrong-password runtime verification.
+
+## 7. Active milestone rule
+
+M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
+
+## 8. New-chat resume instructions (repository-backed)
+
+At the start of any new chat or work session:
+1. Identify repository `hirenmodi1008/MyMoneyManager` and branch `m210-native-fault-injection-foundation`.
+2. Read `PROJECT_MASTER_PLAN.md` in full.
+3. Read `docs/M210_EXECUTION_PLAN.md` and `docs/BUG_REGISTER.md` in full.
+4. Inspect the current branch HEAD, PR #1 status and latest CI/Codemagic run for that exact commit. Do not trust stale IDs or prior build results.
+5. Inspect repository status/diff and the latest commit before editing. Continue from the actual current state.
+6. Select the highest-priority open item in the bug register, then follow the execution plan. Do not ask the user to repeat requirements already stored here.
+7. If the user says “Next”, continue the first incomplete task. If the user reports another bug, add it to the bug register before implementation.
+8. Do not send a handover request to the user. If a necessary external action or device log is unavailable, make safe repository progress where possible and state the exact blocker only when it blocks the next verification step.
+
+**Important limitation:** Repository instructions can make context recoverable, but cannot force a future chat session to automatically fetch files or guarantee automatic memory loading. The new session must read these files before work. No manual user-written handover message is required if the assistant follows these repository instructions.
+
+
+## 6H. BUG-004 retained profile-material retry regression (2026-12-09)
+
+A targeted source audit confirmed the intended recovery route after provisioning compensation fails: the profile registry record is retained alongside its wrapped database-key envelope and partial database, and the ordinary profile-selection path calls MasterPasswordProfileDatabaseProvisioner.open to unwrap the same profile-bound key and reopen that database. The existing fault-injection test proved preservation but did not prove that a later retry could actually reopen the retained database.
+
+Extended the existing provisioner test so that, after injected database-open and database-delete failures preserve the database and envelope, the transient failures are cleared and provisioner.open is called with the same profile ID and correct master password. The test asserts that the returned handle belongs to the retained profile and that its wrapped key remains present.
+
+File changed:
+- test/core/master_password_profile_database_provisioner_test.dart
+
+Commit: 09682cc51a696b9039bbab8ae5223cb17e16a71a.
+
+Verification boundary: test source only; Flutter test has not run in this environment. This exercises the provisioner-level retry path using the in-memory database/envelope stores. It does not prove that the Android UI presents a clear retry action, that a partially-created on-disk SQLCipher database is structurally recoverable, or that the retry survives process death/device interruption. BUG-004 remains open.
+
+
+## 6I. BUG-004 profile-creation failure visibility and retry action (2026-12-09)
+
+Source audit found that the failed-create handler set its error message and then called `_load()`. A successful `_load()` clears `_error`, hiding the original creation failure and its recovery guidance. Corrected the ordering: reload the registry first, then publish the original failure and recovery note. When wrapped-key state is confirmed present, or cleanup state cannot be confirmed, the screen retains the failed profile reference and displays an explicit `Retry opening <profile>` action. The action calls the normal `_select` path, which prompts for the Master Password, recovers any pending password rotation, verifies credentials, unwraps the existing profile key and opens the same profile. It does not create a replacement profile or overwrite key material.
+
+Files changed:
+- `lib/features/profiles/presentation/profiles_screen.dart`
+- `test/tooling/test_profile_database_lifecycle_regressions.py`
+
+Commits: `ff918844678bfb5fd2cfe8351af6610ad56fe707` (UI) and `42806fcbc56befa3e8c9e833e163c766b5c4d9d0` (source-contract test).
+
+Verification boundary: Python source-contract test added but not executed here. No Flutter widget test, analyzer, APK build or Pixel 6 Pro retry test has run. If cleanup is confirmed successful and no wrapped key remains, the profile entry is removed and no retry is offered. If cleanup state is uncertain, the profile is preserved and the retry may report a further actionable error; it must never silently delete or recreate the preserved profile. BUG-004 remains open.
+
+
+## 6J. BUG-002 versioned default category catalogue (2026-12-09)
+
+**TrackWallet exact-parity requirement added (2026-12-09):** The user clarified that the built-in categories and subcategories must be the same as TrackWallet. Exact parity means category labels, income/expense grouping, parent-child hierarchy and ordering. Public app listings establish that TrackWallet supports categories/subcategories, but do not expose the complete built-in catalogue. The current 15-root/15-child catalogue is therefore provisional, not verified parity. Do not invent additional labels or claim a match. The next implementation gate is to obtain screenshots of the user's TrackWallet category screens or a genuine TrackWallet export/backup sample, record app version and exact visible structure, then implement a versioned, idempotent migration while preserving all user data and existing transaction category references.
+
+**Category implementation audit (2026-12-09):** `CategoriesScreen` displays only roots and immediate children; `CategoryRepository.create` permits only a top-level parent. Both category list queries sort alphabetically within kind/parent rather than storing a user-defined catalogue order. This is the confirmed My Money Manager source behaviour. Do not change nesting depth or ordering until TrackWallet's real category screens/export establish the target semantics.
+
+**Public TrackWallet research (2026-12-09):** Official Play listing confirms category/subcategory support but publishes no full default catalogue. Public version history reports v3.1.0 drag-and-drop category/account ordering, v3.4.0 subcategory creation, v5.7.1/v5.7.8 subcategory filtering, and v6.5.0 category/subcategory conversion with budget tracking retained. These findings support auditing reorder and subcategory UX, but do not establish exact default names or current default order. No guessed catalogue is to be seeded.
+
+**Screenshot research follow-up (2026-12-09):** Located public Google Play screenshot URLs for the exact Android package via AppFollow, plus older public marketing/editorial images showing example category labels such as Shopping, Bills, Home, Food & Drinks, Trips, Transport, Housing, Vehicle and Lifestyle. The latter are not a verified full default category tree. Preserve them as examples only; do not use them to fabricate the complete default catalogue.
+
+**Direct visual inspection of public TrackWallet screenshots (2026-12-09):** Opened the AppRecs screenshot links for package `pw.ninthfi.myincome`. The public images visibly show Bills, Housing, Food & Drinks, Shopping, Vehicle, Lifestyle, Transport, Entertainment, Healthcare, Other, Sports, plus income labels Gifts and Salary. Visible parent-child examples include Bills/Mobile, Bills/Subscriptions, Housing/Mortgage & Rent, Shopping/Pets, Lifestyle/Sports, Vehicle/Insurance and Transport/Long distance. This evidence is non-exhaustive and includes example transactions/analytics, not a confirmed new-install default catalogue. Keep exact seed replacement evidence-gated.
+
+## 6J. BUG-002 versioned default category catalogue (2026-12-09)
+
+Implemented a profile-local default category catalogue in FinanceSchema:
+- Bumped schema version 18 -> 19.
+- Fresh profile creation inserts 15 stable-ID root categories across income and expense plus 15 expense subcategories.
+- Existing profiles migrate through v18 -> v19 and receive the same catalogue.
+- Each stable ID is checked before insertion. Existing rows are never renamed, unarchived, or overwritten; system entries are marked `is_system = 1`.
+- Regression coverage added for fresh profile category counts and hierarchy, v18 -> v19 migration, repeat seeding without duplicates, and preservation of a renamed/archived seeded row.
+
+Files changed:
+- `lib/core/database/finance_schema.dart`
+- `test/core/database/finance_schema_migration_test.dart`
+
+Commits: `1eea46174c0d25a6b8300e11589bed5e52b0edb6` (schema), `3263a7b3a8d261f77bcf0adb1c65de2b02b617ec` (tests), `ef0a326ecef00d39e08364198257e364fc1ebbc8` (test wording).
+
+Verification boundary: source changes and regression tests are committed but not executed. No real SQLCipher migration, app profile reopen, or device verification has run. Labels are currently canonical English strings; Gujarati/Hindi localization is not addressed by this change. BUG-002 remains open until those gates pass.
+
+
+## 6K. BUG-003 manual category repository validation (2026-12-09)
+
+Source audit found that CategoryRepository.create relied heavily on the UI for name validation and did not reject duplicate active category names. Hardened the repository boundary:
+- Reject blank category IDs and names.
+- Trim category names before persistence.
+- Reject case-insensitive duplicate active names in the same parent tree.
+- Permit the same label under a different parent or for a different income/expense kind.
+- Keep subcategory parent validation: parent must exist, be active, be top-level and match category kind.
+
+Files changed:
+- `lib/features/finance/data/finance_repositories.dart`
+- `test/features/finance/data/category_repository_validation_test.dart`
+
+Commits: implementation `036d5c17858446f62da8b11f1d7df324f4220909`; tests `1ad95cd8a59b59797185af0ed38caddf975e223e`.
+
+Verification boundary: regression tests are source-added but not executed. This does not yet prove CategoriesScreen, active profile scope, SQLCipher persistence, category selection in transaction entry, or device relaunch. BUG-003 remains open.
+
+
+## 6L. BUG-005 bank account repository validation (2026-12-09)
+
+Source audit found that AccountRepository.create checked currency and non-empty name but left account type validation to the SQLite CHECK constraint, did not reject a blank ID, and persisted surrounding whitespace in IDs/names. Hardened the repository boundary:
+- Reject blank account IDs and names, then trim both before persistence.
+- Validate account type against the schema's supported values: bank, cash, savings, credit, other.
+- Retain strict uppercase three-letter currency validation and optional four-digit suffix validation.
+- Preserve signed opening balances because the current schema and credit-account semantics do not establish a universal non-negative rule.
+
+Files changed:
+- `lib/features/finance/data/finance_repositories.dart`
+- `test/features/finance/data/account_repository_validation_test.dart`
+
+Commits: implementation `420a2e5613ff930cc2df102427d87a4ec5293108`; tests `357e440fc564fb6b1fa9c5a93c9396a8fdc8ceb8`.
+
+Verification boundary: tests are source-added only and have not run. No AccountsScreen widget test, SQLCipher persistence, transaction selector or device test has run. BUG-005 remains open.
+
+2026-12-09 UI audit found both account creation dialogs did not expose the full repository-supported type set. AccountsScreen now offers `bank`, `cash`, `savings`, `credit`, and `other`; transaction quick-add now also offers all five. Commits: `48a455c65dd308478521b967956e392d8e53f9b6`, `3aaf104cbb32eb4ea90fd345143ecf1a4bb18807`. A source-contract guard was added in `test/tooling/test_account_currency_creation_and_balance_display.py` (commit `b06553fbc1ff7281efde93476e97bfa9b0ab9214`), not executed. This closes the source-level choice mismatch only, not BUG-005.
+ (2026-12-09)
 
 A source audit found that profile creation closed every active SQLCipher handle before the provisioner checked the supplied Master Password. A mistyped password could therefore disrupt the currently open profile despite creation failing.
 
