@@ -89,13 +89,15 @@ The user stated that many features are not working in the installed app and desc
 ### BUG-005: Bank account cannot be added
 
 - **Priority:** P1 High
-- **Status:** REPORTED; source path inspected
+- **Status:** FIX IMPLEMENTED; repository regression tests added but not executed; DEVICE VERIFIED not established
 - **Expected:** Add a bank account with name, optional last four digits, currency and opening balance; account is persisted and selectable in transactions.
 - **Code areas:** `lib/features/finance/presentation/accounts_screen.dart`, `AccountRepository`, finance schema and active database session.
+**Fix evidence (2026-12-09):** `AccountRepository.create` now rejects blank IDs/names and unsupported account types before attempting the SQL insert, trims ID/name before persistence, validates the supported account type set (`bank`, `cash`, `savings`, `credit`, `other`), validates uppercase three-letter currency codes, and validates/normalizes optional last-four digits. Added `test/features/finance/data/account_repository_validation_test.dart` covering valid account types, INR/USD, trimming, blank fields, invalid type/currency and invalid suffix. This prevents malformed input from surfacing as a raw SQLite CHECK/constraint exception, but does not prove the installed Accounts screen succeeds end-to-end.
 - **Known source observations:** Add Account dialog calls AccountRepository.create with active profile/database. The form validates account name, decimal opening balance and three-letter currency. This is not evidence of a successful insert on-device.
 - **Investigation:** Capture exact error; check active DB handle, schema version, type CHECK constraint, account_last4 validation, currency normalization, opening balance conversion, unique constraints and repository SQL.
 - **Required tests:** Bank/cash/savings creation; INR and USD; optional/invalid last4; zero and decimal opening balance; duplicate names policy; persistence and transaction selector.
 - **Fix evidence:** None.
+- **Verification:** Tests are source-added only and have not run. No Flutter widget test, SQLCipher persistence or Pixel 6 Pro flow has run.
 - **Closure:** Device creates account, displays it, survives restart and can be used in transaction.
 
 ### BUG-006: User reports that most app features do not work (broad app-wide reliability complaint)
