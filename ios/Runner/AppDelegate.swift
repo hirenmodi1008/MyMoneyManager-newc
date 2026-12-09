@@ -105,7 +105,7 @@ private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOpe
   }
 
   func openAndSyncRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
-    let fd = open(path, O_RDONLY | O_NOFOLLOW)
+    let fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
     guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     defer { close(fd) }
     var info = stat()
