@@ -270,3 +270,21 @@ Files changed:
 Commits: `1eea46174c0d25a6b8300e11589bed5e52b0edb6` (schema), `3263a7b3a8d261f77bcf0adb1c65de2b02b617ec` (tests), `ef0a326ecef00d39e08364198257e364fc1ebbc8` (test wording).
 
 Verification boundary: source changes and regression tests are committed but not executed. No real SQLCipher migration, app profile reopen, or device verification has run. Labels are currently canonical English strings; Gujarati/Hindi localization is not addressed by this change. BUG-002 remains open until those gates pass.
+
+
+## 6K. BUG-003 manual category repository validation (2026-12-09)
+
+Source audit found that CategoryRepository.create relied heavily on the UI for name validation and did not reject duplicate active category names. Hardened the repository boundary:
+- Reject blank category IDs and names.
+- Trim category names before persistence.
+- Reject case-insensitive duplicate active names in the same parent tree.
+- Permit the same label under a different parent or for a different income/expense kind.
+- Keep subcategory parent validation: parent must exist, be active, be top-level and match category kind.
+
+Files changed:
+- `lib/features/finance/data/finance_repositories.dart`
+- `test/features/finance/data/category_repository_validation_test.dart`
+
+Commits: implementation `036d5c17858446f62da8b11f1d7df324f4220909`; tests `1ad95cd8a59b59797185af0ed38caddf975e223e`.
+
+Verification boundary: regression tests are source-added but not executed. This does not yet prove CategoriesScreen, active profile scope, SQLCipher persistence, category selection in transaction entry, or device relaunch. BUG-003 remains open.
