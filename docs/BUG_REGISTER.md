@@ -342,3 +342,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Regression guard (commit c102c6483072802441e057cb5bc5edec8b9f2b16):** Added `test/core/database/sqlcipher_profile_database_factory_migration_contract_test.dart` to assert that `_openAndRegister()` passes the schema version and migration callback.
 - **Verification boundary:** Neither Flutter test nor a real encrypted v18-to-v19 SQLCipher migration has run. Confirm the migration against an actual encrypted database fixture on Android and iOS, then verify existing transactions, user categories, renamed/archived categories and profile reopen. This defect is not TESTED or CLOSED.
 - **References:** `sqflite_sqlcipher` API documentation for `openDatabase` and `OnDatabaseVersionChangeFn`: https://pub.dev/documentation/sqflite_sqlcipher/latest/sqflite/openDatabase.html and https://pub.dev/documentation/sqflite_sqlcipher/latest/sqlite_api/OnDatabaseVersionChangeFn.html
+
+
+### BUG-013: Dart source syntax corruption blocks hosted verification
+
+- **Priority:** P0 Release blocker
+- **Status:** SOURCE REPAIR COMMITTED; Flutter formatting, analyzer and tests not yet rerun.
+- **Finding (2026-12-09):** Codemagic build log showed an unterminated currency RegExp and missing AccountRepository.create body in `finance_repositories.dart`, plus a duplicated orphan tail in `sqlcipher_profile_database_factory.dart` that placed duplicate factory/handle declarations outside their intended class scope.
+- **Repairs:** Restored account currency and last-four validation, trimmed identity persistence and account insert fields (commits `d750dbd87462e6919903b948c6f7cb52c5b53dcf`, `525cbcc4aa6d313f407f88c670f11ec2c550ac1d`). Removed the duplicated orphan factory/handle tail while retaining the first complete factory, handle and transaction adapter definitions (commit `acd6a1edc48757e471238fd525e949217f3ad13f`).
+- **Source checks only:** One factory class, one database handle class, one transaction adapter, one restore-artifact inventory method; existing-profile `onUpgrade` callback remains present. Account currency and four-digit suffix validators are present.
+- **Verification boundary:** No Dart formatter, analyzer, Flutter test, Android Gradle test, APK build or iOS simulator build has run on these repair commits. The earlier Codemagic log also reported 15 files needing formatting. Re-run the complete workflow and fix all newly exposed diagnostics before considering this defect closed.
