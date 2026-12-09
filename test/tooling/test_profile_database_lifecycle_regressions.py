@@ -80,6 +80,21 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
         self.assertIn("if (identical(_openHandles[entry.key], handle))", close_all)
         self.assertIn("catch (error)", close_all)
 
+    def test_factory_create_does_not_detach_existing_handle_before_close(self):
+        source = (ROOT / "lib/core/database/sqlcipher_profile_database_factory.dart").read_text(encoding="utf-8")
+        create = source.split("Future<void> create(ProfileId profileId", 1)[1].split("\n  @override\n  Future<void> delete", 1)[0]
+        self.assertIn("final existing = _openHandles[id]", create)
+        self.assertLess(create.index("await existing.close()"), create.index("_openHandles.remove(id)"))
+        self.assertIn("identical(_openHandles[id], existing)", create)
+
+    def test_factory_delete_preserves_handle_when_native_close_fails(self):
+        source = (ROOT / "lib/core/database/sqlcipher_profile_database_factory.dart").read_text(encoding="utf-8")
+        delete = source.split("Future<void> delete(ProfileId profileId) async {", 1)[1].split("\n  }", 1)[0]
+        self.assertIn("final existing = _openHandles[id]", delete)
+        self.assertLess(delete.index("await existing.close()"), delete.index("_openHandles.remove(id)"))
+        self.assertLess(delete.index("await existing.close()"), delete.index("cipher.deleteDatabase"))
+        self.assertIn("identical(_openHandles[id], existing)", delete)
+
 
 if __name__ == "__main__":
     unittest.main()
