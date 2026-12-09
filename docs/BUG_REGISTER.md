@@ -87,6 +87,13 @@ The user stated that many features are not working in the installed app and desc
 - **Regression test added:** Inject one native close failure, assert the handle and active profile remain reachable, then retry and assert all session references clear after success. Test not executed.
 - **Status:** FIX IMPLEMENTED, NOT TESTED. Native close failure and concurrent close/lock behavior still require Flutter and platform integration tests. BUG-004 remains open.
 
+## BUG-004 follow-up: factory create/delete preserve handles on close failure (2026-12-09)
+- **Priority:** P0.
+- **Finding:** The SQLCipher factory's `create()` and `delete()` paths also detached an existing handle from `_openHandles` before awaiting native close. If close failed, the handle became untracked; delete must also never unlink the database file after a failed close.
+- **Fix implemented:** Both paths now read the registered handle, await successful close, and remove only the same instance afterwards. A close exception leaves the handle registered and aborts file deletion/creation.
+- **Regression guards added:** Source-contract checks cover close-before-remove for both paths and ensure database deletion follows successful close. Not executed.
+- **Status:** FIX IMPLEMENTED, NOT TESTED. Native failure injection and real filesystem/SQLCipher lifecycle tests remain required. BUG-004 remains open.
+
 ## BUG-004 follow-up: factory closeAll retains handles after native close failure (2026-12-09)
 - **Priority:** P0.
 - **Finding:** The SQLCipher factory's own `closeAll()` copied registered handles and cleared `_openHandles` before awaiting native close. A native close failure therefore removed the factory's retry reference even though the session controller retained its own handle.
