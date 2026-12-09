@@ -40,8 +40,21 @@ class ProfileDatabaseRestoreAtomicityContractTests(unittest.TestCase):
         self.assertIn("if (await failed.exists()) await failed.delete();", self.restore)
         self.assertIn("if (await rollback.exists()) await rollback.rename(target.path);", self.restore)
 
-    def test_stage_is_cleaned_and_profile_mutation_gate_is_released(self):
-        self.assertIn("if (await stage.exists()) await stage.delete();", self.restore)
+    def test_stage_is_preserved_if_probe_close_fails(self):
+        self.assertIn("var preserveStageForRecovery = false;", self.restore)
+        self.assertIn("preserveStageForRecovery = true;", self.restore)
+        self.assertIn("if (!preserveStageForRecovery && await stage.exists())", self.restore)
+
+    def test_replacement_and_rollback_are_preserved_if_final_probe_close_fails(self):
+        self.assertIn("var preserveReplacementAndRollback = false;", self.restore)
+        self.assertIn("preserveReplacementAndRollback = true;", self.restore)
+        self.assertIn("if (preserveReplacementAndRollback)", self.restore)
+        preserve = self.restore.index("if (preserveReplacementAndRollback)")
+        destructive = self.restore.index("final failed = File(target.path);")
+        self.assertLess(preserve, destructive)
+        self.assertIn("replacement and rollback files were preserved", self.restore)
+
+    def test_profile_mutation_gate_is_released_after_close_failure(self):
         self.assertIn("_mutatingProfiles.remove(id);", self.restore)
         self.assertIn("_profileMutations.remove(id);", self.restore)
         self.assertIn("mutationDone.complete();", self.restore)
