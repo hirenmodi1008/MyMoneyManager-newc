@@ -73,14 +73,15 @@ The user stated that many features are not working in the installed app and desc
 ### BUG-004: Profile functionality produces errors / profiles do not work
 
 - **Priority:** P0 Critical
-- **Status:** REPORTED; source path inspected
+- **Status:** PARTIAL FIX IMPLEMENTED; regression tests added but not executed; full lifecycle/device verification outstanding
 - **Expected:** Create, list, select, switch, lock, reopen and delete/archive (if supported) profiles safely. Each profile has an isolated encrypted database and key lifecycle.
 - **Code areas:** `lib/features/profiles/presentation/profiles_screen.dart`, `lib/core/profiles/profile_registry.dart`, encrypted registry store, profile database provisioner, `ProfileDatabaseSessionController`, master credential/key envelope services, `ProfileAccessScope`.
-- **Known source observations:** Profile creation spans registry creation, database provisioning, database-handle adoption and optional notification activation. A failure after registry creation can leave a registered profile without a fully provisioned database; UI itself warns about retry/cleanup. Profile selection selects registry profile then opens database using the entered password. These multi-stage operations need integration/failure tests.
-- **Required investigation:** Obtain exact error text and identify failing stage. Test clean install, first profile, second profile, switch, app relaunch, wrong password, failed provisioning and retry. Audit orphan cleanup and recovery without deleting valid data.
-- **Required tests:** Two-profile isolation test with distinct accounts/categories/transactions; reopen each and prove no cross-profile visibility; failure injection at each creation stage.
-- **Fix evidence:** None.
-- **Closure:** Profile lifecycle and isolation tests plus Android device verification.
+- **Known source observations:** Profile creation spans registry creation, database provisioning, database-handle adoption and optional notification activation. A failure after registry creation can leave a registered profile without a fully provisioned database; UI itself warns about retry/cleanup. Profile selection previously changed the registry's in-memory active ID before the target database had opened. More critically, `switchProfile` previously closed the current database before verifying the supplied master password, so a wrong password could unnecessarily close the working profile.
+- **Required investigation:** Obtain exact user-facing error text and identify each failing stage. Test clean install, first profile, second profile, switch, app relaunch, wrong password, failed provisioning and retry. Audit orphan cleanup and recovery without deleting valid data.
+- **Fix evidence (2026-12-09, branch `m210-native-fault-injection-foundation`):** `ProfileDatabaseSessionController.switchProfile` now verifies the master credential before closing the current database, then reuses that successful verification for the target open rather than performing PBKDF2 twice. `ProfilesScreen._select` now commits the registry selection only after the target database has opened successfully. Added tests proving a wrong password leaves the current handle/profile active and that the active handle remains open while credential verification is pending, then closes only after verification succeeds.
+- **Verification:** Tests are source-added only; Flutter tests/analyzer and Android device tests have not run. This is a partial lifecycle safety fix, not closure of BUG-004.
+- **Required tests:** Two-profile isolation test with distinct accounts/categories/transactions; reopen each and prove no cross-profile visibility; failure injection at each creation stage; app relaunch and wrong-password tests.
+- **Closure:** Full profile lifecycle and isolation tests plus Android device verification.
 
 ### BUG-005: Bank account cannot be added
 
