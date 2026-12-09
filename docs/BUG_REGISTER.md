@@ -364,3 +364,12 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Verification boundary:** Script source changed, but shell syntax check, controlled failure-injection test and a fresh Codemagic run have not yet been performed. Do not mark TESTED or CLOSED.
 - **Permanent lesson:** Never ask the user to repeat a build to discover the next error. Before a build, run broad static/source audits and all independent check suites; aggregate diagnostics; fix all findings; rerun regression tests; only then allow platform builds.
 
+### BUG-015: CI omitted most Python source-contract and tooling regression suites
+
+- **Priority:** P1 Verification coverage gap
+- **Status:** SOURCE FIX COMMITTED; execution pending.
+- **Finding:** The previous shared verification script ran only `tools/test_native_lock_identity_contract.py`. The repository contains a broader `test/tooling/test_*.py` suite and additional `tools/test_*.py` contracts, including finance, restore, migration, build preflight and full-project audit guards. Those Python suites were not included in the pre-build verification gate.
+- **Fix:** Commit `24d5bc678d093b327fd8899e5700286234e26fa0` adds unittest discovery for all Python tooling regression tests and all native/tooling Python contracts. It also switches Flutter analysis to `--fatal-infos`, matching the repository's existing release-gate expectations.
+- **Additional CI regression protection:** The failure aggregator now has a dedicated injected-failure test proving a failed check does not suppress later independent checks. Shell syntax validation checks each CI/test shell script individually.
+- **Verification boundary:** Source changes only. The new Python suites and the full verification script have not yet run in Codemagic. Any stale or failing contract tests discovered by the first full run must be triaged and fixed, not skipped.
+
