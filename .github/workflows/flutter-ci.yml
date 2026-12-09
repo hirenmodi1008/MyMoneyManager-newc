@@ -14,6 +14,7 @@ on:
       - 'integration_test/**'
       - 'scripts/**'
       - 'tools/native_inspector_host_tests/**'
+      - 'tools/ios_journal_host_tests/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.flutter-version'
