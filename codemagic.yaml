@@ -1,4 +1,26 @@
 workflows:
+  my-money-manager-first-launch-diagnostic:
+    name: My Money Manager - First launch credential diagnostic
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+
+    environment:
+      groups:
+        - Github
+      flutter: 3.38.5
+      xcode: 26.6
+
+    scripts:
+      - name: Run focused first-launch credential regression test
+        script: |
+          set -euo pipefail
+          flutter --version
+          dart --version
+          flutter pub get
+          dart format --output=none --set-exit-if-changed test/features/security/presentation/first_launch_setup_screen_test.dart
+          flutter analyze --no-fatal-infos test/features/security/presentation/first_launch_setup_screen_test.dart
+          flutter test --reporter expanded test/features/security/presentation/first_launch_setup_screen_test.dart
+
   my-money-manager-github-token-diagnostic:
     name: My Money Manager - GitHub token diagnostic (no app build)
     max_build_duration: 10
