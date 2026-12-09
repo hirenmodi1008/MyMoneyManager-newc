@@ -139,7 +139,7 @@ Implementation committed on the active M210 branch:
 - Added `MasterPasswordProfileDatabaseProvisioner.hasRecoverableDatabaseKey` so the UI can distinguish a cleanly rolled-back provisioning attempt from a failure that left a wrapped key.
 - Added `ProfileRegistry.removeAfterFailedProvisioning`, a narrowly documented compensation operation for a newly registered profile.
 - `ProfilesScreen._create` now attempts compensation after a failed creation. It removes the registry entry only when the provisioner confirms that no wrapped database key remains. If key state cannot be checked, or a wrapped key remains, it preserves the registry record and explains that recoverable encrypted material was retained.
-- Added tests for removing only the failed profile while preserving an existing profile, harmless handling of an absent registry record, and reporting wrapped-key state from the provisioner.
+- Added tests for removing only the failed profile while preserving an existing profile, harmless handling of an absent registry record, and reporting wrapped-key state from the provisioner. Added fault-injection tests for database-open failure: successful deletion must remove the wrapped key, while deletion failure must retain the wrapped key and database material so the registry is not discarded.
 
 Files changed:
 - `lib/features/profiles/presentation/profiles_screen.dart`
@@ -148,7 +148,7 @@ Files changed:
 - `test/core/profile_registry_test.dart`
 - `test/core/master_password_profile_database_provisioner_test.dart`
 
-Implementation commits: `54e310d67e80d83621a75971a6229520c1dc3697`, `723d8b83973a7d1d50ae7768f288d15c79626141`, `e454016a786cc99e5a1fb77c202f045c0a72f39d`, `812e47663a530e5d178606e8043caa7b4ffa8f3b`, `28699af6ea3224d9e8f32c78ae2d356e93a5486f`.
+Implementation commits: `54e310d67e80d83621a75971a6229520c1dc3697`, `723d8b83973a7d1d50ae7768f288d15c79626141`, `e454016a786cc99e5a1fb77c202f045c0a72f39d`, `812e47663a530e5d178606e8043caa7b4ffa8f3b`, `28699af6ea3224d9e8f32c78ae2d356e93a5486f`, `a9fdeb42cd7bc29c2dc5950556231072a9f75202`.
 
 Safety boundary: if a wrapped key remains, the registry record is intentionally not removed. This avoids discarding a potentially recoverable database key, but does not itself repair a partial database or guarantee that the profile can be opened. That recovery path and fault-injection cases remain open.
 
