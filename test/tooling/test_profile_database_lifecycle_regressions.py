@@ -58,15 +58,16 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
         self.assertIn("Master password is incorrect.", create_body)
 
 
-    def test_profile_create_keeps_current_database_until_new_database_is_provisioned(self):
+    def test_profile_create_preserves_new_handle_while_switching_from_current_database(self):
         screen = (ROOT / "lib/features/profiles/presentation/profiles_screen.dart").read_text(encoding="utf-8")
         create_handler = screen.split("Future<void> _create() async {", 1)[1]
         create_body = create_handler.split("\n  @override", 1)[0]
         provision = create_body.index("scope.provisioner.create(")
-        close = create_body.index("scope.databaseSession.closeAll()")
+        close = create_body.index("scope.databaseSession.closeProfile(previousProfileId)")
         adopt = create_body.index("scope.databaseSession.adoptCreatedHandle(handle)")
         self.assertLess(provision, close)
         self.assertLess(close, adopt)
+        self.assertNotIn("scope.databaseSession.closeAll()", create_body)
         self.assertIn("If creation fails, the user's active database is still open.", create_body)
 
 
