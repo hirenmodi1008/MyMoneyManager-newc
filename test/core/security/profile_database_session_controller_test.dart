@@ -103,6 +103,81 @@ void main() {
     expect(controller.openProfileIds, [ProfileId('profile-two')]);
   });
 
+  test(
+      'wrong password cannot close the currently active profile during switch',
+      () async {
+    var allowCredential = true;
+    final credentials = _FakeCredentials(() async => allowCredential);
+    final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 4));
+    final factory = _SequentialDatabaseFactory();
+    final controller = ProfileDatabaseSessionController(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: factory,
+    );
+
+    final first = await controller.openProfile(
+      profileId: ProfileId('profile-kept-open'),
+      masterPassword: 'correct-password',
+    ) as _FakeHandle;
+    allowCredential = false;
+
+    await expectLater(
+      controller.switchProfile(
+        profileId: ProfileId('profile-target'),
+        masterPassword: 'wrong-password',
+      ),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(first.closed, isFalse);
+    expect(controller.activeProfileId, ProfileId('profile-kept-open'));
+    expect(controller.openProfileIds, [ProfileId('profile-kept-open')]);
+    expect(factory.openCalls, 1);
+  });
+
+  test(
+      'switch waits for credential verification before closing active profile',
+      () async {
+    final verification = Completer<bool>();
+    final verificationStarted = Completer<void>();
+    var verifyCalls = 0;
+    final credentials = _FakeCredentials(() {
+      verifyCalls++;
+      if (verifyCalls == 1) return Future.value(true);
+      verificationStarted.complete();
+      return verification.future;
+    });
+    final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 5));
+    final factory = _SequentialDatabaseFactory();
+    final controller = ProfileDatabaseSessionController(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: factory,
+    );
+
+    final first = await controller.openProfile(
+      profileId: ProfileId('profile-current'),
+      masterPassword: 'password',
+    ) as _FakeHandle;
+    final switching = controller.switchProfile(
+      profileId: ProfileId('profile-next'),
+      masterPassword: 'password',
+    );
+    await verificationStarted.future;
+
+    expect(first.closed, isFalse);
+    expect(controller.activeProfileId, ProfileId('profile-current'));
+
+    verification.complete(true);
+    final second = await switching;
+
+    expect(first.closed, isTrue);
+    expect(second.ownerProfileId, ProfileId('profile-next'));
+    expect(controller.activeProfileId, ProfileId('profile-next'));
+    expect(factory.openCalls, 2);
+  });
+
   test('direct open cannot leave two different profiles active', () async {
     final credentials = _FakeCredentials(() async => true);
     final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 4));
