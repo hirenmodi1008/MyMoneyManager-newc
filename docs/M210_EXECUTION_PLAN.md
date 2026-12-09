@@ -570,3 +570,21 @@ Commits:
 - Regression guard: `c102c6483072802441e057cb5bc5edec8b9f2b16`.
 
 Verification boundary: the test has not been executed. A real encrypted v18-to-v19 database migration, preservation of transactions and user-edited categories, and Android/iOS reopen tests remain required. Do not mark BUG-012 tested or closed yet.
+
+
+## 6N. Codemagic syntax blocker repair (2026-12-09)
+
+Codemagic #19 reached the pinned Flutter 3.38.5 / Dart 3.10.4 toolchain and passed native restore filesystem tests, 9 native lock identity tests, and 16 iOS journal host tests. It then failed Dart formatting/parsing before Flutter analyze, Flutter tests, Android Gradle tests or platform builds.
+
+Root causes were source corruption in two files:
+- `finance_repositories.dart`: truncated `AccountRepository.create` currency RegExp and missing insert body.
+- `sqlcipher_profile_database_factory.dart`: duplicated orphan tail containing repeated factory/handle declarations outside the intended class structure.
+
+Repairs committed:
+- `acd6a1edc48757e471238fd525e949217f3ad13f`: removed the duplicated orphan tail; retained one factory, one handle and one transaction adapter.
+- `d750dbd87462e6919903b948c6f7cb52c5b53dcf`: restored account validation and insert method.
+- `525cbcc4aa6d313f407f88c670f11ec2c550ac1d`: corrected the four-digit suffix regex.
+
+Source-level structure checks confirm expected declaration counts and that the existing-profile migration callback remains present. These checks are not a substitute for Dart parsing.
+
+Next gate: rerun Codemagic `my-money-manager-cloud-build` on the current M210 branch. The previous log also reported 15 files requiring Dart formatting; resolve formatter output before proceeding to analyzer, Flutter tests, Android Gradle tests, APK and iOS Simulator artifact checks. No build or test is considered passed on the repair commits until fresh evidence is available.
