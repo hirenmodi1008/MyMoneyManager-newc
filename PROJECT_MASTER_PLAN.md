@@ -870,4 +870,9 @@ CategoryRepository.create now trims category names, rejects blank IDs/names, rej
 
 ### M210 BUG-005 bank account validation hardening (2026-12-09)
 
+M210 BUG-005 account creation UI type parity (2026-12-09)
+
+Both account-creation dialogs now expose the complete supported account type set (bank, cash, savings, credit, other), matching AccountRepository validation. Commits: `48a455c65dd308478521b967956e392d8e53f9b6`, `3aaf104cbb32eb4ea90fd345143ecf1a4bb18807`. Added a source-contract guard in `test/tooling/test_account_currency_creation_and_balance_display.py` (commit `b06553fbc1ff7281efde93476e97bfa9b0ab9214`). Not executed; UI runtime, SQLCipher persistence and device verification remain open.
+
+
 AccountRepository.create now validates nonblank ID/name, trims both, validates supported account types, preserves uppercase three-letter currency validation, and validates optional four-digit suffix. Added regression source for bank/cash/savings/credit/other and INR/USD plus invalid inputs. Commits: `420a2e5613ff930cc2df102427d87a4ec5293108`, `357e440fc564fb6b1fa9c5a93c9396a8fdc8ceb8`. Tests are not executed; Accounts UI, SQLCipher and device verification remain open.
