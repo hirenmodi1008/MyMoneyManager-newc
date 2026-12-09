@@ -44,6 +44,7 @@ class _ProfileRestoreRecoveryScreenState
   List<_RecoveryReview> _reviews = const [];
   List<RecoveryMarkerItem> _markers = const [];
   List<RestoreDatabaseFileArtifact> _databaseArtifacts = const [];
+  List<RestoreDatabaseArtifactLayoutSnapshot> _databaseArtifactLayouts = const [];
   final Map<String, RestoreRollbackAuthenticationReport> _preservedReports = {};
   final Map<String, PreservedGenerationAuditIntegrityReport>
       _auditIntegrityReports = {};
@@ -63,6 +64,7 @@ class _ProfileRestoreRecoveryScreenState
       _error = null;
       _reviews = const [];
       _databaseArtifacts = const [];
+      _databaseArtifactLayouts = const [];
       _preservedReports.clear();
       _auditIntegrityReports.clear();
       _rollbackReadinessReports.clear();
@@ -84,6 +86,16 @@ class _ProfileRestoreRecoveryScreenState
       );
       final databaseArtifacts =
           await scope.databaseFactory.inspectRestoreArtifacts();
+      final databaseRoot = await cipher.getDatabasesPath();
+      final databaseArtifactLayouts = <RestoreDatabaseArtifactLayoutSnapshot>[];
+      for (final artifact in databaseArtifacts) {
+        databaseArtifactLayouts.add(
+          await SqlCipherProfileDatabaseFactory.inspectSqlCipherRestoreLayoutInDirectory(
+            Directory(databaseRoot),
+            artifact.profileId,
+          ),
+        );
+      }
       final markerItems = await RestoreRecoveryMarkerReconciler().inspect(
         stagingRoot: stagingRoot,
         documentsDirectory: documents,
@@ -117,6 +129,7 @@ class _ProfileRestoreRecoveryScreenState
         _reviews = reviews;
         _markers = markerItems;
         _databaseArtifacts = databaseArtifacts;
+        _databaseArtifactLayouts = List.unmodifiable(databaseArtifactLayouts);
         _compensationJournalReviews = compensationJournals;
       });
     } catch (error) {
@@ -1364,26 +1377,10 @@ class _ProfileRestoreRecoveryScreenState
               'These stage/rollback files were found in the SQLCipher database directory. They are not automatically restored or deleted. The affected profiles remain blocked from opening until the files are safely reviewed.',
             ),
             for (final artifact in _databaseArtifacts)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Profile: ${artifact.profileId.value}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 6),
-                      for (final name in artifact.artifactNames)
-                        Text(name),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'MANUAL REVIEW REQUIRED. Do not delete or rename these files.',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
+              _DatabaseArtifactLayoutCard(
+                artifact: artifact,
+                layout: _databaseArtifactLayouts.firstWhere(
+                  (snapshot) => snapshot.profileId == artifact.profileId,
                 ),
               ),
           ],
@@ -1979,4 +1976,68 @@ String _elapsedSince(DateTime completedUtc, DateTime nowUtc) {
   final hours = elapsed.inHours.remainder(24);
   final minutes = elapsed.inMinutes.remainder(60);
   return '$days days, $hours hours, $minutes minutes';
+}
+
+
+class _DatabaseArtifactLayoutCard extends StatelessWidget {
+  const _DatabaseArtifactLayoutCard({
+    required this.artifact,
+    required this.layout,
+  });
+
+  final RestoreDatabaseFileArtifact artifact;
+  final RestoreDatabaseArtifactLayoutSnapshot layout;
+
+  @override
+  Widget build(BuildContext context) {
+    String yesNo(bool value) => value ? 'Present' : 'Not found';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Profile: ${artifact.profileId.value}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Text('Structural layout: ${layout.layout.name}'),
+            Text('Canonical database: ${yesNo(layout.targetPresent)}'),
+            Text('Restore stage: ${yesNo(layout.stagePresent)}'),
+            Text('Restore rollback: ${yesNo(layout.rollbackPresent)}'),
+            if (layout.stageSidecars.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Stage sidecars'),
+              for (final name in layout.stageSidecars) Text(name),
+            ],
+            if (layout.rollbackSidecars.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Rollback sidecars'),
+              for (final name in layout.rollbackSidecars) Text(name),
+            ],
+            if (layout.unrecognizedNames.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Unrecognized restore-shaped entries'),
+              for (final name in layout.unrecognizedNames) Text(name),
+            ],
+            if (layout.nonRegularNames.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Non-regular or linked entries'),
+              for (final name in layout.nonRegularNames) Text(name),
+            ],
+            const SizedBox(height: 8),
+            const Text(
+              'This is a file-layout check only. It does not prove that any database is valid or belongs to this profile.',
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'MANUAL REVIEW REQUIRED. Do not delete, rename or replace these files.',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
