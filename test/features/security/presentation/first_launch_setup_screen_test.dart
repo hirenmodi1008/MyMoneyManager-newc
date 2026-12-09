@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -41,14 +38,10 @@ void main() {
   setUp(() {
     store = _MemoryCredentialStore();
     credentialConfigured = false;
-    credentials = MasterCredentialService(
-      store: store,
-      derivation: Pbkdf2(
-        macAlgorithm: Hmac.sha256(),
-        iterations: 1000,
-        bits: 256,
-      ),
-    );
+    // Exercise the production PBKDF2 configuration. The service persists
+    // its KDF iteration count in the verifier record, so a test-only custom
+    // derivation must not silently disagree with that persisted metadata.
+    credentials = MasterCredentialService(store: store);
     session = AppSessionManager(
       credentials: credentials,
       biometrics: BiometricAuthService(),
