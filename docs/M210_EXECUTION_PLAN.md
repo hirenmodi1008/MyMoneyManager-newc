@@ -225,3 +225,17 @@ At the start of any new chat or work session:
 8. Do not send a handover request to the user. If a necessary external action or device log is unavailable, make safe repository progress where possible and state the exact blocker only when it blocks the next verification step.
 
 **Important limitation:** Repository instructions can make context recoverable, but cannot force a future chat session to automatically fetch files or guarantee automatic memory loading. The new session must read these files before work. No manual user-written handover message is required if the assistant follows these repository instructions.
+
+
+## 6H. BUG-004 retained profile-material retry regression (2026-12-09)
+
+A targeted source audit confirmed the intended recovery route after provisioning compensation fails: the profile registry record is retained alongside its wrapped database-key envelope and partial database, and the ordinary profile-selection path calls MasterPasswordProfileDatabaseProvisioner.open to unwrap the same profile-bound key and reopen that database. The existing fault-injection test proved preservation but did not prove that a later retry could actually reopen the retained database.
+
+Extended the existing provisioner test so that, after injected database-open and database-delete failures preserve the database and envelope, the transient failures are cleared and provisioner.open is called with the same profile ID and correct master password. The test asserts that the returned handle belongs to the retained profile and that its wrapped key remains present.
+
+File changed:
+- test/core/master_password_profile_database_provisioner_test.dart
+
+Commit: 09682cc51a696b9039bbab8ae5223cb17e16a71a.
+
+Verification boundary: test source only; Flutter test has not run in this environment. This exercises the provisioner-level retry path using the in-memory database/envelope stores. It does not prove that the Android UI presents a clear retry action, that a partially-created on-disk SQLCipher database is structurally recoverable, or that the retry survives process death/device interruption. BUG-004 remains open.
