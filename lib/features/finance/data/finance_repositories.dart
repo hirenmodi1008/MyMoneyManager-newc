@@ -798,9 +798,14 @@ final class CategoryRepository extends _ProfileRepository {
 
   Future<void> create(CategoryRecord category) async {
     ensureOwner();
+    final id = category.id.trim();
+    final name = category.name.trim();
+    if (id.isEmpty) throw ArgumentError('Category ID is required.');
+    if (name.isEmpty) throw ArgumentError('Category name is required.');
     if (category.kind != 'income' && category.kind != 'expense') {
       throw ArgumentError('Category kind must be income or expense.');
     }
+
     if (category.parentId != null) {
       final parents = await database.query(
         'categories',
@@ -817,10 +822,23 @@ final class CategoryRepository extends _ProfileRepository {
             'Subcategory parent must be an active top-level category of the same type.');
       }
     }
+
+    // Avoid duplicate active names within the same category tree. Compare
+    // case-insensitively and trim input so UI and repository enforce one rule.
+    final sameName = await database.query(
+      'categories',
+      columns: ['id', 'parent_id'],
+      where: 'kind = ? AND is_archived = 0 AND name = ? COLLATE NOCASE',
+      whereArgs: [category.kind, name],
+    );
+    if (sameName.any((row) => row['parent_id'] == category.parentId)) {
+      throw StateError('An active category with this name already exists here.');
+    }
+
     final now = DateTime.now().toUtc().toIso8601String();
     await database.insert('categories', {
-      'id': category.id,
-      'name': category.name,
+      'id': id,
+      'name': name,
       'kind': category.kind,
       'parent_id': category.parentId,
       'icon_code_point': category.iconCodePoint,
