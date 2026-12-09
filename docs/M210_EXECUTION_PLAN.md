@@ -183,6 +183,29 @@ Commit: `3a0c62af12757b8e938a7bc87ebc05029d240051`.
 
 This is an integration-test source expansion, not a test pass. It exercises the real SQLCipher factory and profile-bound repositories when run on a supported Android/iOS test target. The separate session-controller test exercises switching semantics with an in-memory fake. Both layers must pass before the profile-isolation gate is considered verified.
 
+## 6G. BUG-004 app relaunch and explicit profile reopen flow (2026-12-09)
+
+A startup-flow review found that the app-level password unlock only unlocked the UI session. It did not reopen any SQLCipher profile database. Because the global router originally started at Dashboard, a fresh process could display the financial workspace route while `ProfileDatabaseSessionController.activeDatabaseHandle` was still null. The registry's active profile selection is also in-memory and is not restored after process restart.
+
+Implemented a fail-closed navigation flow:
+- Changed the router initial location from `/dashboard` to `/profiles`.
+- Added an explicit `onUnlocked` callback to `AppSessionGate` and `AppLockScreen`.
+- On successful master-password unlock or biometric unlock, the app navigates to `/profiles`.
+- The Profiles screen still requires the master password when opening a selected profile. Its existing switch flow verifies credentials, unwraps the profile-bound key and opens the SQLCipher database before committing registry selection.
+- Failed authentication does not invoke the navigation callback.
+- First-launch setup retains its existing explicit route to `/profiles?firstRun=1`.
+
+Files changed:
+- `lib/app/router/app_router.dart`
+- `lib/app/app.dart`
+- `lib/features/security/presentation/app_session_gate.dart`
+- `lib/features/security/presentation/app_lock_screen.dart`
+- `test/features/security/presentation/first_launch_setup_screen_test.dart`
+
+Test added: `successful app unlock navigates to profiles for explicit database reopen`. The existing lock-screen password-edit test was updated for the callback. Test source has not been executed.
+
+Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
+
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
