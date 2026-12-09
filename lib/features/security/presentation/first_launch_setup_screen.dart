@@ -81,8 +81,10 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
       setState(() => _message = error.message);
     } catch (_) {
       if (!mounted) return;
-      setState(() =>
-          _message = 'Setup could not be completed. Your existing data was not changed.');
+      setState(
+        () => _message =
+            'Setup could not be completed. Your existing data was not changed.',
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -101,8 +103,11 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
               shrinkWrap: true,
               padding: const EdgeInsets.all(24),
               children: [
-                Icon(Icons.account_balance_wallet_rounded,
-                    size: 56, color: theme.colorScheme.primary),
+                Icon(
+                  Icons.account_balance_wallet_rounded,
+                  size: 56,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(height: 20),
                 Text(
                   'Welcome to My Money Manager',
@@ -223,11 +228,15 @@ class _FirstLaunchSetupScreenState extends State<FirstLaunchSetupScreen> {
                               ? const SizedBox(
                                   height: 20,
                                   width: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
                                 )
-                              : Text(hasExistingCredential
-                                  ? 'Continue'
-                                  : 'Create master password'),
+                              : Text(
+                                  hasExistingCredential
+                                      ? 'Continue'
+                                      : 'Create master password',
+                                ),
                         ),
                       ],
                     );
