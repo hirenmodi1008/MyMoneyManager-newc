@@ -127,8 +127,10 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
   }
 
   final artifactsByProfile = <String, Set<String>>{};
+  // Include unknown restore-shaped suffixes so they cannot bypass manual
+  // review or the profile-open safety gate.
   final pattern = RegExp(
-    r'^p_([A-Za-z0-9_-]{1,128})\.db\.restore-(stage|rollback)(?:-(wal|shm|journal))?$',
+    r'^p_([A-Za-z0-9_-]{1,128})\\.db\\.restore-(.+)$',
   );
   await for (final entity in root.list(followLinks: false)) {
     final name = p.basename(entity.path);
@@ -284,26 +286,25 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
     ProfileId profileId,
   ) async {
     final targetPath = await _databasePath(profileId);
-    final names = <String>[];
-    for (final base in [
-      '$targetPath.restore-stage',
-      '$targetPath.restore-rollback',
-    ]) {
-      for (final candidate in [
-        base,
-        '$base-wal',
-        '$base-shm',
-        '$base-journal',
-      ]) {
-        final type = await FileSystemEntity.type(
-          candidate,
-          followLinks: false,
-        );
-        if (type != FileSystemEntityType.notFound) {
-          names.add(p.basename(candidate));
-        }
-      }
+    final root = Directory(p.dirname(targetPath));
+    final rootType = await FileSystemEntity.type(
+      root.path,
+      followLinks: false,
+    );
+    if (rootType == FileSystemEntityType.notFound) return const [];
+    if (rootType != FileSystemEntityType.directory) {
+      throw FileSystemException(
+        'Database directory is not a real directory.',
+        root.path,
+      );
     }
+    final prefix = '${p.basename(targetPath)}.restore-';
+    final names = <String>[];
+    await for (final entity in root.list(followLinks: false)) {
+      final name = p.basename(entity.path);
+      if (name.startsWith(prefix)) names.add(name);
+    }
+    names.sort();
     return names;
   }
 
