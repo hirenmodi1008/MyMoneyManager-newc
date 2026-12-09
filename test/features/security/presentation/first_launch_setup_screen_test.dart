@@ -244,10 +244,19 @@ void main() {
 
       await tester.enterText(passwordField, 'Old-password-123');
       await tester.tap(passwordField);
-      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: 'Old-password-12',
+          selection: TextSelection.collapsed(offset: 'Old-password-12'.length),
+        ),
+      );
       await tester.pump();
-
-      tester.testTextInput.enterText('New-password-456');
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: 'New-password-456',
+          selection: TextSelection.collapsed(offset: 'New-password-456'.length),
+        ),
+      );
       await tester.pump();
 
       final editable = tester.widget<EditableText>(
