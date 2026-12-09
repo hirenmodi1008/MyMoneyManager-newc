@@ -226,8 +226,16 @@ class BackupRestoreCommitCoordinator {
       }
       Error.throwWithStackTrace(error, stackTrace);
     } finally {
-      if (await newReceipts.exists()) {
-        await newReceipts.delete(recursive: true);
+      // Temporary receipt staging cleanup is best-effort. A cleanup exception
+      // must not mask the original restore/compensation failure; the durable
+      // journal remains the source of truth for interrupted restore recovery.
+      try {
+        if (await newReceipts.exists()) {
+          await newReceipts.delete(recursive: true);
+        }
+      } catch (_) {
+        // Leave the orphaned temporary directory for conservative recovery
+        // inspection rather than replacing the primary failure.
       }
     }
   }
