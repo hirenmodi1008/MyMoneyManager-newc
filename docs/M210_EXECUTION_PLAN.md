@@ -99,7 +99,8 @@ Never mark FIXED based only on a source edit. Use these statuses: REPORTED, INVE
 - Added the same explicit visible-password keyboard type to the existing-install field and a stable widget key.
 - Added a widget regression for a configured existing installation: open password fallback, enter text, erase/retype, assert exact controller contents, then toggle show/hide and assert the value is unchanged.
 - This is a source-level mitigation plus a regression test. It does not establish the reported physical Android IME failure's root cause or prove the test passes.
-- Verification blocker: latest run `48307459292` has formatter and Android jobs failed with no workflow steps, while iOS remains queued. No Dart or native source test result is available. Pixel 6 Pro device verification remains required.
+- Verification blocker: run `48307459292` was associated with the previously inspected HEAD `9a89d46a224b5dbabc2e7eae78ed4efdb857e156`; formatter and Android jobs failed with no workflow steps, while iOS remained queued. No workflow run was returned for the new source/test commits. No Dart or native source test result is available. Pixel 6 Pro device verification remains required.
+- After the source/test and document commits, current PR HEAD is `5ddb2a436c9c09f946c99957a2613f8791a3d6dc`. The final commit updates this execution record; no new test result is implied.
 
 ## 7. Active milestone rule
 
