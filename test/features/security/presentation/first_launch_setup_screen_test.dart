@@ -88,7 +88,7 @@ void main() {
         findsNothing,
       );
     },
-  ););
+  );
 
   testWidgets(
     'configured installation keeps the existing lock screen',
@@ -113,7 +113,7 @@ void main() {
       );
       expect(find.text('Welcome to My Money Manager'), findsNothing);
     },
-  ););
+  );
 
   testWidgets(
     'missing credential with existing encrypted registry requires recovery',
@@ -135,7 +135,7 @@ void main() {
       expect(find.text('Create master password'), findsNothing);
       expect(await credentials.isConfigured, isFalse);
     },
-  ););
+  );
 
   testWidgets('first launch exposes editable password fields', (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
@@ -193,7 +193,7 @@ void main() {
       );
       expect(button.onPressed, isNotNull);
     },
-  ););
+  );
 
   testWidgets(
     'master password field accepts backspace editing',
@@ -215,7 +215,7 @@ void main() {
       );
       expect(editable.controller.text, 'First-passphrase-202');
     },
-  ););
+  );
 
   testWidgets(
     'erased password can be replaced without stale characters',
@@ -242,7 +242,7 @@ void main() {
       expect(find.text('16 characters'), findsOneWidget);
       expect(find.text('15 characters'), findsNothing);
     },
-  ););
+  );
 
   testWidgets(
     'mismatched passwords are rejected without saving a credential',
@@ -263,7 +263,7 @@ void main() {
       expect(await credentials.isConfigured, isFalse);
       expect(session.isLocked, isTrue);
     },
-  ););
+  );
 
   testWidgets(
     'creates credential, unlocks session and continues to profiles',
@@ -285,5 +285,5 @@ void main() {
       expect(session.isLocked, isFalse);
       expect(find.text('First profile setup'), findsOneWidget);
     },
-  ););
+  );
 }
