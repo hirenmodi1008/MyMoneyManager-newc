@@ -331,3 +331,14 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - A source-code presence check is not a pass.
 - A test pass on a stale commit is not evidence for current HEAD.
 - Never mark CLOSED without required retest.
+
+
+### BUG-012: Existing profile database schema migration callback missing
+
+- **Priority:** P1 High
+- **Status:** FIX IMPLEMENTED; source-contract regression test added but not executed; SQLCipher migration/device verification outstanding.
+- **Finding (2026-12-09):** `SqlCipherProfileDatabaseFactory.createEmpty()` wired `onUpgrade` to `FinanceSchema.migrate`, but the normal existing-database path `_openAndRegister()` supplied `version: schemaVersion` without an `onUpgrade` callback. Finance schema is currently version 19 and contains a v18-to-v19 category-seeding migration. The documented `sqflite_sqlcipher` API states that version changes are handled by `onUpgrade`; the missing callback meant this open path did not explicitly apply the application's migration logic.
+- **Fix implemented (commit 196bfb7ad51186910f941e4866f08c3a5d183383):** Added the same `FinanceSchema.migrate(database, oldVersion, newVersion)` callback to the existing-profile open path. No schema version or user data was changed by this code edit.
+- **Regression guard (commit c102c6483072802441e057cb5bc5edec8b9f2b16):** Added `test/core/database/sqlcipher_profile_database_factory_migration_contract_test.dart` to assert that `_openAndRegister()` passes the schema version and migration callback.
+- **Verification boundary:** Neither Flutter test nor a real encrypted v18-to-v19 SQLCipher migration has run. Confirm the migration against an actual encrypted database fixture on Android and iOS, then verify existing transactions, user categories, renamed/archived categories and profile reopen. This defect is not TESTED or CLOSED.
+- **References:** `sqflite_sqlcipher` API documentation for `openDatabase` and `OnDatabaseVersionChangeFn`: https://pub.dev/documentation/sqflite_sqlcipher/latest/sqflite/openDatabase.html and https://pub.dev/documentation/sqflite_sqlcipher/latest/sqlite_api/OnDatabaseVersionChangeFn.html
