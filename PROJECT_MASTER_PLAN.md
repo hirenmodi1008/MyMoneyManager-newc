@@ -679,3 +679,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - Re-fetched the exact current test file from GitHub and checked every source line length. The remaining formatter discrepancy was a single 82-character assertion: `expect(find.text('Existing financial data needs recovery'), findsOneWidget);`. It needed the multiline argument layout. The callback indentation edits from the prior commits were correct; the prior audit had overlooked this independent long assertion.
 - Reformatted that exact assertion into the standard multiline `expect` call. Commit: `bc9bc32947e84e8946833016290978e5b9b67152`. Re-fetched the file and confirmed there are no remaining non-import lines over 80 columns. The pinned Dart 3.10.4 formatter still needs to verify this in Codemagic; source inspection is not equivalent to executing formatter.
 - Next manual Codemagic run must use the latest branch head after this Master Plan update. M210 remains open; PR #1 stays draft/unmerged; destructive restore remains disabled.
+
+
+### Tenth Codemagic manual build failure: widget-test analyzer error (2026-12-09)
+
+- Reviewed uploaded build index 21 log for commit `529d972`. The Dart formatter passed: `Formatted 343 files (0 changed)`. Native host checks also passed: 28 filesystem, 9 Python, 8 Swift journal, and 8 Swift staged-promotion tests.
+- Flutter analyze then stopped the pipeline. Among 522 reported analyzer issues, one was an actual error in `test/features/security/presentation/first_launch_setup_screen_test.dart:235`: `tester.testTextInput.enterText(...)` returns `void`, but the test incorrectly used `await`, producing `await_only_futures` and `use_of_void_result`. The Flutter test suite and Android/iOS builds were not reached.
+- Removed the invalid `await` from that call. Commit: `9c1916cbf169f003a9e6fee794c0103f7821cd62`. This correction is source-reviewed only; the analyzer has not yet been rerun. Other 521 analyzer infos/warnings were reported, not errors in this log. Do not treat this as a passing analyzer or build.
+- To conserve the user's limited Codemagic minutes, inspect the full next log before requesting another run; run again only after this exact fix is on the selected branch head. M210 remains open; PR #1 stays draft/unmerged; destructive restore remains disabled.
