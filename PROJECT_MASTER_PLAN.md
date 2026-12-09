@@ -767,3 +767,10 @@ The user reported repeated speculative fixes, unnecessary test churn, slow progr
 Audit observation: PR #1 is currently open/draft/unmerged and reports 197 commits, 37 changed files, +4,058/-288 lines. Recent build-failure work added several small test/workflow/plan commits without a successful focused Flutter execution. This is too much unverified churn for the evidence obtained. Keep PR #1 draft; do not merge. The current focused diagnostic workflow is a single targeted gate, not proof of a fix. Current first-launch test failure remains unresolved until that workflow executes and its log is inspected.
 
 **Immediate next action:** run only the Codemagic workflow `My Money Manager - First launch credential diagnostic` on the latest branch head. If it fails, use its exact output to make one evidence-backed correction and rerun only that focused workflow. If it passes, run the full `my-money-manager-cloud-build` once, then fix any actual downstream Android/iOS failures in coherent batches. M210 remains IN PROGRESS; destructive restore remains disabled.
+
+
+### Focused first-launch diagnostic run 1: analyzer import failure (2026-12-09)
+
+- The uploaded Codemagic diagnostic log for build index 1 ran Flutter 3.38.5 / Dart 3.10.4, resolved dependencies and formatted the focused test successfully. The targeted analyzer then failed before Flutter test execution because `Pbkdf2` and `Hmac` were undefined in `first_launch_setup_screen_test.dart` lines 46-47. The test still configured a 1,000-iteration `Pbkdf2(Hmac.sha256())` fixture but the earlier cleanup had removed its `package:cryptography/cryptography.dart` import.
+- Restored that required import only. No production code or test assertions changed. Commit: `bf57b872402980bca9f7c779e46d929441d5e338`.
+- This resolves the exact analyzer symbol errors by source inspection, but it has not yet been rerun. The focused Codemagic diagnostic must be rerun on the latest branch head; only if analyzer and the focused widget test both pass should the full Android/iOS workflow be considered. M210 remains IN PROGRESS; PR #1 remains draft/unmerged; destructive restore remains disabled.
