@@ -555,3 +555,18 @@ Commits: implementation `420a2e5613ff930cc2df102427d87a4ec5293108`; tests `357e4
 Verification boundary: tests are source-added only and have not run. No AccountsScreen widget test, SQLCipher persistence, transaction selector or device test has run. BUG-005 remains open.
 
 2026-12-09 UI audit found both account creation dialogs did not expose the full repository-supported type set. AccountsScreen now offers `bank`, `cash`, `savings`, `credit`, and `other`; transaction quick-add now also offers all five. Commits: `48a455c65dd308478521b967956e392d8e53f9b6`, `3aaf104cbb32eb4ea90fd345143ecf1a4bb18807`. A source-contract guard was added in `test/tooling/test_account_currency_creation_and_balance_display.py` (commit `b06553fbc1ff7281efde93476e97bfa9b0ab9214`), not executed. This closes the source-level choice mismatch only, not BUG-005.
+
+
+## 6M. BUG-012 existing profile schema migration callback (2026-12-09)
+
+Source inspection found that `_openAndRegister()` opened existing encrypted profile databases with `version: schemaVersion` but omitted `onUpgrade`, while `createEmpty()` correctly wired the migration callback. The schema is version 19 and its v18-to-v19 migration seeds default categories. The package API documents that schema version changes are applied through `onUpgrade`.
+
+Implemented:
+- Added `onUpgrade: (database, oldVersion, newVersion) => FinanceSchema.migrate(database, oldVersion, newVersion)` to the existing-profile open path.
+- Added a source-contract regression test at `test/core/database/sqlcipher_profile_database_factory_migration_contract_test.dart`.
+
+Commits:
+- Source fix: `196bfb7ad51186910f941e4866f08c3a5d183383`.
+- Regression guard: `c102c6483072802441e057cb5bc5edec8b9f2b16`.
+
+Verification boundary: the test has not been executed. A real encrypted v18-to-v19 database migration, preservation of transactions and user-edited categories, and Android/iOS reopen tests remain required. Do not mark BUG-012 tested or closed yet.
