@@ -21,7 +21,7 @@ void main() {
     final source = File(
       'lib/core/backup/backup_restore_commit_coordinator.dart',
     ).readAsStringSync();
-    final catchIndex = source.indexOf('} catch (_) {');
+    final catchIndex = source.indexOf('} catch (error, stackTrace) {');
     final guard = source.indexOf(
       'if (liveGenerationAuthenticated) rethrow;',
       catchIndex,
