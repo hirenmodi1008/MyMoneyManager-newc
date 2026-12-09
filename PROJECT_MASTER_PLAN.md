@@ -35,6 +35,7 @@ Milestone count is not a completion percentage. No feature is considered product
 
 ### 2.3 Accounts and categories
 - **TrackWallet parity requirement (user-confirmed 2026-12-09):** Built-in income/expense categories and subcategories must match TrackWallet's actual labels, hierarchy and ordering. Do not substitute an invented generic catalogue or claim exact parity without evidence from the user's TrackWallet category screens or a genuine export/backup sample. Implement any catalogue replacement through a versioned, idempotent migration that preserves existing user categories, archived/renamed entries and transaction references.
+- Public screenshots for the exact TrackWallet Android package show examples of categories Bills, Housing, Food & Drinks, Shopping, Vehicle, Lifestyle, Transport, Entertainment, Healthcare, Other, Sports and income labels Gifts/Salary; visible subcategory examples include Mobile, Subscriptions, Mortgage & Rent, Pets, Sports, Insurance and Long distance. These are observed examples only, not a verified complete default catalogue.
 - Public TrackWallet version history also documents long-press drag-and-drop category ordering (v3.1.0) and category subcategory support (v3.4.0). Treat reorderability and subcategory lifecycle as parity items to validate, while preserving exact default catalogue names as an evidence-gated requirement.
 - Bank, cash, savings and other user-defined accounts.
 - Opening balances, account activity and reconciled balances.
