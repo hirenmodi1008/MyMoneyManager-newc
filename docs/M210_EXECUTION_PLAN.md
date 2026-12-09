@@ -579,3 +579,29 @@ Codemagic build #28 reached Flutter 3.38.5 / Dart 3.10.4 and passed native resto
 The source inspection identified two issues in `finance_repositories.dart`: an invalid four-digit suffix RegExp and a 10,309-line repeated tail containing duplicate repository classes. Commit `5d6da25cc203b11c29ca8aa0513f5036b07d5406` retained the first complete 2,097-line file, removed the repeated tail, and corrected the RegExp. Source structure checks now find one declaration each for the five repository classes and no orphan duplicate tail.
 
 Next gate: rerun Codemagic `my-money-manager-cloud-build` on the current M210 branch. The previous formatter reported 15 changed Dart files. Review formatter changes, then continue analyzer, Flutter tests, Android Gradle tests, APK and iOS Simulator artifact checks. No test or build is considered passed on this repair commit until fresh evidence is available.
+
+## 6O. Full diagnostic aggregation and prevention-first verification (2026-12-10)
+
+The user correctly identified that repeated build attempts were exposing one error at a time. The 2026-12-10 Codemagic run failed the formatting gate; because the previous script exited immediately, Flutter analyzer and Flutter tests did not run. That was not a complete code audit and should not have led to another user-requested build attempt.
+
+Implemented in `scripts/verify_flutter.sh`:
+- Native restore host tests, native lock contract tests, and Swift journal host tests are attempted independently.
+- Dart formatting, full-project Flutter analyzer, and the complete Flutter test suite are each attempted even if another independent check fails.
+- Every check prints its own PASS/FAIL and exit code.
+- Platform builds remain blocked until every pre-build check passes.
+- Dependency resolution remains a prerequisite; if it fails, later Dart/Flutter checks cannot be meaningfully run.
+
+Commits:
+- Aggregated verification checks: `f5d28ada757c460ead91525d8f7d4e8936bfe319`.
+- Correct strict-shell-safe error handling in the aggregator: `881680f072d18b83675888f258fb246e5cb15440`.
+
+Required next work before asking for any build:
+1. Run shell syntax validation and a controlled failure-injection test proving later independent checks still run after an earlier failure.
+2. Review all production Dart sources and test coverage, not just the latest log's first error. Inspect the 17 files identified by the last formatter run and review every formatting diff before committing formatting changes.
+3. Run full formatting, analyzer and complete Flutter tests; collect all failures from one run, then fix all findings by root cause.
+4. Review native Android/iOS source and Gradle/Xcode configurations, execute native tests, and add regression tests for every fix.
+5. Run integration and lifecycle tests for onboarding/Master Password, profiles and data isolation, category/account/transaction workflows, migration, backup/restore, and failure recovery.
+6. Only after all checks pass, run Android and iOS simulator builds. Verify artifacts and record exact commit, toolchain, logs, tests and device status.
+
+Do not tell the user to start another build while known source checks or required tests remain outstanding. Do not claim the entire codebase is audited or complete until the audit inventory and test evidence are recorded. Keep M210 active; PR #1 remains open, draft and unmerged.
+
