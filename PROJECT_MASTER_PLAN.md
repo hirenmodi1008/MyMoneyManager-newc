@@ -847,3 +847,14 @@ The user reported serious Android runtime failures on 2026-12-09: Master Passwor
 - If a wrapped profile key remains or cleanup cannot be confirmed, the screen retains the existing profile reference and offers an explicit Retry opening action. Retry uses the normal profile-selection flow, re-verifies the master password, recovers pending password rotation and opens the same profile. It never creates a replacement profile or overwrites the envelope.
 - Added a Python source-contract regression for error ordering and retry action wiring. Commits: UI `ff918844678bfb5fd2cfe8351af6610ad56fe707`; test corrections `42806fcbc56befa3e8c9e833e163c766b5c4d9d0`, `e36531691f2ec39679ccaf349807c668dc7de471`; bug register `e7170c2979de720cd3976b950b0dff05f63dee9a`; execution plan `7fd27ed082078418529325ae477fc6d6ae9b926a`.
 - Test has not been executed. No Flutter widget test, analyzer, Android build or Pixel 6 Pro verification is claimed. BUG-004 and M210 remain open; PR #1 remains draft/unmerged.
+
+
+### M210 BUG-002 default categories implemented (2026-12-09)
+
+- Finance schema version increased from 18 to 19.
+- New profile databases seed 15 stable-ID income/expense root categories and 15 expense subcategories.
+- Existing schema-v18 profiles receive the same catalogue through migration 18 -> 19.
+- Each category ID is checked before insertion. Existing records, including renamed or archived seeded categories, are not overwritten. Seed rows are marked `is_system=1`.
+- Regression source covers fresh creation, migration, idempotent repeat seed, and preservation of renamed/archived category state.
+- Commits: schema `1eea46174c0d25a6b8300e11589bed5e52b0edb6`; tests `3263a7b3a8d261f77bcf0adb1c65de2b02b617ec`, `ef0a326ecef00d39e08364198257e364fc1ebbc8`, `4c85e75547138f25770db16888722b17f0aeaf15`; bug register `8a4d4f516316393a5f3555eaeea3e0bb1282b3a6`; execution plan `fdd7c22cd5b4b656c80b2f8cdc27af41db288c93`.
+- No tests have been executed. Real SQLCipher migration/reopen and Gujarati/Hindi display localization remain unverified. BUG-002 remains open pending those gates.
