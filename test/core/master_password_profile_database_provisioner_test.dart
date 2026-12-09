@@ -106,6 +106,18 @@ void main() {
 
     expect(db.keys.containsKey(id.value), isTrue);
     expect(await provisioner.hasRecoverableDatabaseKey(id), isTrue);
+
+    // The retained registry/envelope/database are a recovery path, not a
+    // terminal orphan. Once the transient open failure clears, normal profile
+    // selection must be able to reopen the same encrypted database.
+    db.failOpen = false;
+    db.failDelete = false;
+    final recovered = await provisioner.open(
+      profileId: id,
+      masterPassword: 'correct horse battery',
+    );
+    expect(recovered.ownerProfileId, id);
+    expect(await provisioner.hasRecoverableDatabaseKey(id), isTrue);
   });
 
   test('rejects wrong master password before database access', () async {
