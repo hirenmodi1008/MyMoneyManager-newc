@@ -44,5 +44,20 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
         self.assertIn("if (_closing || _closed)", source)
 
 
+    def test_profile_create_verifies_master_password_before_any_mutation(self):
+        screen = (ROOT / "lib/features/profiles/presentation/profiles_screen.dart").read_text(encoding="utf-8")
+        create_handler = screen.split("Future<void> _create() async {", 1)[1]
+        create_body = create_handler.split("\n  @override", 1)[0]
+        verify = create_body.index("scope.credentials.verify(password)")
+        recovery = create_body.index("recoverBeforeProfileUnlock()")
+        close = create_body.index("scope.databaseSession.closeAll()")
+        register = create_body.index("scope.registry.create(name: name)")
+        self.assertLess(verify, recovery)
+        self.assertLess(verify, close)
+        self.assertLess(verify, register)
+        self.assertIn("Master password is incorrect.", create_body)
+
+
+
 if __name__ == "__main__":
     unittest.main()
