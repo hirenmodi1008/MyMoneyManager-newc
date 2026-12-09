@@ -170,6 +170,19 @@ Commit: `2ff82a74e231260dbd3a8dabd4a9ef7855bb2ff4`.
 
 Test status: source-added only; not executed. This test uses an in-memory profile-keyed fake database to verify controller/session isolation. It does not prove SQLCipher file persistence, schema-level foreign-key isolation, app relaunch behaviour, or Android/iOS device correctness. Those remain required before BUG-004 can close.
 
+## 6F. Real SQLCipher two-profile isolation and reopen coverage (2026-12-09)
+
+Expanded the existing device integration test `integration_test/profile_sqlcipher_test.dart`:
+- Creates two independently encrypted SQLCipher profile databases.
+- Inserts accounts, categories and transactions using the same record IDs in both profiles, but different category names, transaction amounts and notes.
+- Checks that each database returns only its own category and transaction data.
+- Checks that a repository bound to the second profile rejects the first profile's database handle.
+- Closes both database handles, reopens each database using its own profile key, and verifies the corresponding category and transaction data persisted independently.
+
+Commit: `3a0c62af12757b8e938a7bc87ebc05029d240051`.
+
+This is an integration-test source expansion, not a test pass. It exercises the real SQLCipher factory and profile-bound repositories when run on a supported Android/iOS test target. The separate session-controller test exercises switching semantics with an in-memory fake. Both layers must pass before the profile-isolation gate is considered verified.
+
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
