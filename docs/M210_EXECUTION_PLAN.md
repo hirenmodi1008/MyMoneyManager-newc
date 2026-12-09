@@ -209,6 +209,18 @@ CI observation: GitHub Actions run `48312125603` is attached to prior HEAD `7456
 
 Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
 
+## 6O. BUG-004 native close failure must preserve retryable handle (2026-12-09)
+
+Source audit found that `closeProfile()` removed the handle from the session map before awaiting native close. If the native close threw, the controller lost its reference while the SQLCipher factory could still retain an open handle.
+
+Implemented:
+- Keep the handle and active-profile ID until native close succeeds.
+- Coalesce concurrent close requests for the same profile.
+- Make full `closeAll()` wait for in-flight profile closes, then retry handles still registered after a failed close.
+- Add a Flutter regression test with an injected one-time native close failure, checking state preservation and successful retry.
+
+**Verification boundary:** test authored but not run. Native close fault injection, lock/close races and Android/iOS runtime verification remain open. BUG-004 remains open.
+
 ## 6N. BUG-004 preserve active profile during new-profile provisioning (2026-12-09)
 
 A further lifecycle audit found that the existing profile was closed before the new profile database had been created and opened. This meant a failed new-profile provisioning attempt could unnecessarily leave the user without an active database.
