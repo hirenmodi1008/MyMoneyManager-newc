@@ -131,6 +131,13 @@ The user stated that many features are not working in the installed app and desc
 - **Verification:** Neither the Python source-contract guard nor Flutter analyzer/widget tests have been executed on this change. No Android runtime result is claimed. This corrects error visibility only; it does not prove category/account creation or transaction persistence.
 - **Closure:** Full integrated workflow passes on Android.
 
+## BUG-004 follow-up: reject incorrect password before profile-create side effects (2026-12-09)
+- **Priority:** P0, profile lifecycle safety.
+- **Finding:** `ProfilesScreen._create()` previously called `databaseSession.closeAll()` before `MasterPasswordProfileDatabaseProvisioner.create()` verified the supplied master password. A wrong password could therefore close the currently active profile even though profile creation subsequently failed.
+- **Fix implemented:** Explicitly call `scope.credentials.verify(password)` before password-rotation recovery, closing the active database, or creating a registry record. The provisioner retains its own verification as defense in depth.
+- **Regression guard:** Added a source-order test asserting credential verification precedes recovery, `closeAll()`, and registry creation. This guard has not been executed.
+- **Status:** FIX IMPLEMENTED, NOT TESTED. Flutter widget/runtime verification and wrong-password device reproduction remain open. BUG-004 remains open.
+
 ## Additional pre-existing M210 defects and blockers to retain
 
 These are existing project audit items, not necessarily user-reproduced app bugs. Do not merge them into the user-reported items or imply the user observed them.
