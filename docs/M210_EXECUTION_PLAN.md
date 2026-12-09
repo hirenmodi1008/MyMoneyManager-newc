@@ -222,6 +222,23 @@ Implemented fail-closed handling:
 
 Source-contract tests were added but not run. Production native close fault injection, recovery enumeration and Android/iOS validation remain required. BUG-008 remains open.
 
+## 6T. Discover and block file-level interrupted SQLCipher restores (2026-12-09)
+
+A restart audit found that the existing `BackupRestoreCrashRecovery` scanner discovers restore-commit journals, but does not enumerate the SQLCipher factory's separate `.restore-stage` and `.restore-rollback` files. Those files were rejected only when another restore began; normal profile opening was not blocked.
+
+Implemented:
+- Read-only scan of the SQLCipher database directory for per-profile `.restore-stage` / `.restore-rollback` files and their WAL, SHM and journal sidecars.
+- Scan uses `followLinks: false`, returns only profile IDs and artifact basenames, and does not delete, rename or open artifacts.
+- Profile database open, create, delete and restore now fail closed when file-level restore artifacts remain.
+- Restore recovery review lists these artifacts with a manual-review warning and no automatic cleanup action.
+- Backup restore preflight blocks if file-level artifacts are present.
+- Added source-contract regression guards. They have not been executed.
+
+Limitations:
+- This is discovery and containment, not an automatic recovery executor.
+- No file is promoted, rolled back, or deleted by the inventory.
+- Runtime Dart tests, native close-failure injection, restart/device tests and Android/iOS validation remain outstanding. BUG-008 stays open.
+
 ## 6R. SQLCipher factory create/delete close-failure retention (2026-12-09)
 
 Audit of every `_openHandles.remove` call found two more unsafe lifecycle paths:
