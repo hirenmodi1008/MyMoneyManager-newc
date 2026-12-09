@@ -90,7 +90,7 @@ void main() {
       );
     });
 
-    test('sidecars are inventoried and sidecars without main files are ambiguous', () async {
+    test('sidecars without main files are classified separately', () async {
       await add('$stage-wal');
       await add('$rollback-shm');
       final result = await inspect();
