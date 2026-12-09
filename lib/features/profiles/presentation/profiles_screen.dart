@@ -164,13 +164,17 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       _working = true;
       _error = null;
     });
+    ProfileAccessScope? creationScope;
+    FinanceProfile? registeredProfile;
     try {
       final scope = ProfileAccessScope.of(context);
+      creationScope = scope;
       await scope.passwordRotation.recoverBeforeProfileUnlock();
       // Creating and adopting a profile must not leave the previously active
       // SQLCipher handle open alongside the new profile.
       await scope.databaseSession.closeAll();
       final profile = await scope.registry.create(name: name);
+      registeredProfile = profile;
       final handle = await scope.provisioner.create(
         profileId: ProfileId(profile.id),
         verifiedMasterPassword: password,
@@ -197,11 +201,31 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
         context.go('/security/recovery?firstRun=1');
       }
     } catch (error) {
+      var recoveryNote = '';
+      final profile = registeredProfile;
+      final scope = creationScope;
+      if (profile != null && scope != null) {
+        try {
+          final hasRecoverableKey = await scope.provisioner
+              .hasRecoverableDatabaseKey(ProfileId(profile.id));
+          if (!hasRecoverableKey) {
+            // Provisioner cleanup completed without leaving a wrapped key.
+            // Only now is it safe to remove the just-created registry entry.
+            await scope.registry.removeAfterFailedProvisioning(profile.id);
+            recoveryNote = ' The incomplete profile registration was cleaned up.';
+          } else {
+            recoveryNote =
+                ' Recoverable encrypted profile material was preserved; do not delete this profile.';
+          }
+        } catch (cleanupError) {
+          recoveryNote =
+              ' Automatic cleanup could not be confirmed: $cleanupError. The profile entry was preserved.';
+        }
+      }
       if (!mounted) return;
       setState(() {
         _working = false;
-        _error =
-            'Profile creation failed: $error. If the profile was registered, it may need retry or cleanup.';
+        _error = 'Profile creation failed: $error.$recoveryNote';
       });
       await _load();
     }
