@@ -252,7 +252,7 @@ Covered layouts:
 - Unknown restore-shaped names, symlinks and non-regular filesystem entries are classified ambiguous.
 - A clean layout is reported only when no restore artifacts are present and the canonical entry, if present, is a regular file.
 
-The snapshot records target/stage/rollback presence and sidecar names. It does not open SQLCipher, authenticate a key, infer a valid generation, or mutate any path. The result is not yet connected to a recovery executor or a UI action. A separate authenticated recovery protocol remains mandatory. Added 12 Dart filesystem behavior tests; not executed because Flutter/Dart SDK is unavailable in this environment. BUG-008 remains open and all restore mutations remain fail-closed.
+The snapshot records target/stage/rollback presence and sidecar names. It does not open SQLCipher, authenticate a key, infer a valid generation, or mutate any path. The result is not yet connected to a recovery executor or a UI action. A separate authenticated recovery protocol remains mandatory. Added 13 Dart filesystem behavior tests; not executed because Flutter/Dart SDK is unavailable in this environment. BUG-008 remains open and all restore mutations remain fail-closed.
 
 ## 6R. SQLCipher factory create/delete close-failure retention (2026-12-09)
 
