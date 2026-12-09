@@ -252,3 +252,21 @@ Files changed:
 Commits: `ff918844678bfb5fd2cfe8351af6610ad56fe707` (UI) and `42806fcbc56befa3e8c9e833e163c766b5c4d9d0` (source-contract test).
 
 Verification boundary: Python source-contract test added but not executed here. No Flutter widget test, analyzer, APK build or Pixel 6 Pro retry test has run. If cleanup is confirmed successful and no wrapped key remains, the profile entry is removed and no retry is offered. If cleanup state is uncertain, the profile is preserved and the retry may report a further actionable error; it must never silently delete or recreate the preserved profile. BUG-004 remains open.
+
+
+## 6J. BUG-002 versioned default category catalogue (2026-12-09)
+
+Implemented a profile-local default category catalogue in FinanceSchema:
+- Bumped schema version 18 -> 19.
+- Fresh profile creation inserts 15 stable-ID root categories across income and expense plus 15 expense subcategories.
+- Existing profiles migrate through v18 -> v19 and receive the same catalogue.
+- Each stable ID is checked before insertion. Existing rows are never renamed, unarchived, or overwritten; system entries are marked `is_system = 1`.
+- Regression coverage added for fresh profile category counts and hierarchy, v18 -> v19 migration, repeat seeding without duplicates, and preservation of a renamed/archived seeded row.
+
+Files changed:
+- `lib/core/database/finance_schema.dart`
+- `test/core/database/finance_schema_migration_test.dart`
+
+Commits: `1eea46174c0d25a6b8300e11589bed5e52b0edb6` (schema), `3263a7b3a8d261f77bcf0adb1c65de2b02b617ec` (tests), `ef0a326ecef00d39e08364198257e364fc1ebbc8` (test wording).
+
+Verification boundary: source changes and regression tests are committed but not executed. No real SQLCipher migration, app profile reopen, or device verification has run. Labels are currently canonical English strings; Gujarati/Hindi localization is not addressed by this change. BUG-002 remains open until those gates pass.
