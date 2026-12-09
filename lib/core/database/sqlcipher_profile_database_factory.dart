@@ -374,6 +374,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
         path,
         password: _password(databaseKey),
         version: schemaVersion,
+        onUpgrade: (database, oldVersion, newVersion) =>
+            FinanceSchema.migrate(database, oldVersion, newVersion),
       );
       late final SqlCipherProfileDatabaseHandle handle;
       handle = SqlCipherProfileDatabaseHandle._(profileId, db, () {
