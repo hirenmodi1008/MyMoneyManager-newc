@@ -613,3 +613,10 @@ Milestone count is not a completion percentage. No feature is considered product
 - The build then stopped in tools/test_native_lock_identity_contract.py: the iOS promotion source-contract test still expected raw POSIX calls inside promoteStagedFile, although production promotion had been refactored into the injectable RestoreStagedPromotionCoordinator plus DarwinRestoreStagedPromotionOperations adapter.
 - Updated the contract test to verify the production delegation, exclusive renamex_np(RENAME_EXCL) adapter, descriptor open/fstat/fsync checks, and coordinator operation ordering. Commit: 8b26919d38ab149038bec76bd7499391759b1650.
 - This is a test expectation correction, not proof of a passing build. The updated Python test and subsequent Android/iOS builds still require a new manual Codemagic run on branch m210-native-fault-injection-foundation. The failed run did not reach or complete either platform build. M210 remains open; PR #1 remains draft and unmerged; destructive restore remains disabled.
+
+
+### Codemagic second manual build failure correction (2026-12-09)
+
+- The next manual Codemagic run included commit 8b26919d and passed all 28 native restore filesystem host tests. The updated iOS promotion source-contract test then failed its operation-order assertion because the test used `str.index(operation)` independently for repeated `operations.inspectRegularFile(source)` occurrences, causing both matches to resolve to the first occurrence.
+- Corrected the assertion to search sequentially from a moving cursor, ensuring repeated operations are matched in source order. Test fix commit: f5c59645f0a4ca577e1413b4254c7d5068e1880b.
+- This is a Python test matcher correction, not a production iOS promotion defect. The corrected test and Android/iOS platform builds still require another manual Codemagic run on m210-native-fault-injection-foundation. The failed run did not complete either platform build. M210 remains open; PR #1 remains draft and unmerged; destructive restore remains disabled.
