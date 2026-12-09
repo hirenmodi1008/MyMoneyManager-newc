@@ -1,26 +1,37 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
 SOURCE="$ROOT_DIR/ios/Runner/AppDelegate.swift"
-TESTS="$ROOT_DIR/tools/ios_journal_host_tests/RestoreJournalWriteCoordinatorTests.swift"
+JOURNAL_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/RestoreJournalWriteCoordinatorTests.swift"
+PROMOTION_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/RestoreStagedPromotionCoordinatorTests.swift"
 TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TEMP_DIR"' EXIT
-python3 - "$SOURCE" "$TEMP_DIR/Coordinator.swift" <<'PY'
+python3 - "$SOURCE" "$TEMP_DIR/Coordinators.swift" <<'PY'
 import pathlib
 import sys
+
 source = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
-start_marker = "// BEGIN RESTORE JOURNAL WRITE COORDINATOR"
-end_marker = "// END RESTORE JOURNAL WRITE COORDINATOR"
-start = source.index(start_marker) + len(start_marker)
-end = source.index(end_marker, start)
-coordinator = source[start:end].strip()
-if "struct RestoreDurableJournalWriteCoordinator" not in coordinator:
-    raise SystemExit("Production coordinator declaration was not extracted")
+blocks = [
+    ("// BEGIN RESTORE JOURNAL WRITE COORDINATOR", "// END RESTORE JOURNAL WRITE COORDINATOR"),
+    ("// BEGIN RESTORE STAGED PROMOTION COORDINATOR", "// END RESTORE STAGED PROMOTION COORDINATOR"),
+]
+extracted = []
+for start_marker, end_marker in blocks:
+    start = source.index(start_marker) + len(start_marker)
+    end = source.index(end_marker, start)
+    block = source[start:end].strip()
+    if not block:
+        raise SystemExit(f"Empty production coordinator block: {start_marker}")
+    extracted.append(block)
+
 platform_import = "import Darwin" if sys.platform == "darwin" else "import Glibc"
 pathlib.Path(sys.argv[2]).write_text(
-    "import Foundation" + chr(10) + platform_import + chr(10)*2 + coordinator + chr(10),
+    "import Foundation" + chr(10) + platform_import + chr(10)*2
+    + (chr(10)*2).join(extracted) + chr(10),
     encoding="utf-8",
 )
 PY
-swiftc "$TEMP_DIR/Coordinator.swift" "$TESTS" -o "$TEMP_DIR/restore-journal-tests"
+swiftc "$TEMP_DIR/Coordinators.swift" "$JOURNAL_TESTS" -o "$TEMP_DIR/restore-journal-tests"
 "$TEMP_DIR/restore-journal-tests"
+swiftc "$TEMP_DIR/Coordinators.swift" "$PROMOTION_TESTS" -o "$TEMP_DIR/restore-promotion-tests"
+"$TEMP_DIR/restore-promotion-tests"
