@@ -21,6 +21,7 @@ class ProfileDatabaseSessionController {
   final ProfileKeyEnvelopeService _envelopes;
   final SqlCipherProfileDatabaseFactory _databaseFactory;
   final Map<String, ProfileDatabaseHandle> _handles = {};
+  final Map<String, Future<void>> _profileCloseOperations = {};
 
   bool _closing = false;
   int _lifecycleGeneration = 0;
@@ -152,14 +153,37 @@ class ProfileDatabaseSessionController {
     }
   }
 
-  Future<void> closeProfile(ProfileId profileId) async {
+  Future<void> closeProfile(ProfileId profileId) {
+    if (_closing) return closeAll();
     if (_openingProfileId == profileId && _openingOperation != null) {
-      await closeAll();
-      return;
+      return closeAll();
     }
-    final handle = _handles.remove(profileId.value);
-    if (handle != null) await handle.close();
-    if (_activeProfileId == profileId) _activeProfileId = null;
+    final pending = _profileCloseOperations[profileId.value];
+    if (pending != null) return pending;
+
+    final handle = _handles[profileId.value];
+    if (handle == null) {
+      if (_activeProfileId == profileId) _activeProfileId = null;
+      return Future<void>.value();
+    }
+
+    late final Future<void> tracked;
+    tracked = () async {
+      // Do not detach the handle or clear active-profile state until native
+      // close succeeds. On failure, callers can retry without losing the
+      // controller's only reference to the still-open database.
+      await handle.close();
+      if (identical(_handles[profileId.value], handle)) {
+        _handles.remove(profileId.value);
+      }
+      if (_activeProfileId == profileId) _activeProfileId = null;
+    }().whenComplete(() {
+      if (identical(_profileCloseOperations[profileId.value], tracked)) {
+        _profileCloseOperations.remove(profileId.value);
+      }
+    });
+    _profileCloseOperations[profileId.value] = tracked;
+    return tracked;
   }
 
   /// Ensures only one profile database is active at a time.
@@ -236,6 +260,16 @@ class ProfileDatabaseSessionController {
   }
 
   Future<void> _closeAllInternal() async {
+    // Let any profile-specific close settle before taking the handle snapshot.
+    // If one failed, its handle remains registered and this full close retries it.
+    final profileCloses = _profileCloseOperations.values.toList(growable: false);
+    for (final operation in profileCloses) {
+      try {
+        await operation;
+      } catch (_) {
+        // The still-registered handle is retried in the snapshot below.
+      }
+    }
     final handles = _handles.values.toList(growable: false);
     _handles.clear();
     _activeProfileId = null;
