@@ -352,3 +352,15 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Repair:** Commit `5d6da25cc203b11c29ca8aa0513f5036b07d5406` retains the first complete 2,097-line source unit, removes the 10,309-line repeated tail, and restores the exact four-digit suffix expression `RegExp(r'^\\d{4}$')`.
 - **Source verification:** One declaration each for AccountRepository, CategoryRepository, BudgetRepository, TransactionRepository and BankSmsImportHistoryRepository; file ends at the first complete BankSmsImportHistoryRepository; malformed duplicate tail absent.
 - **Verification boundary:** These are source-structure checks only. Dart format, analyzer, Flutter tests, Android Gradle tests, APK and iOS Simulator builds have not yet been rerun on this repair commit. Codemagic previously reported 15 files needing formatting; resolve formatter output and inspect its diff before accepting it.
+
+### BUG-014: Verification script stopped at the first failed gate and hid later diagnostics
+
+- **Priority:** P0 CI/release process blocker
+- **Status:** VERIFICATION AGGREGATOR SOURCE FIX COMMITTED; Codemagic execution pending.
+- **User impact:** Repeated build attempts exposed one failure at a time, wasting build attempts and delaying the project. In the 2026-12-10 run, Dart formatting failed and the script exited before Flutter analyzer and the complete Flutter test suite could report their own results.
+- **Root cause:** `scripts/verify_flutter.sh` used strict shell failure behavior with sequential format/analyzer/test commands. The first nonzero exit stopped all later independent checks.
+- **Fix:** Commits `f5d28ada757c460ead91525d8f7d4e8936bfe319` and `881680f072d18b83675888f258fb246e5cb15440` add a `run_check` aggregator. Native host tests, Dart formatting, full-project Flutter analyzer and complete Flutter tests are each attempted and individually reported. Platform builds are blocked unless every pre-build check passes. The helper handles nonzero commands safely under `set -euo pipefail`.
+- **Required regression:** On a controlled branch, introduce one known failure in an early check and confirm all later independent checks still execute, every failure is printed, and platform build steps do not run. Then remove the injected failure and verify the clean path.
+- **Verification boundary:** Script source changed, but shell syntax check, controlled failure-injection test and a fresh Codemagic run have not yet been performed. Do not mark TESTED or CLOSED.
+- **Permanent lesson:** Never ask the user to repeat a build to discover the next error. Before a build, run broad static/source audits and all independent check suites; aggregate diagnostics; fix all findings; rerun regression tests; only then allow platform builds.
+
