@@ -209,6 +209,16 @@ CI observation: GitHub Actions run `48312125603` is attached to prior HEAD `7456
 
 Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
 
+## 6M. BUG-004 reject incorrect password before profile-create side effects (2026-12-09)
+
+A source audit found that profile creation closed every active SQLCipher handle before the provisioner checked the supplied Master Password. A mistyped password could therefore disrupt the currently open profile despite creation failing.
+
+Implemented in `lib/features/profiles/presentation/profiles_screen.dart`: verify the supplied password through the shared credential service before password-rotation recovery, `databaseSession.closeAll()`, or registry creation. The provisioner independently verifies again before wrapping a new database key.
+
+Added `test_profile_create_verifies_master_password_before_any_mutation` to `test/tooling/test_profile_database_lifecycle_regressions.py`. It asserts verification precedes recovery, active database closure and registry creation.
+
+**Verification boundary:** source change and guard are committed, but neither the Python guard nor Flutter tests/analyzer/build have been run in this environment. BUG-004 remains open pending actual execution and wrong-password runtime verification.
+
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
