@@ -1,0 +1,111 @@
+# My Money Manager: Execution Plan, Current Status and Chat Resume
+
+**Repository:** `hirenmodi1008/MyMoneyManager`  
+**Active branch:** `m210-native-fault-injection-foundation`  
+**Active PR:** [#1](https://github.com/hirenmodi1008/MyMoneyManager/pull/1)  
+**Current milestone:** M210, Restore Compensation Platform Durability Audit  
+**Status:** IN PROGRESS. Keep PR #1 open, draft and unmerged.  
+**Last plan review:** 2026-12-09
+
+## 1. Purpose and authority
+
+This is the operational execution plan. Read it together with the complete `PROJECT_MASTER_PLAN.md` and `docs/BUG_REGISTER.md` before doing any work. The master plan remains authoritative for the permanent product goal and engineering requirements. The bug register is authoritative for reported defects and their evidence/status. This file controls execution order and current priorities.
+
+Do not restart, redesign, create a replacement project, switch to an old archive, or start M211 while M210 is open. Continue on the active branch and PR. Do not merge or close PR #1 without explicit user approval.
+
+## 2. User-reported release-blocking problems
+
+The user tested a recent Android build and reported that core functions are unusable or unreliable:
+- On a subsequent app launch, typing the Master Password, erasing characters and retyping causes previously erased characters to appear again.
+- Expected built-in/static categories, including familiar TrackWallet-style categories, are missing.
+- Manual category creation does not work for the user.
+- Profile functionality produces multiple errors / does not work as expected.
+- Adding a category and adding a bank account fail for the user.
+- The user reports that most of the app's features do not work in actual use.
+
+These are user-observed reports, not yet reproduced in a controlled test. Do not dismiss them because source code contains screens or repository methods. Do not claim that 99% of features are objectively broken without a full inventory. Treat core workflows as release blockers until independently tested on a fresh install and an existing installation.
+
+## 3. Execution priorities
+
+### P0 - Release blockers: security, onboarding and profile lifecycle
+1. Reproduce the second-launch password erase/retype issue on the user's Pixel 6 Pro or a controlled Android device. Capture exact steps, Flutter logs and widget/controller state. Check for stale controller listeners, duplicate controller ownership, autofill/IME composing state, widget reuse and focus lifecycle. Fix the underlying cause, not just the symptom.
+2. Verify first-run Welcome -> Create Master Password -> confirmation -> create first profile -> create/open database -> Dashboard.
+3. Verify subsequent launch -> app-level unlock -> select profile -> profile Master Password -> open encrypted database -> Dashboard. Make the two unlock stages explicit and consistent with the agreed UX.
+4. Verify create, list, select, switch, close, reopen and relaunch for at least two independent profiles. Confirm each profile sees only its own data.
+5. Verify failed password, wrong profile password, locked database, interrupted profile creation and registry errors. No orphaned/partially-created profile may be silently presented as healthy.
+
+### P1 - Essential finance setup
+6. Add and test deterministic, versioned default category seeding for every newly provisioned profile database. Include useful income and expense parent categories and subcategories, stable IDs or idempotent deterministic keys, correct kind, system/user ownership, and migration-safe behaviour. Never duplicate seeded rows on reopen or upgrade. Do not silently seed into an existing profile without a migration/explicit safe policy.
+7. Verify manual category creation, rename, subcategory creation, archive rules, category filtering and persistence after restart. Validate uniqueness and parent/kind consistency at repository/database boundaries.
+8. Verify Bank, Cash, Savings and other supported account creation, opening balance, currency code, optional last four digits, list, rename, archive and persistence. Preserve INR/USD separation.
+9. Verify transaction creation and retrieval for Income, Expense and Transfer using created accounts/categories. Validate balances, history, dashboard and reports against the same records.
+
+### P1 - Existing import and user workflows
+10. Verify TrackWallet CSV import with a real user-provided sample, preview, mapping, duplicate handling and explicit commit. Do not assume compatibility without sample evidence.
+11. Smoke-test every currently exposed navigation destination and major feature. Classify each as PASS, FAIL, BLOCKED or NOT TESTED. Do not mark a feature working merely because its screen opens.
+
+### P2 - M210 restore durability and release verification
+12. Continue the existing restore compensation durability audit. Keep destructive restore, canonical replacement and rollback execution fail-closed until all platform-specific durability and fault-injection gates pass.
+13. Verify latest iOS and Android native promotion tests, Dart format/analyze/tests, Android Gradle/JUnit and APK, iOS host tests and Simulator build on the exact current HEAD.
+14. Verify backup/restore and recovery only after the underlying restore transaction is safe. Do not advertise new-device restore or Google cloud sync as working before complete implementation and validation.
+15. Produce an integrated release candidate, exact commit/branch, build artifact metadata, checksums, test counts, known defects and device test results.
+
+## 4. Mandatory workflow for each defect
+
+For every bug:
+1. Record exact user-visible symptom and reproduction steps.
+2. Identify app version/build number, platform/device, active branch/commit and profile state.
+3. Reproduce before changing code whenever possible.
+4. Trace UI -> state/controller -> repository -> database/native service. Identify the actual failing boundary.
+5. Add a regression test that fails before the fix and passes after it. Prefer behaviour tests over source-text assertions.
+6. Implement the smallest safe root-cause fix consistent with the permanent architecture.
+7. Run focused tests, then relevant broader tests. Record exact commands and counts.
+8. Build the affected platform and verify the workflow on a device/emulator where available.
+9. Update `docs/BUG_REGISTER.md` with evidence, commit, test/build status and retest outcome.
+10. Update this plan and `PROJECT_MASTER_PLAN.md` when execution order or milestone gates change.
+
+Never mark FIXED based only on a source edit. Use these statuses: REPORTED, INVESTIGATING, REPRODUCED, FIX IMPLEMENTED, TESTED, DEVICE VERIFIED, CLOSED. A defect is CLOSED only after appropriate regression and device validation, or a clearly stated non-device closure gate approved by the user.
+
+## 5. Verification matrix required before calling core workflows usable
+
+| Workflow | Minimum evidence |
+|---|---|
+| First launch/password setup | Fresh install; set password; mismatch/invalid cases; relaunch and unlock |
+| Password erase/retype | Reproduce repeated erase/retype, selection, show/hide, paste, autofill and IME interactions; assert exact controller value |
+| Profile lifecycle | Create two profiles; switch/reopen/relaunch; wrong password; verify isolation |
+| Default categories | New profile seeded once; expected income/expense categories; no duplicates after relaunch |
+| Manual category | Create/rename/subcategory/archive; query database after reopen |
+| Bank account | Create bank/cash/savings; validate opening balance, currency and persistence |
+| Transactions | Income/expense/transfer; account balances, category totals, dashboard/history reconciliation |
+| TrackWallet import | Real sample, preview, mapping, duplicate detection, confirmed import and persisted results |
+| App-wide smoke test | Every visible route recorded PASS/FAIL/BLOCKED/NOT TESTED with evidence |
+
+## 6. Current verified technical observations (not proof of runtime success)
+
+- The current branch contains `CategoriesScreen`, `AccountsScreen`, `ProfilesScreen`, the profile registry/session services, and repository code. Their presence does not prove the workflows function on-device.
+- `FinanceSchema` creates the `categories` and `accounts` tables. In the inspected schema creation path, no default-category insertion/seed routine was found. This is a concrete implementation gap to trace through profile provisioning and migrations before adding the seed.
+- `CategoriesScreen` loads categories from the active profile database and requires both active profile ID and active database handle.
+- `AccountsScreen` likewise requires an active profile ID and active database handle. Its create handler writes through `AccountRepository`, but no successful user-device result has been established.
+- `ProfilesScreen` creates a registry profile, provisions its database, adopts the database handle and optionally activates notifications. Failures can occur across these distinct stages; tests must cover partial failure and retry.
+- `AppLockScreen` unlocks the app session using the Master Credential service. Profile database opening is a separate profile-selection/session operation. The UI flow must make this distinction clear and must not strand the user between the two stages.
+- No current-turn reproduction, Pixel runtime log, Flutter test result or latest Codemagic build result has been provided for the user's newly reported failures. Treat them as open, not fixed.
+- Latest recorded M210 branch HEAD before this plan update: `4dff095d68dbeb882cb6ac0a018af80cca18b7b0`. The iOS staged-file open now includes `O_NONBLOCK | O_NOFOLLOW` with identity checks; this is source-reviewed only, not current-HEAD runtime/device validation.
+- Latest recorded GitHub Actions run #254 had Android and formatter jobs fail before any steps were recorded, and iOS queued. This is not evidence that source tests ran or failed. A fresh hosted Codemagic verification against the exact current branch HEAD is still required.
+
+## 7. Active milestone rule
+
+M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
+
+## 8. New-chat resume instructions (repository-backed)
+
+At the start of any new chat or work session:
+1. Identify repository `hirenmodi1008/MyMoneyManager` and branch `m210-native-fault-injection-foundation`.
+2. Read `PROJECT_MASTER_PLAN.md` in full.
+3. Read `docs/M210_EXECUTION_PLAN.md` and `docs/BUG_REGISTER.md` in full.
+4. Inspect the current branch HEAD, PR #1 status and latest CI/Codemagic run for that exact commit. Do not trust stale IDs or prior build results.
+5. Inspect repository status/diff and the latest commit before editing. Continue from the actual current state.
+6. Select the highest-priority open item in the bug register, then follow the execution plan. Do not ask the user to repeat requirements already stored here.
+7. If the user says “Next”, continue the first incomplete task. If the user reports another bug, add it to the bug register before implementation.
+8. Do not send a handover request to the user. If a necessary external action or device log is unavailable, make safe repository progress where possible and state the exact blocker only when it blocks the next verification step.
+
+**Important limitation:** Repository instructions can make context recoverable, but cannot force a future chat session to automatically fetch files or guarantee automatic memory loading. The new session must read these files before work. No manual user-written handover message is required if the assistant follows these repository instructions.
