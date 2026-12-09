@@ -62,13 +62,15 @@ The user stated that many features are not working in the installed app and desc
 ### BUG-003: Manual category creation does not work
 
 - **Priority:** P1 High
-- **Status:** REPORTED; source path inspected
+- **Status:** FIX IMPLEMENTED; repository regression tests added but not executed; DEVICE VERIFIED not established
 - **Expected:** User can add income/expense category and subcategory, then use it in transaction entry.
 - **Code areas:** `lib/features/finance/presentation/categories_screen.dart`, `CategoryRepository`, `ProfileAccessScope`, active profile database session.
+**Fix evidence (2026-12-09):** `CategoryRepository.create` now rejects blank IDs and names, trims names before persistence, validates that subcategory parents are active top-level categories of the same kind, and rejects case-insensitive duplicate active names within the same parent tree. Same labels remain allowed under different parents or different income/expense kinds. Added `test/features/finance/data/category_repository_validation_test.dart` covering trimming, blank input, duplicate handling, same-name scope and invalid parents. This is repository-layer hardening; it does not yet establish that the installed app's category screen succeeds end-to-end.
 - **Known source observations:** UI has Add Category dialog and calls CategoryRepository.create using active profile ID/database handle. This source presence does not prove it works in the user's runtime. The screen throws if no active profile/database is available.
 - **Investigation:** Capture exact error text; verify profile/session handle; validate schema version, category constraints, generated ID, kind and parent ID; inspect DB exception and refresh state.
 - **Required tests:** Create income and expense roots and subcategories; duplicate/blank names; invalid parent/kind; archive restrictions; persistence after app restart.
 - **Fix evidence:** None.
+- **Verification:** New repository tests are source-added only and have not run. No Flutter widget test, real SQLCipher persistence test or Pixel 6 Pro flow has run.
 - **Closure:** Device creates category and it appears in category list and transaction form after relaunch.
 
 ### BUG-004: Profile functionality produces errors / profiles do not work
