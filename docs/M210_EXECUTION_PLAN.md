@@ -209,6 +209,17 @@ CI observation: GitHub Actions run `48312125603` is attached to prior HEAD `7456
 
 Safety note: this does not automatically restore a profile database or persist the last selected profile. It deliberately requires a user to select a profile and re-enter the master password after app restart or session lock. End-to-end device relaunch, encrypted DB reopen, notification reactivation and incorrect-password tests remain required.
 
+## 6Q. SQLCipher factory close retry retention (2026-12-09)
+
+A deeper lock-path audit found the factory layer had the same early-detach flaw: `_openHandles.clear()` ran before native handle close. A close exception lost the factory's retry reference even when the session controller retained its handle.
+
+Implemented in `SqlCipherProfileDatabaseFactory._closeAllAndWaitForOpening()`:
+- Snapshot stable map entries without clearing the registry.
+- Await each handle close, then remove only if the same handle remains registered.
+- Leave failed closes registered for a later retry.
+
+A source-contract regression guard was added. It has not been run. Real SQLCipher native failure injection and Android/iOS retry verification remain required. BUG-004 remains open.
+
 ## 6P. BUG-004 lock must retain handles after native close failure (2026-12-09)
 
 A follow-up audit found that the retryable-handle change in `closeProfile()` had not been applied to `closeAll()`. The lock path still cleared the handle map and active profile before awaiting native close.
