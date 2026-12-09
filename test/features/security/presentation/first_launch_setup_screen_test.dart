@@ -208,7 +208,9 @@ void main() {
     expect(editable.controller.text, 'First-passphrase-202');
   });
 
-  testWidgets('erased password can be replaced without stale characters', (tester) async {
+  testWidgets(
+      'erased password can be replaced without stale characters',
+      (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     final passwordField =
         find.byKey(const ValueKey('first-launch-master-password'));
