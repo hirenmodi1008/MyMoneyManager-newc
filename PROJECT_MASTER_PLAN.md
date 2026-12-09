@@ -808,3 +808,16 @@ The user reported six issues after installing the successful Codemagic build #26
 **Flutter red assertion:** user screenshot shows framework assertion `framework.dart:6271: _dependents.isEmpty`. The screenshot alone does not identify the app widget/state whose inherited dependents remain during disposal. Obtain the complete stack trace from the exact runtime reproduction before changing navigation, inherited widgets, or lifecycle code.
 
 **Validation status:** the password and FAB changes are source-committed only; no Flutter analyzer/tests or new APK have run on these changes yet. Do not install/ship these edits until a fresh full verification build passes. Next batch should add/adjust regression tests for password minimum and dashboard FAB, then run full Codemagic verification. The CSV parser and onboarding route changes remain pending evidence/clarification. Biometric key-release remains a security design item. Keep M210 restore durability separate from this runtime stabilization batch and preserve the permanent app goal. PR #1 remains draft/unmerged; destructive restore remains disabled.
+
+
+## 13. Current operational control documents and release-blocking bug programme (2026-12-09)
+
+The permanent goal above remains unchanged. For the active M210 execution, the following repository documents are mandatory and must be read before any work:
+- `docs/M210_EXECUTION_PLAN.md`: active priorities, execution order, verification matrix and new-chat resume instructions.
+- `docs/BUG_REGISTER.md`: permanent bug list, user-reported symptoms, severity, evidence, status and closure criteria.
+
+The user reported serious Android runtime failures on 2026-12-09: Master Password erase/retype restores erased characters on subsequent launch; expected default categories are missing; manual category creation and bank-account creation fail; profile workflows produce errors; and the user reports that most features do not work. These are release-blocking reports, not closed defects. Do not infer a measured 99% failure rate from the user's wording.
+
+**Execution rule:** M210 remains active. Do not start M211 or declare M210 complete while its restore durability gates and newly added P0/P1 core-workflow acceptance gates remain open. Prioritize reproducing password/profile failures, then default category seeding, manual categories, account creation and the integrated transaction workflow. Continue restore durability work without enabling destructive restore. Every fix requires a regression test and appropriate device verification.
+
+**Cross-chat rule:** At the start of each new work session, read this file, `docs/M210_EXECUTION_PLAN.md` and `docs/BUG_REGISTER.md`; inspect the actual current branch HEAD, PR #1 and latest CI/build evidence for that exact commit. Continue the highest-priority open item without asking the user to repeat stored requirements. Repository documents make the project state recoverable, but cannot technically force a future chat to auto-load context; the new session must follow these instructions. No user-authored handover message should be requested when these repository records are available.
