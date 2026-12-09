@@ -102,6 +102,16 @@ Never mark FIXED based only on a source edit. Use these statuses: REPORTED, INVE
 - Verification blocker: run `48307459292` was associated with the previously inspected HEAD `9a89d46a224b5dbabc2e7eae78ed4efdb857e156`; formatter and Android jobs failed with no workflow steps, while iOS remained queued. No workflow run was returned for the new source/test commits. No Dart or native source test result is available. Pixel 6 Pro device verification remains required.
 - Source/test implementation commits: `b04eca57b9fc6dc21ff17c1d5441e7be69055ef8` and `f6e0cba414dce72b90058e331525c2d9e026e519`. The live PR HEAD is intentionally re-read from GitHub after documentation commits; no test result is implied by a documentation commit.
 
+## 6B. Native production-coordinator reality check (2026-12-09)
+
+The earlier design document's "Android production methods call Os directly/no injectable seam" gap became stale after the implementation landed. Reinspection of the exact live PR source confirms:
+
+- Android production staged promotion delegates to `StagedPromotionCoordinator(AndroidPromotionFileOperations())` from `MainActivity`. The coordinator owns the link/sync/identity-check/unlink/sync order.
+- Kotlin test sources now exist for staged promotion, durable journal write/append, process locking and append integration. JUnit 4.13.2 is configured in `android/app/build.gradle.kts`.
+- iOS `AppDelegate.swift` contains injectable journal-write and staged-promotion coordinator protocols; the Darwin production adapter supplies POSIX operations. The host runner extracts these production coordinator blocks and compiles Swift test executables.
+- These are real source-level implementation advances, but no current-HEAD Kotlin/JUnit or Swift host-test pass has been obtained. Android APK and iOS Simulator builds, device interruption and real power-loss evidence remain outstanding.
+- The design record was updated to reflect implementation versus verification accurately. Destructive restore remains disabled.
+
 ## 7. Active milestone rule
 
 M210 remains the active milestone. The user-reported P0/P1 core-workflow defects are now explicit release-blocking acceptance gates and must be tracked within the current execution programme before the app is represented as usable. Continue the existing M210 restore durability audit in parallel only where it does not displace reproduction and repair of core user workflows. Do not declare M210 complete while its restore gates or these newly added core-workflow release gates remain open. Do not start M211.
