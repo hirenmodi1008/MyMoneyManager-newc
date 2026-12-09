@@ -27,12 +27,14 @@ void main() {
     );
     final id = ProfileId('profile-test');
 
+    expect(await provisioner.hasRecoverableDatabaseKey(id), isFalse);
     final created = await provisioner.create(
       profileId: id,
       verifiedMasterPassword: 'correct horse battery',
     );
     expect(created.ownerProfileId, id);
     expect(await envelopes.contains(id), isTrue);
+    expect(await provisioner.hasRecoverableDatabaseKey(id), isTrue);
 
     await created.close();
     final opened = await provisioner.open(
