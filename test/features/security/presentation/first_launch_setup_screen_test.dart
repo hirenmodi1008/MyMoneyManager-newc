@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -34,9 +36,11 @@ void main() {
   late MasterCredentialService credentials;
   late AppSessionManager session;
   late GoRouter router;
+  late Completer<void> credentialConfigured;
 
   setUp(() {
     store = _MemoryCredentialStore();
+    credentialConfigured = Completer<void>();
     credentials = MasterCredentialService(
       store: store,
       derivation: Pbkdf2(
@@ -58,7 +62,11 @@ void main() {
           builder: (context, state) => FirstLaunchSetupScreen(
             credentials: credentials,
             session: session,
-            onCredentialConfigured: () {},
+            onCredentialConfigured: () {
+              if (!credentialConfigured.isCompleted) {
+                credentialConfigured.complete();
+              }
+            },
           ),
         ),
         GoRoute(
@@ -306,10 +314,10 @@ void main() {
         'First-passphrase-2026',
       );
       await tester.tap(find.text('Create master password'));
-      await tester.runAsync(() async {
-        await Future<void>.delayed(const Duration(seconds: 2));
-      });
-      await tester.pump();
+      await tester.runAsync(() => credentialConfigured.future.timeout(
+            const Duration(seconds: 10),
+          ));
+      await tester.pumpAndSettle();
 
       expect(await credentials.isConfigured, isTrue);
       expect(await credentials.verify('First-passphrase-2026'), isTrue);
