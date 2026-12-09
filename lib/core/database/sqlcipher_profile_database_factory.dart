@@ -392,12 +392,18 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           await future;
         } catch (_) {/* Mutation cleanup runs in finally. */}
       }
-      final handles = _openHandles.values.toList(growable: false);
-      _openHandles.clear();
+      // Keep handles registered until their native close succeeds. Each
+      // handle's onClose callback removes only that exact registered instance;
+      // failed closes therefore remain discoverable for a later closeAll retry.
+      final handles = _openHandles.entries.toList(growable: false);
       Object? firstError;
-      for (final handle in handles) {
+      for (final entry in handles) {
+        final handle = entry.value;
         try {
           await handle.close();
+          if (identical(_openHandles[entry.key], handle)) {
+            _openHandles.remove(entry.key);
+          }
         } catch (error) {
           firstError ??= error;
         }
