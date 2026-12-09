@@ -265,6 +265,8 @@ Verification boundary: Python source-contract test added but not executed here. 
 
 **Screenshot research follow-up (2026-12-09):** Located public Google Play screenshot URLs for the exact Android package via AppFollow, plus older public marketing/editorial images showing example category labels such as Shopping, Bills, Home, Food & Drinks, Trips, Transport, Housing, Vehicle and Lifestyle. The latter are not a verified full default category tree. Preserve them as examples only; do not use them to fabricate the complete default catalogue.
 
+**Direct visual inspection of public TrackWallet screenshots (2026-12-09):** Opened the AppRecs screenshot links for package `pw.ninthfi.myincome`. The public images visibly show Bills, Housing, Food & Drinks, Shopping, Vehicle, Lifestyle, Transport, Entertainment, Healthcare, Other, Sports, plus income labels Gifts and Salary. Visible parent-child examples include Bills/Mobile, Bills/Subscriptions, Housing/Mortgage & Rent, Shopping/Pets, Lifestyle/Sports, Vehicle/Insurance and Transport/Long distance. This evidence is non-exhaustive and includes example transactions/analytics, not a confirmed new-install default catalogue. Keep exact seed replacement evidence-gated.
+
 ## 6J. BUG-002 versioned default category catalogue (2026-12-09)
 
 Implemented a profile-local default category catalogue in FinanceSchema:
