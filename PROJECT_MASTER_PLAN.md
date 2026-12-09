@@ -208,7 +208,7 @@ Milestone count is not a completion percentage. No feature is considered product
 - Added `TextInputType.visiblePassword` and a stable key to the existing-install `AppLockScreen` password field.
 - Added a configured-install widget regression test for erase/retype and show/hide value preservation.
 - Updated the permanent bug register and M210 execution plan. The change is a mitigation, not a verified root-cause fix.
-- Current branch HEAD after the changes and documentation: `5ddb2a436c9c09f946c99957a2613f8791a3d6dc`.
+- Source/test implementation commits: `b04eca57b9fc6dc21ff17c1d5441e7be69055ef8` and `f6e0cba414dce72b90058e331525c2d9e026e519`; the live PR head must be re-read after subsequent documentation commits.
 - No Flutter/Dart SDK is installed in this execution environment. No Dart formatting, analyzer, Flutter test, Android Gradle/JUnit, APK, iOS host test or Simulator build result is claimed.
 - GitHub Actions run `48307459292` was for the previously inspected HEAD `9a89d46a224b5dbabc2e7eae78ed4efdb857e156`; formatter and Android jobs failed with no workflow steps and iOS remained queued. No workflow run was returned for the new source/test commits. Exact-current-HEAD verification remains blocked.
 - Pixel 6 Pro Gboard/IME reproduction and verification remain outstanding. M210 and all other P0/P1 defects remain open; destructive restore remains disabled.
