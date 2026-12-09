@@ -586,3 +586,11 @@ Milestone count is not a completion percentage. No feature is considered product
 - Updated `BackupRestoreCommitCoordinator` to attempt database compensation and receipt compensation independently, capture each compensation failure, and preserve the journal/artifacts when either recovery action fails. The original restore exception is rethrown with its stack when compensation succeeds.
 - Commit: `a526c29536757481dfb3c6c53ff90afabd47f709` on the existing M210 branch.
 - Validation remains pending: Flutter/Dart SDK is not available in the current execution environment; no Dart formatting, analyzer, unit tests, Android/iOS build, or device restore test has run. Add fault-injection coverage for (1) database adapter mutates then throws, and (2) receipt rollback throws while database rollback must still execute. M210 remains open and destructive restore remains disabled.
+
+
+### Restore cleanup error-preservation correction (2026-12-09)
+
+- Further review of BackupRestoreCommitCoordinator.commit found that its finally block deleted the temporary receipt directory without guarding cleanup errors. If restore or compensation had already failed, a second filesystem exception from this cleanup could mask the primary error and obscure the actual recovery failure.
+- Changed temporary receipt cleanup to best-effort and non-masking. If deletion fails, the temporary directory is left for conservative inspection; the durable restore journal remains authoritative. This does not claim that automatic recovery is available.
+- Source commit: a30c22c08cc3b2ecb198ee1122f7b79628e268e9.
+- Validation remains pending: no Dart format/analyzer/tests, Android/iOS builds, or device restore tests have run. Add fault-injection coverage for cleanup failure and verify that the original restore/compensation error remains observable. M210 remains open; PR #1 stays draft and unmerged; destructive restore remains disabled.
