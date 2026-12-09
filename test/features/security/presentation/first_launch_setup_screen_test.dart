@@ -130,7 +130,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Existing financial data needs recovery'), findsOneWidget);
+      expect(
+        find.text('Existing financial data needs recovery'),
+        findsOneWidget,
+      );
       expect(find.text('Welcome to My Money Manager'), findsNothing);
       expect(find.text('Create master password'), findsNothing);
       expect(await credentials.isConfigured, isFalse);
