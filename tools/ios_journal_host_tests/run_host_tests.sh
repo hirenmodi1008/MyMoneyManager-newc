@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
-ROOT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+if [[ ! -f "$ROOT_DIR/ios/Runner/AppDelegate.swift" ]]; then
+  echo "Could not resolve repository root from iOS host test runner: $ROOT_DIR" >&2
+  exit 2
+fi
 SOURCE="$ROOT_DIR/ios/Runner/AppDelegate.swift"
 JOURNAL_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/RestoreJournalWriteCoordinatorTests.swift"
 PROMOTION_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/RestoreStagedPromotionCoordinatorTests.swift"
