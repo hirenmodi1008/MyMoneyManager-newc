@@ -62,6 +62,7 @@ class _ProfileRestoreRecoveryScreenState
       _loading = true;
       _error = null;
       _reviews = const [];
+      _databaseArtifacts = const [];
       _preservedReports.clear();
       _auditIntegrityReports.clear();
       _rollbackReadinessReports.clear();
