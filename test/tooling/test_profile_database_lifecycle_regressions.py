@@ -71,6 +71,15 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
         self.assertIn("If creation fails, the user's active database is still open.", create_body)
 
 
+    def test_factory_close_all_retains_native_handle_when_close_fails(self):
+        source = (ROOT / "lib/core/database/sqlcipher_profile_database_factory.dart").read_text(encoding="utf-8")
+        close_all = source.split("Future<void> _closeAllAndWaitForOpening() async {", 1)[1].split("\n  }\n}", 1)[0]
+        self.assertIn("_openHandles.entries.toList(growable: false)", close_all)
+        self.assertNotIn("_openHandles.clear()", close_all)
+        self.assertLess(close_all.index("await handle.close()"), close_all.index("_openHandles.remove(entry.key)"))
+        self.assertIn("if (identical(_openHandles[entry.key], handle))", close_all)
+        self.assertIn("catch (error)", close_all)
+
 
 if __name__ == "__main__":
     unittest.main()
