@@ -961,3 +961,13 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Added regression tests rejecting an impossible rollback verification intent at the initial state and a skipped forward operation after database preservation, while accepting the correct preserved-receipts intent for manual review.
 - Commits: `a54a214`, `0bee1ae`, `0ecd9ea`.
 - Tests are authored only and have not been executed. Flutter format, analyzer, targeted tests, full suite and native platform tests remain required.
+
+
+### M210 follow-up: recovery error-state consistency and readiness transition validation (2026-12-10)
+
+- The journal decoder previously required an error code for rollback-required and manual-review phases, but did not reject a stale recovery error code attached to an ordinary forward phase. It also did not require the originating error code to remain present during rollback progress.
+- Tightened journal history validation so recovery error codes are accepted only in rollback/manual-review/terminal phases, and every rollback-progress phase requires its originating error code.
+- The preserved-recovery-readiness reconciler now validates each adjacent snapshot with the shared isValidSuccessor contract instead of checking only that completed-operation counts do not move backwards.
+- Added decoder regression tests for a recovery error code in the initial prepared phase and missing error code during rollback progress.
+- Source commits: 7a7ed2f, d2255ba, 2f427c9.
+- Verification limitation: these changes and tests are committed but NOT executed. Flutter format, analyzer, targeted tests, full suite, Android/iOS host tests, and device interruption tests remain outstanding. No build was started.
