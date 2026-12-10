@@ -145,18 +145,27 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
       const bool child_safe = InspectDirectoryContents(
           child_fd, depth + 1, limits, remaining, seen, error_number, calls);
       struct stat named_final {};
-      const bool final_ok = calls.stat_at(directory_fd, entry.name.c_str(),
-          &named_final, AT_SYMLINK_NOFOLLOW) == 0 &&
-          S_ISDIR(named_final.st_mode) && named_final.st_dev == opened.st_dev &&
-          named_final.st_ino == opened.st_ino;
+      int final_error = 0;
+      const int final_stat_result = calls.stat_at(
+          directory_fd, entry.name.c_str(), &named_final, AT_SYMLINK_NOFOLLOW);
+      if (final_stat_result != 0) {
+        final_error = errno != 0 ? errno : EIO;
+      } else if (!S_ISDIR(named_final.st_mode) ||
+                 named_final.st_dev != opened.st_dev ||
+                 named_final.st_ino != opened.st_ino) {
+        final_error = ESTALE;
+      }
       const int child_close_result = calls.fd_close(child_fd);
       const int child_close_error = errno;
       if (!child_safe) return false;
+      if (final_error != 0) {
+        *error_number = final_error;
+        return false;
+      }
       if (child_close_result != 0) {
         *error_number = child_close_error != 0 ? child_close_error : EIO;
         return false;
       }
-      if (!final_ok) { *error_number = ESTALE; return false; }
     } else if (S_ISREG(entry.mode)) {
       const int file_fd = calls.open_at(directory_fd, entry.name.c_str(),
           O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
@@ -236,17 +245,24 @@ inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
   bool safe = InspectDirectoryContents(root_fd, 1, limits, &remaining,
                                        &result.entries_seen, &result.error_number, calls);
   struct stat final_named {};
-  const bool root_stable = calls.stat_at(parent_fd, leaf.c_str(), &final_named,
-      AT_SYMLINK_NOFOLLOW) == 0 && S_ISDIR(final_named.st_mode) &&
-      final_named.st_dev == opened.st_dev && final_named.st_ino == opened.st_ino;
+  int root_revalidation_error = 0;
+  if (calls.stat_at(parent_fd, leaf.c_str(), &final_named,
+                    AT_SYMLINK_NOFOLLOW) != 0) {
+    root_revalidation_error = errno != 0 ? errno : EIO;
+  } else if (!S_ISDIR(final_named.st_mode) ||
+             final_named.st_dev != opened.st_dev ||
+             final_named.st_ino != opened.st_ino) {
+    root_revalidation_error = ESTALE;
+  }
   const int root_close_result = calls.fd_close(root_fd);
   const int root_close_error = errno;
-  if (root_close_result != 0) {
-    result.error_number = root_close_error != 0 ? root_close_error : EIO;
+  if (!safe) {
+    // Keep the original tree-inspection failure as the primary error.
+  } else if (root_revalidation_error != 0) {
+    result.error_number = root_revalidation_error;
     safe = false;
-  }
-  if (!root_stable) {
-    result.error_number = ESTALE;
+  } else if (root_close_result != 0) {
+    result.error_number = root_close_error != 0 ? root_close_error : EIO;
     safe = false;
   }
   result.safe = safe;
