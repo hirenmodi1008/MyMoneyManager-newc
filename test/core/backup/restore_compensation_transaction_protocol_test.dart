@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_fresh_reauthentication_gate.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_generation_authenticator.dart';
@@ -292,6 +294,66 @@ void main() {
     expect(
       CompensationTransactionJournal.decode(manual.encode()).phase,
       CompensationTransactionPhase.manualRecoveryRequired,
+    );
+  });
+
+  test('decoder rejects selected verification mixed with rollback history', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final value = Map<String, Object?>.from(initial.toJson())
+      ..['phase'] = CompensationTransactionPhase.selectedGenerationVerified.name
+      ..['completed_operations'] = [
+        CompensationTransactionOperation.preserveLiveDatabase.name,
+        CompensationTransactionOperation.preserveLiveReceipts.name,
+        CompensationTransactionOperation.installSelectedReceipts.name,
+        CompensationTransactionOperation.installSelectedDatabase.name,
+        CompensationTransactionOperation.verifySelectedGeneration.name,
+        CompensationTransactionOperation.restoreLiveReceipts.name,
+      ];
+    expect(
+      () => CompensationTransactionJournal.decode(jsonEncode(value)),
+      throwsFormatException,
+    );
+  });
+
+  test('decoder rejects rollback after all five forward operations', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final value = Map<String, Object?>.from(initial.toJson())
+      ..['phase'] = CompensationTransactionPhase.rollbackVerified.name
+      ..['last_error_code'] = 'INSTALL_FAILED'
+      ..['completed_operations'] = [
+        CompensationTransactionOperation.preserveLiveDatabase.name,
+        CompensationTransactionOperation.preserveLiveReceipts.name,
+        CompensationTransactionOperation.installSelectedReceipts.name,
+        CompensationTransactionOperation.installSelectedDatabase.name,
+        CompensationTransactionOperation.verifySelectedGeneration.name,
+        CompensationTransactionOperation.restoreLiveReceipts.name,
+        CompensationTransactionOperation.restoreLiveDatabase.name,
+        CompensationTransactionOperation.verifyRestoredLiveGeneration.name,
+      ];
+    expect(
+      () => CompensationTransactionJournal.decode(jsonEncode(value)),
+      throwsFormatException,
+    );
+  });
+
+  test('decoder rejects selected completion carrying rollback error state', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final value = Map<String, Object?>.from(initial.toJson())
+      ..['phase'] = CompensationTransactionPhase.completed.name
+      ..['last_error_code'] = 'INSTALL_FAILED'
+      ..['completed_operations'] = [
+        CompensationTransactionOperation.preserveLiveDatabase.name,
+        CompensationTransactionOperation.preserveLiveReceipts.name,
+        CompensationTransactionOperation.installSelectedReceipts.name,
+        CompensationTransactionOperation.installSelectedDatabase.name,
+        CompensationTransactionOperation.verifySelectedGeneration.name,
+      ];
+    expect(
+      () => CompensationTransactionJournal.decode(jsonEncode(value)),
+      throwsFormatException,
     );
   });
 
