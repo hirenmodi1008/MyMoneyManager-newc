@@ -21,9 +21,25 @@ static int g_fd_stat_calls = 0;
 static bool g_fail_nested_fd_stat = false;
 static bool g_replace_receipt_with_fifo = false;
 static bool g_fail_directory_close = false;
+static bool g_remove_nested_before_open = false;
+static bool g_symlink_nested_before_open = false;
+static bool g_mutate_root_snapshot = false;
+static int g_root_stream_count = 0;
+static ino_t g_root_inode = 0;
+static bool g_add_entry_between_snapshots = false;
+static bool g_remove_entry_between_snapshots = false;
 static int InjectOpenAt(int fd, const char* path, int flags) {
  if (g_fail_root_open && std::string(path) == "tree") { errno = EACCES; return -1; }
  if (g_fail_nested_open && std::string(path) == "nested") { errno = EACCES; return -1; }
+ if (g_remove_nested_before_open && std::string(path) == "nested") {
+   assert(renameat(fd, "nested", fd, "nested.gone") == 0);
+   g_remove_nested_before_open = false;
+ }
+ if (g_symlink_nested_before_open && std::string(path) == "nested") {
+   assert(renameat(fd, "nested", fd, "nested.gone") == 0);
+   assert(symlinkat("../", fd, "nested") == 0);
+   g_symlink_nested_before_open = false;
+ }
  if (g_replace_receipt_with_fifo && std::string(path) == "receipt.db") {
    assert(unlinkat(fd, path, 0) == 0);
    assert(mkfifoat(fd, path, 0600) == 0);
@@ -43,6 +59,21 @@ static int InjectStatAt(int fd, const char* path, struct stat* value, int flags)
  return ::fstatat(fd, path, value, flags);
 }
 
+static DIR* InjectDirectoryOpen(int fd) {
+ struct stat current {};
+ if (g_mutate_root_snapshot && ::fstat(fd, &current) == 0 &&
+     current.st_ino == g_root_inode && ++g_root_stream_count == 2) {
+   if (g_add_entry_between_snapshots) {
+     int created = openat(fd, "late.entry", O_CREAT|O_WRONLY|O_EXCL|O_CLOEXEC, 0600);
+     assert(created >= 0); ::close(created);
+     g_add_entry_between_snapshots = false;
+   } else if (g_remove_entry_between_snapshots) {
+     assert(unlinkat(fd, "receipt.db", 0) == 0);
+     g_remove_entry_between_snapshots = false;
+   }
+ }
+ return ::fdopendir(fd);
+}
 static dirent* InjectDirRead(DIR* stream) {
  if (g_fail_directory_read) { errno = EIO; return nullptr; }
  return ::readdir(stream);
@@ -147,6 +178,45 @@ int main() {
  assert(!replaced_nested.safe && replaced_nested.error_number == ESTALE);
  g_replace_nested_directory = false;
  std::puts("PASS: nested directory replacement detected at final revalidation");
+ Syscalls disappearance_race;
+ disappearance_race.open_at = InjectOpenAt;
+ g_remove_nested_before_open = true;
+ auto disappeared = InspectTreeAt(pfd, "tree", Limits{}, disappearance_race);
+ assert(!disappeared.safe && disappeared.error_number == ENOENT);
+ std::puts("PASS: directory disappearance between snapshot and open rejected");
+ // Restore the nested directory for the symlink substitution race.
+ assert(mkdirat(tfd, "nested", 0700) == 0);
+ Syscalls symlink_race;
+ symlink_race.open_at = InjectOpenAt;
+ g_symlink_nested_before_open = true;
+ auto substituted_link = InspectTreeAt(pfd, "tree", Limits{}, symlink_race);
+ assert(!substituted_link.safe);
+ std::puts("PASS: directory-to-symlink substitution rejected");
+ // Recreate a valid tree for before/after snapshot mutation checks.
+ assert(unlinkat(tfd, "nested", 0) == 0);
+ assert(unlinkat(tfd, "nested.gone", 0) == 0);
+ assert(mkdirat(tfd, "nested", 0700) == 0);
+ f = openat(tfd, "receipt.db", O_CREAT|O_WRONLY|O_EXCL|O_CLOEXEC, 0600);
+ if (f < 0 && errno == EEXIST) f = openat(tfd, "receipt.db", O_WRONLY|O_CLOEXEC);
+ assert(f >= 0); close(f);
+ struct stat root_stat {};
+ assert(::fstat(tfd, &root_stat) == 0);
+ g_root_inode = root_stat.st_ino;
+ Syscalls add_race;
+ add_race.dir_open = InjectDirectoryOpen;
+ g_mutate_root_snapshot = true; g_root_stream_count = 0;
+ g_add_entry_between_snapshots = true;
+ auto added = InspectTreeAt(pfd, "tree", Limits{}, add_race);
+ assert(!added.safe && added.error_number == ESTALE);
+ std::puts("PASS: insertion between directory snapshots detected");
+ assert(unlinkat(tfd, "late.entry", 0) == 0);
+ Syscalls remove_race;
+ remove_race.dir_open = InjectDirectoryOpen;
+ g_mutate_root_snapshot = true; g_root_stream_count = 0;
+ g_remove_entry_between_snapshots = true;
+ auto removed = InspectTreeAt(pfd, "tree", Limits{}, remove_race);
+ assert(!removed.safe && removed.error_number == ESTALE);
+ std::puts("PASS: removal between directory snapshots detected");
  assert(symlinkat("/etc/passwd",tfd,"escape-link")==0);
  auto link=InspectTreeAt(pfd,"tree"); assert(!link.safe && link.error_number==ELOOP);
  std::puts("PASS: symlink rejected without following target");
