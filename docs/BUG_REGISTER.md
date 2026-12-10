@@ -462,3 +462,15 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Fix authored:** Added explicit `S_ISDIR(opened.st_mode)` checks for both the generation root and each recursively opened child directory before accepting the identity comparison.
 - **Verification boundary:** Source-only change. No host test, Android NDK/JNI build, Gradle test, Flutter test, APK/iOS build or device test has been run. No mutation capability is enabled.
 - **Next:** introduce deterministic syscall-level fault/race injection around the same production-shared tree inspector, cover open/stat/snapshot/close failures and namespace substitution, then execute focused and full host suites on an approved non-Actions host.
+
+
+### BUG-024: Recursive inspector had no production-shared syscall injection seam
+
+- **Priority:** P0 Restore safety / fault-injection coverage
+- **Status:** INJECTION SEAM AND ROOT-LEVEL FAILURE CASES AUTHORED; TESTS NOT EXECUTED; NESTED RACE COVERAGE INCOMPLETE.
+- **Finding:** The recursive inspector called POSIX filesystem and directory-stream functions directly, preventing deterministic fault injection against the exact production-shared traversal logic.
+- **Fix authored:** Added a narrow `Syscalls` function table to the shared inspector. Production defaults point to POSIX implementations; tests can override open-at, no-follow stat-at, descriptor stat, directory stream open/read/close and descriptor close operations. Routed inspector filesystem operations and cleanup dispatch through this table.
+- **Tests authored:** Added deterministic root `openat` denial (EACCES) and initial root `fstatat` failure (EIO) cases. Existing structural cases remain.
+- **Important limitation:** This is only the first injection slice. Nested child open/stat failures, directory stream read failures, disappearance/replacement races, between-snapshot changes and cleanup/close fault assertions are not yet covered. Close return values are currently not treated as independent safety failures. The seam does not itself prove race resistance.
+- **Verification:** No compiler or test execution was performed. No host runner, Android NDK/JNI, Gradle, Flutter, APK/iOS or device result is claimed. No mutation capability added.
+- **Next:** complete deterministic nested-stage fault/race tests, assert descriptor cleanup on all exits, define fail-closed handling for stream/descriptor close errors, then execute focused and complete native host suites on an approved non-GitHub-Actions host.
