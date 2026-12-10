@@ -5,7 +5,7 @@
 **Active PR:** [#1](https://github.com/hirenmodi1008/MyMoneyManager/pull/1)  
 **Current milestone:** M210, Restore Compensation Platform Durability Audit  
 **Status:** IN PROGRESS. Keep PR #1 open, draft and unmerged.  
-**Last plan review:** 2026-12-09
+**Last plan review:** 2026-12-10
 
 ## 1. Purpose and authority
 
@@ -648,3 +648,54 @@ A broader scan of the 194 Python test files identified three further tests incor
 
 Source commits: `448cce3f0ef7540d474524d8ad46f7ef1d0685f5`, `b1774c74aea91e11d688e323b49a10e34909148e`, and `68986645fe32065430152e7776578f78cbcc8f39`. Recorded as BUG-018. These corrections have not yet been executed; do not infer tests pass from source inspection.
 
+
+
+## 6T. Cross-chat continuation checkpoint and current next action (2026-12-10)
+
+This section supersedes older "next action" notes above wherever they conflict. It is the resume point for every new chat. Read this checkpoint, the complete permanent master plan, and the bug register before doing more work. Do not restart the queue at BUG-001 merely because a new chat has started.
+
+### Repository and PR state checked for this checkpoint
+
+- Repository: `hirenmodi1008/MyMoneyManager`.
+- Active branch: `m210-native-fault-injection-foundation`.
+- PR #1: Open, Draft, Unmerged. Keep it that way; do not merge or close without explicit approval.
+- Source baseline inspected before this documentation-only synchronization: `7d8fcc3df05cbcf2148907d3a575a6bc71304ef4`.
+- The documentation updates themselves are separate documentation-only commits. They do not represent source fixes or test results.
+
+### Permanent CI/build platform rule
+
+- **GitHub Actions must not be used, enabled, manually dispatched, re-run, or treated as the build platform.** The user has explicitly prohibited its use because of the payment/billing constraint. Do not trigger Actions while continuing this project.
+- Use the existing Codemagic workflow as the intended hosted Flutter/Android/iOS verification route, subject to the user's available build minutes and deliberate authorization. Do not start a costly full build merely to discover a known first failure.
+- A repository documentation commit is not a test, build, or verification pass. Do not infer anything from GitHub Actions status.
+
+### Last completed source-audit/fix sequence
+
+The last recorded implementation slice is journal-prefix integrity enforcement, not the password field:
+1. Native durable journal reader requires the exact initial empty `prepared` snapshot and validates every adjacent transition.
+2. Journal append paths enforce the exact permitted successor, not just matching IDs or non-decreasing operation counts.
+3. Crash/readiness reconciliation validates complete prefix and transition history.
+4. Native exclusive journal creation rejects any non-initial first snapshot.
+5. The previously unaudited `FileCompensationTransactionJournalStore` was located; its create, append and read paths were brought under the same initial-state and successor validation rules.
+6. Regression tests were authored for prefix truncation, partial tails, duplicate/skipped/reordered records, invalid states, valid forward/rollback paths and manual-review preservation.
+
+Relevant latest source commit group is recorded in BUG-019 and the permanent master plan. These are source changes and authored tests only. **No latest Flutter/Dart test, analyzer, Android/iOS native test, APK, iOS Simulator build or device interruption pass is established.**
+
+### Current next engineering task
+
+Continue M210's primary restore-safety work from the native bridge audit:
+1. Specify one shared whole-receipts-directory transaction state machine, including lock scope, no-replace promotion, descriptor-relative/no-follow traversal, identity checks, parent-directory durability, interruption inspection and restart recovery.
+2. Implement matching Android and iOS production adapters and inject failures at every operation boundary into the exact production-shared coordinators.
+3. Verify rollback/recovery outcomes and ensure the native transaction cannot be called from production Flutter paths until all gates pass.
+4. Keep canonical database/receipt replacement, automatic rollback, profile unlock and recovery-artifact deletion disabled until the full contract is implemented and independently verified.
+
+### User-reported app defects remain open; do not lose or restart them
+
+The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 plus BUG-019. In particular, BUG-001 password erase/retype, BUG-004 profile lifecycle, BUG-006 app-wide smoke-test inventory, BUG-002 exact TrackWallet category parity, BUG-003 manual categories, BUG-005 bank accounts and BUG-007 integrated finance workflow have not been device-verified. BUG-002 exact catalogue must not be guessed; obtain real TrackWallet category screenshots/export or equivalent source evidence. Keep every previous reproduction detail and evidence status.
+
+### Verification and build gate
+
+- The verification aggregator and broad Python test discovery were source-updated; stale schema-v18 assertions were corrected in BUG-016 through BUG-018. These suites have not been executed on the current source baseline.
+- Before any full build, inspect current Codemagic workflow/build history and available user minutes; run independent static/source checks and focused diagnostics first. Collect all failures, fix them in coherent batches, then run one full approved Codemagic verification.
+- Android build must include Gradle/JUnit tests before APK creation. iOS must include Swift host tests and Simulator build. Record exact commit, toolchain, logs, artifact hashes and device status.
+- Never mark a bug CLOSED from source presence alone. Record TESTED only with the exact test command/result and DEVICE VERIFIED only with actual device evidence.
+- No M211 until M210's full requirements and release gates are complete.
