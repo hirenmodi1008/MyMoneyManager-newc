@@ -14,13 +14,26 @@ static bool g_fail_root_stat = false;
 static bool g_fail_nested_open = false;
 static bool g_fail_directory_read = false;
 static bool g_fail_descriptor_close = false;
+static bool g_replace_nested_directory = false;
+static int g_nested_stat_calls = 0;
+static bool g_replace_receipt_with_fifo = false;
 static int InjectOpenAt(int fd, const char* path, int flags) {
  if (g_fail_root_open && std::string(path) == "tree") { errno = EACCES; return -1; }
  if (g_fail_nested_open && std::string(path) == "nested") { errno = EACCES; return -1; }
+ if (g_replace_receipt_with_fifo && std::string(path) == "receipt.db") {
+   assert(unlinkat(fd, path, 0) == 0);
+   assert(mkfifoat(fd, path, 0600) == 0);
+   g_replace_receipt_with_fifo = false;
+ }
  return DefaultOpenAt(fd, path, flags);
 }
 static int InjectStatAt(int fd, const char* path, struct stat* value, int flags) {
  if (g_fail_root_stat && std::string(path) == "tree") { errno = EIO; return -1; }
+ if (g_replace_nested_directory && std::string(path) == "nested" &&
+     ++g_nested_stat_calls == 3) {
+   assert(renameat(fd, "nested", fd, "nested.old") == 0);
+   assert(mkdirat(fd, "nested", 0700) == 0);
+ }
  return ::fstatat(fd, path, value, flags);
 }
 
@@ -82,6 +95,24 @@ int main() {
  assert(!denied_close.safe && denied_close.error_number == EIO);
  g_fail_descriptor_close = false;
  std::puts("PASS: injected descriptor close failure fails closed");
+ Syscalls fifo_race;
+ fifo_race.open_at = InjectOpenAt;
+ g_replace_receipt_with_fifo = true;
+ auto swapped_fifo = InspectTreeAt(pfd, "tree", Limits{}, fifo_race);
+ assert(!swapped_fifo.safe);
+ std::puts("PASS: regular-file-to-FIFO substitution fails closed without blocking");
+ // Restore a regular receipt for the directory replacement race.
+ assert(unlinkat(tfd, "receipt.db", 0) == 0);
+ f = openat(tfd, "receipt.db", O_CREAT|O_WRONLY|O_EXCL|O_CLOEXEC, 0600);
+ assert(f >= 0); close(f);
+ Syscalls nested_race;
+ nested_race.stat_at = InjectStatAt;
+ g_replace_nested_directory = true;
+ g_nested_stat_calls = 0;
+ auto replaced_nested = InspectTreeAt(pfd, "tree", Limits{}, nested_race);
+ assert(!replaced_nested.safe && replaced_nested.error_number == ESTALE);
+ g_replace_nested_directory = false;
+ std::puts("PASS: nested directory replacement detected at final revalidation");
  assert(symlinkat("/etc/passwd",tfd,"escape-link")==0);
  auto link=InspectTreeAt(pfd,"tree"); assert(!link.safe && link.error_number==ELOOP);
  std::puts("PASS: symlink rejected without following target");
