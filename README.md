@@ -1,3 +1,5 @@
+> **GitHub Actions policy: permanently disabled for this project. Do not enable, trigger, or use GitHub Actions for builds or tests. Use Codemagic as the only intended cloud build and verification platform.**
+
 ## Current milestone: 209 (CI evidence pending)
 
 The Milestone 209 preflight reviewed the pinned Flutter 3.38.5 GitHub Actions workflow and fixed a stale project-plan guard test so it follows the active rolling five-milestone plan. Bash syntax and workflow YAML checks pass; the full Python tooling suite passes (1,055 tests, zero failures). A real hosted Actions run has **not** been triggered or observed because the archive has no Git remote metadata and no GitHub connection/repository identity is available. The workflow supports manual `workflow_dispatch`; once the project is available in a GitHub repository, its owner can run it from the Actions tab. Flutter/Dart and platform builds remain unverified. See `docs/MILESTONE_209_HOSTED_CI_PREFLIGHT.md`.
