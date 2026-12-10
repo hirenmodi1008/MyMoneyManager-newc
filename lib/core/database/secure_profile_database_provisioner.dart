@@ -21,8 +21,12 @@ class SecureProfileDatabaseProvisioner {
     await _keyStore.createWrappedKey(profileId);
     try {
       final key = await _keyStore.unwrapDatabaseKey(profileId);
-      await _databaseFactory.createEmpty(profileId, key);
-      return await _databaseFactory.open(profileId, key);
+      try {
+        await _databaseFactory.createEmpty(profileId, key);
+        return await _databaseFactory.open(profileId, key);
+      } finally {
+        key.fillRange(0, key.length, 0);
+      }
     } catch (_) {
       try {
         await _databaseFactory.delete(profileId);
@@ -35,9 +39,13 @@ class SecureProfileDatabaseProvisioner {
 
   Future<ProfileDatabaseHandle> open(ProfileId profileId) async {
     final key = await _keyStore.unwrapDatabaseKey(profileId);
-    final handle = await _databaseFactory.open(profileId, key);
-    assertProfileOwnership(requested: profileId, handle: handle);
-    return handle;
+    try {
+      final handle = await _databaseFactory.open(profileId, key);
+      assertProfileOwnership(requested: profileId, handle: handle);
+      return handle;
+    } finally {
+      key.fillRange(0, key.length, 0);
+    }
   }
 
   Future<void> delete(ProfileId profileId) async {
