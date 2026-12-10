@@ -766,3 +766,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Wired the read-only JNI C/O/S probe to inspect all three trees; result slot 21 is set true only if each present generation passes recursive inspection. No mutation, journal write, lock operation or MethodChannel exposure was added.
 - **Verification boundary:** Source and host tests authored; committed host test and runner have not been executed. A source review caught and corrected a shared-directory-offset issue in the two-pass snapshot logic before verification. No Android NDK/JNI compile, Gradle test, Flutter test, APK, iOS build or device test is claimed. Recursive inspection is structural only; it does not validate receipt file formats, hashes, database consistency or application-level semantics. Keep installation disabled until all build, race/fault-injection and platform gates pass.
 - **Next:** run the committed focused and complete native host suites using the approved non-Actions environment; fix all compile/runtime findings, then add syscall-level race/fault injection against this same production-shared inspector.
+
+
+## 6AA. Recursive inspector opened-descriptor type invariant (2026-12-10)
+
+- Source review identified that recursive directory traversal verified the named no-follow entry was a directory and matched the opened descriptor's device/inode, but did not explicitly assert the opened descriptor's own `fstat().st_mode` was a directory.
+- Hardened both generation-root and nested-child acceptance with explicit `S_ISDIR(opened.st_mode)` checks. This makes the descriptor-type invariant directly enforced rather than relying on inode identity to imply it.
+- Updated BUG-023 with the finding, source change and verification boundary.
+- **Verification:** Source change only. No host test or full native runner execution, no Android NDK/JNI or Gradle build, no Flutter test/build, no iOS build and no device validation. No mutation API or rollback path added.
+- **Next exact task:** add deterministic syscall-level fault/race injection around the production-shared recursive inspector. Cover failures from `fstatat`, `openat`, `fstat`, directory stream creation/read/close, disappearance between snapshot and open, file substitution with symlink/FIFO, nested-directory replacement, and changes between snapshots. Then run focused and full native host suites on an approved non-GitHub-Actions host. Keep M210 active and all receipt installation/mutation disabled.
