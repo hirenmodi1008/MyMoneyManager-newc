@@ -344,21 +344,29 @@ class ProfileKeyEnvelopeService {
 
   Future<List<int>> _deriveWrappingKey(String password) async {
     final encoded = await _credentialStore.readRecord();
-    if (encoded == null) throw StateError('Master password is not configured.');
-    final decoded = jsonDecode(utf8.decode(base64Url.decode(encoded)));
-    if (decoded is! Map<String, dynamic> ||
-        decoded['v'] != 1 ||
-        decoded['kdf'] != 'pbkdf2-hmac-sha256' ||
-        decoded['iterations'] != _iterations ||
-        decoded['salt'] is! String) {
-      throw StateError('Master credential record is invalid or unsupported.');
+    if (encoded == null) {
+      throw StateError('Master password is not configured.');
     }
-    final salt = base64Url.decode(decoded['salt'] as String);
-    if (salt.length != 32)
-      throw StateError('Master credential salt is invalid.');
-    final passwordBytes = utf8.encode(password);
-    final passwordSecret = SecretKey(passwordBytes);
+    List<int>? encodedBytes;
+    List<int>? salt;
+    List<int>? passwordBytes;
+    SecretKey? passwordSecret;
     try {
+      encodedBytes = base64Url.decode(encoded);
+      final decoded = jsonDecode(utf8.decode(encodedBytes));
+      if (decoded is! Map<String, dynamic> ||
+          decoded['v'] != 1 ||
+          decoded['kdf'] != 'pbkdf2-hmac-sha256' ||
+          decoded['iterations'] != _iterations ||
+          decoded['salt'] is! String) {
+        throw StateError('Master credential record is invalid or unsupported.');
+      }
+      salt = base64Url.decode(decoded['salt'] as String);
+      if (salt.length != 32) {
+        throw StateError('Master credential salt is invalid.');
+      }
+      passwordBytes = utf8.encode(password);
+      passwordSecret = SecretKey(passwordBytes);
       final base = await _pbkdf2.deriveKey(
         secretKey: passwordSecret,
         nonce: salt,
@@ -381,9 +389,14 @@ class ProfileKeyEnvelopeService {
         base.destroy();
       }
     } finally {
-      passwordSecret.destroy();
-      passwordBytes.fillRange(0, passwordBytes.length, 0);
-      salt.fillRange(0, salt.length, 0);
+      if (passwordSecret != null) passwordSecret.destroy();
+      if (passwordBytes != null) {
+        passwordBytes.fillRange(0, passwordBytes.length, 0);
+      }
+      if (salt != null) salt.fillRange(0, salt.length, 0);
+      if (encodedBytes != null) {
+        encodedBytes.fillRange(0, encodedBytes.length, 0);
+      }
     }
   }
 
