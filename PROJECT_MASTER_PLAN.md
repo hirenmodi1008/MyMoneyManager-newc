@@ -935,3 +935,12 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Added cases for accepting a valid initial-plus-intent journal, rejecting a journal with a missing leading prefix, rejecting duplicate/skipped transitions, and rejecting a partial final record.
 - Commits: `b476719`, `d341ef1`.
 - Tests have been authored but NOT executed. Confirm Flutter test binding API compatibility, formatting, and all valid forward/rollback/manual-review paths when Flutter tooling is available.
+
+### M210 follow-up: forward and rollback transition-path tests added (2026-12-10)
+
+- Added protocol tests that walk every selected-generation write-ahead intent and completion through verified completion, asserting each append is accepted.
+- Added protocol tests for the full rollback path: live database preservation, live receipts preservation, rollback request, receipts restoration, database restoration, restored-generation verification, and terminal completion.
+- Added an interrupted rollback case proving an in-flight rollback operation can be preserved as manual-review state.
+- Added crash-reconciler tests proving a missing initial prefix and a skipped transition force manual review.
+- Commits: `1de4924`, `dac13bc`.
+- These are authored regression tests only. Flutter formatting, analyzer and execution remain outstanding; no runtime result is claimed.
