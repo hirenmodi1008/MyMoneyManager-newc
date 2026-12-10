@@ -495,3 +495,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - Corrected the race fixtures so displaced directories are explicitly cleaned up with descriptor-relative unlink/rmdir operations.
 - Added the nested descriptor-stat callback used by the injected `fstat` failure case.
 - **Verification remains source-only:** these tests have not been compiled or run. The complete native host runner, Android NDK/JNI, Gradle, Flutter, iOS and device verification remain outstanding. The exact race assertions and cleanup behavior still require execution and possible correction.
+
+
+## BUG-025. Recursive receipt inspector: fdopendir failure cleanup coverage
+
+- **Status:** FIX IMPLEMENTED; regression test authored, not executed.
+- Added deterministic injection for `fdopendir()` failure with `EMFILE` in the production-shared recursive tree inspector host test.
+- The test verifies inspection fails closed with the original `EMFILE` and that both the failed stream's owned descriptor and the root descriptor are closed through the injected close function.
+- Strengthened the before/after root snapshot race fixture to identify the root by both device and inode rather than inode alone.
+- **Verification boundary:** source/test authored only. The focused C++17 test and complete native host runner have not been compiled or executed. No Android NDK/JNI, Gradle, Flutter, iOS or device test is claimed. No GitHub Actions used; no restore/mutation capability exposed.
+- **Next:** inspect the remaining early-return cleanup paths and errno preservation, then obtain an approved non-GitHub-Actions C++17 host to run the focused test and full native host suite.
