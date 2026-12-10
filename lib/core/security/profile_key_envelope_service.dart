@@ -79,8 +79,13 @@ class ProfileKeyEnvelopeService {
     final encoded = await _envelopeStore.read(profileId);
     if (encoded == null)
       throw StateError('No wrapped key exists for this profile.');
+    List<int>? encodedBytes;
+    List<int>? nonce;
+    List<int>? cipherText;
+    List<int>? mac;
     try {
-      final decoded = jsonDecode(utf8.decode(base64Url.decode(encoded)));
+      encodedBytes = base64Url.decode(encoded);
+      final decoded = jsonDecode(utf8.decode(encodedBytes));
       if (decoded is! Map<String, dynamic> ||
           decoded['v'] != _version ||
           decoded['nonce'] is! String ||
@@ -88,34 +93,38 @@ class ProfileKeyEnvelopeService {
           decoded['mac'] is! String) {
         throw const FormatException('Invalid key envelope.');
       }
-      final nonce = base64Url.decode(decoded['nonce'] as String);
-      final cipherText = base64Url.decode(decoded['ciphertext'] as String);
-      final mac = base64Url.decode(decoded['mac'] as String);
+      nonce = base64Url.decode(decoded['nonce'] as String);
+      cipherText = base64Url.decode(decoded['ciphertext'] as String);
+      mac = base64Url.decode(decoded['mac'] as String);
       if (nonce.length != 12 || cipherText.length != 32 || mac.length != 16) {
         throw const FormatException('Invalid key envelope lengths.');
       }
       final key = await _deriveWrappingKey(verifiedMasterPassword);
       final wrappingSecret = SecretKey(key);
+      List<int>? clear;
       try {
-        final clear = await _aead.decrypt(
+        clear = await _aead.decrypt(
           SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
           secretKey: wrappingSecret,
           aad: _aad(profileId),
         );
         if (clear.length != 32) {
-          clear.fillRange(0, clear.length, 0);
           throw const FormatException('Invalid database key length.');
         }
         // Return an owned mutable buffer so the caller can zeroize it.
-        // The cryptography backend's decrypted buffer is cleared separately.
-        final result = List<int>.from(clear);
-        clear.fillRange(0, clear.length, 0);
-        return result;
+        return List<int>.from(clear);
       } finally {
+        clear?.fillRange(0, clear.length, 0);
         wrappingSecret.destroy();
         key.fillRange(0, key.length, 0);
       }
-    } on SecretBoxAuthenticationError {
+    } finally {
+      encodedBytes?.fillRange(0, encodedBytes.length, 0);
+      nonce?.fillRange(0, nonce.length, 0);
+      cipherText?.fillRange(0, cipherText.length, 0);
+      mac?.fillRange(0, mac.length, 0);
+    }
+    // unreachable
       throw StateError(
           'Master password is incorrect or the key envelope was modified.');
     } on FormatException {
