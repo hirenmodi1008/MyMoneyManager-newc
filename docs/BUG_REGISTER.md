@@ -597,3 +597,14 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - Added a regression case for tree `readdir()` EIO plus root descriptor-close EBUSY. Updated final-root injected `fstatat()` failure to expect its actual EIO result.
 - **Verification boundary:** source/test/docs only. No C++ compile or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
 - **Next:** continue auditing cleanup and error precedence, then run focused and full native host tests on an approved non-Actions C++17 host.
+
+
+## BUG-035. Build #30 verification failures and source-level follow-up
+
+- **Priority:** P0 M210 verification gate.
+- **Status:** FOUR TARGETED SOURCE FIXES COMMITTED AFTER BUILD #30; NOT RETESTED. REMAINING PYTHON FAILURES OPEN.
+- **Evidence:** User-provided Codemagic screenshot identifies build index #30, ID `6b1ae6d6dbc5e115447847fa`, branch `m210-native-fault-injection-foundation`, commit `08afd31`, status failed. Its downloaded log shows the recursive receipt-tree host test aborted at `g_directory_close_calls == 1` (test line 201). The read-failure test supplied a `readdir` override but did not supply the injected `closedir` callback, so the expected injected close count could not be observed.
+- **Committed follow-up:** Added `read_failure.dir_close = InjectDirectoryClose` (commit `2594bdb381a91c4832ee0230afb278bc1788a18e`). Added the required `onUnlocked: () {}` callback to the first-launch widget test (commit `2a65e09bc284a85f724a0669027c0419df14ac8b`) and widget smoke test (commit `746579c2ca2c6d0ed2b2cfbfb821e2888e29a858`). Also removed the duplicated appended tail from `sqlcipher_profile_database_factory.dart` (commit `b3a61a5b33b4d1cf37ed079ed4a3b5b9e40d988b`); the resulting file retains the first complete factory implementation and removes the duplicate malformed continuation.
+- **Other Build #30 evidence:** Python tooling suite reported 1,086 tests, 71 failures and 14 errors. The log also reported Dart format changed 27 files, Flutter analyzer reported 1,003 issues including fatal errors, and Flutter tests reported 29 failures. These are Build #30 results for commit `08afd31`, not results for the current branch head. No blanket test-fix or pass is claimed.
+- **Verification boundary:** All four follow-up commits are source-reviewed only. No C++ test, Python suite, Dart formatter/analyzer/widget test, Android Gradle/APK, iOS build or device test has been rerun on the current head. GitHub Actions were not used. No new Codemagic build has been started by this work.
+- **Next:** Re-run the focused recursive inspector host test and the full native host runner on the current head using an approved non-Actions environment. Then triage Python errors/failures by confirming each current source contract before changing tests or production code. Do not weaken assertions or treat source presence as verification.
