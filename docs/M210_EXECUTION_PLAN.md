@@ -755,3 +755,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added the focused test to `tools/native_inspector_host_tests/run_host_tests.sh`.
 - **Verification:** A standalone temporary C++17 host smoke harness compiled the extracted helper logic with `-Wall -Wextra -Werror`; all three focused groups passed: entry classification, observation/identity change detection, and opened-descriptor/named-edge revalidation. This was not execution of the committed repository test file or complete host runner. No JNI compile, Android Gradle test, Flutter test, APK build or device test has been executed. Recursive receipt-tree inspection remains unimplemented and full-tree-safe evidence remains false. No mutation capability was added.
 - **Next:** review helper integration for Android/Bionic compatibility, execute the focused host test when a local C++17 toolchain is available, then extend the same descriptor-relative no-follow pattern to recursive tree enumeration with explicit depth/entry limits and race revalidation.
+
+ 
+## 6Z. Bounded recursive no-follow receipt-tree inspection (2026-12-10)
+
+- Added a JNI-independent POSIX tree inspector. It opens the generation root and every child directory/file relative to an already-open parent descriptor with `O_NOFOLLOW`, verifies opened descriptors against no-follow named-entry identities, and revalidates parent directory snapshots after processing descendants.
+- Regular files and directories are accepted. Symlinks, sockets, FIFOs, devices and other special entries fail closed. Missing C/O/S generations remain representable for crash-state classification.
+- Added explicit maximum recursion depth (32) and observed-entry budget (100,000). Exceeding a limit fails closed. Directory snapshots are sorted and compared before/after recursion to detect insertions, removals and identity/mode substitutions.
+- Added host integration cases for nested regular files/directories, symlink rejection, special-file rejection, entry-budget exhaustion and missing generation.
+- Wired the read-only JNI C/O/S probe to inspect all three trees; result slot 21 is set true only if each present generation passes recursive inspection. No mutation, journal write, lock operation or MethodChannel exposure was added.
+- **Verification boundary:** Source and host tests authored; committed host test and runner have not been executed. No Android NDK/JNI compile, Gradle test, Flutter test, APK, iOS build or device test is claimed. Recursive inspection is structural only; it does not validate receipt file formats, hashes, database consistency or application-level semantics. Keep installation disabled until all build, race/fault-injection and platform gates pass.
+- **Next:** run the committed focused and complete native host suites using the approved non-Actions environment; fix all compile/runtime findings, then add syscall-level race/fault injection against this same production-shared inspector.
