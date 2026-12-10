@@ -100,3 +100,18 @@ Implement a private JNI adapter that:
 7. returns a structured result telling Kotlin whether to release or retain its held lock.
 
 Do not register an installation MethodChannel method. Keep all Dart installation and rollback capability flags false until host tests, Android NDK build, Bionic API-range tests and device fault-injection tests pass.
+
+
+## 9. Read-only JNI entry inspection slice (authored, not built)
+
+Added a private JNI entry inspection method in `restore_fs_inspector.cpp` and a private, unused Kotlin wrapper in `MainActivity.kt`. It is not registered on Flutter MethodChannel and cannot mutate files or directories.
+
+The probe derives only fixed roots from `filesDir` and `noBackupFilesDir`, then opens:
+- `filesDir/private_receipts`;
+- `noBackupFilesDir/restore_staging`.
+
+It validates the profile UUIDv4 and generated leaf names, inspects C/O/S with `fstatat(AT_SYMLINK_NOFOLLOW)`, opens directory entries with `openat(O_NOFOLLOW)`, compares opened and named device/inode identity, records missing/directory/other/symlink/unknown kinds, compares the two parent `st_dev` values, and revalidates parent namespace edges and C/O/S entries across repeated observations.
+
+The returned 22-slot evidence layout is documented beside the Kotlin declaration. Crucially, slot 21 `fullTreeSafe` is always false because recursive receipt-tree inspection is not implemented in this slice. This probe therefore cannot satisfy the C++ coordinator's `all_tree_entries_safe` gate and cannot authorize installation. It is only a read-only directory-entry and parent-identity observation.
+
+No MethodChannel method, rename, journal append, cleanup, rollback, or profile unlock was added. JNI/Kotlin compilation and Android device execution have not been performed.
