@@ -140,12 +140,12 @@ class ProfileDatabaseSessionController {
       final transientKey = List<int>.from(unwrapped);
       try {
         final handle = await _databaseFactory.open(profileId, transientKey);
-      assertProfileOwnership(requested: profileId, handle: handle);
-      if (_closing || generation != _lifecycleGeneration) {
-        await handle.close();
-        throw StateError(
-            'Database session was locked while opening a profile.');
-      }
+        assertProfileOwnership(requested: profileId, handle: handle);
+        if (_closing || generation != _lifecycleGeneration) {
+          await handle.close();
+          throw StateError(
+              'Database session was locked while opening a profile.');
+        }
         _handles[profileId.value] = handle;
         _activeProfileId = profileId;
         return handle;
