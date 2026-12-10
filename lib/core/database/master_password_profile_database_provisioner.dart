@@ -61,6 +61,10 @@ class MasterPasswordProfileDatabaseProvisioner {
       }
       if (envelopeCreated) await _envelopes.delete(profileId);
       rethrow;
+    } finally {
+      // The provisioner owns this transient key buffer. Clear it on success,
+      // open failure, and cleanup failure after all factory calls complete.
+      databaseKey.fillRange(0, databaseKey.length, 0);
     }
   }
 
@@ -75,9 +79,14 @@ class MasterPasswordProfileDatabaseProvisioner {
       profileId: profileId,
       verifiedMasterPassword: masterPassword,
     );
-    final handle = await _databaseFactory.open(profileId, key);
-    assertProfileOwnership(requested: profileId, handle: handle);
-    return handle;
+    try {
+      final handle = await _databaseFactory.open(profileId, key);
+      assertProfileOwnership(requested: profileId, handle: handle);
+      return handle;
+    } finally {
+      // The unwrapped raw key is no longer needed once the factory call ends.
+      key.fillRange(0, key.length, 0);
+    }
   }
 
   /// Whether a wrapped key remains for a profile after a failed create.
