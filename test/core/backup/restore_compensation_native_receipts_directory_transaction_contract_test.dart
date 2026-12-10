@@ -2,6 +2,55 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_native_receipts_directory_transaction_contract.dart';
 
 void main() {
+  const missing = NativeReceiptsDirectoryEntryEvidence(
+    kind: NativeReceiptsDirectoryEntryKind.missing,
+    device: null,
+    inode: null,
+  );
+
+  const canonicalOld = NativeReceiptsDirectoryEntryEvidence(
+    kind: NativeReceiptsDirectoryEntryKind.directory,
+    device: 7,
+    inode: 101,
+  );
+
+  const selectedNew = NativeReceiptsDirectoryEntryEvidence(
+    kind: NativeReceiptsDirectoryEntryKind.directory,
+    device: 7,
+    inode: 202,
+  );
+
+  const preservedOld = NativeReceiptsDirectoryEntryEvidence(
+    kind: NativeReceiptsDirectoryEntryKind.directory,
+    device: 7,
+    inode: 101,
+  );
+
+  NativeReceiptsDirectoryTransactionInspection inspection({
+    required NativeReceiptsDirectoryEntryEvidence canonical,
+    required NativeReceiptsDirectoryEntryEvidence original,
+    required NativeReceiptsDirectoryEntryEvidence selected,
+    bool sameFilesystem = true,
+    bool descriptorRelative = true,
+    bool descriptorsRevalidated = true,
+    NativeReceiptsDirectoryTransactionFailure? detailCode,
+    int canonicalParentDevice = 7,
+    int stagingParentDevice = 7,
+  }) =>
+      NativeReceiptsDirectoryTransactionInspection(
+        canonical: canonical,
+        original: original,
+        selected: selected,
+        canonicalParentDevice: canonicalParentDevice,
+        canonicalParentInode: 11,
+        stagingParentDevice: stagingParentDevice,
+        stagingParentInode: 22,
+        sameFilesystem: sameFilesystem,
+        descriptorRelativeNoFollowInspection: descriptorRelative,
+        allDescriptorsRevalidated: descriptorsRevalidated,
+        detailCode: detailCode,
+      );
+
   group('NativeReceiptsDirectoryTransactionBinding', () {
     test('accepts opaque generated names and no caller paths', () {
       const binding = NativeReceiptsDirectoryTransactionBinding(
@@ -35,34 +84,131 @@ void main() {
   });
 
   group('NativeReceiptsDirectoryTransactionInspection', () {
-    test('unsafe states never permit retry, delete, or overwrite', () {
-      const inspection = NativeReceiptsDirectoryTransactionInspection(
-        state: NativeReceiptsDirectoryTransactionState.unsafeOrUnknown,
-        originalEntryKind: NativeReceiptsDirectoryEntryKind.unknown,
-        selectedEntryKind: NativeReceiptsDirectoryEntryKind.unknown,
-        sameFilesystem: false,
-        descriptorRelativeNoFollowInspection: false,
-        detailCode: NativeReceiptsDirectoryTransactionFailure.stateUnavailable,
+    test('initial C/O/S layout is the only safe preflight candidate', () {
+      final result = inspection(
+        canonical: canonicalOld,
+        original: missing,
+        selected: selectedNew,
       );
 
-      expect(inspection.isReadOnly, isTrue);
-      expect(inspection.mayRetryAutomatically, isFalse);
-      expect(inspection.mayDeleteAutomatically, isFalse);
-      expect(inspection.mayOverwriteAutomatically, isFalse);
-      expect(inspection.isSafeToProceed, isFalse);
+      expect(result.state, NativeReceiptsDirectoryTransactionState.initialReady);
+      expect(result.hasCompleteIdentityEvidence, isTrue);
+      expect(result.isSafeToProceed, isTrue);
+      expect(result.isReadOnly, isTrue);
+      expect(result.mayRetryAutomatically, isFalse);
+      expect(result.mayDeleteAutomatically, isFalse);
+      expect(result.mayOverwriteAutomatically, isFalse);
+      expect(result.mayRollbackAutomatically, isFalse);
     });
 
-    test('only a verified original-only same-filesystem state is eligible', () {
-      const inspection = NativeReceiptsDirectoryTransactionInspection(
-        state: NativeReceiptsDirectoryTransactionState.originalOnly,
-        originalEntryKind: NativeReceiptsDirectoryEntryKind.directory,
-        selectedEntryKind: NativeReceiptsDirectoryEntryKind.directory,
-        sameFilesystem: true,
-        descriptorRelativeNoFollowInspection: true,
-        detailCode: null,
+    test('post-preserve layout is identified without granting execution', () {
+      final result = inspection(
+        canonical: missing,
+        original: preservedOld,
+        selected: selectedNew,
       );
 
-      expect(inspection.isSafeToProceed, isTrue);
+      expect(
+        result.state,
+        NativeReceiptsDirectoryTransactionState.originalPreserved,
+      );
+      expect(result.isSafeToProceed, isFalse);
+    });
+
+    test('post-promotion layout is identified without granting execution', () {
+      final result = inspection(
+        canonical: selectedNew,
+        original: preservedOld,
+        selected: missing,
+      );
+
+      expect(
+        result.state,
+        NativeReceiptsDirectoryTransactionState.selectedInstalled,
+      );
+      expect(result.isSafeToProceed, isFalse);
+    });
+
+    test('unknown and unsafe three-entry layouts never grant permission', () {
+      final result = inspection(
+        canonical: missing,
+        original: missing,
+        selected: selectedNew,
+      );
+
+      expect(result.state, NativeReceiptsDirectoryTransactionState.unsafeOrUnknown);
+      expect(result.isSafeToProceed, isFalse);
+    });
+
+    test('symlink or special entries are never classified as valid states', () {
+      const linked = NativeReceiptsDirectoryEntryEvidence(
+        kind: NativeReceiptsDirectoryEntryKind.symbolicLink,
+        device: 7,
+        inode: 303,
+      );
+      final result = inspection(
+        canonical: canonicalOld,
+        original: missing,
+        selected: linked,
+      );
+
+      expect(result.state, NativeReceiptsDirectoryTransactionState.unsafeOrUnknown);
+      expect(result.isSafeToProceed, isFalse);
+    });
+
+    test('cross-filesystem or unpinned inspections fail closed', () {
+      final crossFilesystem = inspection(
+        canonical: canonicalOld,
+        original: missing,
+        selected: selectedNew,
+        sameFilesystem: false,
+        stagingParentDevice: 8,
+      );
+      final unpinned = inspection(
+        canonical: canonicalOld,
+        original: missing,
+        selected: selectedNew,
+        descriptorRelative: false,
+      );
+
+      expect(crossFilesystem.state, NativeReceiptsDirectoryTransactionState.unsafeOrUnknown);
+      expect(unpinned.state, NativeReceiptsDirectoryTransactionState.unsafeOrUnknown);
+      expect(crossFilesystem.isSafeToProceed, isFalse);
+      expect(unpinned.isSafeToProceed, isFalse);
+    });
+
+    test('missing identity evidence and aliased directories fail closed', () {
+      const noIdentity = NativeReceiptsDirectoryEntryEvidence(
+        kind: NativeReceiptsDirectoryEntryKind.directory,
+        device: null,
+        inode: null,
+      );
+      final incomplete = inspection(
+        canonical: noIdentity,
+        original: missing,
+        selected: selectedNew,
+      );
+      final aliased = inspection(
+        canonical: canonicalOld,
+        original: missing,
+        selected: canonicalOld,
+      );
+
+      expect(incomplete.state, NativeReceiptsDirectoryTransactionState.unsafeOrUnknown);
+      expect(aliased.state, NativeReceiptsDirectoryTransactionState.unsafeOrUnknown);
+    });
+
+    test('unsupported descriptor-relative backend is unavailable', () {
+      final result = inspection(
+        canonical: canonicalOld,
+        original: missing,
+        selected: selectedNew,
+        detailCode: NativeReceiptsDirectoryTransactionFailure
+            .descriptorRelativeOperationUnavailable,
+      );
+
+      expect(result.state, NativeReceiptsDirectoryTransactionState.unavailable);
+      expect(result.isSafeToProceed, isFalse);
     });
   });
 
@@ -75,6 +221,7 @@ void main() {
     expect(contract.requiresAtomicNoReplaceDirectoryRename, isTrue);
     expect(contract.requiresSameFilesystem, isTrue);
     expect(contract.requiresFsyncOfEveryAffectedParentAfterEachRename, isTrue);
+    expect(contract.requiresCanonicalOriginalSelectedEntries, isTrue);
     expect(contract.nativeAdapterImplemented, isFalse);
     expect(contract.androidVerified, isFalse);
     expect(contract.iosVerified, isFalse);
