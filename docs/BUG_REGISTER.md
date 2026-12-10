@@ -434,9 +434,9 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 ### BUG-021: C/O/S entry classification and identity checks were embedded in JNI
 
 - **Priority:** P0 Restore safety / native inspection correctness
-- **Status:** SHARED HELPER EXTRACTED; HOST REGRESSION TEST AUTHORED, NOT EXECUTED.
+- **Status:** SHARED HELPER EXTRACTED; STANDALONE C++17 HELPER SMOKE CHECK PASSED; COMMITTED REPOSITORY TEST/RUNNER NOT EXECUTED.
 - **Finding:** The read-only Android JNI probe contained entry-kind classification and opened-directory identity comparison inline. This made safety predicates difficult to exercise independently of Android/JNI compilation.
 - **Fix authored:** Added `restore_receipts_entry_inspection_core.h` with shared POSIX classification for missing, directory, symlink and other entries; stable observation comparison; opened-directory versus no-follow named-entry identity matching; and pinned directory identity matching. Refactored the JNI entry reader to use the shared classifier and opened-directory identity predicate.
 - **Regression coverage authored:** entry-kind classification; missing representation; changed inode; changed mode; repeated stable observation; opened descriptor mismatch; named-edge mismatch; and non-directory rejection. Added the focused test to the native host runner.
-- **Verification boundary:** Source authored and integrated only. Host test not executed. JNI/Kotlin compilation, Android build, Flutter tests and device validation not performed. This does not implement recursive tree safety. `fullTreeSafe` remains false and all mutation paths remain unavailable.
+- **Verification boundary:** A temporary standalone C++17 harness compiled the extracted helper logic with `-Wall -Wextra -Werror`; three focused groups passed. The committed repository test file and complete host runner have not been executed. JNI/Kotlin compilation, Android build, Flutter tests and device validation not performed. This does not implement recursive tree safety. `fullTreeSafe` remains false and all mutation paths remain unavailable.
 - **Next:** verify helper/JNI integration with the actual Android NDK/Bionic toolchain, run focused and complete host suites, then implement bounded recursive no-follow receipts-tree inspection with cycle/race handling and host fault injection.
