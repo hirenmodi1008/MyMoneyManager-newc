@@ -33,22 +33,38 @@ class MasterCredentialService {
       throw StateError('A master password is already configured.');
     }
     final salt = List<int>.generate(_saltLength, (_) => _random.nextInt(256));
-    final verifier = await _derive(password, salt);
-    final record = <String, Object>{
-      'v': _version,
-      'kdf': 'pbkdf2-hmac-sha256',
-      'iterations': 310000,
-      'salt': base64UrlEncode(salt),
-      'verifier': base64UrlEncode(verifier),
-    };
-    await _store.writeRecord(base64UrlEncode(utf8.encode(jsonEncode(record))));
+    List<int>? verifier;
+    try {
+      verifier = await _derive(password, salt);
+      final record = <String, Object>{
+        'v': _version,
+        'kdf': 'pbkdf2-hmac-sha256',
+        'iterations': 310000,
+        'salt': base64UrlEncode(salt),
+        'verifier': base64UrlEncode(verifier),
+      };
+      await _store.writeRecord(
+        base64UrlEncode(utf8.encode(jsonEncode(record))),
+      );
+    } finally {
+      salt.fillRange(0, salt.length, 0);
+      verifier?.fillRange(0, verifier.length, 0);
+    }
   }
 
   Future<bool> verify(String password) async {
     final encoded = await _store.readRecord();
     if (encoded == null) return false;
+    List<int>? recordBytes;
+    List<int>? salt;
+    List<int>? expected;
+    List<int>? actual;
     try {
-      final decoded = jsonDecode(utf8.decode(base64Url.decode(encoded)));
+      recordBytes = base64Url.decode(encoded);
+      final decodedText = utf8.decode(recordBytes);
+      recordBytes.fillRange(0, recordBytes.length, 0);
+      recordBytes = null;
+      final decoded = jsonDecode(decodedText);
       if (decoded is! Map<String, dynamic> ||
           decoded['v'] != _version ||
           decoded['kdf'] != 'pbkdf2-hmac-sha256' ||
@@ -57,26 +73,42 @@ class MasterCredentialService {
           decoded['verifier'] is! String) {
         return false;
       }
-      final salt = base64Url.decode(decoded['salt'] as String);
-      final expected = base64Url.decode(decoded['verifier'] as String);
+      salt = base64Url.decode(decoded['salt'] as String);
+      expected = base64Url.decode(decoded['verifier'] as String);
       if (salt.length != _saltLength || expected.length != _derivedLength) {
         return false;
       }
-      final actual = await _derive(password, salt);
+      actual = await _derive(password, salt);
       return _constantTimeEquals(actual, expected);
     } catch (_) {
       return false;
+    } finally {
+      recordBytes?.fillRange(0, recordBytes.length, 0);
+      salt?.fillRange(0, salt.length, 0);
+      expected?.fillRange(0, expected.length, 0);
+      actual?.fillRange(0, actual.length, 0);
     }
   }
 
   Future<void> removeCredential() => _store.deleteRecord();
 
   Future<List<int>> _derive(String password, List<int> salt) async {
-    final key = await _derivation.deriveKey(
-      secretKey: SecretKey(utf8.encode(password)),
-      nonce: salt,
-    );
-    return key.extractBytes();
+    final passwordBytes = utf8.encode(password);
+    final passwordKey = SecretKey(passwordBytes);
+    try {
+      final derived = await _derivation.deriveKey(
+        secretKey: passwordKey,
+        nonce: salt,
+      );
+      try {
+        return List<int>.from(await derived.extractBytes());
+      } finally {
+        derived.destroy();
+      }
+    } finally {
+      passwordKey.destroy();
+      passwordBytes.fillRange(0, passwordBytes.length, 0);
+    }
   }
 
   void _validatePassword(String password) {
