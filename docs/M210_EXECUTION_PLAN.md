@@ -710,3 +710,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Existing native profile locks can be retained across method calls, but no production coordinator currently owns/enforces the complete lock-held directory transaction.
 - No source implementation or tests were changed in this pass. No Flutter, Kotlin, C++, Swift, Android/iOS build, Codemagic or device tests were run.
 - **Next exact task:** update the typed Dart inspection contract and its tests to represent C/O/S with identities and explicit crash states; keep it read-only and keep every execution capability false. Then implement and test the platform adapters independently.
+
+
+## 6V. BUG-020 read-only C/O/S inspection contract update (2026-12-10)
+
+- Expanded `NativeReceiptsDirectoryTransactionInspection` from a two-entry shape to explicit canonical (C), original-preserved (O), and selected-staged (S) evidence.
+- Added entry kind plus device/inode identity for each entry; canonical/staging parent device/inode identity; same-filesystem proof; descriptor-relative no-follow status; and full descriptor revalidation evidence.
+- Added physical layout classification for initial-ready, original-preserved, selected-installed, unsafe/unknown and unavailable. Only a fully evidenced initial-ready layout can be considered a preflight candidate. Inspection remains read-only and grants no retry, overwrite, rollback or deletion permission.
+- Added regression cases for initial, post-preserve, post-promote, missing/unsafe entry, symlink, cross-filesystem, unpinned descriptor, missing identity, aliased directories and unavailable backend.
+- Commits: contract `32a433e`, tests `ee7ab7e`, unavailable-state correction `8fd3144`.
+- **Verification:** Tests have NOT been executed. No Flutter format/analyzer, native adapter, Android/iOS build, Codemagic or device test is claimed. All execution capability flags remain false.
+- **Next exact task:** implement the Android production-shared directory transaction coordinator and JNI adapter using the existing C++ descriptor-relative traversal primitives, with injected operation failures and host tests. Keep the Flutter/native method channel unexposed to installation execution until both Android and iOS implementations independently pass.
