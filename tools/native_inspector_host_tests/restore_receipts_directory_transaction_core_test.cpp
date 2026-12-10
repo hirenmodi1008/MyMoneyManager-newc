@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "restore_receipts_directory_transaction_core.h"
+#include "../../android/app/src/main/cpp/restore_receipts_directory_transaction_core.h"
 
 using namespace money_manager_receipts_transaction;
 
