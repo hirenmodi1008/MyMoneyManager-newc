@@ -881,3 +881,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Updated both branches to capture the primary stat error before cleanup; added nested `fstat()` EIO plus descriptor-close EBUSY injection and asserted the primary EIO is retained.
 - **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and restore mutation remains disabled.
 - **Next exact task:** continue reviewing every cleanup path for errno preservation and execute focused/full native host suites on an approved non-Actions C++17 host.
+
+
+## 6AN. Final revalidation and root-close errno precedence (2026-12-10)
+
+- Corrected root finalization so a recursive inspection failure remains primary if root descriptor cleanup also fails.
+- Final root and nested-directory named-entry revalidation now preserve the actual `fstatat()` errno; identity/type mismatches remain `ESTALE`.
+- Added tree-read EIO plus root-close EBUSY regression coverage and corrected the final-root stat-failure expectation to EIO.
+- **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and restore mutation remains disabled.
+- **Next exact task:** finish the source audit and run focused/full native host tests on an approved non-Actions C++17 host.
