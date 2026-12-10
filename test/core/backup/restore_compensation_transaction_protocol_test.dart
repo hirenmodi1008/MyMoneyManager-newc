@@ -297,6 +297,43 @@ void main() {
     );
   });
 
+  test('decoder rejects impossible manual-review in-flight operation', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final value = Map<String, Object?>.from(initial.toJson())
+      ..['phase'] = CompensationTransactionPhase.manualRecoveryRequired.name
+      ..['last_error_code'] = 'INTERRUPTED'
+      ..['in_flight_operation'] =
+          CompensationTransactionOperation.verifyRestoredLiveGeneration.name;
+    expect(
+      () => CompensationTransactionJournal.decode(jsonEncode(value)),
+      throwsFormatException,
+    );
+  });
+
+  test('manual review accepts only the exact next forward operation', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final dbPreserved = initial
+        .begin(CompensationTransactionOperation.preserveLiveDatabase)
+        .completeInFlight();
+    final valid = dbPreserved.markManualRecoveryRequired('INTERRUPTED');
+    expect(
+      CompensationTransactionJournal.decode(valid.encode()).inFlightOperation,
+      isNull,
+    );
+
+    final value = Map<String, Object?>.from(dbPreserved.toJson())
+      ..['phase'] = CompensationTransactionPhase.manualRecoveryRequired.name
+      ..['last_error_code'] = 'INTERRUPTED'
+      ..['in_flight_operation'] =
+          CompensationTransactionOperation.installSelectedReceipts.name;
+    expect(
+      () => CompensationTransactionJournal.decode(jsonEncode(value)),
+      throwsFormatException,
+    );
+  });
+
   test('decoder rejects selected verification mixed with rollback history', () {
     final initial =
         RestoreCompensationTransactionProtocol().prepare(authorization());
