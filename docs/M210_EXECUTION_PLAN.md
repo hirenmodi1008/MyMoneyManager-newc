@@ -856,3 +856,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added final root named-entry revalidation failure injection; asserted fail-closed `ESTALE` and exactly one root-descriptor close.
 - **Verification:** source/test/docs only. No C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and receipt mutation remains disabled.
 - **Next exact task:** review all inspector errno/cleanup paths for error-precedence issues, then execute focused and full native host suites in an approved non-Actions C++17 environment.
+
+
+## 6AK. Snapshot primary-error preservation under cleanup failure (2026-12-10)
+
+- Added combined `readdir()` EIO and `closedir()` EIO injection; asserted the original read error remains primary and the stream close is attempted once.
+- Added combined second-snapshot `fstatat()` EIO and `closedir()` EIO injection; asserted the stat error remains primary and stream/root descriptor cleanup is attempted.
+- **Verification:** source/test/docs only. No C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused; restore mutation remains disabled.
+- **Next exact task:** finish the inspector source audit, then run focused and full native host tests on an approved non-Actions C++17 host.
