@@ -194,6 +194,7 @@ int main() {
  std::puts("PASS: nested fstat error remains primary when descriptor close fails");
  Syscalls read_failure;
  read_failure.dir_read = InjectDirRead;
+ read_failure.dir_close = InjectDirectoryClose;
  g_fail_directory_read = true;
  g_directory_close_calls = 0;
  auto denied_read = InspectTreeAt(pfd, "tree", Limits{}, read_failure);
