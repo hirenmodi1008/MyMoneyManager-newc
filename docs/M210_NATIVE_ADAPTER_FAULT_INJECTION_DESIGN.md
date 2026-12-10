@@ -101,3 +101,17 @@ Required iOS failure cases:
 ## Completion rule
 
 Do not mark M210 complete or enable any destructive restore capability until every applicable gate above has independently passed with recorded evidence.
+
+## M210 whole-directory transaction design review (2026-12-10)
+
+Added the companion state-machine specification at `docs/M210_RECEIPTS_DIRECTORY_TRANSACTION_STATE_MACHINE.md`. It defines three distinct directory roles: canonical destination (C), preserved original generation (O), and selected staged generation (S). The forward sequence is write-ahead journal intent, C→O no-replace directory rename, affected-parent fsync and identity verification, then S→C no-replace directory rename, affected-parent fsync and identity verification, followed by final tree verification and durable terminal journal state. Rollback is explicitly a separate journaled state machine, not an exception-handler shortcut.
+
+Important contract gap found during this review: the current Dart inspection result models only original and selected entries, while the actual transaction has three relevant directory entries (C/O/S). Before implementation, the inspection contract and crash-state classifier must expose all three kinds and identities; otherwise it cannot distinguish all interruption points without inference.
+
+Source audit also confirmed:
+- Android's C++ core already has reusable multi-component descriptor-relative traversal and dual-parent filesystem-device comparison helpers, but the JNI surface remains read-only and does not implement a directory transaction.
+- Android and iOS receipt-tree sync still enumerate by path before no-follow opens.
+- Existing profile-lock bridge methods can hold a lock across method calls, but no production coordinator enforces the full lock-held sequence.
+- Android and iOS have file-level promotion only; neither has a whole-directory no-replace transaction adapter.
+
+No native source or test files were changed in this design pass. No test/build/device result is claimed. The companion specification grants no execution authority; all installation, rollback, unlock and cleanup gates remain false.
