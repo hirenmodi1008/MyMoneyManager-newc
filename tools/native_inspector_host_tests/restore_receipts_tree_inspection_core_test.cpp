@@ -16,6 +16,9 @@ static bool g_fail_directory_read = false;
 static bool g_fail_descriptor_close = false;
 static bool g_replace_nested_directory = false;
 static int g_nested_stat_calls = 0;
+static bool g_fail_nested_stat = false;
+static int g_fd_stat_calls = 0;
+static bool g_fail_nested_fd_stat = false;
 static bool g_replace_receipt_with_fifo = false;
 static bool g_fail_directory_close = false;
 static int InjectOpenAt(int fd, const char* path, int flags) {
@@ -30,6 +33,8 @@ static int InjectOpenAt(int fd, const char* path, int flags) {
 }
 static int InjectStatAt(int fd, const char* path, struct stat* value, int flags) {
  if (g_fail_root_stat && std::string(path) == "tree") { errno = EIO; return -1; }
+ if (g_fail_nested_stat && std::string(path) == "nested" &&
+     ++g_nested_stat_calls == 2) { errno = EIO; return -1; }
  if (g_replace_nested_directory && std::string(path) == "nested" &&
      ++g_nested_stat_calls == 3) {
    assert(renameat(fd, "nested", fd, "nested.old") == 0);
@@ -87,6 +92,22 @@ int main() {
  assert(!denied_nested.safe && denied_nested.error_number == EACCES);
  g_fail_nested_open = false;
  std::puts("PASS: injected nested directory openat failure fails closed");
+ Syscalls nested_stat_failure;
+ nested_stat_failure.stat_at = InjectStatAt;
+ g_fail_nested_stat = true;
+ g_nested_stat_calls = 0;
+ auto denied_nested_stat = InspectTreeAt(pfd, "tree", Limits{}, nested_stat_failure);
+ assert(!denied_nested_stat.safe && denied_nested_stat.error_number == EIO);
+ g_fail_nested_stat = false;
+ std::puts("PASS: injected nested fstatat failure fails closed");
+ Syscalls descriptor_stat_failure;
+ descriptor_stat_failure.stat_fd = InjectStatFd;
+ g_fail_nested_fd_stat = true;
+ g_fd_stat_calls = 0;
+ auto denied_descriptor_stat = InspectTreeAt(pfd, "tree", Limits{}, descriptor_stat_failure);
+ assert(!denied_descriptor_stat.safe && denied_descriptor_stat.error_number == EIO);
+ g_fail_nested_fd_stat = false;
+ std::puts("PASS: injected nested fstat failure fails closed");
  Syscalls read_failure;
  read_failure.dir_read = InjectDirRead;
  g_fail_directory_read = true;
