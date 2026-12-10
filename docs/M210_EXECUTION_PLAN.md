@@ -890,3 +890,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added tree-read EIO plus root-close EBUSY regression coverage and corrected the final-root stat-failure expectation to EIO.
 - **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and restore mutation remains disabled.
 - **Next exact task:** finish the source audit and run focused/full native host tests on an approved non-Actions C++17 host.
+
+
+## 6AO. Host execution environment availability check (2026-12-10)
+
+- Reviewed the native host-test runner and current recursive inspector test registration. The runner compiles the filesystem inspector, fault-injection core, receipts transaction, entry-inspection, recursive tree-inspection, and journal-concurrency test binaries, then executes all six binaries.
+- Attempted to obtain the exact PR branch in the available local C++17 environment using a shallow Git clone so the focused test and complete runner could be executed without GitHub Actions. The environment could not resolve `github.com` (DNS failure), so no repository checkout was created and no test binary was compiled or run.
+- This is an environment/network limitation, not a test pass or a source-code failure. GitHub Actions were not invoked. No Codemagic build was started.
+- **Next exact task:** provide an approved non-Actions environment with repository access and a C++17 compiler, then run the focused recursive inspector test and `tools/native_inspector_host_tests/run_host_tests.sh`; capture complete stdout, exit status, compiler version, and commit SHA before marking any test as passed.
