@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_native_capabilities.dart';
+import 'package:my_money_manager/core/backup/restore_compensation_transaction_protocol.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -125,5 +126,58 @@ void main() {
       ).readSnapshots(),
       throwsFormatException,
     );
+  });
+
+  test('native journal creation rejects a non-initial first snapshot', () async {
+    var nativeCreateCalls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'createDurableTransactionJournal') {
+        nativeCreateCalls++;
+        return true;
+      }
+      throw PlatformException(code: 'unexpected', message: call.method);
+    });
+
+    final invalidInitial = CompensationTransactionJournal.decode(
+      jsonEncode(record(
+        phase: 'liveDatabasePreserved',
+        completed: ['preserveLiveDatabase'],
+      )),
+    );
+    await expectLater(
+      NativeDurableCompensationTransactionJournalStore(
+        transactionFileName: 'restore.txn.jsonl',
+      ).createExclusive(invalidInitial),
+      throwsStateError,
+    );
+    expect(nativeCreateCalls, 0);
+  });
+
+  test('native journal creation persists exact initial prepared snapshot',
+      () async {
+    var nativeCreateCalls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'createDurableTransactionJournal') {
+        nativeCreateCalls++;
+        expect(call.arguments['contents'], endsWith('\\n'));
+        final created = CompensationTransactionJournal.decode(
+          (call.arguments['contents'] as String).trimRight(),
+        );
+        expect(created.phase, CompensationTransactionPhase.prepared);
+        expect(created.completedOperations, isEmpty);
+        expect(created.inFlightOperation, isNull);
+        expect(created.lastErrorCode, isNull);
+        return true;
+      }
+      throw PlatformException(code: 'unexpected', message: call.method);
+    });
+
+    final initial = CompensationTransactionJournal.decode(jsonEncode(record()));
+    await NativeDurableCompensationTransactionJournalStore(
+      transactionFileName: 'restore.txn.jsonl',
+    ).createExclusive(initial);
+    expect(nativeCreateCalls, 1);
   });
 }
