@@ -1050,3 +1050,13 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - The C/O/S inspection evidence must explicitly attest that every receipt-tree entry is safe, in addition to descriptor-relative no-follow inspection and descriptor revalidation.
 - Host fake-operations tests cover invalid UUID, O/C alias, parent identity substitution, torn-journal append handling and the exact one-intent/one-completion journal shape.
 - Tests remain authored but NOT EXECUTED. No Android JNI adapter or build is claimed.
+
+
+## 7P. Android read-only C/O/S JNI entry probe (2026-12-10)
+
+- Added private JNI and Kotlin wrapper to inspect canonical C, preserved O and selected S entry kinds and identities under trusted Context-derived roots.
+- Uses no-follow directory-relative inspection, detects missing/directory/other/symlink kinds, compares parent filesystem device IDs, and revalidates parent namespace edges and entry observations.
+- The JNI wrapper is private and not exposed through Flutter MethodChannel.
+- Recursive tree-safety evidence remains false by design. This read-only probe cannot authorize installation and has no mutation, journal, lock, cleanup or rollback capability.
+- Source authored only. JNI/Kotlin compile and Android device execution are not verified. All restore install/rollback capabilities remain disabled.
+- Next: extract host-testable entry inspection helpers, add classification/race tests, and implement full recursive no-follow receipt-tree inspection.
