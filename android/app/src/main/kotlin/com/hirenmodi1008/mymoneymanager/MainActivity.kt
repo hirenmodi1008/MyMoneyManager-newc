@@ -51,6 +51,47 @@ class MainActivity : FlutterActivity() {
     ): LongArray
 
     /**
+     * Private read-only C/O/S entry probe. It is intentionally not exposed
+     * through Flutter MethodChannel. The native side derives only fixed
+     * Context child roots and validates every generated leaf name.
+     *
+     * Result slots:
+     * 0 status, 1 errno, 2-6 parent identities/filesystem,
+     * 7-10 canonical entry, 11-14 original entry, 15-18 selected entry,
+     * 19 parent identity revalidation, 20 entry inspection, 21 full-tree-safe.
+     */
+    private external fun nativeInspectReceiptsDirectoryEntries(
+        trustedFilesRootPath: String,
+        trustedNoBackupRootPath: String,
+        profileId: String,
+        originalName: String,
+        selectedName: String
+    ): LongArray
+
+    @Suppress("unused")
+    private fun inspectReceiptsDirectoryEntriesDescriptorRelative(
+        profileId: String,
+        originalName: String,
+        selectedName: String
+    ): LongArray {
+        validateProfileTransactionIdentifiers(profileId, "m210_read_only_probe")
+        if (!Regex("^[A-Za-z0-9_-]{1,120}$").matches(originalName) ||
+            !Regex("^[A-Za-z0-9_-]{1,120}$").matches(selectedName) ||
+            originalName == profileId || originalName == selectedName ||
+            selectedName == profileId) {
+            throw IllegalArgumentException("Invalid generated receipts entry names")
+        }
+        System.loadLibrary("money_manager_restore_fs")
+        return nativeInspectReceiptsDirectoryEntries(
+            filesDir.canonicalPath,
+            noBackupFilesDir.canonicalPath,
+            profileId,
+            originalName,
+            selectedName
+        )
+    }
+
+    /**
      * Private native probe. It is deliberately not registered on MethodChannel
      * until the JNI build and device tests have been completed.
      */
