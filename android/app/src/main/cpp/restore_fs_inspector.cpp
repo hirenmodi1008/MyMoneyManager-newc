@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include "restore_fs_inspector_core.h"
+#include "restore_receipts_entry_inspection_core.h"
 
 namespace {
 
@@ -70,11 +71,12 @@ bool ReadDirectoryEntryAt(int parent_fd, const std::string& name,
     *error_number = errno;
     return false;
   }
-  *device = static_cast<jlong>(before.st_dev);
-  *inode = static_cast<jlong>(before.st_ino);
-  *mode = static_cast<jlong>(before.st_mode);
-  if (!S_ISDIR(before.st_mode)) {
-    *kind = S_ISLNK(before.st_mode) ? 3 : 2;
+  const auto first = money_manager_receipts_entry_inspection::ClassifyNamedEntry(true, before);
+  *device = static_cast<jlong>(first.device);
+  *inode = static_cast<jlong>(first.inode);
+  *mode = static_cast<jlong>(first.mode);
+  if (first.kind != money_manager_receipts_entry_inspection::EntryKind::kDirectory) {
+    *kind = static_cast<jlong>(first.kind);
     *error_number = 0;
     return true;
   }
@@ -89,13 +91,13 @@ bool ReadDirectoryEntryAt(int parent_fd, const std::string& name,
   const int saved_errno = inspected ? 0 : errno;
   close(child_fd);
   if (!inspected) { *error_number = saved_errno; return false; }
-  if (!S_ISDIR(opened.st_mode) || !S_ISDIR(named_after.st_mode) ||
-      opened.st_dev != before.st_dev || opened.st_ino != before.st_ino ||
-      named_after.st_dev != opened.st_dev || named_after.st_ino != opened.st_ino) {
+  if (!money_manager_receipts_entry_inspection::OpenedDirectoryMatchesNamedEntry(
+          before, opened, named_after)) {
     *error_number = ESTALE;
     return false;
   }
-  *kind = 1;
+  *kind = static_cast<jlong>(
+      money_manager_receipts_entry_inspection::EntryKind::kDirectory);
   *device = static_cast<jlong>(opened.st_dev);
   *inode = static_cast<jlong>(opened.st_ino);
   *mode = static_cast<jlong>(opened.st_mode);
