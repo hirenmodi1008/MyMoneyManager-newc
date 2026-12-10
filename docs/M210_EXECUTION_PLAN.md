@@ -804,3 +804,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Fixed test-fixture cleanup for displaced nested directories and added the missing descriptor-stat callback referenced by the nested `fstat` fault case.
 - **Verification:** no C++ compile or test run is claimed. The source archive could not be retrieved through the available web/download path, and no local repository/toolchain is established. No GitHub Actions were used. Android/iOS builds and device tests remain unrun. Installation/mutation remains disabled.
 - **Next exact task:** obtain an approved non-Actions C++17 host environment, compile and execute the focused recursive inspector test first, fix all compiler/runtime failures, then execute the complete native host runner. Do not add further mutation capability before these tests run and pass.
+
+
+## 6AE. fdopendir failure and cleanup regression coverage (2026-12-10)
+
+- Added a deterministic `fdopendir()` failure injection returning `EMFILE` to the recursive inspector host test.
+- Asserted the inspector fails closed while preserving the original `EMFILE`, and that both the stream descriptor whose `fdopendir` failed and the root descriptor are closed.
+- Strengthened root snapshot race targeting to match both `st_dev` and `st_ino`, avoiding inode-only fixture identification.
+- **Verification:** source/test/documentation update only. The focused test and complete native host runner have not been compiled or run. No Android/iOS/Flutter build or device validation is claimed. GitHub Actions remain unused and all restore mutation paths remain disabled.
+- **Next exact task:** review remaining early-return cleanup and errno paths, then execute the focused recursive-inspector test and complete native host runner on an approved non-Actions C++17 environment.
