@@ -555,3 +555,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - These cases cover two previously untested cleanup exits; they do not establish exhaustive cleanup correctness or test runtime behavior until executed.
 - **Verification boundary:** no C++ compilation or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
 - **Next:** review errno and cleanup precedence across all inspector exits, then run focused and complete native host tests on an approved non-Actions C++17 host.
+
+
+## BUG-031. Preserve primary snapshot errors when stream cleanup also fails
+
+- **Status:** FIX IMPLEMENTED; regression tests authored, not executed.
+- Added a combined `readdir()` EIO plus `closedir()` EIO case. It asserts the read failure remains primary and exactly one stream-close attempt occurs.
+- Added a combined second-snapshot `fstatat()` EIO plus `closedir()` EIO case. It asserts the stat failure remains primary and both the stream and root descriptors receive cleanup attempts.
+- These cases exercise error precedence and cleanup dispatch on two snapshot unwind paths; they do not prove every cleanup branch or runtime behavior until compiled and executed.
+- **Verification boundary:** no C++ compilation or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
+- **Next:** complete source audit of errno/cleanup behavior and obtain an approved non-Actions C++17 host for focused and complete native test execution.
