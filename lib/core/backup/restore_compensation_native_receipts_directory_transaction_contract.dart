@@ -12,11 +12,12 @@ enum NativeReceiptsDirectoryTransactionOperation {
   releaseProfileTransactionLock,
 }
 
+/// Physical directory layouts. Journal phase must also be checked before any
+/// recovery decision; identical layouts can occur during forward and rollback.
 enum NativeReceiptsDirectoryTransactionState {
-  originalOnly,
-  originalAndSelected,
-  selectedOnly,
-  neither,
+  initialReady,
+  originalPreserved,
+  selectedInstalled,
   unsafeOrUnknown,
   unavailable,
 }
@@ -47,6 +48,26 @@ enum NativeReceiptsDirectoryTransactionFailure {
   platformAdapterUnavailable,
 }
 
+/// Stable identity from a descriptor opened relative to a pinned parent.
+/// Missing entries have no identity. Every existing entry must report both
+/// device and inode, even when its kind is unsafe.
+class NativeReceiptsDirectoryEntryEvidence {
+  const NativeReceiptsDirectoryEntryEvidence({
+    required this.kind,
+    required this.device,
+    required this.inode,
+  });
+
+  final NativeReceiptsDirectoryEntryKind kind;
+  final int? device;
+  final int? inode;
+
+  bool get hasValidIdentity =>
+      kind == NativeReceiptsDirectoryEntryKind.missing
+          ? device == null && inode == null
+          : device != null && inode != null;
+}
+
 /// Only opaque, app-generated identifiers are accepted by the future adapter.
 /// Paths are intentionally absent: native code derives both roots itself.
 class NativeReceiptsDirectoryTransactionBinding {
@@ -74,36 +95,101 @@ class NativeReceiptsDirectoryTransactionBinding {
   }
 }
 
-/// Read-only result. An unavailable or unsafe state must never be interpreted
-/// as permission to retry, overwrite, delete, or complete the transaction.
+/// Read-only C/O/S inspection. C is the canonical destination, O is the
+/// preserved original generation, and S is the selected staged generation.
+/// This result never grants mutation, retry, rollback, or deletion authority.
 class NativeReceiptsDirectoryTransactionInspection {
   const NativeReceiptsDirectoryTransactionInspection({
-    required this.state,
-    required this.originalEntryKind,
-    required this.selectedEntryKind,
+    required this.canonical,
+    required this.original,
+    required this.selected,
+    required this.canonicalParentDevice,
+    required this.canonicalParentInode,
+    required this.stagingParentDevice,
+    required this.stagingParentInode,
     required this.sameFilesystem,
     required this.descriptorRelativeNoFollowInspection,
+    required this.allDescriptorsRevalidated,
     required this.detailCode,
   });
 
-  final NativeReceiptsDirectoryTransactionState state;
-  final NativeReceiptsDirectoryEntryKind originalEntryKind;
-  final NativeReceiptsDirectoryEntryKind selectedEntryKind;
+  final NativeReceiptsDirectoryEntryEvidence canonical;
+  final NativeReceiptsDirectoryEntryEvidence original;
+  final NativeReceiptsDirectoryEntryEvidence selected;
+  final int? canonicalParentDevice;
+  final int? canonicalParentInode;
+  final int? stagingParentDevice;
+  final int? stagingParentInode;
   final bool sameFilesystem;
   final bool descriptorRelativeNoFollowInspection;
+  final bool allDescriptorsRevalidated;
   final NativeReceiptsDirectoryTransactionFailure? detailCode;
 
   bool get isReadOnly => true;
   bool get mayRetryAutomatically => false;
   bool get mayDeleteAutomatically => false;
   bool get mayOverwriteAutomatically => false;
-  bool get isSafeToProceed =>
-      state == NativeReceiptsDirectoryTransactionState.originalOnly &&
+  bool get mayRollbackAutomatically => false;
+
+  bool get hasCompleteIdentityEvidence =>
+      canonical.hasValidIdentity &&
+      original.hasValidIdentity &&
+      selected.hasValidIdentity &&
+      canonicalParentDevice != null &&
+      canonicalParentInode != null &&
+      stagingParentDevice != null &&
+      stagingParentInode != null &&
       sameFilesystem &&
+      canonicalParentDevice == stagingParentDevice &&
       descriptorRelativeNoFollowInspection &&
-      originalEntryKind == NativeReceiptsDirectoryEntryKind.directory &&
-      selectedEntryKind == NativeReceiptsDirectoryEntryKind.directory &&
-      detailCode == null;
+      allDescriptorsRevalidated;
+
+  bool get _distinctExistingDirectoryIdentities {
+    final entries = [canonical, original, selected]
+        .where((entry) => entry.kind == NativeReceiptsDirectoryEntryKind.directory)
+        .toList(growable: false);
+    final identities = entries
+        .map((entry) => '${entry.device}:${entry.inode}')
+        .toSet();
+    return identities.length == entries.length;
+  }
+
+  NativeReceiptsDirectoryTransactionState get state {
+    if (detailCode == NativeReceiptsDirectoryTransactionFailure
+            .platformAdapterUnavailable ||
+        detailCode == NativeReceiptsDirectoryTransactionFailure
+            .descriptorRelativeOperationUnavailable) {
+      return NativeReceiptsDirectoryTransactionState.unavailable;
+    }
+    if (detailCode != null ||
+        !hasCompleteIdentityEvidence ||
+        !_distinctExistingDirectoryIdentities) {
+      return NativeReceiptsDirectoryTransactionState.unsafeOrUnknown;
+    }
+
+    if (canonical.kind == NativeReceiptsDirectoryEntryKind.directory &&
+        original.kind == NativeReceiptsDirectoryEntryKind.missing &&
+        selected.kind == NativeReceiptsDirectoryEntryKind.directory) {
+      return NativeReceiptsDirectoryTransactionState.initialReady;
+    }
+    if (canonical.kind == NativeReceiptsDirectoryEntryKind.missing &&
+        original.kind == NativeReceiptsDirectoryEntryKind.directory &&
+        selected.kind == NativeReceiptsDirectoryEntryKind.directory) {
+      return NativeReceiptsDirectoryTransactionState.originalPreserved;
+    }
+    if (canonical.kind == NativeReceiptsDirectoryEntryKind.directory &&
+        original.kind == NativeReceiptsDirectoryEntryKind.directory &&
+        selected.kind == NativeReceiptsDirectoryEntryKind.missing) {
+      return NativeReceiptsDirectoryTransactionState.selectedInstalled;
+    }
+    return NativeReceiptsDirectoryTransactionState.unsafeOrUnknown;
+  }
+
+  /// This only says the physical layout is a valid preflight candidate.
+  /// Journal binding, authentication and explicit transaction authorization
+  /// remain separate mandatory gates.
+  bool get isSafeToProceed =>
+      state == NativeReceiptsDirectoryTransactionState.initialReady;
 }
 
 /// Capability declaration for review only. It is not evidence that the native
@@ -131,6 +217,7 @@ class NativeReceiptsDirectoryTransactionCapabilityContract {
   bool get requiresAtomicNoReplaceDirectoryRename => true;
   bool get requiresSameFilesystem => true;
   bool get requiresFsyncOfEveryAffectedParentAfterEachRename => true;
+  bool get requiresCanonicalOriginalSelectedEntries => true;
   bool get nativeAdapterImplemented => false;
   bool get androidVerified => false;
   bool get iosVerified => false;
