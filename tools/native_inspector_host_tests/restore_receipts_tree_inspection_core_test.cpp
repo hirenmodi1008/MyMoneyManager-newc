@@ -158,10 +158,12 @@ int main() {
  Syscalls read_failure;
  read_failure.dir_read = InjectDirRead;
  g_fail_directory_read = true;
+ g_directory_close_calls = 0;
  auto denied_read = InspectTreeAt(pfd, "tree", Limits{}, read_failure);
  assert(!denied_read.safe && denied_read.error_number == EIO);
+ assert(g_directory_close_calls == 1);
  g_fail_directory_read = false;
- std::puts("PASS: injected directory stream read failure fails closed");
+ std::puts("PASS: injected directory stream read failure fails closed and closes stream");
  Syscalls stream_open_failure;
  stream_open_failure.dir_open = InjectDirectoryOpenFailure;
  stream_open_failure.fd_close = InjectDescriptorClose;
@@ -279,7 +281,7 @@ int main() {
  auto bounded_close_failure = InspectTreeAt(
      pfd, "tree", tiny_with_close_failure, budget_cleanup_failure);
  assert(!bounded_close_failure.safe && bounded_close_failure.error_number == E2BIG);
- assert(g_directory_close_calls >= 1);
+ assert(g_directory_close_calls == 1);
  g_fail_directory_close = false;
  std::puts("PASS: entry-budget error preserved when stream cleanup fails");
  auto missing=InspectTreeAt(pfd,"not-present"); assert(missing.safe);
