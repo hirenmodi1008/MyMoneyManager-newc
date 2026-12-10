@@ -11,7 +11,7 @@ struct Identity { uint64_t device=0, inode=0; bool valid=false; };
 struct Entry { EntryKind kind=EntryKind::kUnknown; Identity identity; };
 struct Inspection {
  Entry canonical, original, selected;
- uint64_t canonical_parent_device=0, staging_parent_device=0;
+ Identity canonical_parent, staging_parent;
  bool parent_identities_valid=false, same_filesystem=false;
  bool descriptor_relative_no_follow=false, all_descriptors_revalidated=false;
 };
@@ -39,13 +39,13 @@ class Operations {
  virtual bool ReleaseProfileLock(const Binding&,int*)=0;
 };
 inline bool ValidPreflight(const Inspection&v){
- return ValidDirectory(v.canonical)&&ValidMissing(v.original)&&ValidDirectory(v.selected)&&v.parent_identities_valid&&v.same_filesystem&&v.canonical_parent_device==v.staging_parent_device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated&&!SameIdentity(v.canonical.identity,v.selected.identity);
+ return ValidDirectory(v.canonical)&&ValidMissing(v.original)&&ValidDirectory(v.selected)&&v.parent_identities_valid&&v.canonical_parent.valid&&v.staging_parent.valid&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated&&!SameIdentity(v.canonical.identity,v.selected.identity);
 }
-inline bool ValidAfterPreserve(const Inspection&v,const Identity&old_id,const Identity&selected_id){
- return ValidMissing(v.canonical)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidDirectory(v.selected)&&SameIdentity(v.selected.identity,selected_id)&&v.parent_identities_valid&&v.same_filesystem&&v.canonical_parent_device==v.staging_parent_device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated;
+inline bool ValidAfterPreserve(const Inspection&v,const Identity&old_id,const Identity&selected_id,const Identity&canonical_parent,const Identity&staging_parent){
+ return ValidMissing(v.canonical)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidDirectory(v.selected)&&SameIdentity(v.selected.identity,selected_id)&&v.parent_identities_valid&&v.canonical_parent.valid&&v.staging_parent.valid&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated;
 }
-inline bool ValidAfterPromote(const Inspection&v,const Identity&old_id,const Identity&selected_id){
- return ValidDirectory(v.canonical)&&SameIdentity(v.canonical.identity,selected_id)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidMissing(v.selected)&&v.parent_identities_valid&&v.same_filesystem&&v.canonical_parent_device==v.staging_parent_device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated;
+inline bool ValidAfterPromote(const Inspection&v,const Identity&old_id,const Identity&selected_id,const Identity&canonical_parent,const Identity&staging_parent){
+ return ValidDirectory(v.canonical)&&SameIdentity(v.canonical.identity,selected_id)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidMissing(v.selected)&&v.parent_identities_valid&&v.canonical_parent.valid&&v.staging_parent.valid&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated;
 }
 inline Result Run(Operations&ops,const Binding&binding){
  Result result{};int error=0;
@@ -62,13 +62,14 @@ inline Result Run(Operations&ops,const Binding&binding){
  Inspection before{};
  if(!ops.Inspect(binding,&before,&error)||!ValidPreflight(before))return stop(error?error:EINVAL,Phase::kPrepared,false);
  const Identity old_id=before.canonical.identity, selected_id=before.selected.identity;
+ const Identity canonical_parent=before.canonical_parent, staging_parent=before.staging_parent;
  if(!ops.AppendDurableJournal(binding,Phase::kPreserveIntent,&error))return stop(error,Phase::kPrepared,false,false);
  result.last_phase=Phase::kPreserveIntent;
- if(!ops.RenameCanonicalToOriginal(binding,&error))return stop(error,result.last_phase,false);
+ if(!ops.RenameCanonicalToOriginal(binding,&error))return stop(error,result.last_phase,true);
  result.mutation_started=true;
  if(!ops.SyncAffectedParents(binding,false,&error))return stop(error,result.last_phase,true);
  Inspection preserved{};
- if(!ops.Inspect(binding,&preserved,&error)||!ValidAfterPreserve(preserved,old_id,selected_id))return stop(error?error:ESTALE,result.last_phase,true);
+ if(!ops.Inspect(binding,&preserved,&error)||!ValidAfterPreserve(preserved,old_id,selected_id,canonical_parent,staging_parent))return stop(error?error:ESTALE,result.last_phase,true);
  if(!ops.AppendDurableJournal(binding,Phase::kPreserveComplete,&error))return stop(error,result.last_phase,true,false);
  result.last_phase=Phase::kPreserveComplete;
  if(!ops.AppendDurableJournal(binding,Phase::kPromoteIntent,&error))return stop(error,result.last_phase,true,false);
@@ -76,7 +77,7 @@ inline Result Run(Operations&ops,const Binding&binding){
  if(!ops.RenameSelectedToCanonical(binding,&error))return stop(error,result.last_phase,true);
  if(!ops.SyncAffectedParents(binding,true,&error))return stop(error,result.last_phase,true);
  Inspection installed{};
- if(!ops.Inspect(binding,&installed,&error)||!ValidAfterPromote(installed,old_id,selected_id))return stop(error?error:ESTALE,result.last_phase,true);
+ if(!ops.Inspect(binding,&installed,&error)||!ValidAfterPromote(installed,old_id,selected_id,canonical_parent,staging_parent))return stop(error?error:ESTALE,result.last_phase,true);
  if(!ops.AppendDurableJournal(binding,Phase::kPromoteComplete,&error))return stop(error,result.last_phase,true,false);
  int re=0;
  if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=Phase::kPromoteComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
