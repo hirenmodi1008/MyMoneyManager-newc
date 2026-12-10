@@ -77,8 +77,9 @@ class ProfileKeyEnvelopeService {
     required String verifiedMasterPassword,
   }) async {
     final encoded = await _envelopeStore.read(profileId);
-    if (encoded == null)
+    if (encoded == null) {
       throw StateError('No wrapped key exists for this profile.');
+    }
     List<int>? encodedBytes;
     List<int>? nonce;
     List<int>? cipherText;
@@ -111,24 +112,24 @@ class ProfileKeyEnvelopeService {
         if (clear.length != 32) {
           throw const FormatException('Invalid database key length.');
         }
-        // Return an owned mutable buffer so the caller can zeroize it.
         return List<int>.from(clear);
       } finally {
-        clear?.fillRange(0, clear.length, 0);
+        if (clear != null) clear.fillRange(0, clear.length, 0);
         wrappingSecret.destroy();
         key.fillRange(0, key.length, 0);
       }
-    } finally {
-      encodedBytes?.fillRange(0, encodedBytes.length, 0);
-      nonce?.fillRange(0, nonce.length, 0);
-      cipherText?.fillRange(0, cipherText.length, 0);
-      mac?.fillRange(0, mac.length, 0);
-    }
-    // unreachable
+    } on SecretBoxAuthenticationError {
       throw StateError(
           'Master password is incorrect or the key envelope was modified.');
     } on FormatException {
       rethrow;
+    } finally {
+      if (encodedBytes != null) {
+        encodedBytes.fillRange(0, encodedBytes.length, 0);
+      }
+      if (nonce != null) nonce.fillRange(0, nonce.length, 0);
+      if (cipherText != null) cipherText.fillRange(0, cipherText.length, 0);
+      if (mac != null) mac.fillRange(0, mac.length, 0);
     }
   }
 
