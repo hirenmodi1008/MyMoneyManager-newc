@@ -30,6 +30,22 @@ void main() {
     const stage = '$target.restore-stage';
     const rollback = '$target.restore-rollback';
 
+
+    test('global inventory lists restore artifacts for their profile', () async {
+      await add(stage);
+      await add('$stage-wal');
+      await add('$rollback);
+      final artifacts =
+          await SqlCipherProfileDatabaseFactory
+              .inspectSqlCipherRestoreArtifactsInDirectory(root);
+      expect(artifacts, hasLength(1));
+      expect(artifacts.single.profileId, const ProfileId('layout-test'));
+      expect(
+        artifacts.single.artifactNames,
+        containsAll([stage, '$stage-wal', rollback]),
+      );
+    });
+
     test('clean target has no interrupted restore layout', () async {
       await add(target);
       final result = await inspect();
