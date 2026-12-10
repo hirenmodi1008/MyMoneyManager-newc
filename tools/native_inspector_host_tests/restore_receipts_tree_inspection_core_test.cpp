@@ -17,6 +17,7 @@ static bool g_fail_descriptor_close = false;
 static bool g_replace_nested_directory = false;
 static int g_nested_stat_calls = 0;
 static bool g_replace_receipt_with_fifo = false;
+static bool g_fail_directory_close = false;
 static int InjectOpenAt(int fd, const char* path, int flags) {
  if (g_fail_root_open && std::string(path) == "tree") { errno = EACCES; return -1; }
  if (g_fail_nested_open && std::string(path) == "nested") { errno = EACCES; return -1; }
@@ -40,6 +41,11 @@ static int InjectStatAt(int fd, const char* path, struct stat* value, int flags)
 static dirent* InjectDirRead(DIR* stream) {
  if (g_fail_directory_read) { errno = EIO; return nullptr; }
  return ::readdir(stream);
+}
+static int InjectDirectoryClose(DIR* stream) {
+ const int result = ::closedir(stream);
+ if (g_fail_directory_close) { errno = EIO; return -1; }
+ return result;
 }
 static int InjectDescriptorClose(int fd) {
  const int result = ::close(fd);
@@ -88,6 +94,13 @@ int main() {
  assert(!denied_read.safe && denied_read.error_number == EIO);
  g_fail_directory_read = false;
  std::puts("PASS: injected directory stream read failure fails closed");
+ Syscalls stream_close_failure;
+ stream_close_failure.dir_close = InjectDirectoryClose;
+ g_fail_directory_close = true;
+ auto denied_stream_close = InspectTreeAt(pfd, "tree", Limits{}, stream_close_failure);
+ assert(!denied_stream_close.safe && denied_stream_close.error_number == EIO);
+ g_fail_directory_close = false;
+ std::puts("PASS: injected directory stream close failure fails closed");
  Syscalls close_failure;
  close_failure.fd_close = InjectDescriptorClose;
  g_fail_descriptor_close = true;
