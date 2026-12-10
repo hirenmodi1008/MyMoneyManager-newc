@@ -31,6 +31,21 @@ struct NamedEntry {
   mode_t mode;
 };
 
+// Narrow syscall seam: production uses POSIX defaults; host tests can inject
+// deterministic failures and namespace races into this same inspector.
+inline int DefaultOpenAt(int fd, const char* path, int flags) {
+  return ::openat(fd, path, flags);
+}
+struct Syscalls {
+  int (*open_at)(int, const char*, int) = DefaultOpenAt;
+  int (*stat_at)(int, const char*, struct stat*, int) = ::fstatat;
+  int (*stat_fd)(int, struct stat*) = ::fstat;
+  DIR* (*dir_open)(int) = ::fdopendir;
+  dirent* (*dir_read)(DIR*) = ::readdir;
+  int (*dir_close)(DIR*) = ::closedir;
+  int (*fd_close)(int) = ::close;
+};
+
 inline bool SameEntry(const NamedEntry& a, const NamedEntry& b) {
   return a.name == b.name && a.device == b.device &&
          a.inode == b.inode && a.mode == b.mode;
@@ -39,23 +54,23 @@ inline bool SameEntry(const NamedEntry& a, const NamedEntry& b) {
 inline bool ReadDirectorySnapshot(int directory_fd,
                                   std::vector<NamedEntry>* entries,
                                   size_t* remaining,
-                                  int* error_number) {
+                                  int* error_number, const Syscalls& calls) {
   *error_number = 0;
   // openat(".") creates an independent directory stream offset. dup() would
   // share the original open-file-description offset and make the second
   // snapshot appear empty after the first readdir pass.
-  const int duplicate_fd = openat(directory_fd, ".",
+  const int duplicate_fd = calls.open_at(directory_fd, ".",
       O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
   if (duplicate_fd < 0) { *error_number = errno; return false; }
-  DIR* stream = fdopendir(duplicate_fd);
+  DIR* stream = calls.dir_open(duplicate_fd);
   if (stream == nullptr) {
     *error_number = errno;
-    close(duplicate_fd);
+    calls.fd_close(duplicate_fd);
     return false;
   }
   errno = 0;
   for (;;) {
-    dirent* item = readdir(stream);
+    dirent* item = calls.dir_read(stream);
     if (item == nullptr) {
       if (errno != 0) *error_number = errno;
       break;
@@ -65,17 +80,17 @@ inline bool ReadDirectorySnapshot(int directory_fd,
     if (name.empty() || name.find('/') != std::string::npos ||
         name.find('\0') != std::string::npos) {
       *error_number = EINVAL;
-      closedir(stream);
+      calls.dir_close(stream);
       return false;
     }
     if (*remaining == 0) {
       *error_number = E2BIG;
-      closedir(stream);
+      calls.dir_close(stream);
       return false;
     }
     --(*remaining);
     struct stat observed {};
-    if (fstatat(directory_fd, name.c_str(), &observed, AT_SYMLINK_NOFOLLOW) != 0) {
+    if (calls.stat_at(directory_fd, name.c_str(), &observed, AT_SYMLINK_NOFOLLOW) != 0) {
       *error_number = errno;
       closedir(stream);
       return false;
@@ -93,24 +108,24 @@ inline bool ReadDirectorySnapshot(int directory_fd,
 
 inline bool InspectDirectoryContents(int directory_fd, size_t depth,
                                      const Limits& limits, size_t* remaining,
-                                     size_t* seen, int* error_number) {
+                                     size_t* seen, int* error_number, const Syscalls& calls) {
   if (depth > limits.max_depth) { *error_number = ELOOP; return false; }
   std::vector<NamedEntry> before;
-  if (!ReadDirectorySnapshot(directory_fd, &before, remaining, error_number)) return false;
+  if (!ReadDirectorySnapshot(directory_fd, &before, remaining, error_number, calls)) return false;
   *seen += before.size();
 
   for (const auto& entry : before) {
     if (S_ISDIR(entry.mode)) {
-      const int child_fd = openat(directory_fd, entry.name.c_str(),
+      const int child_fd = calls.open_at(directory_fd, entry.name.c_str(),
           O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
       if (child_fd < 0) { *error_number = errno; return false; }
       struct stat opened {};
       struct stat named_after {};
-      const bool opened_ok = fstat(child_fd, &opened) == 0 &&
-          fstatat(directory_fd, entry.name.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) == 0;
+      const bool opened_ok = calls.stat_fd(child_fd, &opened) == 0 &&
+          calls.stat_at(directory_fd, entry.name.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) == 0;
       if (!opened_ok) {
         *error_number = errno;
-        close(child_fd);
+        calls.fd_close(child_fd);
         return false;
       }
       if (!S_ISDIR(opened.st_mode) || !S_ISDIR(named_after.st_mode) ||
@@ -118,13 +133,13 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
           opened.st_ino != entry.inode || named_after.st_dev != opened.st_dev ||
           named_after.st_ino != opened.st_ino) {
         *error_number = ESTALE;
-        close(child_fd);
+        calls.fd_close(child_fd);
         return false;
       }
       const bool child_safe = InspectDirectoryContents(
-          child_fd, depth + 1, limits, remaining, seen, error_number);
+          child_fd, depth + 1, limits, remaining, seen, error_number, calls);
       struct stat named_final {};
-      const bool final_ok = fstatat(directory_fd, entry.name.c_str(),
+      const bool final_ok = calls.stat_at(directory_fd, entry.name.c_str(),
           &named_final, AT_SYMLINK_NOFOLLOW) == 0 &&
           S_ISDIR(named_final.st_mode) && named_final.st_dev == opened.st_dev &&
           named_final.st_ino == opened.st_ino;
@@ -132,15 +147,15 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
       if (!child_safe) return false;
       if (!final_ok) { *error_number = ESTALE; return false; }
     } else if (S_ISREG(entry.mode)) {
-      const int file_fd = openat(directory_fd, entry.name.c_str(),
+      const int file_fd = calls.open_at(directory_fd, entry.name.c_str(),
           O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
       if (file_fd < 0) { *error_number = errno; return false; }
       struct stat opened {};
       struct stat named_after {};
-      const bool inspected = fstat(file_fd, &opened) == 0 &&
-          fstatat(directory_fd, entry.name.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) == 0;
+      const bool inspected = calls.stat_fd(file_fd, &opened) == 0 &&
+          calls.stat_at(directory_fd, entry.name.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) == 0;
       const int saved_error = inspected ? 0 : errno;
-      close(file_fd);
+      calls.fd_close(file_fd);
       if (!inspected) { *error_number = saved_error; return false; }
       if (!S_ISREG(opened.st_mode) || !S_ISREG(named_after.st_mode) ||
           opened.st_dev != entry.device || opened.st_ino != entry.inode ||
@@ -155,7 +170,7 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
   }
 
   std::vector<NamedEntry> after;
-  if (!ReadDirectorySnapshot(directory_fd, &after, remaining, error_number)) return false;
+  if (!ReadDirectorySnapshot(directory_fd, &after, remaining, error_number, calls)) return false;
   if (before.size() != after.size()) { *error_number = ESTALE; return false; }
   for (size_t i = 0; i < before.size(); ++i) {
     if (!SameEntry(before[i], after[i])) { *error_number = ESTALE; return false; }
@@ -164,7 +179,7 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
 }
 
 inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
-                            const Limits& limits = Limits{}) {
+                            const Limits& limits = Limits{}, const Syscalls& calls = Syscalls{}) {
   Result result{};
   if (leaf.empty() || leaf == "." || leaf == ".." ||
       leaf.find('/') != std::string::npos || limits.max_depth == 0 ||
@@ -173,7 +188,7 @@ inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
     return result;
   }
   struct stat before {};
-  if (fstatat(parent_fd, leaf.c_str(), &before, AT_SYMLINK_NOFOLLOW) != 0) {
+  if (calls.stat_at(parent_fd, leaf.c_str(), &before, AT_SYMLINK_NOFOLLOW) != 0) {
     if (errno == ENOENT) { result.safe = true; return result; }
     result.error_number = errno;
     return result;
@@ -182,14 +197,14 @@ inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
     result.error_number = S_ISLNK(before.st_mode) ? ELOOP : EINVAL;
     return result;
   }
-  const int root_fd = openat(parent_fd, leaf.c_str(),
+  const int root_fd = calls.open_at(parent_fd, leaf.c_str(),
       O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
   if (root_fd < 0) { result.error_number = errno; return result; }
   struct stat opened {}, named_after {};
-  if (fstat(root_fd, &opened) != 0 ||
-      fstatat(parent_fd, leaf.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) != 0) {
+  if (calls.stat_fd(root_fd, &opened) != 0 ||
+      calls.stat_at(parent_fd, leaf.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) != 0) {
     result.error_number = errno;
-    close(root_fd);
+    calls.fd_close(root_fd);
     return result;
   }
   if (!S_ISDIR(opened.st_mode) || !S_ISDIR(named_after.st_mode) ||
@@ -197,14 +212,14 @@ inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
       named_after.st_dev != opened.st_dev || named_after.st_ino != opened.st_ino ||
       !S_ISDIR(named_after.st_mode)) {
     result.error_number = ESTALE;
-    close(root_fd);
+    calls.fd_close(root_fd);
     return result;
   }
   size_t remaining = limits.max_entries;
   bool safe = InspectDirectoryContents(root_fd, 1, limits, &remaining,
-                                       &result.entries_seen, &result.error_number);
+                                       &result.entries_seen, &result.error_number, calls);
   struct stat final_named {};
-  const bool root_stable = fstatat(parent_fd, leaf.c_str(), &final_named,
+  const bool root_stable = calls.stat_at(parent_fd, leaf.c_str(), &final_named,
       AT_SYMLINK_NOFOLLOW) == 0 && S_ISDIR(final_named.st_mode) &&
       final_named.st_dev == opened.st_dev && final_named.st_ino == opened.st_ino;
   close(root_fd);
