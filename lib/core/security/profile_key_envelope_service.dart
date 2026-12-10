@@ -45,8 +45,8 @@ class ProfileKeyEnvelopeService {
     }
     final wrappingKey = await _deriveWrappingKey(verifiedMasterPassword);
     final wrappingSecret = SecretKey(wrappingKey);
+    final nonce = List<int>.generate(12, (_) => _random.nextInt(256));
     try {
-      final nonce = List<int>.generate(12, (_) => _random.nextInt(256));
       final aad = _aad(profileId);
       final box = await _aead.encrypt(
         databaseKey,
@@ -67,6 +67,7 @@ class ProfileKeyEnvelopeService {
     } finally {
       wrappingSecret.destroy();
       wrappingKey.fillRange(0, wrappingKey.length, 0);
+      nonce.fillRange(0, nonce.length, 0);
     }
   }
 
@@ -177,6 +178,8 @@ class ProfileKeyEnvelopeService {
         })));
       } finally {
         wrappingKey.fillRange(0, wrappingKey.length, 0);
+        salt.fillRange(0, salt.length, 0);
+        nonce.fillRange(0, nonce.length, 0);
       }
     } finally {
       databaseKey.fillRange(0, databaseKey.length, 0);
