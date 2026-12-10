@@ -32,7 +32,7 @@ void main() {
 
   Future<void> readBytes(List<Map<String, Object?>> records) async {
     final bytes = Uint8List.fromList(utf8.encode(
-      records.map(jsonEncode).join('\\n') + '\\n',
+      records.map(jsonEncode).join('\n') + '\n',
     ));
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
