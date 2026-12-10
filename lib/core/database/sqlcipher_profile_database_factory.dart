@@ -144,7 +144,7 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
   // Include unknown restore-shaped suffixes so they cannot bypass manual
   // review or the profile-open safety gate.
   final pattern = RegExp(
-    r'^p_([A-Za-z0-9_-]{1,128})\.db\.restore-(.+),
+    r'^p_([A-Za-z0-9_-]{1,128})\.db\.restore-(.+)$',
   );
   await for (final entity in root.list(followLinks: false)) {
     final name = p.basename(entity.path);
