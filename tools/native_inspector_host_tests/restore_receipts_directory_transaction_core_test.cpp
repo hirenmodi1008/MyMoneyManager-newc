@@ -1,0 +1,149 @@
+#include <cassert>
+#include <cerrno>
+#include <cstdio>
+#include <string>
+#include <vector>
+
+#include "restore_receipts_directory_transaction_core.h"
+
+using namespace money_manager_receipts_transaction;
+
+class FakeOperations final : public Operations {
+ public:
+  Binding binding{"profile_1","txn_1","original_1","selected_1"};
+  Inspection state{};
+  bool locked=false;
+  bool invalid_preflight=false;
+  std::string fail_operation;
+  bool fail_manual_journal=false;
+  std::vector<std::string> trace;
+  std::vector<Phase> journal;
+
+  FakeOperations() {
+    state.canonical={EntryKind::kDirectory,{1,101,true}};
+    state.original={EntryKind::kMissing,{0,0,false}};
+    state.selected={EntryKind::kDirectory,{1,202,true}};
+    state.canonical_parent_device=1;
+    state.staging_parent_device=1;
+    state.parent_identities_valid=true;
+    state.same_filesystem=true;
+    state.descriptor_relative_no_follow=true;
+    state.all_descriptors_revalidated=true;
+  }
+
+  bool Step(const std::string& name,int* error) {
+    trace.push_back(name);
+    if(fail_operation==name){*error=EIO;return false;}
+    return true;
+  }
+  bool AcquireProfileLock(const Binding&,int* e) override {
+    if(!Step("lock",e))return false;locked=true;return true;
+  }
+  bool Inspect(const Binding&,Inspection* out,int* e) override {
+    if(!Step("inspect",e))return false;
+    *out=state;
+    if(invalid_preflight && state.canonical.kind==EntryKind::kDirectory &&
+       state.original.kind==EntryKind::kMissing)out->descriptor_relative_no_follow=false;
+    return true;
+  }
+  bool AppendDurableJournal(const Binding&,Phase phase,int* e) override {
+    const std::string name=phase==Phase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
+    if(fail_manual_journal && phase==Phase::kManualReview){trace.push_back(name);*e=ENOSPC;return false;}
+    if(!Step(name,e))return false;journal.push_back(phase);return true;
+  }
+  bool RenameCanonicalToOriginal(const Binding&,int* e) override {
+    if(!Step("rename-c-o",e))return false;
+    state.original=state.canonical;state.canonical={EntryKind::kMissing,{0,0,false}};return true;
+  }
+  bool RenameSelectedToCanonical(const Binding&,int* e) override {
+    if(!Step("rename-s-c",e))return false;
+    state.canonical=state.selected;state.selected={EntryKind::kMissing,{0,0,false}};return true;
+  }
+  bool SyncAffectedParents(const Binding&,bool both,int* e) override {
+    return Step(both?"sync-both":"sync-canonical",e);
+  }
+  bool ReleaseProfileLock(const Binding&,int* e) override {
+    if(!Step("unlock",e))return false;locked=false;return true;
+  }
+};
+
+int main() {
+  {
+    FakeOperations ops;
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kInstalled && result.lock_released && !ops.locked);
+    assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true}));
+    assert(ops.journal.size()==4);
+    assert(ops.journal[0]==Phase::kPreserveIntent);
+    assert(ops.journal[1]==Phase::kPreserveComplete);
+    assert(ops.journal[2]==Phase::kPromoteIntent);
+    assert(ops.journal[3]==Phase::kPromoteComplete);
+    std::puts("PASS: C->O then S->C uses durable journal and verification ordering");
+  }
+  {
+    FakeOperations ops;ops.fail_operation="rename-c-o";
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(!result.mutation_started && result.lock_released && !ops.locked);
+    assert(ValidDirectory(ops.state.canonical));
+    assert(ValidMissing(ops.state.original));
+    assert(ops.journal.back()==Phase::kManualReview);
+    std::puts("PASS: failed first rename records manual review without mutation");
+  }
+  {
+    FakeOperations ops;ops.fail_operation="sync-canonical";
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.mutation_started && result.lock_released);
+    assert(ValidMissing(ops.state.canonical));
+    assert(ValidDirectory(ops.state.original));
+    assert(ValidDirectory(ops.state.selected));
+    assert(ops.journal.back()==Phase::kManualReview);
+    std::puts("PASS: interrupted preserve leaves evidence and does not auto-rollback");
+  }
+  {
+    FakeOperations ops;ops.fail_operation="sync-both";
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.mutation_started && result.lock_released);
+    assert(ValidDirectory(ops.state.canonical));
+    assert(ValidDirectory(ops.state.original));
+    assert(ValidMissing(ops.state.selected));
+    assert(ops.journal.back()==Phase::kManualReview);
+    std::puts("PASS: interrupted promotion leaves both generations and no auto-rollback");
+  }
+  {
+    FakeOperations ops;ops.invalid_preflight=true;
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(!result.mutation_started);
+    assert(ValidDirectory(ops.state.canonical));
+    assert(ValidMissing(ops.state.original));
+    std::puts("PASS: unverified preflight blocks all directory mutations");
+  }
+  {
+    FakeOperations ops;ops.fail_operation="rename-c-o";ops.fail_manual_journal=true;
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.lock_retained_for_recovery && !result.lock_released);
+    assert(ops.locked);
+    std::puts("PASS: journal failure retains profile lock for recovery");
+  }
+  {
+    FakeOperations ops;ops.fail_operation="unlock";
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.lock_retained_for_recovery && !result.lock_released);
+    assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true}));
+    std::puts("PASS: lock release failure does not report successful install");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;bad.original_name="../outside";
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: invalid generated names rejected before lock or I/O");
+  }
+  return 0;
+}
