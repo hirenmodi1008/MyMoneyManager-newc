@@ -864,3 +864,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added combined second-snapshot `fstatat()` EIO and `closedir()` EIO injection; asserted the stat error remains primary and stream/root descriptor cleanup is attempted.
 - **Verification:** source/test/docs only. No C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused; restore mutation remains disabled.
 - **Next exact task:** finish the inspector source audit, then run focused and full native host tests on an approved non-Actions C++17 host.
+
+
+## 6AL. Distinct errno proof for primary-error precedence (2026-12-10)
+
+- Made the injected `closedir()` failure errno independently configurable.
+- Combined tests now use distinct primary and cleanup errors: `EIO` vs `EBUSY` for `readdir()`, `EIO` vs `ENOSPC` for second-snapshot `fstatat()`, and `E2BIG` vs `EBUSY` for entry-budget cleanup.
+- This ensures the assertions prove primary-error precedence rather than merely observing equal errno values.
+- **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and receipt mutation remains disabled.
+- **Next exact task:** finish source audit, then execute focused and full native host tests on an approved non-Actions C++17 host.
