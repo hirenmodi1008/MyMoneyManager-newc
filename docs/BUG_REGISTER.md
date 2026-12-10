@@ -545,3 +545,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - These assertions target the identified branches and do not establish exhaustive cleanup correctness.
 - **Verification boundary:** no C++ compile/test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
 - **Next:** continue auditing cleanup paths, particularly failed second snapshot and final named-entry revalidation, then execute focused and complete native host suites on an approved non-Actions C++17 host.
+
+
+## BUG-030. Second-snapshot and final-root revalidation cleanup coverage
+
+- **Status:** FIX IMPLEMENTED; regression tests authored, not executed.
+- Added a deterministic `fstatat()` EIO on the second snapshot's `receipt.db` observation. The test asserts the snapshot stream is closed once and the root directory descriptor is closed once.
+- Added a deterministic EIO during final root-name identity revalidation. The inspector must fail closed with its existing `ESTALE` result and close the root descriptor once.
+- These cases cover two previously untested cleanup exits; they do not establish exhaustive cleanup correctness or test runtime behavior until executed.
+- **Verification boundary:** no C++ compilation or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
+- **Next:** review errno and cleanup precedence across all inspector exits, then run focused and complete native host tests on an approved non-Actions C++17 host.
