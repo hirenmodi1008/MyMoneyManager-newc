@@ -321,6 +321,14 @@ class NativeDurableCompensationTransactionJournalStore
 
   @override
   Future<void> createExclusive(CompensationTransactionJournal journal) async {
+    if (journal.phase != CompensationTransactionPhase.prepared ||
+        journal.completedOperations.isNotEmpty ||
+        journal.inFlightOperation != null ||
+        journal.lastErrorCode != null) {
+      throw StateError(
+        'A durable transaction journal must begin with the exact initial prepared snapshot.',
+      );
+    }
     final created = await _channel.invokeMethod<bool>(
       'createDurableTransactionJournal',
       {'name': transactionFileName, 'contents': _line(journal)},
