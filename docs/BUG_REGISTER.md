@@ -5,6 +5,9 @@
 **Current milestone:** M210  
 **Last updated:** 2026-12-10
 
+**Permanent CI restriction:** GitHub Actions must not be enabled, manually dispatched, re-run or used for this project because of the user's payment/billing constraint. Use Codemagic as the intended hosted verification platform only when approved and available. Do not spend build minutes on repeated diagnostic runs when known failures can first be inspected and fixed locally.
+
+
 This is the durable defect register. Keep every user-reported defect, reproduction detail, code evidence, root-cause hypothesis, fix, test and device result here. Never delete a defect because it is inconvenient. If duplicate reports are merged, retain both report dates/symptoms.
 
 ## Status definitions
