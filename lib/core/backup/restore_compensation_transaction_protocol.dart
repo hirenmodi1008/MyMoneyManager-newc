@@ -461,6 +461,17 @@ class CompensationTransactionJournal {
             'Transaction phase does not match completed operation history.');
       }
     }
+    final hasRollbackIntent = inFlightOperation != null &&
+        rollback.contains(inFlightOperation);
+    if (phase == CompensationTransactionPhase.manualRecoveryRequired &&
+        (rollbackOps.isNotEmpty || hasRollbackIntent) &&
+        (forwardCount < 2 ||
+            forwardCount > 4 ||
+            rollbackOps.length > 3)) {
+      throw const FormatException(
+        'Manual-review rollback history has an impossible preservation or rollback prefix.',
+      );
+    }
     if (phase == CompensationTransactionPhase.rollbackRequired &&
         (forwardCount < 2 || forwardCount > 4 || rollbackOps.isNotEmpty)) {
       throw const FormatException(
