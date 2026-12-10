@@ -928,3 +928,10 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Verification limitation: source files and tests were edited through repository APIs; Flutter format, analyzer, targeted Dart tests, full test suite, native host tests and device tests have NOT been executed. These are implementation candidates, not verified fixes.
 - Follow-up test requirements: exercise the actual native store reader with a channel fake or extracted pure parser against missing leading records, missing tail/newline, skipped middle records, duplicate records, invalid manual-review transitions, and each valid rollback/selected-generation path. Ensure the append guard accepts all legitimate state transitions and rejects every other transition.
 - Build gate remains closed. No GitHub Actions run and no Codemagic build was started.
+
+### M210 follow-up: native journal reader regression coverage added (2026-12-10)
+
+- Extended `test/core/backup/restore_compensation_native_durable_journal_test.dart` with a mocked native MethodChannel reader.
+- Added cases for accepting a valid initial-plus-intent journal, rejecting a journal with a missing leading prefix, rejecting duplicate/skipped transitions, and rejecting a partial final record.
+- Commits: `b476719`, `d341ef1`.
+- Tests have been authored but NOT executed. Confirm Flutter test binding API compatibility, formatting, and all valid forward/rollback/manual-review paths when Flutter tooling is available.
