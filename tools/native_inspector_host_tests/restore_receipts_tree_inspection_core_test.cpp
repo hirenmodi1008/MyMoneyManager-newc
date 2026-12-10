@@ -185,8 +185,9 @@ int main() {
  assert(!disappeared.safe && disappeared.error_number == ENOENT);
  std::puts("PASS: directory disappearance between snapshot and open rejected");
  // Remove the displaced populated directory before reusing its test name.
- assert(unlinkat(tfd, "nested.gone/part.bin", 0) == 0);
  assert(unlinkat(tfd, "nested.gone", AT_REMOVEDIR) == 0);
+ assert(unlinkat(tfd, "nested.old/part.bin", 0) == 0);
+ assert(unlinkat(tfd, "nested.old", AT_REMOVEDIR) == 0);
  assert(mkdirat(tfd, "nested", 0700) == 0);
  Syscalls symlink_race;
  symlink_race.open_at = InjectOpenAt;
