@@ -170,6 +170,17 @@ int main() {
  assert(g_descriptor_close_calls == 2);
  g_fail_directory_open = false;
  std::puts("PASS: fdopendir failure fails closed and closes stream/root descriptors");
+ // A cleanup error must not overwrite the original fdopendir failure reason.
+ g_fail_directory_open = true;
+ g_fail_descriptor_close = true;
+ g_descriptor_close_calls = 0;
+ auto denied_stream_open_and_close = InspectTreeAt(pfd, "tree", Limits{}, stream_open_failure);
+ assert(!denied_stream_open_and_close.safe &&
+        denied_stream_open_and_close.error_number == EMFILE);
+ assert(g_descriptor_close_calls == 2);
+ g_fail_directory_open = false;
+ g_fail_descriptor_close = false;
+ std::puts("PASS: fdopendir error remains primary when descriptor cleanup also fails");
  Syscalls stream_close_failure;
  stream_close_failure.dir_close = InjectDirectoryClose;
  g_fail_directory_close = true;
