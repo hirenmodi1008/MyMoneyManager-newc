@@ -831,3 +831,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - This covers one additional early-return cleanup branch; it is not exhaustive cleanup proof.
 - **Verification:** source/test/docs only. No C++ compile or execution; no Android/iOS/Flutter build or device test. GitHub Actions remain unused and restore mutation remains disabled.
 - **Next exact task:** audit remaining cleanup branches, then run focused and full native host tests in an approved non-Actions C++17 environment.
+
+
+## 6AH. Directory-stream cleanup dispatch assertions (2026-12-10)
+
+- Strengthened the injected `readdir()` EIO test to require exactly one `closedir()` callback invocation.
+- Tightened the entry-budget plus close-failure test to require exactly one stream-close attempt while preserving `E2BIG` as the primary error.
+- This verifies cleanup dispatch for these two specific branches, not exhaustive resource-leak freedom.
+- **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and receipt mutation remains disabled.
+- **Next exact task:** cover cleanup dispatch for remaining snapshot/stat/open failures and review errno handling, then run focused and full native host tests on an approved non-Actions C++17 host.
