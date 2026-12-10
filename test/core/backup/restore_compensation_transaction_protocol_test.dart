@@ -317,10 +317,12 @@ void main() {
     final dbPreserved = initial
         .begin(CompensationTransactionOperation.preserveLiveDatabase)
         .completeInFlight();
-    final valid = dbPreserved.markManualRecoveryRequired('INTERRUPTED');
+    final valid = dbPreserved
+        .begin(CompensationTransactionOperation.preserveLiveReceipts)
+        .markManualRecoveryRequired('INTERRUPTED');
     expect(
       CompensationTransactionJournal.decode(valid.encode()).inFlightOperation,
-      isNull,
+      CompensationTransactionOperation.preserveLiveReceipts,
     );
 
     final value = Map<String, Object?>.from(dbPreserved.toJson())
