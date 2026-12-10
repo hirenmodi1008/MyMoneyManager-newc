@@ -525,3 +525,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - This supplements BUG-026's fdopendir cleanup-error precedence case and covers a separate `ReadDirectorySnapshot` early-return branch.
 - **Verification boundary:** no C++ compile/test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
 - **Next:** continue auditing remaining early-return cleanup paths and then run focused and complete native host tests on an approved non-Actions C++17 host.
+
+
+## BUG-028. Assert directory-stream cleanup on read and entry-budget failures
+
+- **Status:** FIX IMPLEMENTED; regression assertions authored, not executed.
+- Strengthened the injected `readdir()` EIO case to assert exactly one matching `closedir()` attempt occurs before the snapshot returns failure.
+- Strengthened the entry-budget early-return case to assert exactly one directory-stream close attempt, while retaining the primary `E2BIG` result even when the injected close reports EIO.
+- These assertions verify cleanup dispatch for the exercised branches; they do not prove all descriptors are closed on every possible early return.
+- **Verification boundary:** no C++ compile or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
+- **Next:** add cleanup assertions for remaining snapshot/stat/open failure branches and review errno propagation, then execute focused and complete native host suites on an approved non-Actions C++17 host.
