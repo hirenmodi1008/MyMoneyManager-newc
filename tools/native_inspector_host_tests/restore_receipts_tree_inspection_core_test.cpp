@@ -25,6 +25,7 @@ static int g_fd_stat_calls = 0;
 static bool g_fail_nested_fd_stat = false;
 static bool g_replace_receipt_with_fifo = false;
 static bool g_fail_directory_close = false;
+static int g_directory_close_error = EIO;
 static int g_directory_close_calls = 0;
 static bool g_fail_directory_open = false;
 static int g_descriptor_close_calls = 0;
@@ -103,7 +104,7 @@ static dirent* InjectDirRead(DIR* stream) {
 static int InjectDirectoryClose(DIR* stream) {
  ++g_directory_close_calls;
  const int result = ::closedir(stream);
- if (g_fail_directory_close) { errno = EIO; return -1; }
+ if (g_fail_directory_close) { errno = g_directory_close_error; return -1; }
  return result;
 }
 static int InjectDescriptorClose(int fd) {
@@ -191,6 +192,7 @@ int main() {
  read_and_close_failure.dir_close = InjectDirectoryClose;
  g_fail_directory_read = true;
  g_fail_directory_close = true;
+ g_directory_close_error = EBUSY;
  g_directory_close_calls = 0;
  auto read_close_error = InspectTreeAt(
      pfd, "tree", Limits{}, read_and_close_failure);
@@ -198,6 +200,7 @@ int main() {
  assert(g_directory_close_calls == 1);
  g_fail_directory_read = false;
  g_fail_directory_close = false;
+ g_directory_close_error = EIO;
  std::puts("PASS: readdir error remains primary when closedir also fails");
  Syscalls second_snapshot_stat_failure;
  second_snapshot_stat_failure.stat_at = InjectStatAt;
@@ -221,6 +224,7 @@ int main() {
  g_fail_second_receipt_stat = true;
  g_receipt_stat_calls = 0;
  g_fail_directory_close = true;
+ g_directory_close_error = ENOSPC;
  g_directory_close_calls = 0;
  g_descriptor_close_calls = 0;
  auto second_snapshot_double_error = InspectTreeAt(
@@ -231,6 +235,7 @@ int main() {
  assert(g_descriptor_close_calls == 1);
  g_fail_second_receipt_stat = false;
  g_fail_directory_close = false;
+ g_directory_close_error = EIO;
  std::puts("PASS: second-snapshot stat error remains primary when cleanup fails");
  Syscalls final_root_stat_failure;
  final_root_stat_failure.stat_at = InjectStatAt;
@@ -357,12 +362,14 @@ int main() {
  Syscalls budget_cleanup_failure;
  budget_cleanup_failure.dir_close = InjectDirectoryClose;
  g_fail_directory_close = true;
+ g_directory_close_error = EBUSY;
  g_directory_close_calls = 0;
  auto bounded_close_failure = InspectTreeAt(
      pfd, "tree", tiny_with_close_failure, budget_cleanup_failure);
  assert(!bounded_close_failure.safe && bounded_close_failure.error_number == E2BIG);
  assert(g_directory_close_calls == 1);
  g_fail_directory_close = false;
+ g_directory_close_error = EIO;
  std::puts("PASS: entry-budget error preserved when stream cleanup fails");
  auto missing=InspectTreeAt(pfd,"not-present"); assert(missing.safe);
  std::puts("PASS: missing generation is represented safely");
