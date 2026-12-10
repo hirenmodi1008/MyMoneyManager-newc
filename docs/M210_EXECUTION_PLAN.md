@@ -848,3 +848,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Expected owned-descriptor cleanup counts are explicit: 0 after root open failure, 1 after nested open failure, and 2 after either nested stat failure (child plus root).
 - **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and restore mutation remains disabled.
 - **Next exact task:** audit second-snapshot and final-revalidation cleanup branches, then run focused and full native host tests on an approved non-Actions C++17 host.
+
+
+## 6AJ. Second-snapshot and final-root cleanup regression cases (2026-12-10)
+
+- Added a second-snapshot `fstatat()` failure injection and asserted exactly one directory-stream close and one root-descriptor close.
+- Added final root named-entry revalidation failure injection; asserted fail-closed `ESTALE` and exactly one root-descriptor close.
+- **Verification:** source/test/docs only. No C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and receipt mutation remains disabled.
+- **Next exact task:** review all inspector errno/cleanup paths for error-precedence issues, then execute focused and full native host suites in an approved non-Actions C++17 environment.
