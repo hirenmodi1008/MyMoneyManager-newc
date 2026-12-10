@@ -427,17 +427,21 @@ class NativeDurableCompensationTransactionJournalStore
         .map(CompensationTransactionJournal.decode)
         .toList(growable: false);
     final first = snapshots.first;
+    if (first.phase != CompensationTransactionPhase.prepared ||
+        first.completedOperations.isNotEmpty ||
+        first.inFlightOperation != null ||
+        first.lastErrorCode != null) {
+      throw const FormatException(
+        'Native transaction journal is missing its exact initial prepared snapshot.',
+      );
+    }
     for (var index = 1; index < snapshots.length; index++) {
-      final current = snapshots[index];
       final previous = snapshots[index - 1];
-      if (current.profileId != first.profileId ||
-          current.markerPath != first.markerPath ||
-          current.markerDigest != first.markerDigest ||
-          current.choice != first.choice ||
-          current.completedOperations.length <
-              previous.completedOperations.length) {
+      final current = snapshots[index];
+      if (!previous.isValidSuccessor(current)) {
         throw const FormatException(
-            'Native transaction journal snapshots are inconsistent.');
+          'Native transaction journal contains a missing, duplicated, reordered, or invalid transition.',
+        );
       }
     }
     return List.unmodifiable(snapshots);
