@@ -586,3 +586,14 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - Added a fault-injection case where nested `fstat()` reports `EIO` and descriptor cleanup reports the distinct `EBUSY`; it asserts `EIO` remains primary and both owned descriptors receive close attempts.
 - **Verification boundary:** source/test/docs only. No C++ compile or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
 - **Next:** continue errno/cleanup source audit, then run focused and full native host tests on an approved non-Actions C++17 host.
+
+
+## BUG-034. Preserve primary inspection errors through final revalidation and root close
+
+- **Status:** FIX IMPLEMENTED; regression assertions authored, not executed.
+- Source audit found root cleanup could overwrite an earlier recursive inspection failure. It also collapsed final named-entry `fstatat()` I/O errors into `ESTALE` instead of retaining the syscall errno.
+- Updated root finalization to retain an earlier tree-inspection error, otherwise report the final revalidation errno or identity mismatch, and only then report a root-close failure.
+- Applied the same explicit errno capture to nested-directory final named-entry revalidation, preserving an actual stat error and preferring it over a later close error.
+- Added a regression case for tree `readdir()` EIO plus root descriptor-close EBUSY. Updated final-root injected `fstatat()` failure to expect its actual EIO result.
+- **Verification boundary:** source/test/docs only. No C++ compile or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
+- **Next:** continue auditing cleanup and error precedence, then run focused and full native host tests on an approved non-Actions C++17 host.
