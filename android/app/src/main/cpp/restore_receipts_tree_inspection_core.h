@@ -113,7 +113,8 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
         close(child_fd);
         return false;
       }
-      if (!S_ISDIR(named_after.st_mode) || opened.st_dev != entry.device ||
+      if (!S_ISDIR(opened.st_mode) || !S_ISDIR(named_after.st_mode) ||
+          opened.st_dev != entry.device ||
           opened.st_ino != entry.inode || named_after.st_dev != opened.st_dev ||
           named_after.st_ino != opened.st_ino) {
         *error_number = ESTALE;
@@ -191,7 +192,8 @@ inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
     close(root_fd);
     return result;
   }
-  if (opened.st_dev != before.st_dev || opened.st_ino != before.st_ino ||
+  if (!S_ISDIR(opened.st_mode) || !S_ISDIR(named_after.st_mode) ||
+      opened.st_dev != before.st_dev || opened.st_ino != before.st_ino ||
       named_after.st_dev != opened.st_dev || named_after.st_ino != opened.st_ino ||
       !S_ISDIR(named_after.st_mode)) {
     result.error_number = ESTALE;
