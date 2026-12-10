@@ -8,6 +8,17 @@
 #include <fcntl.h>
 #include "../../android/app/src/main/cpp/restore_receipts_tree_inspection_core.h"
 using namespace money_manager_receipts_tree_inspection;
+
+static bool g_fail_root_open = false;
+static bool g_fail_root_stat = false;
+static int InjectOpenAt(int fd, const char* path, int flags) {
+ if (g_fail_root_open && std::string(path) == "tree") { errno = EACCES; return -1; }
+ return DefaultOpenAt(fd, path, flags);
+}
+static int InjectStatAt(int fd, const char* path, struct stat* value, int flags) {
+ if (g_fail_root_stat && std::string(path) == "tree") { errno = EIO; return -1; }
+ return ::fstatat(fd, path, value, flags);
+}
 int main() {
  char pattern[]="/tmp/mmm-receipts-tree-XXXXXX";
  char* base=mkdtemp(pattern); assert(base!=nullptr);
@@ -22,6 +33,20 @@ int main() {
  f=openat(nfd,"part.bin",O_CREAT|O_WRONLY|O_EXCL|O_CLOEXEC,0600); assert(f>=0); close(f); close(nfd);
  auto clean=InspectTreeAt(pfd,"tree"); assert(clean.safe && clean.entries_seen==3);
  std::puts("PASS: regular files and nested directories accepted");
+ Syscalls open_failure;
+ open_failure.open_at = InjectOpenAt;
+ g_fail_root_open = true;
+ auto denied_open = InspectTreeAt(pfd, "tree", Limits{}, open_failure);
+ assert(!denied_open.safe && denied_open.error_number == EACCES);
+ g_fail_root_open = false;
+ std::puts("PASS: injected root openat failure fails closed");
+ Syscalls stat_failure;
+ stat_failure.stat_at = InjectStatAt;
+ g_fail_root_stat = true;
+ auto denied_stat = InspectTreeAt(pfd, "tree", Limits{}, stat_failure);
+ assert(!denied_stat.safe && denied_stat.error_number == EIO);
+ g_fail_root_stat = false;
+ std::puts("PASS: injected root fstatat failure fails closed");
  assert(symlinkat("/etc/passwd",tfd,"escape-link")==0);
  auto link=InspectTreeAt(pfd,"tree"); assert(!link.safe && link.error_number==ELOOP);
  std::puts("PASS: symlink rejected without following target");
