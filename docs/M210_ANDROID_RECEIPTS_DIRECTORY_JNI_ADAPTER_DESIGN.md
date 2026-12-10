@@ -1,0 +1,102 @@
+# M210 Android Receipts-Directory JNI Adapter Design
+
+**Status:** Source audit and adapter boundary defined; JNI adapter NOT implemented; no directory mutation performed.
+**Scope:** Connect the existing shared C++ receipts-directory coordinator to Android's trusted app-private roots, existing Kotlin profile lock and existing durable transaction journal.
+**Safety:** This document grants no permission to expose or execute receipts installation.
+
+## 1. Canonical and staging roots
+
+The current Dart canonical profile path resolver establishes the live receipt directory as:
+
+`getApplicationDocumentsDirectory()/private_receipts/<profile UUID>`
+
+The Android documents-directory parity probe requires `getApplicationDocumentsDirectory()` to match `MainActivity.filesDir`. Therefore the native adapter's canonical parent is derived from `Context.filesDir/private_receipts`, and C is the validated profile UUID child.
+
+The existing Android staging directory is derived from `Context.noBackupFilesDir/restore_staging`. The selected extracted receipt directory S is a generated child of that staging root. O is a generated sibling of C under `filesDir/private_receipts`.
+
+Dart must provide only:
+- canonical UUIDv4 profile ID;
+- validated transaction ID;
+- generated single-component O name;
+- generated single-component S name;
+- the already-prepared journal snapshot strings/digests required for the exact install operation.
+
+Dart must not provide absolute filesystem paths. JNI receives the two trusted Context roots from the private MainActivity method and derives all children itself.
+
+## 2. Parent identity and filesystem gate
+
+Open `filesDir`, `private_receipts`, `noBackupFilesDir`, and `restore_staging` as pinned directory descriptors using no-follow flags. Open C and S relative to those descriptors. O remains a validated single-component name under the pinned canonical parent.
+
+Capture both parent device/inode identities and verify the parent devices match. Revalidate both parent descriptors and their named edges before and after every rename. The two parent directories are not assumed to be the same directory, or even the same filesystem, merely because both are app-private.
+
+If either root, child, parent identity, or same-filesystem proof is unavailable, stop before mutation. No canonical path string fallback is allowed.
+
+## 3. Android no-replace rename availability
+
+The Android Bionic status reference lists `renameat2` as a libc function introduced at API level 30 (Android 11). The app's Gradle configuration uses `flutter.minSdkVersion`, so the app minimum API is not fixed in the checked-in Gradle file.
+
+Adapter requirements:
+- resolve the `renameat2` symbol at runtime (or use another implementation with a separately proven equivalent contract);
+- require `RENAME_NOREPLACE` for both directory renames;
+- treat missing symbol, unsupported kernel/filesystem behavior, or any error as unavailable/manual review;
+- do not use `rename()`, overwrite-capable rename, copy/delete, link/unlink, or path-based fallback;
+- run device tests on the supported Android API range before enabling the adapter.
+
+Reference: Android Bionic status, API-level availability of `renameat2`: https://android.googlesource.com/platform/bionic/+/a902a0d8767a84b0796e5a546070f2054035a1b2/docs/status.md
+
+## 4. Existing profile lock integration
+
+MainActivity already acquires a profile-scoped `java.nio.channels.FileLock` and stores its `FileOutputStream` and lock object in `heldProfileTransactionLocks`. It validates profile UUID, transaction ID, regular-file type, and lock-file device/inode identity.
+
+Do not open a second independent lock in native code. The private Kotlin wrapper must:
+1. require an existing held-lock map entry for the exact profile and transaction;
+2. verify the lock object is still valid and the lock file descriptor identity still matches the lock path;
+3. pass a duplicate of that held descriptor to JNI for identity verification only;
+4. keep the original Kotlin FileLock alive for the complete synchronous JNI call;
+5. release the lock only after JNI reports a durable completion or durable manual-recovery record;
+6. retain the lock when JNI reports that a journal append outcome is uncertain or a torn journal tail may exist.
+
+The C++ adapter must not claim it independently acquired or released the Java lock. Its adapter seam should verify the caller-held descriptor and report whether Kotlin must retain or release the lock after return. Cross-process exclusion remains provided by the existing OS FileLock.
+
+## 5. Existing journal protocol integration
+
+The existing `CompensationTransactionJournal` has a fixed operation sequence. Live-generation preservation already creates five snapshots and reaches `liveReceiptsPreserved`. The selected-receipts install operation is exactly:
+- append one `installSelectedReceipts` in-flight intent (snapshot 6);
+- perform the complete directory replacement C→O and S→C;
+- append one completed `installSelectedReceipts` snapshot (snapshot 7).
+
+The C++ coordinator must not append separate preserve and promote journal operations. Its phase enum now maps to the exact two install snapshots plus the existing `manualRecoveryRequired` state. The Android Kotlin `DurableJournalAppendCoordinator` validates the exact previous snapshot and the `DurableJournalWriteCoordinator` handles partial writes, file sync and journal-parent sync. Reuse those exact production coordinators rather than implementing a second journal format in C++.
+
+The private Kotlin/JNI bridge must pass the expected previous snapshot and exact next snapshot for each journal transition, and call the existing durable append path. A failed or ambiguous append must not be followed by another append. A successfully written manual-recovery snapshot may preserve the in-flight operation and mark the transaction manual-recovery-required, as supported by the Dart journal protocol.
+
+## 6. C++ core journal correction
+
+The shared coordinator core uses only:
+- `kInstallSelectedReceiptsIntent`;
+- `kInstallSelectedReceiptsComplete`;
+- `kManualReview`.
+
+It no longer emits separate preserve-original and promote-selected journal records. The two directory renames are one `installSelectedReceipts` operation under the existing journal protocol. The host test asserts exactly two successful journal snapshots for this operation.
+
+## 7. Current implementation boundary
+
+- Shared C++ coordinator core exists, with injected Operations.
+- Host fault-injection test exists and is registered in the native host runner.
+- Android JNI currently exposes only read-only path inspection and documents-directory identity comparison.
+- Kotlin profile lock and durable journal append infrastructure already exist, but are not yet connected to the directory coordinator.
+- No `renameat2(RENAME_NOREPLACE)` adapter exists in the project.
+- No native receipt-tree enumeration implementation exists for the full C/O/S transaction.
+- No Android build, host test, or device test has been executed for this new coordinator.
+
+## 8. Next implementation slice
+
+Implement a private JNI adapter that:
+1. receives trusted Context roots, validated identifiers, the already-held lock descriptor, and exact journal snapshot data;
+2. derives and pins canonical/staging parents and C/O/S;
+3. verifies the caller-held lock descriptor without acquiring a second lock;
+4. uses the existing Kotlin durable journal append path through a narrowly scoped callback or pre-bound operation adapter;
+5. performs descriptor-relative no-follow tree inspection and runtime-resolved atomic no-replace directory rename;
+6. syncs affected parent descriptors and revalidates the exact C/O/S and parent identities;
+7. returns a structured result telling Kotlin whether to release or retain its held lock.
+
+Do not register an installation MethodChannel method. Keep all Dart installation and rollback capability flags false until host tests, Android NDK build, Bionic API-range tests and device fault-injection tests pass.
