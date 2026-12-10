@@ -1,0 +1,213 @@
+#ifndef MONEY_MANAGER_RESTORE_RECEIPTS_TREE_INSPECTION_CORE_H_
+#define MONEY_MANAGER_RESTORE_RECEIPTS_TREE_INSPECTION_CORE_H_
+
+#include <cerrno>
+#include <cstddef>
+#include <dirent.h>
+#include <fcntl.h>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <sys/stat.h>
+#include <unistd.h>
+
+namespace money_manager_receipts_tree_inspection {
+
+struct Limits {
+  size_t max_depth = 32;
+  size_t max_entries = 100000;
+};
+
+struct Result {
+  bool safe = false;
+  int error_number = 0;
+  size_t entries_seen = 0;
+};
+
+struct NamedEntry {
+  std::string name;
+  dev_t device;
+  ino_t inode;
+  mode_t mode;
+};
+
+inline bool SameEntry(const NamedEntry& a, const NamedEntry& b) {
+  return a.name == b.name && a.device == b.device &&
+         a.inode == b.inode && a.mode == b.mode;
+}
+
+inline bool ReadDirectorySnapshot(int directory_fd,
+                                  std::vector<NamedEntry>* entries,
+                                  size_t* remaining,
+                                  int* error_number) {
+  const int duplicate_fd = dup(directory_fd);
+  if (duplicate_fd < 0) { *error_number = errno; return false; }
+  DIR* stream = fdopendir(duplicate_fd);
+  if (stream == nullptr) {
+    *error_number = errno;
+    close(duplicate_fd);
+    return false;
+  }
+  errno = 0;
+  for (;;) {
+    dirent* item = readdir(stream);
+    if (item == nullptr) {
+      if (errno != 0) *error_number = errno;
+      break;
+    }
+    const std::string name(item->d_name);
+    if (name == "." || name == "..") continue;
+    if (name.empty() || name.find('/') != std::string::npos ||
+        name.find('\0') != std::string::npos) {
+      *error_number = EINVAL;
+      closedir(stream);
+      return false;
+    }
+    if (*remaining == 0) {
+      *error_number = E2BIG;
+      closedir(stream);
+      return false;
+    }
+    --(*remaining);
+    struct stat observed {};
+    if (fstatat(directory_fd, name.c_str(), &observed, AT_SYMLINK_NOFOLLOW) != 0) {
+      *error_number = errno;
+      closedir(stream);
+      return false;
+    }
+    entries->push_back({name, observed.st_dev, observed.st_ino, observed.st_mode});
+    errno = 0;
+  }
+  const int read_error = *error_number;
+  closedir(stream);
+  if (read_error != 0) return false;
+  std::sort(entries->begin(), entries->end(),
+            [](const NamedEntry& a, const NamedEntry& b) { return a.name < b.name; });
+  return true;
+}
+
+inline bool InspectDirectoryContents(int directory_fd, size_t depth,
+                                     const Limits& limits, size_t* remaining,
+                                     size_t* seen, int* error_number) {
+  if (depth > limits.max_depth) { *error_number = ELOOP; return false; }
+  std::vector<NamedEntry> before;
+  if (!ReadDirectorySnapshot(directory_fd, &before, remaining, error_number)) return false;
+  *seen += before.size();
+
+  for (const auto& entry : before) {
+    if (S_ISDIR(entry.mode)) {
+      const int child_fd = openat(directory_fd, entry.name.c_str(),
+          O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+      if (child_fd < 0) { *error_number = errno; return false; }
+      struct stat opened {};
+      struct stat named_after {};
+      const bool opened_ok = fstat(child_fd, &opened) == 0 &&
+          fstatat(directory_fd, entry.name.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) == 0;
+      if (!opened_ok) {
+        *error_number = errno;
+        close(child_fd);
+        return false;
+      }
+      if (!S_ISDIR(named_after.st_mode) || opened.st_dev != entry.device ||
+          opened.st_ino != entry.inode || named_after.st_dev != opened.st_dev ||
+          named_after.st_ino != opened.st_ino) {
+        *error_number = ESTALE;
+        close(child_fd);
+        return false;
+      }
+      const bool child_safe = InspectDirectoryContents(
+          child_fd, depth + 1, limits, remaining, seen, error_number);
+      struct stat named_final {};
+      const bool final_ok = fstatat(directory_fd, entry.name.c_str(),
+          &named_final, AT_SYMLINK_NOFOLLOW) == 0 &&
+          S_ISDIR(named_final.st_mode) && named_final.st_dev == opened.st_dev &&
+          named_final.st_ino == opened.st_ino;
+      close(child_fd);
+      if (!child_safe) return false;
+      if (!final_ok) { *error_number = ESTALE; return false; }
+    } else if (S_ISREG(entry.mode)) {
+      const int file_fd = openat(directory_fd, entry.name.c_str(),
+          O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+      if (file_fd < 0) { *error_number = errno; return false; }
+      struct stat opened {};
+      struct stat named_after {};
+      const bool inspected = fstat(file_fd, &opened) == 0 &&
+          fstatat(directory_fd, entry.name.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) == 0;
+      const int saved_error = inspected ? 0 : errno;
+      close(file_fd);
+      if (!inspected) { *error_number = saved_error; return false; }
+      if (!S_ISREG(opened.st_mode) || !S_ISREG(named_after.st_mode) ||
+          opened.st_dev != entry.device || opened.st_ino != entry.inode ||
+          named_after.st_dev != opened.st_dev || named_after.st_ino != opened.st_ino) {
+        *error_number = ESTALE;
+        return false;
+      }
+    } else {
+      *error_number = S_ISLNK(entry.mode) ? ELOOP : EINVAL;
+      return false;
+    }
+  }
+
+  std::vector<NamedEntry> after;
+  if (!ReadDirectorySnapshot(directory_fd, &after, remaining, error_number)) return false;
+  if (before.size() != after.size()) { *error_number = ESTALE; return false; }
+  for (size_t i = 0; i < before.size(); ++i) {
+    if (!SameEntry(before[i], after[i])) { *error_number = ESTALE; return false; }
+  }
+  return true;
+}
+
+inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
+                            const Limits& limits = Limits{}) {
+  Result result{};
+  if (leaf.empty() || leaf == "." || leaf == ".." ||
+      leaf.find('/') != std::string::npos || limits.max_depth == 0 ||
+      limits.max_entries == 0) {
+    result.error_number = EINVAL;
+    return result;
+  }
+  struct stat before {};
+  if (fstatat(parent_fd, leaf.c_str(), &before, AT_SYMLINK_NOFOLLOW) != 0) {
+    if (errno == ENOENT) { result.safe = true; return result; }
+    result.error_number = errno;
+    return result;
+  }
+  if (!S_ISDIR(before.st_mode)) {
+    result.error_number = S_ISLNK(before.st_mode) ? ELOOP : EINVAL;
+    return result;
+  }
+  const int root_fd = openat(parent_fd, leaf.c_str(),
+      O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+  if (root_fd < 0) { result.error_number = errno; return result; }
+  struct stat opened {}, named_after {};
+  if (fstat(root_fd, &opened) != 0 ||
+      fstatat(parent_fd, leaf.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) != 0) {
+    result.error_number = errno;
+    close(root_fd);
+    return result;
+  }
+  if (opened.st_dev != before.st_dev || opened.st_ino != before.st_ino ||
+      named_after.st_dev != opened.st_dev || named_after.st_ino != opened.st_ino ||
+      !S_ISDIR(named_after.st_mode)) {
+    result.error_number = ESTALE;
+    close(root_fd);
+    return result;
+  }
+  size_t remaining = limits.max_entries;
+  bool safe = InspectDirectoryContents(root_fd, 1, limits, &remaining,
+                                       &result.entries_seen, &result.error_number);
+  struct stat final_named {};
+  const bool root_stable = fstatat(parent_fd, leaf.c_str(), &final_named,
+      AT_SYMLINK_NOFOLLOW) == 0 && S_ISDIR(final_named.st_mode) &&
+      final_named.st_dev == opened.st_dev && final_named.st_ino == opened.st_ino;
+  close(root_fd);
+  if (!root_stable) {
+    result.error_number = ESTALE;
+    safe = false;
+  }
+  result.safe = safe;
+  return result;
+}
+
+}  // namespace money_manager_receipts_tree_inspection
+#endif
