@@ -487,3 +487,11 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Remaining coverage gaps:** Need explicit entry-disappearance between snapshot and open, symlink substitution race, additions/removals between before/after snapshots, `fdopendir` failure and cleanup verification for every early-return branch. Faults in the initial root stat/open sequence are partially covered, but all syscall positions are not exhaustively enumerated.
 - **Verification boundary:** All additions are source/test-authored only. No C++ compiler or host runner has executed. No Android NDK/JNI or Gradle build, Flutter tests/builds, iOS build or device test is claimed. No receipt mutation capability added.
 - **Next:** close the remaining race/cleanup gaps, then compile and run the focused test and complete host suite on an approved non-GitHub-Actions host. Do not treat authored assertions as passing tests.
+
+
+### BUG-024 coverage amendment (2026-12-10)
+
+- Extended the shared inspector test seam coverage with entry disappearance between snapshot and open; directory-to-symlink substitution before open; insertion between the before/after directory snapshots; and removal between the snapshots.
+- Corrected the race fixtures so displaced directories are explicitly cleaned up with descriptor-relative unlink/rmdir operations.
+- Added the nested descriptor-stat callback used by the injected `fstat` failure case.
+- **Verification remains source-only:** these tests have not been compiled or run. The complete native host runner, Android NDK/JNI, Gradle, Flutter, iOS and device verification remain outstanding. The exact race assertions and cleanup behavior still require execution and possible correction.
