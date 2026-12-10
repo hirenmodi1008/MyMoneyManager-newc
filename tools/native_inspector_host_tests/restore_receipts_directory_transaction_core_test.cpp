@@ -38,7 +38,9 @@ class FakeOperations final : public Operations {
     return true;
   }
   bool AcquireProfileLock(const Binding&,int* e) override {
-    if(!Step("lock",e))return false;locked=true;return true;
+    if(!Step("lock",e)) return false;
+    locked=true;
+    return true;
   }
   bool Inspect(const Binding&,Inspection* out,int* e) override {
     if(!Step("inspect",e))return false;
@@ -50,7 +52,9 @@ class FakeOperations final : public Operations {
   bool AppendDurableJournal(const Binding&,Phase phase,int* e) override {
     const std::string name=phase==Phase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
     if(fail_manual_journal && phase==Phase::kManualReview){trace.push_back(name);*e=ENOSPC;return false;}
-    if(!Step(name,e))return false;journal.push_back(phase);return true;
+    if(!Step(name,e)) return false;
+    journal.push_back(phase);
+    return true;
   }
   bool RenameCanonicalToOriginal(const Binding&,int* e) override {
     if(!Step("rename-c-o",e))return false;
@@ -66,7 +70,9 @@ class FakeOperations final : public Operations {
     return Step(both?"sync-both":"sync-canonical",e);
   }
   bool ReleaseProfileLock(const Binding&,int* e) override {
-    if(!Step("unlock",e))return false;locked=false;return true;
+    if(!Step("unlock",e)) return false;
+    locked=false;
+    return true;
   }
 };
 
@@ -156,7 +162,7 @@ int main() {
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
     assert(result.lock_retained_for_recovery && !result.lock_released);
-    assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true}));
+    assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true},{1,11,true},{1,22,true}));
     std::puts("PASS: lock release failure does not report successful install");
   }
   {
