@@ -349,6 +349,28 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectReceiptsDirector
        !S_ISDIR(cp_edge_after.st_mode) || !S_ISDIR(sp_edge_after.st_mode) ||
        cp_edge_after.st_dev != cp_after.st_dev || cp_edge_after.st_ino != cp_after.st_ino ||
        sp_edge_after.st_dev != sp_after.st_dev || sp_edge_after.st_ino != sp_after.st_ino)) failure = ESTALE;
+
+  // Re-read all three named entries, including expected-missing and non-directory
+  // entries, so an insertion or replacement during the first pass is detected.
+  if (failure == 0) {
+    jlong second_pass[12] = {};
+    if (!ReadDirectoryEntryAt(canonical_parent_fd, profile, &second_pass[0],
+                              &second_pass[1], &second_pass[2], &second_pass[3], &failure) ||
+        !ReadDirectoryEntryAt(canonical_parent_fd, original, &second_pass[4],
+                              &second_pass[5], &second_pass[6], &second_pass[7], &failure) ||
+        !ReadDirectoryEntryAt(staging_parent_fd, selected, &second_pass[8],
+                              &second_pass[9], &second_pass[10], &second_pass[11], &failure)) {
+      // The second observation failed; do not return a complete inspection.
+    } else {
+      const jlong first_pass[12] = {
+          values[7], values[8], values[9], values[10],
+          values[11], values[12], values[13], values[14],
+          values[15], values[16], values[17], values[18]};
+      for (size_t i = 0; i < 12; ++i) {
+        if (first_pass[i] != second_pass[i]) { failure = ESTALE; break; }
+      }
+    }
+  }
   values[19] = failure == 0 ? 1 : 0;
   values[20] = failure == 0 ? 1 : 0;
   values[21] = 0;  // Full recursive tree-safety inspection is not implemented here.
