@@ -982,3 +982,13 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Source commits: 9c394e0, 1fd9be7.
 - Audit limitation: repository-wide GitHub code search did not return searchable matches for the journal store symbol; direct source inspection covered the identified native store and its preservation/selected-generation callers. The source also contains a FileCompensationTransactionJournalStore referenced by the preservation executor, but its implementation location was not confirmed in this pass. That store remains an explicit audit follow-up, not a cleared path.
 - Tests are authored only and NOT executed. Flutter format/analyzer/test execution, native host tests, and device interruption tests remain outstanding. No build was started.
+
+
+### M210 follow-up: file-backed journal store bypass closed (2026-12-10)
+
+- Located and audited FileCompensationTransactionJournalStore in restore_compensation_filesystem_adapters.dart. This was the file-backed journal implementation previously referenced by the preservation executor but not yet inspected.
+- Found three gaps: createExclusive accepted any supplied first snapshot; saveDurably checked journal identity but did not require the new record to be the valid successor of the current head; readSnapshots checked identity and non-decreasing operation count but did not require the exact initial prepared record or validate every adjacent transition.
+- Closed all three gaps. Creation now requires the exact empty prepared state. Appends now require previous.isValidSuccessor(journal) while holding the file lock. Reads now require the exact initial prepared state and validate every adjacent transition with isValidSuccessor.
+- Added regression tests for rejecting a non-initial creation record without creating a file, rejecting skipped and duplicate appends while preserving valid intent/completion, and rejecting a journal whose leading prefix is missing.
+- Source commits: 6156986, 50d1c45.
+- Verification limitation: source and regression tests have been committed but NOT executed. No claim is made that Dart formatting, analyzer, unit tests, full suite, Android/iOS host tests, or device interruption tests pass. No build was started.
