@@ -11,6 +11,7 @@
 
 #include "restore_fs_inspector_core.h"
 #include "restore_receipts_entry_inspection_core.h"
+#include "restore_receipts_tree_inspection_core.h"
 
 namespace {
 
@@ -378,6 +379,23 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectReceiptsDirector
       if (!canonical_stable || !original_stable || !selected_stable) failure = ESTALE;
     }
   }
+  // Inspect every present generation recursively. Missing generations are
+  // permitted for crash-state classification; links and special files fail closed.
+  if (failure == 0) {
+    const auto canonical_tree =
+        money_manager_receipts_tree_inspection::InspectTreeAt(canonical_parent_fd, profile);
+    const auto original_tree =
+        money_manager_receipts_tree_inspection::InspectTreeAt(canonical_parent_fd, original);
+    const auto selected_tree =
+        money_manager_receipts_tree_inspection::InspectTreeAt(staging_parent_fd, selected);
+    if (!canonical_tree.safe || !original_tree.safe || !selected_tree.safe) {
+      failure = canonical_tree.error_number != 0 ? canonical_tree.error_number :
+          (original_tree.error_number != 0 ? original_tree.error_number :
+           (selected_tree.error_number != 0 ? selected_tree.error_number : EINVAL));
+    } else {
+      values[21] = 1;
+    }
+  }
   // Final parent and namespace-edge revalidation occurs after the second
   // entry pass, so the returned evidence is not based on stale parent names.
   if (failure == 0 &&
@@ -393,7 +411,7 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectReceiptsDirector
        sp_edge_after.st_dev != sp_after.st_dev || sp_edge_after.st_ino != sp_after.st_ino)) failure = ESTALE;
   values[19] = failure == 0 ? 1 : 0;
   values[20] = failure == 0 ? 1 : 0;
-  values[21] = 0;  // Full recursive tree-safety inspection is not implemented here.
+  if (failure != 0) values[21] = 0;
   values[0] = failure == 0 ? 0 : 4;
   values[1] = failure;
   close(staging_parent_fd); close(canonical_parent_fd);
