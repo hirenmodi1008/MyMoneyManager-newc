@@ -4,7 +4,7 @@
 **Target:** Flutter application for Android and iOS  
 **Current baseline:** M209 CI preflight archive, independently verified  
 **Current milestone in progress:** 210, Restore Compensation Platform Durability Audit  
-**Plan rule:** This file is the single project-control source of truth. Read it before starting every milestone and update it only after that milestone has been implemented, checked, and any discovered fix has been retested.
+**Plan rule:** This file is the single project-control source of truth. Read it before starting every milestone and update it only after that milestone has been implemented, checked, and any discovered fix has been retested.\n\n**Permanent CI restriction:** GitHub Actions must not be used, enabled, manually dispatched or re-run for this project because of the user's payment/billing constraint. Codemagic is the intended hosted verification platform; conserve available build minutes and do not launch builds without deliberate approval.
 
 ---
 
@@ -992,3 +992,16 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Added regression tests for rejecting a non-initial creation record without creating a file, rejecting skipped and duplicate appends while preserving valid intent/completion, and rejecting a journal whose leading prefix is missing.
 - Source commits: 6156986, 50d1c45.
 - Verification limitation: source and regression tests have been committed but NOT executed. No claim is made that Dart formatting, analyzer, unit tests, full suite, Android/iOS host tests, or device interruption tests pass. No build was started.
+
+
+## 7J. M210 cross-chat continuation checkpoint (2026-12-10)
+
+This checkpoint is the durable handoff for every new chat and overrides older next-action notes where they conflict. Continue from the active branch's latest commit and the latest execution-plan checkpoint. Never restart from the first bug or repeat completed source-audit work.
+
+- Source baseline inspected before the documentation-only synchronization: `7d8fcc3df05cbcf2148907d3a575a6bc71304ef4`. PR #1 remains Open, Draft and Unmerged.
+- Latest source work before this checkpoint: complete-prefix and valid-transition enforcement for native and file-backed compensation journals, including strict initial prepared-state creation, successor-validated append, history decoding and recovery reconciliation. Regression tests were added for invalid prefixes/transitions and valid forward/rollback paths. All remain unexecuted on the latest source baseline.
+- The corresponding defect and exact commit/test coverage are recorded as BUG-019 in `docs/BUG_REGISTER.md`; the operational sequence and immediate next task are recorded in `docs/M210_EXECUTION_PLAN.md`.
+- Immediate next engineering task: design and implement the whole-receipts-directory transaction state machine across Android and iOS, including lock-held operation scope, no-replace directory promotion, descriptor-relative no-follow tree traversal, identity checks, durable parent-directory sync, crash inspection/restart recovery, and production-shared fault-injection tests.
+- The user-reported P0/P1 app workflow bugs remain in the permanent register. Do not reset to BUG-001; preserve their current statuses and continue the M210 execution sequence. None is closed without test/device evidence.
+- **GitHub Actions prohibition is permanent:** do not enable, dispatch, rerun or use it. This is due to the user's stated payment/billing constraint. Use the existing Codemagic workflow as the intended cloud verification route only when approved and available; conserve build minutes.
+- No current-HEAD Flutter/Dart format/analyzer/test, Android Gradle/JUnit, APK, iOS Swift host test, Simulator build or device durability pass is established. Source commits and authored tests are not passes. M210 remains IN PROGRESS; destructive restore capabilities remain fail-closed; no M211.
