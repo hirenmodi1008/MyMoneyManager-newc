@@ -133,23 +133,27 @@ class ProfileDatabaseSessionController {
       profileId: profileId,
       verifiedMasterPassword: masterPassword,
     );
-    ensureCurrentSession();
-    // Make a mutable transient copy so this Dart-side copy can be cleared
-    // immediately after the native SQLCipher open call returns.
-    final transientKey = List<int>.from(unwrapped);
     try {
-      final handle = await _databaseFactory.open(profileId, transientKey);
+      ensureCurrentSession();
+      // Make a mutable transient copy so both Dart-side buffers can be cleared
+      // immediately after the native SQLCipher open call returns.
+      final transientKey = List<int>.from(unwrapped);
+      try {
+        final handle = await _databaseFactory.open(profileId, transientKey);
       assertProfileOwnership(requested: profileId, handle: handle);
       if (_closing || generation != _lifecycleGeneration) {
         await handle.close();
         throw StateError(
             'Database session was locked while opening a profile.');
       }
-      _handles[profileId.value] = handle;
-      _activeProfileId = profileId;
-      return handle;
+        _handles[profileId.value] = handle;
+        _activeProfileId = profileId;
+        return handle;
+      } finally {
+        transientKey.fillRange(0, transientKey.length, 0);
+      }
     } finally {
-      transientKey.fillRange(0, transientKey.length, 0);
+      unwrapped.fillRange(0, unwrapped.length, 0);
     }
   }
 
