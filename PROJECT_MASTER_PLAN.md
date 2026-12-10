@@ -915,3 +915,16 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Required remediation: validate the first snapshot as the exact initial state; validate every adjacent transition against the protocol (including in-flight intent -> completion or explicit manual-review preservation); reject duplicate snapshots, skipped transitions, impossible phase changes, and any history whose sequence cannot be proven complete. Add fault-injection tests for truncating one or more leading records, truncating the tail, replacing the first record, skipped middle records, duplicate records, and interrupted intent/completion appends.
 - Do not infer this as a confirmed exploitable data-loss event: this is a source-level integrity gap identified by inspection. No runtime exploit or test has been executed.
 - No code changed in this pass. The fix should be implemented with targeted Dart tests and portable source/host checks, then run in Codemagic before the build gate can open.
+
+## 7I. M210 journal-prefix integrity remediation (2026-12-10)
+
+- Implemented strict initial-snapshot validation in the native durable journal reader: first record must be the exact `prepared` state, with zero completed operations, no in-flight operation and no error code.
+- Added `CompensationTransactionJournal.isValidSuccessor` to validate each durable append as one permitted state transition: write-ahead intent, completion of that exact intent, eligible rollback request, explicit manual-review transition preserving uncertainty, or terminal completion after verification.
+- Native journal `readSnapshots()` now rejects any invalid adjacent transition, including skipped, duplicate, reordered or inconsistent records.
+- Native `saveDurably()` and conditional `appendDurablyIfHeadMatches()` now require the proposed record to be the exact valid successor of the current journal head, rather than checking only identity and non-decreasing completed-operation count.
+- Crash recovery reconciliation now independently checks the exact initial snapshot and every adjacent transition before considering authenticated generation candidates.
+- Added protocol regression tests for initial snapshot continuity, skipped intent/completion, duplicate snapshots, reordered snapshots and manual-review preservation of an in-flight operation.
+- Commits: `a6e6c1e`, `022bea2`, `2bdf7fd`, `3f7f0f6`, `c0bfabe`, `376da17`.
+- Verification limitation: source files and tests were edited through repository APIs; Flutter format, analyzer, targeted Dart tests, full test suite, native host tests and device tests have NOT been executed. These are implementation candidates, not verified fixes.
+- Follow-up test requirements: exercise the actual native store reader with a channel fake or extracted pure parser against missing leading records, missing tail/newline, skipped middle records, duplicate records, invalid manual-review transitions, and each valid rollback/selected-generation path. Ensure the append guard accepts all legitimate state transitions and rejects every other transition.
+- Build gate remains closed. No GitHub Actions run and no Codemagic build was started.
