@@ -840,3 +840,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - This verifies cleanup dispatch for these two specific branches, not exhaustive resource-leak freedom.
 - **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and receipt mutation remains disabled.
 - **Next exact task:** cover cleanup dispatch for remaining snapshot/stat/open failures and review errno handling, then run focused and full native host tests on an approved non-Actions C++17 host.
+
+
+## 6AI. Descriptor cleanup assertions for open/stat error branches (2026-12-10)
+
+- Added close-count assertions to injected root-open, nested-open, nested-`fstatat` and nested-descriptor-`fstat` failures.
+- Expected owned-descriptor cleanup counts are explicit: 0 after root open failure, 1 after nested open failure, and 2 after either nested stat failure (child plus root).
+- **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and restore mutation remains disabled.
+- **Next exact task:** audit second-snapshot and final-revalidation cleanup branches, then run focused and full native host tests on an approved non-Actions C++17 host.
