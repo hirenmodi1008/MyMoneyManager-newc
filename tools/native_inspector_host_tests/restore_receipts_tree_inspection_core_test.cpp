@@ -21,11 +21,14 @@ static int g_fd_stat_calls = 0;
 static bool g_fail_nested_fd_stat = false;
 static bool g_replace_receipt_with_fifo = false;
 static bool g_fail_directory_close = false;
+static bool g_fail_directory_open = false;
+static int g_descriptor_close_calls = 0;
 static bool g_remove_nested_before_open = false;
 static bool g_symlink_nested_before_open = false;
 static bool g_mutate_root_snapshot = false;
 static int g_root_stream_count = 0;
 static ino_t g_root_inode = 0;
+static dev_t g_root_device = 0;
 static bool g_add_entry_between_snapshots = false;
 static bool g_remove_entry_between_snapshots = false;
 static int InjectOpenAt(int fd, const char* path, int flags) {
@@ -67,7 +70,7 @@ static int InjectStatFd(int fd, struct stat* value) {
 static DIR* InjectDirectoryOpen(int fd) {
  struct stat current {};
  if (g_mutate_root_snapshot && ::fstat(fd, &current) == 0 &&
-     current.st_ino == g_root_inode && ++g_root_stream_count == 2) {
+     current.st_dev == g_root_device && current.st_ino == g_root_inode && ++g_root_stream_count == 2) {
    if (g_add_entry_between_snapshots) {
      int created = openat(fd, "late.entry", O_CREAT|O_WRONLY|O_EXCL|O_CLOEXEC, 0600);
      assert(created >= 0); ::close(created);
@@ -79,6 +82,11 @@ static DIR* InjectDirectoryOpen(int fd) {
  }
  return ::fdopendir(fd);
 }
+static DIR* InjectDirectoryOpenFailure(int) {
+ if (g_fail_directory_open) { errno = EMFILE; return nullptr; }
+ errno = EINVAL;
+ return nullptr;
+}
 static dirent* InjectDirRead(DIR* stream) {
  if (g_fail_directory_read) { errno = EIO; return nullptr; }
  return ::readdir(stream);
@@ -89,6 +97,7 @@ static int InjectDirectoryClose(DIR* stream) {
  return result;
 }
 static int InjectDescriptorClose(int fd) {
+ ++g_descriptor_close_calls;
  const int result = ::close(fd);
  if (g_fail_descriptor_close) { errno = EIO; return -1; }
  return result;
@@ -151,6 +160,16 @@ int main() {
  assert(!denied_read.safe && denied_read.error_number == EIO);
  g_fail_directory_read = false;
  std::puts("PASS: injected directory stream read failure fails closed");
+ Syscalls stream_open_failure;
+ stream_open_failure.dir_open = InjectDirectoryOpenFailure;
+ stream_open_failure.fd_close = InjectDescriptorClose;
+ g_fail_directory_open = true;
+ g_descriptor_close_calls = 0;
+ auto denied_stream_open = InspectTreeAt(pfd, "tree", Limits{}, stream_open_failure);
+ assert(!denied_stream_open.safe && denied_stream_open.error_number == EMFILE);
+ assert(g_descriptor_close_calls == 2);
+ g_fail_directory_open = false;
+ std::puts("PASS: fdopendir failure fails closed and closes stream/root descriptors");
  Syscalls stream_close_failure;
  stream_close_failure.dir_close = InjectDirectoryClose;
  g_fail_directory_close = true;
@@ -209,6 +228,7 @@ int main() {
  assert(f >= 0); close(f);
  struct stat root_stat {};
  assert(::fstat(tfd, &root_stat) == 0);
+ g_root_device = root_stat.st_dev;
  g_root_inode = root_stat.st_ino;
  Syscalls add_race;
  add_race.dir_open = InjectDirectoryOpen;
