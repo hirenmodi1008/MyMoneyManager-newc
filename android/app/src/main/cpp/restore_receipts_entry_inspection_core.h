@@ -11,6 +11,11 @@ inline EntryObservation ClassifyNamedEntry(bool exists,const struct stat& value)
  if(S_ISDIR(value.st_mode)) return {EntryKind::kDirectory,value.st_dev,value.st_ino,value.st_mode,true};
  return {EntryKind::kOther,value.st_dev,value.st_ino,value.st_mode,true};
 }
+inline EntryObservation DecodeObservation(long long kind,long long device,long long inode,long long mode) {
+ const auto entry_kind=static_cast<EntryKind>(kind);
+ const bool has_identity=entry_kind!=EntryKind::kMissing && entry_kind!=EntryKind::kUnknown;
+ return {entry_kind,static_cast<dev_t>(device),static_cast<ino_t>(inode),static_cast<mode_t>(mode),has_identity};
+}
 inline bool SameObservation(const EntryObservation& a,const EntryObservation& b) {
  if(a.kind!=b.kind || a.has_identity!=b.has_identity) return false;
  return !a.has_identity || (a.device==b.device && a.inode==b.inode && a.mode==b.mode);
