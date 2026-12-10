@@ -129,8 +129,9 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
       const bool opened_ok = calls.stat_fd(child_fd, &opened) == 0 &&
           calls.stat_at(directory_fd, entry.name.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) == 0;
       if (!opened_ok) {
-        *error_number = errno;
+        const int primary_error = errno != 0 ? errno : EIO;
         calls.fd_close(child_fd);
+        *error_number = primary_error;
         return false;
       }
       if (!S_ISDIR(opened.st_mode) || !S_ISDIR(named_after.st_mode) ||
@@ -218,8 +219,9 @@ inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
   struct stat opened {}, named_after {};
   if (calls.stat_fd(root_fd, &opened) != 0 ||
       calls.stat_at(parent_fd, leaf.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) != 0) {
-    result.error_number = errno;
+    const int primary_error = errno != 0 ? errno : EIO;
     calls.fd_close(root_fd);
+    result.error_number = primary_error;
     return result;
   }
   if (!S_ISDIR(opened.st_mode) || !S_ISDIR(named_after.st_mode) ||
