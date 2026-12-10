@@ -99,8 +99,13 @@ inline bool ReadDirectorySnapshot(int directory_fd,
     errno = 0;
   }
   const int read_error = *error_number;
-  calls.dir_close(stream);
+  const int stream_close_result = calls.dir_close(stream);
+  const int stream_close_error = errno;
   if (read_error != 0) return false;
+  if (stream_close_result != 0) {
+    *error_number = stream_close_error != 0 ? stream_close_error : EIO;
+    return false;
+  }
   std::sort(entries->begin(), entries->end(),
             [](const NamedEntry& a, const NamedEntry& b) { return a.name < b.name; });
   return true;
@@ -143,8 +148,13 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
           &named_final, AT_SYMLINK_NOFOLLOW) == 0 &&
           S_ISDIR(named_final.st_mode) && named_final.st_dev == opened.st_dev &&
           named_final.st_ino == opened.st_ino;
-      calls.fd_close(child_fd);
+      const int child_close_result = calls.fd_close(child_fd);
+      const int child_close_error = errno;
       if (!child_safe) return false;
+      if (child_close_result != 0) {
+        *error_number = child_close_error != 0 ? child_close_error : EIO;
+        return false;
+      }
       if (!final_ok) { *error_number = ESTALE; return false; }
     } else if (S_ISREG(entry.mode)) {
       const int file_fd = calls.open_at(directory_fd, entry.name.c_str(),
@@ -155,8 +165,13 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
       const bool inspected = calls.stat_fd(file_fd, &opened) == 0 &&
           calls.stat_at(directory_fd, entry.name.c_str(), &named_after, AT_SYMLINK_NOFOLLOW) == 0;
       const int saved_error = inspected ? 0 : errno;
-      calls.fd_close(file_fd);
+      const int file_close_result = calls.fd_close(file_fd);
+      const int file_close_error = errno;
       if (!inspected) { *error_number = saved_error; return false; }
+      if (file_close_result != 0) {
+        *error_number = file_close_error != 0 ? file_close_error : EIO;
+        return false;
+      }
       if (!S_ISREG(opened.st_mode) || !S_ISREG(named_after.st_mode) ||
           opened.st_dev != entry.device || opened.st_ino != entry.inode ||
           named_after.st_dev != opened.st_dev || named_after.st_ino != opened.st_ino) {
@@ -222,7 +237,12 @@ inline Result InspectTreeAt(int parent_fd, const std::string& leaf,
   const bool root_stable = calls.stat_at(parent_fd, leaf.c_str(), &final_named,
       AT_SYMLINK_NOFOLLOW) == 0 && S_ISDIR(final_named.st_mode) &&
       final_named.st_dev == opened.st_dev && final_named.st_ino == opened.st_ino;
-  calls.fd_close(root_fd);
+  const int root_close_result = calls.fd_close(root_fd);
+  const int root_close_error = errno;
+  if (root_close_result != 0) {
+    result.error_number = root_close_error != 0 ? root_close_error : EIO;
+    safe = false;
+  }
   if (!root_stable) {
     result.error_number = ESTALE;
     safe = false;
