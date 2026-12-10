@@ -48,22 +48,24 @@ class RegistryRecoveryManager {
     }
 
     final registryKey = await _keyStore.getOrCreateKey();
-    if (registryKey.length != 32) {
-      throw StateError('Registry key must be 256 bits.');
-    }
     final random = Random.secure();
     final recoveryBytes = List<int>.generate(32, (_) => random.nextInt(256));
     final recoveryKey = base64UrlEncode(recoveryBytes).replaceAll('=', '');
     final nonce = List<int>.generate(_nonceLength, (_) => random.nextInt(256));
-
-    // Persist the pending secret before committing the envelope. If the app is
-    // interrupted, setup can resume and display the same key until acknowledged.
-    await _pendingKeyStore.save(recoveryKey);
+    final recoverySecret = SecretKey(recoveryBytes);
     final temp = File(path.join(directory.path, 'registry_recovery.tmp'));
+    var pendingSaved = false;
     try {
+      if (registryKey.length != 32) {
+        throw StateError('Registry key must be 256 bits.');
+      }
+      // Persist the pending secret before committing the envelope. If the app
+      // is interrupted, setup can resume and display the same key.
+      await _pendingKeyStore.save(recoveryKey);
+      pendingSaved = true;
       final box = await _cipher.encrypt(
         registryKey,
-        secretKey: SecretKey(recoveryBytes),
+        secretKey: recoverySecret,
         nonce: nonce,
         aad: _aad,
       );
@@ -80,9 +82,13 @@ class RegistryRecoveryManager {
       await temp.rename(envelopeFile.path);
       return recoveryKey;
     } catch (_) {
-      await _pendingKeyStore.clear();
+      if (pendingSaved) await _pendingKeyStore.clear();
       rethrow;
     } finally {
+      recoverySecret.destroy();
+      registryKey.fillRange(0, registryKey.length, 0);
+      recoveryBytes.fillRange(0, recoveryBytes.length, 0);
+      nonce.fillRange(0, nonce.length, 0);
       if (await temp.exists()) await temp.delete();
     }
   }
@@ -214,28 +220,35 @@ class RegistryRecoveryManager {
   }) async {
     _validateEnvelopeStructure(envelopeBytes);
     final recoveryBytes = _decodeRecoveryKey(recoveryKey);
+    final recoverySecret = SecretKey(recoveryBytes);
+    final nonceStart = _magic.length + 1;
+    final macStart = nonceStart + _nonceLength;
+    final cipherStart = macStart + _macLength;
+    final nonce = envelopeBytes.sublist(nonceStart, macStart);
+    final mac = envelopeBytes.sublist(macStart, cipherStart);
+    final ciphertext = envelopeBytes.sublist(cipherStart);
+    List<int>? clear;
     try {
-      final nonceStart = _magic.length + 1;
-      final macStart = nonceStart + _nonceLength;
-      final cipherStart = macStart + _macLength;
-      final clear = await _cipher.decrypt(
-        SecretBox(
-          envelopeBytes.sublist(cipherStart),
-          nonce: envelopeBytes.sublist(nonceStart, macStart),
-          mac: Mac(envelopeBytes.sublist(macStart, cipherStart)),
-        ),
-        secretKey: SecretKey(recoveryBytes),
+      clear = await _cipher.decrypt(
+        SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
+        secretKey: recoverySecret,
         aad: _aad,
       );
       if (clear.length != 32) {
-        clear.fillRange(0, clear.length, 0);
         throw const FormatException(
           'Recovered registry key has an invalid length.',
         );
       }
       return clear;
+    } catch (_) {
+      clear?.fillRange(0, clear.length, 0);
+      rethrow;
     } finally {
+      recoverySecret.destroy();
       recoveryBytes.fillRange(0, recoveryBytes.length, 0);
+      nonce.fillRange(0, nonce.length, 0);
+      mac.fillRange(0, mac.length, 0);
+      ciphertext.fillRange(0, ciphertext.length, 0);
     }
   }
 
@@ -262,13 +275,15 @@ class RegistryRecoveryManager {
     if (normalized.contains('=') || normalized.length != 43) {
       throw const FormatException('Recovery key format is invalid.');
     }
+    List<int>? decoded;
     try {
-      final decoded = base64Url.decode('$normalized=');
+      decoded = base64Url.decode('$normalized=');
       if (decoded.length != 32) {
         throw const FormatException('Recovery key must contain 256 bits.');
       }
       return decoded;
     } on FormatException {
+      decoded?.fillRange(0, decoded.length, 0);
       throw const FormatException('Recovery key format is invalid.');
     }
   }
