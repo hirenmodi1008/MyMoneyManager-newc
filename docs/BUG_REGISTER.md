@@ -576,3 +576,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - This removes the prior ambiguity where primary and cleanup failures both used `EIO`; assertions now distinguish which error won.
 - **Verification boundary:** source/test/docs only. No C++ compile or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
 - **Next:** complete source audit, then run focused and full native host tests on an approved non-Actions C++17 host.
+
+
+## BUG-033. Preserve stat failure errno across descriptor cleanup
+
+- **Status:** FIX IMPLEMENTED; regression assertion authored, not executed.
+- Source audit found that a failed nested-directory `fstat()`/`fstatat()` path read `errno` after calling the descriptor-close callback. A failing close could therefore replace the primary inspection error.
+- Updated nested-directory and root preflight stat-failure paths to snapshot the primary errno before cleanup and report it after the close attempt.
+- Added a fault-injection case where nested `fstat()` reports `EIO` and descriptor cleanup reports the distinct `EBUSY`; it asserts `EIO` remains primary and both owned descriptors receive close attempts.
+- **Verification boundary:** source/test/docs only. No C++ compile or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
+- **Next:** continue errno/cleanup source audit, then run focused and full native host tests on an approved non-Actions C++17 host.
