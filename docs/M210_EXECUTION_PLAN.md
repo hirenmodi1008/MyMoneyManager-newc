@@ -699,3 +699,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Android build must include Gradle/JUnit tests before APK creation. iOS must include Swift host tests and Simulator build. Record exact commit, toolchain, logs, artifact hashes and device status.
 - Never mark a bug CLOSED from source presence alone. Record TESTED only with the exact test command/result and DEVICE VERIFIED only with actual device evidence.
 - No M211 until M210's full requirements and release gates are complete.
+
+
+## 6U. M210 whole receipts-directory transaction design review (2026-12-10)
+
+- Re-read the existing Milestone 38/39/42 contracts, the current typed Dart transaction contract/audit, Android Kotlin bridge, Android C++ inspector core/JNI, iOS Swift bridge, selected-generation staging adapter and current contract tests.
+- Added `docs/M210_RECEIPTS_DIRECTORY_TRANSACTION_STATE_MACHINE.md` with an explicit three-entry model: canonical directory C, preserved original O, selected staged directory S; journal-before-mutation ordering; no-replace directory rename; parent-directory sync after each rename; identity verification; crash matrix; separate rollback state machine; and production-shared fault-injection requirements.
+- Identified a model gap to resolve before native implementation: the current Dart inspection object reports only original and selected entry kinds. The real transaction has C/O/S, so the contract must report all three entry kinds and identities to classify interruption states without guessing.
+- Confirmed Android C++ already contains reusable multi-component descriptor-relative traversal and dual-parent filesystem-device comparison helpers. Its JNI surface is still read-only. Android/iOS receipt-tree enumeration remains path-based; both bridges still expose file-level promotion only.
+- Existing native profile locks can be retained across method calls, but no production coordinator currently owns/enforces the complete lock-held directory transaction.
+- No source implementation or tests were changed in this pass. No Flutter, Kotlin, C++, Swift, Android/iOS build, Codemagic or device tests were run.
+- **Next exact task:** update the typed Dart inspection contract and its tests to represent C/O/S with identities and explicit crash states; keep it read-only and keep every execution capability false. Then implement and test the platform adapters independently.
