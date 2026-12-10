@@ -58,6 +58,11 @@ static int InjectStatAt(int fd, const char* path, struct stat* value, int flags)
  }
  return ::fstatat(fd, path, value, flags);
 }
+static int InjectStatFd(int fd, struct stat* value) {
+ ++g_fd_stat_calls;
+ if (g_fail_nested_fd_stat && g_fd_stat_calls == 2) { errno = EIO; return -1; }
+ return ::fstat(fd, value);
+}
 
 static DIR* InjectDirectoryOpen(int fd) {
  struct stat current {};
