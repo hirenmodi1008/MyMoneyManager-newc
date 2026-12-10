@@ -205,9 +205,8 @@ class RestoreCompensationPreservedRecoveryReadinessReconciler {
       }
       if (index > 0) {
         final previous = snapshots[index - 1];
-        if (item.completedOperations.length <
-            previous.completedOperations.length) {
-          return 'Transaction journal completed-operation history moved backwards.';
+        if (!previous.isValidSuccessor(item)) {
+          return 'Transaction journal contains a missing, duplicated, reordered, or invalid durable transition.';
         }
       }
     }
