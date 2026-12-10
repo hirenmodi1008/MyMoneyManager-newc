@@ -51,9 +51,10 @@ inline Result Run(Operations&ops,const Binding&binding){
  Result result{};int error=0;
  if(!ValidBinding(binding)){result.error_number=EINVAL;return result;}
  if(!ops.AcquireProfileLock(binding,&error)){result.status=Status::kLockUnavailable;result.error_number=error?error:EBUSY;return result;}
- const auto stop=[&](int failure,Phase last,bool mutated){
+ const auto stop=[&](int failure,Phase last,bool mutated,bool journal_append_safe=true){
   Result out{};out.status=Status::kStoppedForManualReview;out.error_number=failure?failure:EIO;out.last_phase=last;out.mutation_started=mutated;
   int je=0;
+  if(!journal_append_safe){out.lock_retained_for_recovery=true;return out;}
   if(ops.AppendDurableJournal(binding,Phase::kManualReview,&je)){int re=0;out.lock_released=ops.ReleaseProfileLock(binding,&re);out.lock_retained_for_recovery=!out.lock_released;if(!out.lock_released&&re)out.error_number=re;}
   else{out.lock_retained_for_recovery=true;if(je)out.error_number=je;}
   return out;
@@ -61,22 +62,22 @@ inline Result Run(Operations&ops,const Binding&binding){
  Inspection before{};
  if(!ops.Inspect(binding,&before,&error)||!ValidPreflight(before))return stop(error?error:EINVAL,Phase::kPrepared,false);
  const Identity old_id=before.canonical.identity, selected_id=before.selected.identity;
- if(!ops.AppendDurableJournal(binding,Phase::kPreserveIntent,&error))return stop(error,Phase::kPrepared,false);
+ if(!ops.AppendDurableJournal(binding,Phase::kPreserveIntent,&error))return stop(error,Phase::kPrepared,false,false);
  result.last_phase=Phase::kPreserveIntent;
  if(!ops.RenameCanonicalToOriginal(binding,&error))return stop(error,result.last_phase,false);
  result.mutation_started=true;
  if(!ops.SyncAffectedParents(binding,false,&error))return stop(error,result.last_phase,true);
  Inspection preserved{};
  if(!ops.Inspect(binding,&preserved,&error)||!ValidAfterPreserve(preserved,old_id,selected_id))return stop(error?error:ESTALE,result.last_phase,true);
- if(!ops.AppendDurableJournal(binding,Phase::kPreserveComplete,&error))return stop(error,result.last_phase,true);
+ if(!ops.AppendDurableJournal(binding,Phase::kPreserveComplete,&error))return stop(error,result.last_phase,true,false);
  result.last_phase=Phase::kPreserveComplete;
- if(!ops.AppendDurableJournal(binding,Phase::kPromoteIntent,&error))return stop(error,result.last_phase,true);
+ if(!ops.AppendDurableJournal(binding,Phase::kPromoteIntent,&error))return stop(error,result.last_phase,true,false);
  result.last_phase=Phase::kPromoteIntent;
  if(!ops.RenameSelectedToCanonical(binding,&error))return stop(error,result.last_phase,true);
  if(!ops.SyncAffectedParents(binding,true,&error))return stop(error,result.last_phase,true);
  Inspection installed{};
  if(!ops.Inspect(binding,&installed,&error)||!ValidAfterPromote(installed,old_id,selected_id))return stop(error?error:ESTALE,result.last_phase,true);
- if(!ops.AppendDurableJournal(binding,Phase::kPromoteComplete,&error))return stop(error,result.last_phase,true);
+ if(!ops.AppendDurableJournal(binding,Phase::kPromoteComplete,&error))return stop(error,result.last_phase,true,false);
  int re=0;
  if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=Phase::kPromoteComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
  result.status=Status::kInstalled;result.error_number=0;result.last_phase=Phase::kPromoteComplete;result.mutation_started=true;result.lock_released=true;return result;
