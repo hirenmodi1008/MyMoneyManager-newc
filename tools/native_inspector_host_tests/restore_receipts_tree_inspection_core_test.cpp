@@ -14,6 +14,7 @@ static bool g_fail_root_stat = false;
 static bool g_fail_nested_open = false;
 static bool g_fail_directory_read = false;
 static bool g_fail_descriptor_close = false;
+static int g_descriptor_close_error = EIO;
 static bool g_replace_nested_directory = false;
 static int g_nested_stat_calls = 0;
 static int g_receipt_stat_calls = 0;
@@ -110,7 +111,7 @@ static int InjectDirectoryClose(DIR* stream) {
 static int InjectDescriptorClose(int fd) {
  ++g_descriptor_close_calls;
  const int result = ::close(fd);
- if (g_fail_descriptor_close) { errno = EIO; return -1; }
+ if (g_fail_descriptor_close) { errno = g_descriptor_close_error; return -1; }
  return result;
 }
 int main() {
@@ -176,6 +177,21 @@ int main() {
  assert(g_descriptor_close_calls == 2);
  g_fail_nested_fd_stat = false;
  std::puts("PASS: injected nested fstat failure fails closed");
+ // A descriptor-close failure must not overwrite the earlier fstat error.
+ g_fail_nested_fd_stat = true;
+ g_fd_stat_calls = 0;
+ g_fail_descriptor_close = true;
+ g_descriptor_close_error = EBUSY;
+ g_descriptor_close_calls = 0;
+ auto nested_stat_and_close_error = InspectTreeAt(
+     pfd, "tree", Limits{}, descriptor_stat_failure);
+ assert(!nested_stat_and_close_error.safe &&
+        nested_stat_and_close_error.error_number == EIO);
+ assert(g_descriptor_close_calls == 2);
+ g_fail_nested_fd_stat = false;
+ g_fail_descriptor_close = false;
+ g_descriptor_close_error = EIO;
+ std::puts("PASS: nested fstat error remains primary when descriptor close fails");
  Syscalls read_failure;
  read_failure.dir_read = InjectDirRead;
  g_fail_directory_read = true;
