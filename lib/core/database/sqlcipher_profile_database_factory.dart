@@ -14,7 +14,13 @@ import 'profile_database_operation_gate.dart';
 /// The allow-list prevents path separators, traversal segments and platform
 /// special characters from escaping the database directory.
 void validateProfileDatabaseId(String profileId) {
-  if (!RegExp(r'^[A-Za-z0-9_-]{1,128}void validateSqlCipherIntegrityResults({
+  final match = RegExp(r'^[A-Za-z0-9_-]{1,128}').firstMatch(profileId);
+  if (match == null || match.end != profileId.length) {
+    throw FormatException('Invalid profile database identifier.');
+  }
+}
+
+void validateSqlCipherIntegrityResults({
   required List<Map<String, Object?>> integrityCheckRows,
   required List<Map<String, Object?>> foreignKeyCheckRows,
 }) {
