@@ -35,6 +35,13 @@ int main() {
  std::puts("PASS: entry-count limit fails closed");
  auto missing=InspectTreeAt(pfd,"not-present"); assert(missing.safe);
  std::puts("PASS: missing generation is represented safely");
+ Limits shallow; shallow.max_depth=1;
+ auto too_deep=InspectTreeAt(pfd,"tree",shallow); assert(!too_deep.safe && too_deep.error_number==ELOOP);
+ std::puts("PASS: recursion-depth limit fails closed");
+ assert(symlinkat("tree",pfd,"tree-link")==0);
+ auto root_link=InspectTreeAt(pfd,"tree-link"); assert(!root_link.safe && root_link.error_number==ELOOP);
+ std::puts("PASS: symlink generation root rejected");
+ assert(unlinkat(pfd,"tree-link",0)==0);
  close(tfd); close(pfd);
  std::string cmd="rm -rf '"+root+"'";
  assert(std::system(cmd.c_str())==0);
