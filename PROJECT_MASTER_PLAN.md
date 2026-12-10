@@ -1022,3 +1022,12 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - Added regression tests for valid and interrupted layouts, symlinks, cross-filesystem mismatch, missing identities, aliased entries and unavailable native inspection.
 - Commits: `32a433e`, `ee7ab7e`, `8fd3144`.
 - Tests have not been executed. No native adapter or platform build is claimed. Next: Android production-shared C++ directory transaction coordinator and JNI adapter with injected failures, retaining fail-closed execution gates.
+
+
+## 7M. BUG-020 C++ coordinator core (2026-12-10)
+
+- Added a C++ coordinator core behind an injected native-operations interface. It orders lock acquisition, C/O/S preflight, write-ahead journal records, C→O preservation, parent sync, identity reinspection, S→C promotion, final verification, terminal journal record and lock release.
+- Parent device/inode identities are pinned from preflight and required unchanged through both directory transitions. Failed journal append blocks further journal writes and retains the lock; ambiguous rename failures are treated as possible mutation; no automatic rollback or deletion is attempted.
+- Added fake-operations host fault-injection tests and registered them in the native host test runner.
+- **Not complete:** no JNI adapter, no Kotlin bridge integration, no production filesystem mutation implementation, no iOS equivalent. Tests are authored but not executed. No platform build or device verification is claimed. All restore installation/rollback gates remain disabled.
+- Next: implement Android native adapter with pinned descriptors, no-follow inspection, atomic no-replace directory rename, parent fsync and whole-transaction lock; test the actual shared coordinator with injected syscall failures.
