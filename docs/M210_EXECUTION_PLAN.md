@@ -784,3 +784,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **Scope is deliberately incomplete:** no nested-stage injection, stream-read failure, namespace race, between-snapshot mutation or close-failure assertion has been added yet. Close return values are not yet promoted to an independent failure condition. These cases remain mandatory before claiming syscall-level fault coverage.
 - **Verification:** source and test additions only. No C++ compilation or test execution, no Android NDK/JNI or Gradle build, no Flutter tests/builds, no iOS build and no device validation. Do not claim tests pass. No filesystem mutation/restore capability exposed.
 - **Next exact task:** finish deterministic fault/race injection on the same inspector for nested open/stat, stream errors, disappearing entries, symlink/FIFO substitution, nested directory replacement, before/after snapshot additions/removals and cleanup failures. Then run focused and full native host tests on an approved non-GitHub-Actions environment.
+
+
+## 6AC. Nested syscall fault injection and namespace race cases (2026-12-10)
+
+- Expanded the production-shared recursive inspector host test seam coverage with injected nested directory `openat` EACCES, nested `fstatat` EIO and nested descriptor `fstat` EIO.
+- Added directory-stream `readdir` EIO and `closedir` EIO cases, plus descriptor-close EIO. Inspector now fails closed on nonzero close results for directory streams, regular files, child directories and the root descriptor.
+- Added deterministic race tests that replace a regular receipt with a FIFO immediately before its no-follow nonblocking open, and rename/replace a nested directory before its final named-entry identity revalidation. Both are expected to be rejected.
+- **Remaining gaps:** explicit entry disappearance between snapshot/open, symlink substitution race, added/removed entry between snapshots, `fdopendir` failure and exhaustive descriptor cleanup checks on each early-return branch remain outstanding.
+- **Verification:** source and test additions only. No compiler/test execution, no Android NDK/JNI or Gradle build, no Flutter test/build, no iOS build and no device validation. No mutation API exposed. GitHub Actions remain unused.
+- **Next exact task:** add the remaining namespace mutation and cleanup tests, review all error/errno paths, then execute focused and complete native host suites using an approved non-GitHub-Actions environment. M210 remains active.
