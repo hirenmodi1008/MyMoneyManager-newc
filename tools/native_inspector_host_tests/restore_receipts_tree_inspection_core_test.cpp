@@ -184,6 +184,21 @@ int main() {
  assert(g_directory_close_calls == 1);
  g_fail_directory_read = false;
  std::puts("PASS: injected directory stream read failure fails closed and closes stream");
+ // A closedir error during a readdir-error unwind must not replace the
+ // primary read error, and the stream must still receive one close attempt.
+ Syscalls read_and_close_failure;
+ read_and_close_failure.dir_read = InjectDirRead;
+ read_and_close_failure.dir_close = InjectDirectoryClose;
+ g_fail_directory_read = true;
+ g_fail_directory_close = true;
+ g_directory_close_calls = 0;
+ auto read_close_error = InspectTreeAt(
+     pfd, "tree", Limits{}, read_and_close_failure);
+ assert(!read_close_error.safe && read_close_error.error_number == EIO);
+ assert(g_directory_close_calls == 1);
+ g_fail_directory_read = false;
+ g_fail_directory_close = false;
+ std::puts("PASS: readdir error remains primary when closedir also fails");
  Syscalls second_snapshot_stat_failure;
  second_snapshot_stat_failure.stat_at = InjectStatAt;
  second_snapshot_stat_failure.dir_close = InjectDirectoryClose;
@@ -199,6 +214,24 @@ int main() {
  assert(g_descriptor_close_calls == 1);
  g_fail_second_receipt_stat = false;
  std::puts("PASS: second-snapshot stat failure closes stream and root descriptor");
+ Syscalls second_snapshot_stat_and_close_failure;
+ second_snapshot_stat_and_close_failure.stat_at = InjectStatAt;
+ second_snapshot_stat_and_close_failure.dir_close = InjectDirectoryClose;
+ second_snapshot_stat_and_close_failure.fd_close = InjectDescriptorClose;
+ g_fail_second_receipt_stat = true;
+ g_receipt_stat_calls = 0;
+ g_fail_directory_close = true;
+ g_directory_close_calls = 0;
+ g_descriptor_close_calls = 0;
+ auto second_snapshot_double_error = InspectTreeAt(
+     pfd, "tree", Limits{}, second_snapshot_stat_and_close_failure);
+ assert(!second_snapshot_double_error.safe &&
+        second_snapshot_double_error.error_number == EIO);
+ assert(g_directory_close_calls == 1);
+ assert(g_descriptor_close_calls == 1);
+ g_fail_second_receipt_stat = false;
+ g_fail_directory_close = false;
+ std::puts("PASS: second-snapshot stat error remains primary when cleanup fails");
  Syscalls final_root_stat_failure;
  final_root_stat_failure.stat_at = InjectStatAt;
  final_root_stat_failure.fd_close = InjectDescriptorClose;
