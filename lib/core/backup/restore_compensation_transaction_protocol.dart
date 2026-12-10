@@ -293,6 +293,102 @@ class CompensationTransactionJournal {
     return journal;
   }
 
+  /// Returns whether [next] is one legal durable append after this snapshot.
+  /// Journal readers use this to reject missing, duplicated, or reordered records.
+  bool isValidSuccessor(CompensationTransactionJournal next) {
+    if (profileId != next.profileId ||
+        markerPath != next.markerPath ||
+        markerDigest != next.markerDigest ||
+        choice != next.choice ||
+        terminal) {
+      return false;
+    }
+    final sameCompleted = completedOperations.length ==
+            next.completedOperations.length &&
+        completedOperations.asMap().entries.every(
+          (entry) => next.completedOperations[entry.key] == entry.value,
+        );
+    final appendedCompleted = next.completedOperations.length ==
+            completedOperations.length + 1 &&
+        completedOperations.asMap().entries.every(
+          (entry) => next.completedOperations[entry.key] == entry.value,
+        );
+
+    // Persisting the write-ahead intent.
+    if (inFlightOperation == null &&
+        next.inFlightOperation != null &&
+        sameCompleted &&
+        next.phase == phase &&
+        next.inFlightOperation == _nextOperation(phase) &&
+        next.lastErrorCode == lastErrorCode) {
+      return true;
+    }
+
+    // Persisting completion of the exact previously recorded intent.
+    if (inFlightOperation != null &&
+        next.inFlightOperation == null &&
+        appendedCompleted &&
+        next.completedOperations.last == inFlightOperation &&
+        next.phase == _phaseAfter(inFlightOperation!) &&
+        next.lastErrorCode == lastErrorCode) {
+      return true;
+    }
+
+    // A rollback request is a journal-only transition after both live
+    // resources have been preserved, before any rollback operation begins.
+    if (inFlightOperation == null &&
+        next.inFlightOperation == null &&
+        sameCompleted &&
+        next.phase == CompensationTransactionPhase.rollbackRequired &&
+        {
+          CompensationTransactionPhase.liveReceiptsPreserved,
+          CompensationTransactionPhase.selectedReceiptsInstalled,
+          CompensationTransactionPhase.selectedDatabaseInstalled,
+        }.contains(phase) &&
+        next.lastErrorCode != null) {
+      return true;
+    }
+
+    // Manual review preserves the exact in-flight state and operation history.
+    if (next.phase == CompensationTransactionPhase.manualRecoveryRequired &&
+        next.inFlightOperation == inFlightOperation &&
+        sameCompleted &&
+        next.lastErrorCode != null) {
+      return true;
+    }
+
+    // Completion is a terminal journal record after a verified generation.
+    return inFlightOperation == null &&
+        next.inFlightOperation == null &&
+        sameCompleted &&
+        next.phase == CompensationTransactionPhase.completed &&
+        next.lastErrorCode == lastErrorCode &&
+        (phase == CompensationTransactionPhase.selectedGenerationVerified ||
+            phase == CompensationTransactionPhase.rollbackVerified);
+  }
+
+  static CompensationTransactionPhase _phaseAfter(
+    CompensationTransactionOperation operation,
+  ) =>
+      switch (operation) {
+        CompensationTransactionOperation.preserveLiveDatabase =>
+          CompensationTransactionPhase.liveDatabasePreserved,
+        CompensationTransactionOperation.preserveLiveReceipts =>
+          CompensationTransactionPhase.liveReceiptsPreserved,
+        CompensationTransactionOperation.installSelectedReceipts =>
+          CompensationTransactionPhase.selectedReceiptsInstalled,
+        CompensationTransactionOperation.installSelectedDatabase =>
+          CompensationTransactionPhase.selectedDatabaseInstalled,
+        CompensationTransactionOperation.verifySelectedGeneration =>
+          CompensationTransactionPhase.selectedGenerationVerified,
+        CompensationTransactionOperation.restoreLiveReceipts =>
+          CompensationTransactionPhase.rollbackLiveReceiptsRestored,
+        CompensationTransactionOperation.restoreLiveDatabase =>
+          CompensationTransactionPhase.rollbackLiveDatabaseRestored,
+        CompensationTransactionOperation.verifyRestoredLiveGeneration =>
+          CompensationTransactionPhase.rollbackVerified,
+      };
+
   void _validateHistory() {
     const forward = [
       CompensationTransactionOperation.preserveLiveDatabase,
