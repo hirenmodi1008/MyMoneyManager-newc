@@ -151,9 +151,9 @@ class MasterPasswordRotationService {
     } catch (_) {
       return false;
     } finally {
-      salt?.fillRange(0, salt.length, 0);
-      expected?.fillRange(0, expected.length, 0);
-      actual?.fillRange(0, actual.length, 0);
+      if (salt != null) salt.fillRange(0, salt.length, 0);
+      if (expected != null) expected.fillRange(0, expected.length, 0);
+      if (actual != null) actual.fillRange(0, actual.length, 0);
     }
   }
 
