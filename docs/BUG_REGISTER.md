@@ -474,3 +474,16 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Important limitation:** This is only the first injection slice. Nested child open/stat failures, directory stream read failures, disappearance/replacement races, between-snapshot changes and cleanup/close fault assertions are not yet covered. Close return values are currently not treated as independent safety failures. The seam does not itself prove race resistance.
 - **Verification:** No compiler or test execution was performed. No host runner, Android NDK/JNI, Gradle, Flutter, APK/iOS or device result is claimed. No mutation capability added.
 - **Next:** complete deterministic nested-stage fault/race tests, assert descriptor cleanup on all exits, define fail-closed handling for stream/descriptor close errors, then execute focused and complete native host suites on an approved non-GitHub-Actions host.
+
+
+### BUG-024: Recursive inspector lacked deterministic nested syscall and race injection
+
+- **Priority:** P0 Restore safety / fault-injection coverage
+- **Status:** SHARED SYSCALL SEAM AND FAULT/RACE TESTS AUTHORED; NOT COMPILED OR EXECUTED.
+- **Finding:** Direct POSIX calls prevented deterministic testing of failures and namespace changes inside the production-shared recursive traversal.
+- **Implementation:** Added a `Syscalls` table to the shared inspector for open-at, no-follow stat-at, descriptor stat, directory stream open/read/close and descriptor close. Production defaults use the POSIX functions; host tests override selected operations.
+- **New deterministic cases authored:** root open-at denial; root stat-at failure; nested directory open-at denial; nested stat-at failure; nested descriptor fstat failure; directory stream read failure; directory stream close failure; descriptor close failure; regular-file-to-FIFO substitution at open; and nested-directory rename/replacement before final identity revalidation. Existing structural cases remain.
+- **Fail-closed hardening:** A nonzero directory-stream close, regular-file descriptor close, child-directory descriptor close or root descriptor close now makes inspection fail. The inspector never accepts a tree after a reported close error.
+- **Remaining coverage gaps:** Need explicit entry-disappearance between snapshot and open, symlink substitution race, additions/removals between before/after snapshots, `fdopendir` failure and cleanup verification for every early-return branch. Faults in the initial root stat/open sequence are partially covered, but all syscall positions are not exhaustively enumerated.
+- **Verification boundary:** All additions are source/test-authored only. No C++ compiler or host runner has executed. No Android NDK/JNI or Gradle build, Flutter tests/builds, iOS build or device test is claimed. No receipt mutation capability added.
+- **Next:** close the remaining race/cleanup gaps, then compile and run the focused test and complete host suite on an approved non-GitHub-Actions host. Do not treat authored assertions as passing tests.
