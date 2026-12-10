@@ -10,6 +10,26 @@ import 'package:my_money_manager/core/security/profile_database_session_controll
 import 'package:my_money_manager/core/security/profile_key_envelope_service.dart';
 
 void main() {
+  test('clears envelope and native-open key buffers after profile open', () async {
+    final keyBuffer = List<int>.filled(32, 0x5a);
+    final credentials = _FakeCredentials(() async => true);
+    final envelopes = _FakeEnvelopes(() async => keyBuffer);
+    final factory = _SequentialDatabaseFactory();
+    final controller = ProfileDatabaseSessionController(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: factory,
+    );
+
+    await controller.openProfile(
+      profileId: ProfileId('profile-key-clear'),
+      masterPassword: 'test-password',
+    );
+
+    expect(keyBuffer, everyElement(0));
+    await controller.closeAll();
+  });
+
   test(
       'coalesces same-profile opens and rejects a concurrent different profile',
       () async {
