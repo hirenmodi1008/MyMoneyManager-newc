@@ -371,6 +371,19 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectReceiptsDirector
       }
     }
   }
+  // Final parent and namespace-edge revalidation occurs after the second
+  // entry pass, so the returned evidence is not based on stale parent names.
+  if (failure == 0 &&
+      (fstat(canonical_parent_fd, &cp_after) != 0 ||
+       fstat(staging_parent_fd, &sp_after) != 0 ||
+       fstatat(files_fd, "private_receipts", &cp_edge_after, AT_SYMLINK_NOFOLLOW) != 0 ||
+       fstatat(backup_fd, "restore_staging", &sp_edge_after, AT_SYMLINK_NOFOLLOW) != 0)) failure = errno;
+  if (failure == 0 &&
+      (cp_before.st_dev != cp_after.st_dev || cp_before.st_ino != cp_after.st_ino ||
+       sp_before.st_dev != sp_after.st_dev || sp_before.st_ino != sp_after.st_ino ||
+       !S_ISDIR(cp_edge_after.st_mode) || !S_ISDIR(sp_edge_after.st_mode) ||
+       cp_edge_after.st_dev != cp_after.st_dev || cp_edge_after.st_ino != cp_after.st_ino ||
+       sp_edge_after.st_dev != sp_after.st_dev || sp_edge_after.st_ino != sp_after.st_ino)) failure = ESTALE;
   values[19] = failure == 0 ? 1 : 0;
   values[20] = failure == 0 ? 1 : 0;
   values[21] = 0;  // Full recursive tree-safety inspection is not implemented here.
