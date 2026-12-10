@@ -1031,3 +1031,14 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - Added fake-operations host fault-injection tests and registered them in the native host test runner.
 - **Not complete:** no JNI adapter, no Kotlin bridge integration, no production filesystem mutation implementation, no iOS equivalent. Tests are authored but not executed. No platform build or device verification is claimed. All restore installation/rollback gates remain disabled.
 - Next: implement Android native adapter with pinned descriptors, no-follow inspection, atomic no-replace directory rename, parent fsync and whole-transaction lock; test the actual shared coordinator with injected syscall failures.
+
+
+## 7N. Android JNI adapter source audit and journal alignment (2026-12-10)
+
+- Audited actual Android storage roots: canonical receipts C is under `Context.filesDir/private_receipts/<profile UUID>`; selected staging S is under `Context.noBackupFilesDir/restore_staging`; preserved O is a generated sibling of C. Their parent directories must be pinned and their `st_dev` values compared. No same-filesystem assumption is permitted.
+- Audited existing Kotlin profile lock: `FileLock` and its held stream already exist. JNI must validate a duplicate of the same held descriptor and must not acquire a competing second lock.
+- Audited existing transaction journal: live-generation preservation already has its own two operations. Selected receipts installation is exactly one in-flight `installSelectedReceipts` snapshot followed by one completion snapshot. Both directory renames occur inside that one journal operation. Corrected the C++ coordinator phase contract accordingly.
+- Bionic documents `renameat2` as API 30. Gradle takes `minSdk` from `flutter.minSdkVersion`; effective minimum must be confirmed from the Flutter build toolchain. Runtime-resolve `renameat2` and fail closed if unavailable. No unsafe fallback.
+- Added `docs/M210_ANDROID_RECEIPTS_DIRECTORY_JNI_ADAPTER_DESIGN.md`.
+- No JNI adapter or filesystem mutation has been implemented. Host tests remain authored but not executed. No Android build or device test is claimed.
+- Next: implement JNI Operations using Context roots, the already-held Kotlin lock descriptor, exact journal callbacks, no-follow descriptor-relative inspection, atomic no-replace directory rename and parent fsync.
