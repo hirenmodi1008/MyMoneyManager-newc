@@ -115,3 +115,11 @@ Source audit also confirmed:
 - Android and iOS have file-level promotion only; neither has a whole-directory no-replace transaction adapter.
 
 No native source or test files were changed in this design pass. No test/build/device result is claimed. The companion specification grants no execution authority; all installation, rollback, unlock and cleanup gates remain false.
+
+
+## BUG-020 implementation update (2026-12-10)
+
+The typed Dart read-only inspection model and its tests now represent all three physical entries (canonical C, preserved original O, selected staged S), per-entry device/inode identities, both parent identities, same-filesystem proof, descriptor-relative/no-follow evidence and descriptor revalidation. Physical states are derived as initial-ready, original-preserved, selected-installed, unsafe/unknown or unavailable. Only initial-ready with complete evidence is a preflight candidate. This does not grant mutation authority.
+
+Commits: `32a433e` (contract), `ee7ab7e` (tests), `8fd3144` (unavailable classification).
+Tests remain unexecuted. Android/iOS native adapters are still absent; all destructive capabilities remain disabled.
