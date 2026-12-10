@@ -81,7 +81,7 @@ It no longer emits separate preserve-original and promote-selected journal recor
 ## 7. Current implementation boundary
 
 - Shared C++ coordinator core exists, with injected Operations.
-- Host fault-injection test exists and is registered in the native host runner.
+- Host fault-injection test exists and is registered in the native host runner. It covers the two-snapshot journal protocol, UUID/name validation, tree-inspection gate, parent identity substitution and injected failures.
 - Android JNI currently exposes only read-only path inspection and documents-directory identity comparison.
 - Kotlin profile lock and durable journal append infrastructure already exist, but are not yet connected to the directory coordinator.
 - No `renameat2(RENAME_NOREPLACE)` adapter exists in the project.
