@@ -44,18 +44,30 @@ class ProfileKeyEnvelopeService {
       throw StateError('A wrapped key already exists for this profile.');
     }
     final wrappingKey = await _deriveWrappingKey(verifiedMasterPassword);
-    final nonce = List<int>.generate(12, (_) => _random.nextInt(256));
-    final aad = _aad(profileId);
-    final box = await _aead.encrypt(databaseKey,
-        secretKey: SecretKey(wrappingKey), nonce: nonce, aad: aad);
-    final record = <String, Object>{
-      'v': _version,
-      'nonce': base64UrlEncode(nonce),
-      'ciphertext': base64UrlEncode(box.cipherText),
-      'mac': base64UrlEncode(box.mac.bytes),
-    };
-    await _envelopeStore.write(
-        profileId, base64UrlEncode(utf8.encode(jsonEncode(record))));
+    final wrappingSecret = SecretKey(wrappingKey);
+    try {
+      final nonce = List<int>.generate(12, (_) => _random.nextInt(256));
+      final aad = _aad(profileId);
+      final box = await _aead.encrypt(
+        databaseKey,
+        secretKey: wrappingSecret,
+        nonce: nonce,
+        aad: aad,
+      );
+      final record = <String, Object>{
+        'v': _version,
+        'nonce': base64UrlEncode(nonce),
+        'ciphertext': base64UrlEncode(box.cipherText),
+        'mac': base64UrlEncode(box.mac.bytes),
+      };
+      await _envelopeStore.write(
+        profileId,
+        base64UrlEncode(utf8.encode(jsonEncode(record))),
+      );
+    } finally {
+      wrappingSecret.destroy();
+      wrappingKey.fillRange(0, wrappingKey.length, 0);
+    }
   }
 
   /// Returns key bytes only in memory. Wrong password, tampering, or profile
@@ -83,14 +95,26 @@ class ProfileKeyEnvelopeService {
         throw const FormatException('Invalid key envelope lengths.');
       }
       final key = await _deriveWrappingKey(verifiedMasterPassword);
-      final clear = await _aead.decrypt(
-        SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
-        secretKey: SecretKey(key),
-        aad: _aad(profileId),
-      );
-      if (clear.length != 32)
-        throw const FormatException('Invalid database key length.');
-      return List<int>.unmodifiable(clear);
+      final wrappingSecret = SecretKey(key);
+      try {
+        final clear = await _aead.decrypt(
+          SecretBox(cipherText, nonce: nonce, mac: Mac(mac)),
+          secretKey: wrappingSecret,
+          aad: _aad(profileId),
+        );
+        if (clear.length != 32) {
+          clear.fillRange(0, clear.length, 0);
+          throw const FormatException('Invalid database key length.');
+        }
+        // Return an owned mutable buffer so the caller can zeroize it.
+        // The cryptography backend's decrypted buffer is cleared separately.
+        final result = List<int>.from(clear);
+        clear.fillRange(0, clear.length, 0);
+        return result;
+      } finally {
+        wrappingSecret.destroy();
+        key.fillRange(0, key.length, 0);
+      }
     } on SecretBoxAuthenticationError {
       throw StateError(
           'Master password is incorrect or the key envelope was modified.');
