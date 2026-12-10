@@ -66,6 +66,15 @@ class RestoreCompensationCrashRecoveryReconciler {
       );
     }
 
+    final first = journalSnapshots.first;
+    if (first.phase != CompensationTransactionPhase.prepared ||
+        first.completedOperations.isNotEmpty ||
+        first.inFlightOperation != null ||
+        first.lastErrorCode != null) {
+      reasons.add(
+        'The journal history does not begin with the exact initial prepared snapshot.',
+      );
+    }
     for (var index = 0; index < journalSnapshots.length; index++) {
       final current = journalSnapshots[index];
       if (current.profileId != expectedProfileId ||
@@ -75,31 +84,12 @@ class RestoreCompensationCrashRecoveryReconciler {
             'A transaction snapshot is not bound to the expected profile and marker.');
         break;
       }
-      if (index > 0) {
-        final previous = journalSnapshots[index - 1];
-        final priorOps = previous.completedOperations;
-        final currentOps = current.completedOperations;
-        final isPrefix = currentOps.length >= priorOps.length &&
-            List.generate(priorOps.length, (i) => currentOps[i] == priorOps[i])
-                .every((value) => value);
-        if (!isPrefix) {
-          reasons
-              .add('Transaction operation history moved backwards or changed.');
-          break;
-        }
-        if (previous.inFlightOperation != null) {
-          final resolvedByCompletion = current.inFlightOperation == null &&
-              currentOps.length == priorOps.length + 1 &&
-              currentOps.last == previous.inFlightOperation;
-          final preservedForManualReview = current.phase ==
-                  CompensationTransactionPhase.manualRecoveryRequired &&
-              current.inFlightOperation == previous.inFlightOperation;
-          if (!resolvedByCompletion && !preservedForManualReview) {
-            reasons.add(
-                'An in-flight operation disappeared or changed without a valid completion record.');
-            break;
-          }
-        }
+      if (index > 0 &&
+          !journalSnapshots[index - 1].isValidSuccessor(current)) {
+        reasons.add(
+          'Transaction journal contains a missing, duplicated, reordered, or invalid transition.',
+        );
+        break;
       }
     }
 
