@@ -40,7 +40,12 @@ inline bool ReadDirectorySnapshot(int directory_fd,
                                   std::vector<NamedEntry>* entries,
                                   size_t* remaining,
                                   int* error_number) {
-  const int duplicate_fd = dup(directory_fd);
+  *error_number = 0;
+  // openat(".") creates an independent directory stream offset. dup() would
+  // share the original open-file-description offset and make the second
+  // snapshot appear empty after the first readdir pass.
+  const int duplicate_fd = openat(directory_fd, ".",
+      O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
   if (duplicate_fd < 0) { *error_number = errno; return false; }
   DIR* stream = fdopendir(duplicate_fd);
   if (stream == nullptr) {
@@ -127,7 +132,7 @@ inline bool InspectDirectoryContents(int directory_fd, size_t depth,
       if (!final_ok) { *error_number = ESTALE; return false; }
     } else if (S_ISREG(entry.mode)) {
       const int file_fd = openat(directory_fd, entry.name.c_str(),
-          O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+          O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
       if (file_fd < 0) { *error_number = errno; return false; }
       struct stat opened {};
       struct stat named_after {};
