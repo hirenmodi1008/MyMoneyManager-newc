@@ -201,6 +201,22 @@ int main() {
  assert(g_directory_close_calls == 1);
  g_fail_directory_read = false;
  std::puts("PASS: injected directory stream read failure fails closed and closes stream");
+ // A root descriptor-close failure must not replace an earlier tree-read error.
+ Syscalls read_and_root_close_failure;
+ read_and_root_close_failure.dir_read = InjectDirRead;
+ read_and_root_close_failure.fd_close = InjectDescriptorClose;
+ g_fail_directory_read = true;
+ g_fail_descriptor_close = true;
+ g_descriptor_close_error = EBUSY;
+ g_descriptor_close_calls = 0;
+ auto read_root_close_error = InspectTreeAt(
+     pfd, "tree", Limits{}, read_and_root_close_failure);
+ assert(!read_root_close_error.safe && read_root_close_error.error_number == EIO);
+ assert(g_descriptor_close_calls == 1);
+ g_fail_directory_read = false;
+ g_fail_descriptor_close = false;
+ g_descriptor_close_error = EIO;
+ std::puts("PASS: tree-read error remains primary when root descriptor close fails");
  // A closedir error during a readdir-error unwind must not replace the
  // primary read error, and the stream must still receive one close attempt.
  Syscalls read_and_close_failure;
@@ -261,7 +277,7 @@ int main() {
  g_descriptor_close_calls = 0;
  auto final_root_stat_error = InspectTreeAt(
      pfd, "tree", Limits{}, final_root_stat_failure);
- assert(!final_root_stat_error.safe && final_root_stat_error.error_number == ESTALE);
+ assert(!final_root_stat_error.safe && final_root_stat_error.error_number == EIO);
  assert(g_descriptor_close_calls == 1);
  g_fail_final_root_stat = false;
  std::puts("PASS: final root identity revalidation failure closes root descriptor");
