@@ -3,7 +3,7 @@
 **Repository:** `hirenmodi1008/MyMoneyManager`  
 **Active branch:** `m210-native-fault-injection-foundation`  
 **Current milestone:** M210  
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 This is the durable defect register. Keep every user-reported defect, reproduction detail, code evidence, root-cause hypothesis, fix, test and device result here. Never delete a defect because it is inconvenient. If duplicate reports are merged, retain both report dates/symptoms.
 
@@ -240,6 +240,7 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 9. BUG-007 integrated category/account/transaction workflow (P1)
 10. BUG-009 iOS FIFO nonblocking hardening validation (P1)
 11. BUG-011 optional Google/cloud capability incomplete (P1 before feature claim)
+12. BUG-019 journal-prefix continuity and file-backed journal-store enforcement (P0 restore safety; source remediation committed, tests not executed)
 
 ## Evidence log
 
@@ -397,3 +398,15 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Fixes:** Commits `448cce3f0ef7540d474524d8ad46f7ef1d0685f5`, `b1774c74aea91e11d688e323b49a10e34909148e`, and `68986645fe32065430152e7776578f78cbcc8f39` update current-version assertions and test names to v19. Historical v10, v16 and v17 migration checks remain intact.
 - **Verification boundary:** Source assertions reviewed and updated; tests not executed because hosted runners have not started. Keep open until the full Python suite passes.
 
+
+
+### BUG-019: Durable compensation journal prefix/transition validation gaps
+
+- **Priority:** P0 Restore safety / data-integrity release blocker
+- **Status:** SOURCE FIXES COMMITTED; regression tests authored but NOT EXECUTED. Not TESTED or CLOSED.
+- **Finding:** Native and file-backed compensation journal readers/appends did not consistently require the exact initial `prepared` snapshot and every valid adjacent state transition. The file-backed store also allowed non-initial creation snapshots and appends that were not the exact valid successor. These gaps could allow incomplete or impossible journal histories to be accepted.
+- **Source remediation already committed on the active M210 branch:** strict initial prepared-state validation; shared `isValidSuccessor` transition checks; enforcement on durable append and native journal reads/reconciliation; native exclusive-create validation; and equivalent create/read/append enforcement in `FileCompensationTransactionJournalStore`.
+- **Recorded source commit groups:** `a6e6c1e`, `022bea2`, `2bdf7fd`, `3f7f0f6`, `c0bfabe`, `376da17`, `b476719`, `d341ef1`, `1de4924`, `dac13bc`, `2a9e17e`, `5c1e5a8`, `ec8c877`, `a54a214`, `0bee1ae`, `0ecd9ea`, `7a7ed2f`, `d2255ba`, `2f427c9`, `9c394e0`, `1fd9be7`, `6156986`, `50d1c45`.
+- **Regression coverage authored:** missing leading prefix, partial tail, duplicate/skipped/reordered transitions, invalid initial state, impossible mixed forward/rollback histories, manual-review in-flight ordering, error-state consistency, valid forward/rollback sequences, and file-backed create/read/append enforcement.
+- **Verification boundary:** None of these latest Dart tests has been executed on the current branch. Flutter format/analyzer, focused and full Flutter tests, native Android/iOS host suites, Codemagic verification and device interruption tests remain outstanding.
+- **Next required action:** run the full independent pre-build checks through the approved Codemagic workflow when deliberately authorized and available; fix all failures. Continue M210 native whole-receipts-directory transaction design/implementation and production-adapter fault injection. Keep restore replacement, rollback, unlock and recovery-artifact cleanup disabled.
