@@ -452,3 +452,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Regression coverage authored:** clean nested tree, symlink, special file, entry budget exhaustion and missing generation.
 - **Verification boundary:** No committed host test execution, complete native runner, Android NDK/JNI build, Gradle test, Flutter test, APK/iOS build or device test. Source review caught and corrected a directory-stream-offset issue before test execution. This inspector checks filesystem structure only, not receipt contents or database integrity. All installation/rollback capabilities remain disabled.
 - **Next:** run focused and complete host suites on the approved non-GitHub-Actions build host, then add syscall-level race/fault injection and verify the exact production-shared inspector before any mutation adapter.
+
+
+### BUG-023: Explicit opened-descriptor directory-type validation
+
+- **Priority:** P0 Restore safety / native inspection correctness
+- **Status:** SOURCE HARDENING COMMITTED; REGRESSION TESTS NOT EXECUTED; PLATFORM BUILD NOT VERIFIED.
+- **Finding:** The recursive inspector checked that the no-follow named entry was a directory and that its device/inode matched the opened descriptor, but did not independently assert `S_ISDIR` on the opened descriptor's own `fstat` result. The identity match makes a type mismatch unlikely on normal filesystems, but the descriptor type should be an explicit invariant rather than an implication.
+- **Fix authored:** Added explicit `S_ISDIR(opened.st_mode)` checks for both the generation root and each recursively opened child directory before accepting the identity comparison.
+- **Verification boundary:** Source-only change. No host test, Android NDK/JNI build, Gradle test, Flutter test, APK/iOS build or device test has been run. No mutation capability is enabled.
+- **Next:** introduce deterministic syscall-level fault/race injection around the same production-shared tree inspector, cover open/stat/snapshot/close failures and namespace substitution, then execute focused and full host suites on an approved non-Actions host.
