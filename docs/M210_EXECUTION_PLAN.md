@@ -822,3 +822,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - This is a targeted early-return regression, not exhaustive proof of descriptor cleanup for all branches.
 - **Verification:** source/test/docs only; no C++ compilation or test execution. No Android/iOS/Flutter build or device test. GitHub Actions remain unused; receipt mutation/install stays disabled.
 - **Next exact task:** finish source audit of remaining cleanup/error paths and then run focused plus complete native host tests in an approved non-Actions C++17 environment.
+
+
+## 6AG. Entry-budget early-return cleanup precedence test (2026-12-10)
+
+- Added a deterministic case in which the directory snapshot hits the configured entry budget (`E2BIG`) and the subsequent `closedir()` callback also reports EIO.
+- Asserted the original `E2BIG` remains the primary error and that the stream-close callback is invoked.
+- This covers one additional early-return cleanup branch; it is not exhaustive cleanup proof.
+- **Verification:** source/test/docs only. No C++ compile or execution; no Android/iOS/Flutter build or device test. GitHub Actions remain unused and restore mutation remains disabled.
+- **Next exact task:** audit remaining cleanup branches, then run focused and full native host tests in an approved non-Actions C++17 environment.
