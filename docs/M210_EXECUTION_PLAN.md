@@ -745,3 +745,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **Critical limitation:** the full recursive tree-safety evidence slot is hard-coded false. This probe cannot satisfy `all_tree_entries_safe` and cannot authorize installation. It does not append a journal, acquire/release a lock, rename, delete, rollback, or unlock.
 - Not exposed on MethodChannel. No JNI/Kotlin build or device run; no test execution. Do not claim compile success.
 - **Next:** add host-testable entry-classification/revalidation helpers and tests, then implement full recursive no-follow tree inspection before any mutation adapter work.
+
+ 
+## 6Y. Host-testable C/O/S entry evidence primitives (2026-12-10)
+
+- Extracted POSIX entry classification and identity rules into `restore_receipts_entry_inspection_core.h`, a JNI-independent header shared by Android inspection and host tests.
+- `ReadDirectoryEntryAt` now uses the shared classifier for missing, directory, symlink and other entries, and the shared opened-directory versus no-follow named-entry identity check.
+- Added host cases for all four entry classes, stable/missing observations, replacement inode, mode change, opened descriptor identity mismatch, named-entry identity mismatch and non-directory rejection.
+- Added the focused test to `tools/native_inspector_host_tests/run_host_tests.sh`.
+- **Boundary:** Source-level extraction and test authoring only. No host test, JNI compile, Android Gradle test, Flutter test, APK build or device test has been executed. Recursive receipt-tree inspection remains unimplemented and full-tree-safe evidence remains false. No mutation capability was added.
+- **Next:** review helper integration for Android/Bionic compatibility, execute the focused host test when a local C++17 toolchain is available, then extend the same descriptor-relative no-follow pattern to recursive tree enumeration with explicit depth/entry limits and race revalidation.
