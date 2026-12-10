@@ -283,7 +283,7 @@ class RegistryRecoveryManager {
       }
       return decoded;
     } on FormatException {
-      decoded?.fillRange(0, decoded.length, 0);
+      if (decoded != null) decoded.fillRange(0, decoded.length, 0);
       throw const FormatException('Recovery key format is invalid.');
     }
   }
