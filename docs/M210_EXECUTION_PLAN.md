@@ -735,3 +735,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **Next exact task:** implement the private Android JNI `Operations` adapter with trusted Context roots, pinned descriptors, descriptor-relative no-follow C/O/S inspection, the existing held Kotlin lock, exact Kotlin durable-journal append callbacks, atomic `renameat2(RENAME_NOREPLACE)`, and parent fsync. Add injected native syscall failure coverage. If required OS primitive is unavailable, return unavailable and keep restore disabled.
 
 - **Additional fail-closed gates:** canonical lowercase UUIDv4 validation, O-vs-C name collision rejection, and explicit `all_tree_entries_safe` evidence on initial and post-rename inspections. Tests added, not executed.
+
+
+## 6X. Android read-only C/O/S JNI entry probe (2026-12-10)
+
+- Added private `nativeInspectReceiptsDirectoryEntries` in `android/app/src/main/cpp/restore_fs_inspector.cpp` and private unused Kotlin wrapper in `MainActivity.kt`.
+- It derives fixed `filesDir/private_receipts` and `noBackupFilesDir/restore_staging` roots from Context, validates UUIDv4 and generated names, observes C/O/S as missing/directory/other/symlink/unknown using `fstatat(AT_SYMLINK_NOFOLLOW)`, and opens directory entries with `openat(O_NOFOLLOW)` to compare opened/named identities.
+- It compares canonical/staging parent device IDs, revalidates the fixed parent namespace edges and C/O/S observations, and returns a fixed 22-slot read-only evidence array.
+- **Critical limitation:** the full recursive tree-safety evidence slot is hard-coded false. This probe cannot satisfy `all_tree_entries_safe` and cannot authorize installation. It does not append a journal, acquire/release a lock, rename, delete, rollback, or unlock.
+- Not exposed on MethodChannel. No JNI/Kotlin build or device run; no test execution. Do not claim compile success.
+- **Next:** add host-testable entry-classification/revalidation helpers and tests, then implement full recursive no-follow tree inspection before any mutation adapter work.
