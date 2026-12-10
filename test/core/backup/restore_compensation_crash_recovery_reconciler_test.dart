@@ -76,6 +76,52 @@ void main() {
     expect(report.requiresManualReview, isTrue);
   });
 
+  test('truncated journal prefix forces manual review', () {
+    final prepared = snapshot();
+    final intent = prepared.begin(
+      CompensationTransactionOperation.preserveLiveDatabase,
+    );
+    final completed = intent.completeInFlight();
+    final report = reconciler.reconcile(
+      expectedProfileId: profile,
+      expectedMarkerPath: marker,
+      expectedMarkerDigest: digest,
+      journalSnapshots: [completed],
+      candidates: [
+        candidate(CompensationGenerationKind.liveGeneration),
+        candidate(CompensationGenerationKind.preservedCurrentGeneration),
+      ],
+      stagingReport: sourceOnly,
+    );
+    expect(report.status,
+        CrashRecoveryReconciliationStatus.manualReviewRequired);
+    expect(
+      report.reasons.any((reason) => reason.contains('initial prepared')),
+      isTrue,
+    );
+    expect(report.canExecuteRecovery, isFalse);
+  });
+
+  test('skipped journal transition forces manual review', () {
+    final prepared = snapshot();
+    final completed = prepared
+        .begin(CompensationTransactionOperation.preserveLiveDatabase)
+        .completeInFlight();
+    final report = reconciler.reconcile(
+      expectedProfileId: profile,
+      expectedMarkerPath: marker,
+      expectedMarkerDigest: digest,
+      journalSnapshots: [prepared, completed],
+      candidates: [
+        candidate(CompensationGenerationKind.liveGeneration),
+        candidate(CompensationGenerationKind.preservedCurrentGeneration),
+      ],
+      stagingReport: sourceOnly,
+    );
+    expect(report.status,
+        CrashRecoveryReconciliationStatus.manualReviewRequired);
+  });
+
   test(
       'in-flight operation forces manual review even when candidates authenticate',
       () {
