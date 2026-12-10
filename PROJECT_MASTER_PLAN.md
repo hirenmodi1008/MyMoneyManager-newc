@@ -944,3 +944,12 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Added crash-reconciler tests proving a missing initial prefix and a skipped transition force manual review.
 - Commits: `1de4924`, `dac13bc`.
 - These are authored regression tests only. Flutter formatting, analyzer and execution remain outstanding; no runtime result is claimed.
+
+### M210 follow-up: impossible mixed rollback histories rejected (2026-12-10)
+
+- A further source audit found that per-record decoding could accept a malformed history combining completed selected-generation verification with rollback operations, or a rollback sequence whose forward history had already reached selected-generation verification.
+- Tightened `_validateHistory()` to require rollback to begin only after live preservation and before selected-generation verification, enforce the valid forward-operation count for all rollback phases, and validate terminal selected-vs-rollback completion consistently.
+- Manual-review snapshots containing rollback intent/operations now also require a feasible rollback prefix.
+- Added decoder regression tests for mixed selected/rollback histories, rollback after all forward operations, and selected completion carrying a rollback error code.
+- Commits: `2a9e17e`, `5c1e5a8`, `ec8c877`.
+- Tests are source-authored only; no Flutter formatter, analyzer, or test execution has been performed in this environment. Do not treat the journal validator as verified until the full relevant test suite passes.
