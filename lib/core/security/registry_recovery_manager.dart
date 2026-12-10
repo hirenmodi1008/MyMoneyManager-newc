@@ -47,7 +47,7 @@ class RegistryRecoveryManager {
           'A recovery key is already configured. Resume setup or recover it.');
     }
 
-    final registryKey = await _keyStore.getOrCreateKey();
+    final registryKey = List<int>.from(await _keyStore.getOrCreateKey());
     final random = Random.secure();
     final recoveryBytes = List<int>.generate(32, (_) => random.nextInt(256));
     final recoveryKey = base64UrlEncode(recoveryBytes).replaceAll('=', '');
