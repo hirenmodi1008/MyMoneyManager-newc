@@ -122,6 +122,15 @@ int main() {
     std::puts("PASS: unverified preflight blocks all directory mutations");
   }
   {
+    FakeOperations ops;ops.fail_operation="journal-1";
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.lock_retained_for_recovery && !result.lock_released && ops.locked);
+    assert(ops.journal.empty());
+    assert(ops.trace.back()=="journal-1");
+    std::puts("PASS: failed journal append is not followed by another append and lock remains held");
+  }
+  {
     FakeOperations ops;ops.fail_operation="rename-c-o";ops.fail_manual_journal=true;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
