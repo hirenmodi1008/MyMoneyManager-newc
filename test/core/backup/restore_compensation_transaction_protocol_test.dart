@@ -209,6 +209,92 @@ void main() {
     expect(manual.isValidSuccessor(intent), isFalse);
   });
 
+  test('complete selected-generation history accepts every legal append', () {
+    var current =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final history = <CompensationTransactionJournal>[current];
+
+    void run(CompensationTransactionOperation operation) {
+      final intent = current.begin(operation);
+      expect(current.isValidSuccessor(intent), isTrue);
+      history.add(intent);
+      final completed = intent.completeInFlight();
+      expect(intent.isValidSuccessor(completed), isTrue);
+      history.add(completed);
+      current = completed;
+    }
+
+    run(CompensationTransactionOperation.preserveLiveDatabase);
+    run(CompensationTransactionOperation.preserveLiveReceipts);
+    run(CompensationTransactionOperation.installSelectedReceipts);
+    run(CompensationTransactionOperation.installSelectedDatabase);
+    run(CompensationTransactionOperation.verifySelectedGeneration);
+    final done = current.completeSelectedGeneration();
+    expect(current.isValidSuccessor(done), isTrue);
+    history.add(done);
+    expect(done.phase, CompensationTransactionPhase.completed);
+    expect(
+      () => CompensationTransactionJournal.decode(done.encode()),
+      returnsNormally,
+    );
+    for (var i = 1; i < history.length; i++) {
+      expect(history[i - 1].isValidSuccessor(history[i]), isTrue);
+    }
+    expect(done.isValidSuccessor(current), isFalse);
+  });
+
+  test('complete rollback history accepts each legal rollback append', () {
+    var current =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+
+    CompensationTransactionJournal run(
+      CompensationTransactionOperation operation,
+    ) {
+      final intent = current.begin(operation);
+      expect(current.isValidSuccessor(intent), isTrue);
+      final completed = intent.completeInFlight();
+      expect(intent.isValidSuccessor(completed), isTrue);
+      current = completed;
+      return completed;
+    }
+
+    run(CompensationTransactionOperation.preserveLiveDatabase);
+    run(CompensationTransactionOperation.preserveLiveReceipts);
+    final rollback = current.requestRollback('INSTALL_FAILED');
+    expect(current.isValidSuccessor(rollback), isTrue);
+    current = rollback;
+    run(CompensationTransactionOperation.restoreLiveReceipts);
+    run(CompensationTransactionOperation.restoreLiveDatabase);
+    run(CompensationTransactionOperation.verifyRestoredLiveGeneration);
+    final done = current.completeRollback();
+    expect(current.isValidSuccessor(done), isTrue);
+    expect(
+      CompensationTransactionJournal.decode(done.encode()).phase,
+      CompensationTransactionPhase.completed,
+    );
+  });
+
+  test('rollback interruption can be preserved for manual review', () {
+    var current =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    current = current
+        .begin(CompensationTransactionOperation.preserveLiveDatabase)
+        .completeInFlight();
+    current = current
+        .begin(CompensationTransactionOperation.preserveLiveReceipts)
+        .completeInFlight();
+    current = current.requestRollback('INSTALL_FAILED');
+    final intent =
+        current.begin(CompensationTransactionOperation.restoreLiveReceipts);
+    expect(current.isValidSuccessor(intent), isTrue);
+    final manual = intent.markManualRecoveryRequired('ROLLBACK_INTERRUPTED');
+    expect(intent.isValidSuccessor(manual), isTrue);
+    expect(
+      CompensationTransactionJournal.decode(manual.encode()).phase,
+      CompensationTransactionPhase.manualRecoveryRequired,
+    );
+  });
+
   test('tampered journal operation history is rejected', () {
     expect(
       () => CompensationTransactionJournal.decode(
