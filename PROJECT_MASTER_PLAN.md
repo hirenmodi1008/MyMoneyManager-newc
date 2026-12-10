@@ -953,3 +953,11 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Added decoder regression tests for mixed selected/rollback histories, rollback after all forward operations, and selected completion carrying a rollback error code.
 - Commits: `2a9e17e`, `5c1e5a8`, `ec8c877`.
 - Tests are source-authored only; no Flutter formatter, analyzer, or test execution has been performed in this environment. Do not treat the journal validator as verified until the full relevant test suite passes.
+
+### M210 follow-up: manual-review in-flight operation ordering (2026-12-10)
+
+- Audit found that a journal in `manualRecoveryRequired` phase could previously carry an arbitrary in-flight operation because decoding exempted that phase from the normal next-operation check.
+- Decoder now derives the expected next operation from the completed operation prefix. Forward in-flight operations must follow the exact forward prefix; rollback in-flight operations must follow preserved live artifacts and the exact rollback prefix.
+- Added regression tests rejecting an impossible rollback verification intent at the initial state and a skipped forward operation after database preservation, while accepting the correct preserved-receipts intent for manual review.
+- Commits: `a54a214`, `0bee1ae`, `0ecd9ea`.
+- Tests are authored only and have not been executed. Flutter format, analyzer, targeted tests, full suite and native platform tests remain required.
