@@ -34,7 +34,7 @@ void main() {
     test('global inventory lists restore artifacts for their profile', () async {
       await add(stage);
       await add('$stage-wal');
-      await add('$rollback);
+      await add(rollback);
       final artifacts =
           await SqlCipherProfileDatabaseFactory
               .inspectSqlCipherRestoreArtifactsInDirectory(root);
