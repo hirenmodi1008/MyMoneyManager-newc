@@ -158,7 +158,8 @@ class NativeReceiptsDirectoryTransactionInspection {
     if (detailCode == NativeReceiptsDirectoryTransactionFailure
             .platformAdapterUnavailable ||
         detailCode == NativeReceiptsDirectoryTransactionFailure
-            .descriptorRelativeOperationUnavailable) {
+            .descriptorRelativeOperationUnavailable ||
+        detailCode == NativeReceiptsDirectoryTransactionFailure.stateUnavailable) {
       return NativeReceiptsDirectoryTransactionState.unavailable;
     }
     if (detailCode != null ||
