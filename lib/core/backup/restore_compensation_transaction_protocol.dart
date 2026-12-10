@@ -456,6 +456,29 @@ class CompensationTransactionJournal {
       throw const FormatException(
           'Recovery-required journal has no error code.');
     }
+    final errorPermittedPhases = {
+      CompensationTransactionPhase.rollbackRequired,
+      CompensationTransactionPhase.rollbackLiveReceiptsRestored,
+      CompensationTransactionPhase.rollbackLiveDatabaseRestored,
+      CompensationTransactionPhase.rollbackVerified,
+      CompensationTransactionPhase.manualRecoveryRequired,
+      CompensationTransactionPhase.completed,
+    };
+    if (lastErrorCode != null && !errorPermittedPhases.contains(phase)) {
+      throw const FormatException(
+        'A non-recovery journal phase cannot carry a recovery error code.',
+      );
+    }
+    if ({
+          CompensationTransactionPhase.rollbackLiveReceiptsRestored,
+          CompensationTransactionPhase.rollbackLiveDatabaseRestored,
+          CompensationTransactionPhase.rollbackVerified,
+        }.contains(phase) &&
+        lastErrorCode == null) {
+      throw const FormatException(
+        'Rollback progress journal has no originating error code.',
+      );
+    }
     if (phase != CompensationTransactionPhase.manualRecoveryRequired &&
         phase != CompensationTransactionPhase.rollbackRequired &&
         phase != CompensationTransactionPhase.completed) {
