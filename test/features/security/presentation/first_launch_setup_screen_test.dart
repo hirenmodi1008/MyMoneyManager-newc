@@ -122,6 +122,7 @@ void main() {
             credentials: credentials,
             session: session,
             hasExistingProfileRegistry: () async => false,
+            onUnlocked: () {},
             child: const Scaffold(body: Text('Dashboard')),
           ),
         ),
