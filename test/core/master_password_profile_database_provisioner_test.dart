@@ -75,6 +75,7 @@ void main() {
     );
 
     expect(db.keys.containsKey(id.value), isFalse);
+    expect(db.lastKeyBuffer, everyElement(0));
     expect(await provisioner.hasRecoverableDatabaseKey(id), isFalse);
   });
 
@@ -108,6 +109,7 @@ void main() {
     );
 
     expect(db.keys.containsKey(id.value), isTrue);
+    expect(db.lastKeyBuffer, everyElement(0));
     expect(await provisioner.hasRecoverableDatabaseKey(id), isTrue);
 
     // The retained registry/envelope/database are a recovery path, not a
