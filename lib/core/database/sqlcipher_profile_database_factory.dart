@@ -15,8 +15,12 @@ void validateSqlCipherIntegrityResults({
   required List<Map<String, Object?>> integrityCheckRows,
   required List<Map<String, Object?>> foreignKeyCheckRows,
 }) {
-  if (integrityCheckRows.isEmpty ||
-      integrityCheckRows.first.values.first != 'ok') {
+  // A healthy SQLite integrity_check returns one row containing "ok".
+  // Corruption can produce multiple rows; never accept only the first.
+  final isHealthy = integrityCheckRows.length == 1 &&
+      integrityCheckRows.single.length == 1 &&
+      integrityCheckRows.single['integrity_check'] == 'ok';
+  if (!isHealthy) {
     throw StateError('SQLCipher database integrity check failed.');
   }
   if (foreignKeyCheckRows.isNotEmpty) {
@@ -588,10 +592,11 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
         );
         try {
           final integrity = await probe.rawQuery('PRAGMA integrity_check');
-          if (integrity.isEmpty || integrity.first.values.first != 'ok') {
-            throw StateError(
-                'Restored SQLCipher database failed integrity check.');
-          }
+          final foreignKeys = await probe.rawQuery('PRAGMA foreign_key_check');
+          validateSqlCipherIntegrityResults(
+            integrityCheckRows: integrity,
+            foreignKeyCheckRows: foreignKeys,
+          );
           final metadata = await probe.query(
             _metadataTable,
             columns: ['profile_id'],
@@ -622,14 +627,18 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           );
           try {
             final integrity = await verified.rawQuery('PRAGMA integrity_check');
+            final foreignKeys =
+                await verified.rawQuery('PRAGMA foreign_key_check');
+            validateSqlCipherIntegrityResults(
+              integrityCheckRows: integrity,
+              foreignKeyCheckRows: foreignKeys,
+            );
             final metadata = await verified.query(
               _metadataTable,
               columns: ['profile_id'],
               limit: 1,
             );
-            if (integrity.isEmpty ||
-                integrity.first.values.first != 'ok' ||
-                metadata.length != 1 ||
+            if (metadata.length != 1 ||
                 metadata.first['profile_id'] != profileId.value) {
               throw StateError('Restored database failed final verification.');
             }
