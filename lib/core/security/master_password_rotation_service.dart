@@ -56,10 +56,12 @@ class MasterPasswordRotationService {
     }
     final newRecord = await _newCredential(newPassword);
     final oldKey = await _wrappingKey(currentPassword, oldRecord);
-    final newKey = await _wrappingKey(newPassword, newRecord);
+    List<int>? newKey;
     final oldValues = <String, String>{};
     final newValues = <String, String>{};
     try {
+      final activeNewKey = await _wrappingKey(newPassword, newRecord);
+      newKey = activeNewKey;
       for (final id in profileIds) {
         final value = await _envelopes.read(id);
         if (value == null)
@@ -67,7 +69,7 @@ class MasterPasswordRotationService {
         oldValues[id.value] = value;
         final clear = await _unwrap(id, value, oldKey);
         try {
-          newValues[id.value] = await _wrap(id, clear, newKey);
+          newValues[id.value] = await _wrap(id, clear, activeNewKey);
         } finally {
           clear.fillRange(0, clear.length, 0);
         }
@@ -108,7 +110,7 @@ class MasterPasswordRotationService {
       }
     } finally {
       oldKey.fillRange(0, oldKey.length, 0);
-      newKey.fillRange(0, newKey.length, 0);
+      newKey?.fillRange(0, newKey.length, 0);
     }
   }
 
@@ -157,8 +159,9 @@ class MasterPasswordRotationService {
 
   Future<String> _newCredential(String password) async {
     final salt = _bytes(32);
-    final verifier = await _derive(password, salt);
+    List<int>? verifier;
     try {
+      verifier = await _derive(password, salt);
       return base64UrlEncode(utf8.encode(jsonEncode({
         'v': 1,
         'kdf': 'pbkdf2-hmac-sha256',
@@ -168,7 +171,7 @@ class MasterPasswordRotationService {
       })));
     } finally {
       salt.fillRange(0, salt.length, 0);
-      verifier.fillRange(0, verifier.length, 0);
+      verifier?.fillRange(0, verifier.length, 0);
     }
   }
 
