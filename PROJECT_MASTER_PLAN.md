@@ -1013,3 +1013,12 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - Found BUG-020: the current typed Dart inspection model reports only original and selected entry kinds, while the transaction must classify three distinct entries C/O/S. Expand the read-only model and tests before native mutation implementation; never infer missing state.
 - Reused existing Android C++ multi-component descriptor-relative traversal and dual-parent filesystem comparison as candidate primitives. JNI remains read-only; receipt-tree traversal is still path-based; neither Android nor iOS implements whole-directory promotion.
 - No native source/tests changed in this design review. No runtime tests or builds were run. Keep destructive restore execution disabled and continue M210 from BUG-020.
+
+
+## 7L. BUG-020 read-only C/O/S contract implementation (2026-12-10)
+
+- Expanded the typed receipts-directory inspection model to include canonical C, preserved original O, and selected staged S entry kinds and identities, canonical/staging parent identities, same-filesystem proof, descriptor-relative no-follow inspection and descriptor revalidation.
+- Physical states now distinguish initial-ready, original-preserved, selected-installed, unsafe/unknown and unavailable. Only a fully evidenced initial-ready layout is a preflight candidate. No mutation, retry, rollback or deletion capability is granted.
+- Added regression tests for valid and interrupted layouts, symlinks, cross-filesystem mismatch, missing identities, aliased entries and unavailable native inspection.
+- Commits: `32a433e`, `ee7ab7e`, `8fd3144`.
+- Tests have not been executed. No native adapter or platform build is claimed. Next: Android production-shared C++ directory transaction coordinator and JNI adapter with injected failures, retaining fail-closed execution gates.
