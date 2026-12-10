@@ -190,8 +190,17 @@ class ProfileKeyEnvelopeService {
     required String envelope,
     required String verifiedMasterPassword,
   }) async {
+    List<int>? encodedBytes;
+    List<int>? salt;
+    List<int>? nonce;
+    List<int>? ciphertext;
+    List<int>? mac;
+    List<int>? wrappingKey;
+    List<int>? clear;
+    SecretKey? wrappingSecret;
     try {
-      final decoded = jsonDecode(utf8.decode(base64Url.decode(envelope)));
+      encodedBytes = base64Url.decode(envelope);
+      final decoded = jsonDecode(utf8.decode(encodedBytes));
       if (decoded is! Map<String, dynamic> ||
           decoded['v'] != 1 ||
           decoded['profile'] != profileId.value ||
@@ -204,10 +213,10 @@ class ProfileKeyEnvelopeService {
         throw const FormatException(
             'Invalid or incompatible portable database-key envelope.');
       }
-      final salt = base64Url.decode(decoded['salt'] as String);
-      final nonce = base64Url.decode(decoded['nonce'] as String);
-      final ciphertext = base64Url.decode(decoded['ciphertext'] as String);
-      final mac = base64Url.decode(decoded['mac'] as String);
+      salt = base64Url.decode(decoded['salt'] as String);
+      nonce = base64Url.decode(decoded['nonce'] as String);
+      ciphertext = base64Url.decode(decoded['ciphertext'] as String);
+      mac = base64Url.decode(decoded['mac'] as String);
       if (salt.length != 32 ||
           nonce.length != 12 ||
           ciphertext.length != 32 ||
@@ -215,37 +224,38 @@ class ProfileKeyEnvelopeService {
         throw const FormatException(
             'Invalid portable database-key envelope lengths.');
       }
-      final wrappingKey = await _derivePortableWrappingKey(
+      wrappingKey = await _derivePortableWrappingKey(
         verifiedMasterPassword,
         salt,
       );
-      try {
-        final wrappingSecret = SecretKey(wrappingKey);
-        late final List<int> clear;
-        try {
-          clear = await _aead.decrypt(
-            SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
-            secretKey: wrappingSecret,
-            aad: utf8
-                .encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
-          );
-        } finally {
-          wrappingSecret.destroy();
-        }
-        if (clear.length != 32) {
-          clear.fillRange(0, clear.length, 0);
-          throw const FormatException(
-              'Portable database key must be 256 bits.');
-        }
-        final result = List<int>.from(clear);
-        clear.fillRange(0, clear.length, 0);
-        return result;
-      } finally {
-        wrappingKey.fillRange(0, wrappingKey.length, 0);
+      wrappingSecret = SecretKey(wrappingKey);
+      clear = await _aead.decrypt(
+        SecretBox(ciphertext, nonce: nonce, mac: Mac(mac)),
+        secretKey: wrappingSecret,
+        aad: utf8
+            .encode('MMM|portable-profile-db-key|v1|${profileId.value}'),
+      );
+      if (clear.length != 32) {
+        throw const FormatException(
+            'Portable database key must be 256 bits.');
       }
+      return List<int>.from(clear);
     } on SecretBoxAuthenticationError {
       throw StateError(
           'Master password is incorrect or portable database-key envelope was modified.');
+    } finally {
+      if (wrappingSecret != null) wrappingSecret.destroy();
+      if (clear != null) clear.fillRange(0, clear.length, 0);
+      if (wrappingKey != null) {
+        wrappingKey.fillRange(0, wrappingKey.length, 0);
+      }
+      if (encodedBytes != null) {
+        encodedBytes.fillRange(0, encodedBytes.length, 0);
+      }
+      if (salt != null) salt.fillRange(0, salt.length, 0);
+      if (nonce != null) nonce.fillRange(0, nonce.length, 0);
+      if (ciphertext != null) ciphertext.fillRange(0, ciphertext.length, 0);
+      if (mac != null) mac.fillRange(0, mac.length, 0);
     }
   }
 
