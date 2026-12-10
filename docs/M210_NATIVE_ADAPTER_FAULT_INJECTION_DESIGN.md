@@ -123,3 +123,16 @@ The typed Dart read-only inspection model and its tests now represent all three 
 
 Commits: `32a433e` (contract), `ee7ab7e` (tests), `8fd3144` (unavailable classification).
 Tests remain unexecuted. Android/iOS native adapters are still absent; all destructive capabilities remain disabled.
+
+
+## M210 Android receipts-directory coordinator core (2026-12-10)
+
+Added `android/app/src/main/cpp/restore_receipts_directory_transaction_core.h`, a shared orchestration core behind an injected `Operations` interface. It defines the exact ordered sequence for the C/O/S transaction and revalidates the original and selected directory identities plus both pinned parent device/inode identities after each rename. It does not accept filesystem paths.
+
+The failure policy is deliberately conservative:
+- Any journal append failure stops further journal appends and retains the profile lock, preserving a possible torn tail for manual inspection.
+- A rename call that reports failure is treated as potentially ambiguous and classified as possible mutation.
+- Failure after a rename never triggers automatic rollback or deletion.
+- Manual-review journal failure and lock-release failure retain the lock and never report success.
+
+Added a host fake-operations test file and included it in `tools/native_inspector_host_tests/run_host_tests.sh`. The tests are authored but NOT executed. This core is not yet wired to JNI/Kotlin and contains no production filesystem adapter; no directory operation was performed. Android/iOS install capability flags remain false.
