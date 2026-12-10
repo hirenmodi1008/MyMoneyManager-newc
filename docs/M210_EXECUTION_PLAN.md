@@ -873,3 +873,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - This ensures the assertions prove primary-error precedence rather than merely observing equal errno values.
 - **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and receipt mutation remains disabled.
 - **Next exact task:** finish source audit, then execute focused and full native host tests on an approved non-Actions C++17 host.
+
+
+## 6AM. Preserve stat errno when descriptor cleanup also fails (2026-12-10)
+
+- Source audit found nested and root preflight stat-failure branches reading `errno` after attempting descriptor cleanup.
+- Updated both branches to capture the primary stat error before cleanup; added nested `fstat()` EIO plus descriptor-close EBUSY injection and asserted the primary EIO is retained.
+- **Verification:** source/test/docs only; no C++ compile or execution, Android/iOS/Flutter build or device validation. GitHub Actions remain unused and restore mutation remains disabled.
+- **Next exact task:** continue reviewing every cleanup path for errno preservation and execute focused/full native host suites on an approved non-Actions C++17 host.
