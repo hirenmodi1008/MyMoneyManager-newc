@@ -16,6 +16,10 @@ static bool g_fail_directory_read = false;
 static bool g_fail_descriptor_close = false;
 static bool g_replace_nested_directory = false;
 static int g_nested_stat_calls = 0;
+static int g_receipt_stat_calls = 0;
+static bool g_fail_second_receipt_stat = false;
+static bool g_fail_final_root_stat = false;
+static int g_root_stat_calls = 0;
 static bool g_fail_nested_stat = false;
 static int g_fd_stat_calls = 0;
 static bool g_fail_nested_fd_stat = false;
@@ -53,6 +57,10 @@ static int InjectOpenAt(int fd, const char* path, int flags) {
 }
 static int InjectStatAt(int fd, const char* path, struct stat* value, int flags) {
  if (g_fail_root_stat && std::string(path) == "tree") { errno = EIO; return -1; }
+ if (g_fail_final_root_stat && std::string(path) == "tree" &&
+     ++g_root_stat_calls == 3) { errno = EIO; return -1; }
+ if (g_fail_second_receipt_stat && std::string(path) == "receipt.db" &&
+     ++g_receipt_stat_calls == 2) { errno = EIO; return -1; }
  if (g_fail_nested_stat && std::string(path) == "nested" &&
      ++g_nested_stat_calls == 2) { errno = EIO; return -1; }
  if (g_replace_nested_directory && std::string(path) == "nested" &&
@@ -176,6 +184,33 @@ int main() {
  assert(g_directory_close_calls == 1);
  g_fail_directory_read = false;
  std::puts("PASS: injected directory stream read failure fails closed and closes stream");
+ Syscalls second_snapshot_stat_failure;
+ second_snapshot_stat_failure.stat_at = InjectStatAt;
+ second_snapshot_stat_failure.dir_close = InjectDirectoryClose;
+ second_snapshot_stat_failure.fd_close = InjectDescriptorClose;
+ g_fail_second_receipt_stat = true;
+ g_receipt_stat_calls = 0;
+ g_directory_close_calls = 0;
+ g_descriptor_close_calls = 0;
+ auto second_snapshot_stat_error = InspectTreeAt(
+     pfd, "tree", Limits{}, second_snapshot_stat_failure);
+ assert(!second_snapshot_stat_error.safe && second_snapshot_stat_error.error_number == EIO);
+ assert(g_directory_close_calls == 1);
+ assert(g_descriptor_close_calls == 1);
+ g_fail_second_receipt_stat = false;
+ std::puts("PASS: second-snapshot stat failure closes stream and root descriptor");
+ Syscalls final_root_stat_failure;
+ final_root_stat_failure.stat_at = InjectStatAt;
+ final_root_stat_failure.fd_close = InjectDescriptorClose;
+ g_fail_final_root_stat = true;
+ g_root_stat_calls = 0;
+ g_descriptor_close_calls = 0;
+ auto final_root_stat_error = InspectTreeAt(
+     pfd, "tree", Limits{}, final_root_stat_failure);
+ assert(!final_root_stat_error.safe && final_root_stat_error.error_number == ESTALE);
+ assert(g_descriptor_close_calls == 1);
+ g_fail_final_root_stat = false;
+ std::puts("PASS: final root identity revalidation failure closes root descriptor");
  Syscalls stream_open_failure;
  stream_open_failure.dir_open = InjectDirectoryOpenFailure;
  stream_open_failure.fd_close = InjectDescriptorClose;
