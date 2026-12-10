@@ -413,3 +413,14 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Regression coverage authored:** missing leading prefix, partial tail, duplicate/skipped/reordered transitions, invalid initial state, impossible mixed forward/rollback histories, manual-review in-flight ordering, error-state consistency, valid forward/rollback sequences, and file-backed create/read/append enforcement.
 - **Verification boundary:** None of these latest Dart tests has been executed on the current branch. Flutter format/analyzer, focused and full Flutter tests, native Android/iOS host suites, Codemagic verification and device interruption tests remain outstanding.
 - **Next required action:** run the full independent pre-build checks through the approved Codemagic workflow when deliberately authorized and available; fix all failures. Continue M210 native whole-receipts-directory transaction design/implementation and production-adapter fault injection. Keep restore replacement, rollback, unlock and recovery-artifact cleanup disabled.
+
+
+### BUG-020: Receipts directory interruption model omits canonical destination entry
+
+- **Priority:** P0 Restore safety / crash-recovery classification
+- **Status:** DESIGN CONTRACT GAP IDENTIFIED; no production fix yet; no test executed.
+- **Finding:** The typed `NativeReceiptsDirectoryTransactionInspection` currently exposes only `originalEntryKind` and `selectedEntryKind`. The actual directory replacement transaction has three distinct entries: canonical destination (C), preserved original generation (O), and selected staged generation (S). A two-entry report cannot explicitly represent all three entry kinds and identities needed to classify every crash point without inference.
+- **Required correction:** Extend the read-only contract and tests to report C/O/S entry kind and device/inode identities, parent identities, same-filesystem evidence, and descriptor-relative no-follow verification. Add explicit initial, post-preserve, post-promote, rollback-intermediate, unsafe and unavailable classifications. Inspection must never authorize retry, overwrite, rollback or deletion.
+- **Evidence:** Source review of `restore_compensation_native_receipts_directory_transaction_contract.dart`, its tests, Milestone 38 contract, current Android/iOS bridge and `docs/M210_RECEIPTS_DIRECTORY_TRANSACTION_STATE_MACHINE.md`.
+- **Verification boundary:** This is a design/source-model finding, not a reproduced data-loss event. No code has been changed for BUG-020 and no Flutter tests have run. Keep all native installation and rollback capabilities disabled.
+- **Next:** implement the expanded Dart read-only contract and regression tests, then implement native adapters behind the same contract with production-shared fault injection.
