@@ -16,6 +16,7 @@ class FakeOperations final : public Operations {
   bool invalid_preflight=false;
   std::string fail_operation;
   bool fail_manual_journal=false;
+  bool change_parent_after_first_rename=false;
   std::vector<std::string> trace;
   std::vector<Phase> journal;
 
@@ -23,8 +24,8 @@ class FakeOperations final : public Operations {
     state.canonical={EntryKind::kDirectory,{1,101,true}};
     state.original={EntryKind::kMissing,{0,0,false}};
     state.selected={EntryKind::kDirectory,{1,202,true}};
-    state.canonical_parent_device=1;
-    state.staging_parent_device=1;
+    state.canonical_parent={1,11,true};
+    state.staging_parent={1,22,true};
     state.parent_identities_valid=true;
     state.same_filesystem=true;
     state.descriptor_relative_no_follow=true;
@@ -53,7 +54,9 @@ class FakeOperations final : public Operations {
   }
   bool RenameCanonicalToOriginal(const Binding&,int* e) override {
     if(!Step("rename-c-o",e))return false;
-    state.original=state.canonical;state.canonical={EntryKind::kMissing,{0,0,false}};return true;
+    state.original=state.canonical;state.canonical={EntryKind::kMissing,{0,0,false}};
+    if(change_parent_after_first_rename)state.canonical_parent.inode=999;
+    return true;
   }
   bool RenameSelectedToCanonical(const Binding&,int* e) override {
     if(!Step("rename-s-c",e))return false;
@@ -72,7 +75,7 @@ int main() {
     FakeOperations ops;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kInstalled && result.lock_released && !ops.locked);
-    assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true}));
+    assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true},{1,11,true},{1,22,true}));
     assert(ops.journal.size()==4);
     assert(ops.journal[0]==Phase::kPreserveIntent);
     assert(ops.journal[1]==Phase::kPreserveComplete);
@@ -84,7 +87,7 @@ int main() {
     FakeOperations ops;ops.fail_operation="rename-c-o";
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(!result.mutation_started && result.lock_released && !ops.locked);
+    assert(result.mutation_started && result.lock_released && !ops.locked);
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidMissing(ops.state.original));
     assert(ops.journal.back()==Phase::kManualReview);
@@ -100,6 +103,16 @@ int main() {
     assert(ValidDirectory(ops.state.selected));
     assert(ops.journal.back()==Phase::kManualReview);
     std::puts("PASS: interrupted preserve leaves evidence and does not auto-rollback");
+  }
+  {
+    FakeOperations ops;ops.change_parent_after_first_rename=true;
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.mutation_started && result.lock_released);
+    assert(ValidMissing(ops.state.canonical));
+    assert(ValidDirectory(ops.state.original));
+    assert(ops.journal.back()==Phase::kManualReview);
+    std::puts("PASS: parent directory identity substitution blocks second rename");
   }
   {
     FakeOperations ops;ops.fail_operation="sync-both";
