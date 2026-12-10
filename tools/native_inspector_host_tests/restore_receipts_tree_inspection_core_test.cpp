@@ -21,6 +21,7 @@ static int g_fd_stat_calls = 0;
 static bool g_fail_nested_fd_stat = false;
 static bool g_replace_receipt_with_fifo = false;
 static bool g_fail_directory_close = false;
+static int g_directory_close_calls = 0;
 static bool g_fail_directory_open = false;
 static int g_descriptor_close_calls = 0;
 static bool g_remove_nested_before_open = false;
@@ -92,6 +93,7 @@ static dirent* InjectDirRead(DIR* stream) {
  return ::readdir(stream);
 }
 static int InjectDirectoryClose(DIR* stream) {
+ ++g_directory_close_calls;
  const int result = ::closedir(stream);
  if (g_fail_directory_close) { errno = EIO; return -1; }
  return result;
@@ -267,6 +269,19 @@ int main() {
  Limits tiny; tiny.max_entries=1;
  auto bounded=InspectTreeAt(pfd,"tree",tiny); assert(!bounded.safe && bounded.error_number==E2BIG);
  std::puts("PASS: entry-count limit fails closed");
+ // The entry-budget error must remain primary if closing the directory stream
+ // also reports a failure on this early-return path.
+ Limits tiny_with_close_failure; tiny_with_close_failure.max_entries=1;
+ Syscalls budget_cleanup_failure;
+ budget_cleanup_failure.dir_close = InjectDirectoryClose;
+ g_fail_directory_close = true;
+ g_directory_close_calls = 0;
+ auto bounded_close_failure = InspectTreeAt(
+     pfd, "tree", tiny_with_close_failure, budget_cleanup_failure);
+ assert(!bounded_close_failure.safe && bounded_close_failure.error_number == E2BIG);
+ assert(g_directory_close_calls >= 1);
+ g_fail_directory_close = false;
+ std::puts("PASS: entry-budget error preserved when stream cleanup fails");
  auto missing=InspectTreeAt(pfd,"not-present"); assert(missing.safe);
  std::puts("PASS: missing generation is represented safely");
  Limits shallow; shallow.max_depth=1;
