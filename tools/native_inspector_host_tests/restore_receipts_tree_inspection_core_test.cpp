@@ -11,13 +11,27 @@ using namespace money_manager_receipts_tree_inspection;
 
 static bool g_fail_root_open = false;
 static bool g_fail_root_stat = false;
+static bool g_fail_nested_open = false;
+static bool g_fail_directory_read = false;
+static bool g_fail_descriptor_close = false;
 static int InjectOpenAt(int fd, const char* path, int flags) {
  if (g_fail_root_open && std::string(path) == "tree") { errno = EACCES; return -1; }
+ if (g_fail_nested_open && std::string(path) == "nested") { errno = EACCES; return -1; }
  return DefaultOpenAt(fd, path, flags);
 }
 static int InjectStatAt(int fd, const char* path, struct stat* value, int flags) {
  if (g_fail_root_stat && std::string(path) == "tree") { errno = EIO; return -1; }
  return ::fstatat(fd, path, value, flags);
+}
+
+static dirent* InjectDirRead(DIR* stream) {
+ if (g_fail_directory_read) { errno = EIO; return nullptr; }
+ return ::readdir(stream);
+}
+static int InjectDescriptorClose(int fd) {
+ const int result = ::close(fd);
+ if (g_fail_descriptor_close) { errno = EIO; return -1; }
+ return result;
 }
 int main() {
  char pattern[]="/tmp/mmm-receipts-tree-XXXXXX";
@@ -47,6 +61,27 @@ int main() {
  assert(!denied_stat.safe && denied_stat.error_number == EIO);
  g_fail_root_stat = false;
  std::puts("PASS: injected root fstatat failure fails closed");
+ Syscalls nested_open_failure;
+ nested_open_failure.open_at = InjectOpenAt;
+ g_fail_nested_open = true;
+ auto denied_nested = InspectTreeAt(pfd, "tree", Limits{}, nested_open_failure);
+ assert(!denied_nested.safe && denied_nested.error_number == EACCES);
+ g_fail_nested_open = false;
+ std::puts("PASS: injected nested directory openat failure fails closed");
+ Syscalls read_failure;
+ read_failure.dir_read = InjectDirRead;
+ g_fail_directory_read = true;
+ auto denied_read = InspectTreeAt(pfd, "tree", Limits{}, read_failure);
+ assert(!denied_read.safe && denied_read.error_number == EIO);
+ g_fail_directory_read = false;
+ std::puts("PASS: injected directory stream read failure fails closed");
+ Syscalls close_failure;
+ close_failure.fd_close = InjectDescriptorClose;
+ g_fail_descriptor_close = true;
+ auto denied_close = InspectTreeAt(pfd, "tree", Limits{}, close_failure);
+ assert(!denied_close.safe && denied_close.error_number == EIO);
+ g_fail_descriptor_close = false;
+ std::puts("PASS: injected descriptor close failure fails closed");
  assert(symlinkat("/etc/passwd",tfd,"escape-link")==0);
  auto link=InspectTreeAt(pfd,"tree"); assert(!link.safe && link.error_number==ELOOP);
  std::puts("PASS: symlink rejected without following target");
