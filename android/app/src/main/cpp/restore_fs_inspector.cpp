@@ -364,13 +364,18 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectReceiptsDirector
                               &second_pass[9], &second_pass[10], &second_pass[11], &failure)) {
       // The second observation failed; do not return a complete inspection.
     } else {
-      const jlong first_pass[12] = {
-          values[7], values[8], values[9], values[10],
-          values[11], values[12], values[13], values[14],
-          values[15], values[16], values[17], values[18]};
-      for (size_t i = 0; i < 12; ++i) {
-        if (first_pass[i] != second_pass[i]) { failure = ESTALE; break; }
-      }
+      using money_manager_receipts_entry_inspection::DecodeObservation;
+      using money_manager_receipts_entry_inspection::SameObservation;
+      const bool canonical_stable = SameObservation(
+          DecodeObservation(values[7], values[8], values[9], values[10]),
+          DecodeObservation(second_pass[0], second_pass[1], second_pass[2], second_pass[3]));
+      const bool original_stable = SameObservation(
+          DecodeObservation(values[11], values[12], values[13], values[14]),
+          DecodeObservation(second_pass[4], second_pass[5], second_pass[6], second_pass[7]));
+      const bool selected_stable = SameObservation(
+          DecodeObservation(values[15], values[16], values[17], values[18]),
+          DecodeObservation(second_pass[8], second_pass[9], second_pass[10], second_pass[11]));
+      if (!canonical_stable || !original_stable || !selected_stable) failure = ESTALE;
     }
   }
   // Final parent and namespace-edge revalidation occurs after the second
