@@ -971,3 +971,14 @@ AccountRepository.create now validates nonblank ID/name, trims both, validates s
 - Added decoder regression tests for a recovery error code in the initial prepared phase and missing error code during rollback progress.
 - Source commits: 7a7ed2f, d2255ba, 2f427c9.
 - Verification limitation: these changes and tests are committed but NOT executed. Flutter format, analyzer, targeted tests, full suite, Android/iOS host tests, and device interruption tests remain outstanding. No build was started.
+
+
+### M210 follow-up: native journal creation entry-point audit (2026-12-10)
+
+- Audited the native journal store, preservation executor, selected-generation journal append executor/preparation/reconciliation, and crash/readiness reconcilers for journal creation and append paths.
+- Found a creation-path gap: native createExclusive previously forwarded the supplied journal record directly to the native filesystem without enforcing that the first durable record was the exact empty prepared state. A caller could therefore attempt to create a journal whose first record already contained completed operations or recovery state, bypassing the reader's initial-prefix rule.
+- Native createExclusive now rejects any initial record unless phase is prepared, completed operations are empty, in-flight operation is null, and last error code is null. The native method channel is not invoked on rejection.
+- Added tests for rejecting a non-initial first snapshot without invoking native creation, and accepting/persisting the exact initial prepared snapshot.
+- Source commits: 9c394e0, 1fd9be7.
+- Audit limitation: repository-wide GitHub code search did not return searchable matches for the journal store symbol; direct source inspection covered the identified native store and its preservation/selected-generation callers. The source also contains a FileCompensationTransactionJournalStore referenced by the preservation executor, but its implementation location was not confirmed in this pass. That store remains an explicit audit follow-up, not a cleared path.
+- Tests are authored only and NOT executed. Flutter format/analyzer/test execution, native host tests, and device interruption tests remain outstanding. No build was started.
