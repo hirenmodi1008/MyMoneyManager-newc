@@ -505,3 +505,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - Strengthened the before/after root snapshot race fixture to identify the root by both device and inode rather than inode alone.
 - **Verification boundary:** source/test authored only. The focused C++17 test and complete native host runner have not been compiled or executed. No Android NDK/JNI, Gradle, Flutter, iOS or device test is claimed. No GitHub Actions used; no restore/mutation capability exposed.
 - **Next:** inspect the remaining early-return cleanup paths and errno preservation, then obtain an approved non-GitHub-Actions C++17 host to run the focused test and full native host suite.
+
+
+## BUG-026. Preserve primary inspector error when fdopendir cleanup also fails
+
+- **Status:** FIX IMPLEMENTED; regression test authored, not executed.
+- Extended BUG-025's fdopendir fault case: after injected `fdopendir()` failure (`EMFILE`), injected descriptor-close failures are also returned while the close callback still releases the descriptor.
+- The regression assertion requires the inspector to retain the original `EMFILE` as the primary failure and verifies both owned descriptors receive cleanup attempts.
+- This checks error precedence and cleanup dispatch for this specific early-return branch; it does not prove every early-return path is leak-free.
+- **Verification boundary:** no C++ compilation or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions remain unused; restore mutation remains disabled.
+- **Next:** continue auditing all cleanup branches and errno handling, then execute focused and complete native host suites on an approved non-Actions C++17 host.
