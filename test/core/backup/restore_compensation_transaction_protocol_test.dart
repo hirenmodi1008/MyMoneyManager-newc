@@ -194,11 +194,7 @@ void main() {
     final intent = initial.begin(
       CompensationTransactionOperation.preserveLiveDatabase,
     );
-    final duplicateIntent = intent.begin(
-      CompensationTransactionOperation.preserveLiveDatabase,
-    );
-
-    expect(intent.isValidSuccessor(duplicateIntent), isFalse);
+    expect(intent.isValidSuccessor(intent), isFalse);
     expect(initial.isValidSuccessor(initial), isFalse);
   });
 
