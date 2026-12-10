@@ -721,3 +721,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commits: contract `32a433e`, tests `ee7ab7e`, unavailable-state correction `8fd3144`.
 - **Verification:** Tests have NOT been executed. No Flutter format/analyzer, native adapter, Android/iOS build, Codemagic or device test is claimed. All execution capability flags remain false.
 - **Next exact task:** implement the Android production-shared directory transaction coordinator and JNI adapter using the existing C++ descriptor-relative traversal primitives, with injected operation failures and host tests. Keep the Flutter/native method channel unexposed to installation execution until both Android and iOS implementations independently pass.
+
+
+## 6W. BUG-020 C++ coordinator core and host test integration (2026-12-10)
+
+- Added `android/app/src/main/cpp/restore_receipts_directory_transaction_core.h`: a C++ state-machine coordinator behind an injected `Operations` interface. It sequences profile lock, C/O/S preflight, durable preserve intent, C→O no-replace operation, affected-parent sync, identity reinspection, durable completion, selected intent, S→C, sync, final identity reinspection, completion and lock release.
+- The coordinator requires canonical and staging parent device/inode identities to remain identical across all inspection points. It checks old/selected directory identities at each transition and fails closed on unexpected state.
+- Safety refinements: failed journal append does not trigger another journal append (avoids writing after a potentially torn tail) and retains the lock; ambiguous rename failure is treated as possible mutation; manual-review journal failure retains the lock; failed unlock never reports installation success.
+- Added `tools/native_inspector_host_tests/restore_receipts_directory_transaction_core_test.cpp` with injected failures for rename, parent sync, journal append, manual-review journal, parent identity substitution, lock release and invalid generated names. Added it to `run_host_tests.sh`.
+- **Boundary:** This is a shared coordinator core and fake-operations host harness only. It is not yet wired to JNI/Kotlin, has no production filesystem operations implementation, and has not mutated any directory. No tests were executed. No Android/iOS build or device test is claimed.
+- **Next exact task:** implement the Android JNI `Operations` adapter with app-private root derivation, pinned descriptors, descriptor-relative no-follow C/O/S inspection, supported atomic no-replace directory rename (no fallback), fsync of every affected parent, and a lock held for the full call. Add injected native syscall failure coverage. If required OS primitive is unavailable, return unavailable and keep restore disabled.
