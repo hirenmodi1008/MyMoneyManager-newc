@@ -1005,3 +1005,11 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - The user-reported P0/P1 app workflow bugs remain in the permanent register. Do not reset to BUG-001; preserve their current statuses and continue the M210 execution sequence. None is closed without test/device evidence.
 - **GitHub Actions prohibition is permanent:** do not enable, dispatch, rerun or use it. This is due to the user's stated payment/billing constraint. Use the existing Codemagic workflow as the intended cloud verification route only when approved and available; conserve build minutes.
 - No current-HEAD Flutter/Dart format/analyzer/test, Android Gradle/JUnit, APK, iOS Swift host test, Simulator build or device durability pass is established. Source commits and authored tests are not passes. M210 remains IN PROGRESS; destructive restore capabilities remain fail-closed; no M211.
+
+
+## 7K. M210 whole-directory transaction state-machine review (2026-12-10)
+
+- Added the detailed companion design `docs/M210_RECEIPTS_DIRECTORY_TRANSACTION_STATE_MACHINE.md`. It formalizes the canonical (C), preserved original (O), and selected staged (S) directory roles, durable forward sequence, parent fsync requirements, identity checks, crash matrix, separate rollback state machine, and injected failure boundaries.
+- Found BUG-020: the current typed Dart inspection model reports only original and selected entry kinds, while the transaction must classify three distinct entries C/O/S. Expand the read-only model and tests before native mutation implementation; never infer missing state.
+- Reused existing Android C++ multi-component descriptor-relative traversal and dual-parent filesystem comparison as candidate primitives. JNI remains read-only; receipt-tree traversal is still path-based; neither Android nor iOS implements whole-directory promotion.
+- No native source/tests changed in this design review. No runtime tests or builds were run. Keep destructive restore execution disabled and continue M210 from BUG-020.
