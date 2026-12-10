@@ -14,6 +14,7 @@ struct Inspection {
  Identity canonical_parent, staging_parent;
  bool parent_identities_valid=false, same_filesystem=false;
  bool descriptor_relative_no_follow=false, all_descriptors_revalidated=false;
+ bool all_tree_entries_safe=false;
 };
 struct Binding { std::string profile_id, transaction_id, original_name, selected_name; };
 struct Result {
@@ -24,9 +25,19 @@ struct Result {
 inline bool SameIdentity(const Identity&a,const Identity&b){return a.valid&&b.valid&&a.device==b.device&&a.inode==b.inode;}
 inline bool ValidDirectory(const Entry&e){return e.kind==EntryKind::kDirectory&&e.identity.valid;}
 inline bool ValidMissing(const Entry&e){return e.kind==EntryKind::kMissing&&!e.identity.valid;}
+inline bool ValidProfileUuid(const std::string& value){
+ if(value.size()!=36||value[8]!='-'||value[13]!='-'||value[18]!='-'||value[23]!='-'||value[14]!='4')return false;
+ if(value[19]!='8'&&value[19]!='9'&&value[19]!='a'&&value[19]!='b')return false;
+ for(size_t i=0;i<value.size();++i){
+  if(i==8||i==13||i==18||i==23)continue;
+  const char c=value[i];
+  if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')))return false;
+ }
+ return true;
+}
 inline bool ValidBinding(const Binding&b){
  const auto safe=[](const std::string&s){if(s.empty()||s.size()>120||s=="."||s=="..")return false;for(unsigned char c:s)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return false;return true;};
- return safe(b.profile_id)&&safe(b.transaction_id)&&safe(b.original_name)&&safe(b.selected_name)&&b.original_name!=b.selected_name;
+ return ValidProfileUuid(b.profile_id)&&safe(b.transaction_id)&&safe(b.original_name)&&safe(b.selected_name)&&b.original_name!=b.profile_id;
 }
 class Operations {
  public: virtual ~Operations()=default;
@@ -39,10 +50,10 @@ class Operations {
  virtual bool ReleaseProfileLock(const Binding&,int*)=0;
 };
 inline bool ValidPreflight(const Inspection&v){
- return ValidDirectory(v.canonical)&&ValidMissing(v.original)&&ValidDirectory(v.selected)&&v.parent_identities_valid&&v.canonical_parent.valid&&v.staging_parent.valid&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated&&!SameIdentity(v.canonical.identity,v.selected.identity);
+ return ValidDirectory(v.canonical)&&ValidMissing(v.original)&&ValidDirectory(v.selected)&&v.parent_identities_valid&&v.canonical_parent.valid&&v.staging_parent.valid&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated&&v.all_tree_entries_safe&&!SameIdentity(v.canonical.identity,v.selected.identity);
 }
 inline bool ValidAfterPreserve(const Inspection&v,const Identity&old_id,const Identity&selected_id,const Identity&canonical_parent,const Identity&staging_parent){
- return ValidMissing(v.canonical)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidDirectory(v.selected)&&SameIdentity(v.selected.identity,selected_id)&&v.parent_identities_valid&&SameIdentity(v.canonical_parent,canonical_parent)&&SameIdentity(v.staging_parent,staging_parent)&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated;
+ return ValidMissing(v.canonical)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidDirectory(v.selected)&&SameIdentity(v.selected.identity,selected_id)&&v.parent_identities_valid&&SameIdentity(v.canonical_parent,canonical_parent)&&SameIdentity(v.staging_parent,staging_parent)&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated&&v.all_tree_entries_safe;
 }
 inline bool ValidAfterPromote(const Inspection&v,const Identity&old_id,const Identity&selected_id,const Identity&canonical_parent,const Identity&staging_parent){
  return ValidDirectory(v.canonical)&&SameIdentity(v.canonical.identity,selected_id)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidMissing(v.selected)&&v.parent_identities_valid&&SameIdentity(v.canonical_parent,canonical_parent)&&SameIdentity(v.staging_parent,staging_parent)&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated;
