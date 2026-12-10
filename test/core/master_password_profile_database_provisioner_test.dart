@@ -33,6 +33,8 @@ void main() {
       verifiedMasterPassword: 'correct horse battery',
     );
     expect(created.ownerProfileId, id);
+    expect(db.lastKeyBuffer, isNotNull);
+    expect(db.lastKeyBuffer, everyElement(0));
     expect(await envelopes.contains(id), isTrue);
     expect(await provisioner.hasRecoverableDatabaseKey(id), isTrue);
 
@@ -42,6 +44,7 @@ void main() {
       masterPassword: 'correct horse battery',
     );
     expect(opened.ownerProfileId, id);
+    expect(db.lastKeyBuffer, everyElement(0));
   });
 
   test(
@@ -169,8 +172,10 @@ class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
   int openCalls = 0;
   bool failOpen = false;
   bool failDelete = false;
+  List<int>? lastKeyBuffer;
   @override
   Future<void> createEmpty(ProfileId id, List<int> key) async {
+    lastKeyBuffer = key;
     keys[id.value] = List.of(key);
   }
 
@@ -182,6 +187,7 @@ class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
 
   @override
   Future<ProfileDatabaseHandle> open(ProfileId id, List<int> key) async {
+    lastKeyBuffer = key;
     openCalls++;
     if (failOpen) throw StateError('Injected database open failure.');
     final expected = keys[id.value];
