@@ -565,3 +565,14 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - These cases exercise error precedence and cleanup dispatch on two snapshot unwind paths; they do not prove every cleanup branch or runtime behavior until compiled and executed.
 - **Verification boundary:** no C++ compilation or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
 - **Next:** complete source audit of errno/cleanup behavior and obtain an approved non-Actions C++17 host for focused and complete native test execution.
+
+
+## BUG-032. Distinguish primary inspector errors from cleanup errors
+
+- **Status:** FIX IMPLEMENTED; regression assertions authored, not executed.
+- Updated the injected directory-stream close failure to return independently selectable errno values.
+- The combined `readdir()` failure now returns primary `EIO` while `closedir()` reports `EBUSY`; the combined second-snapshot `fstatat()` failure retains `EIO` while `closedir()` reports `ENOSPC`.
+- The entry-budget path retains `E2BIG` while stream cleanup reports `EBUSY`.
+- This removes the prior ambiguity where primary and cleanup failures both used `EIO`; assertions now distinguish which error won.
+- **Verification boundary:** source/test/docs only. No C++ compile or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
+- **Next:** complete source audit, then run focused and full native host tests on an approved non-Actions C++17 host.
