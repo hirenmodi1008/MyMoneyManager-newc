@@ -166,6 +166,53 @@ void main() {
     expect(journal.permitsArtifactCleanup, isFalse);
   });
 
+  test('journal history must start with exact prepared snapshot', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final intent = initial.begin(
+      CompensationTransactionOperation.preserveLiveDatabase,
+    );
+    final completed = intent.completeInFlight();
+
+    expect(initial.isValidSuccessor(intent), isTrue);
+    expect(intent.isValidSuccessor(completed), isTrue);
+    expect(
+      initial.isValidSuccessor(completed),
+      isFalse,
+      reason: 'A skipped write-ahead intent must not be accepted.',
+    );
+    expect(
+      completed.isValidSuccessor(initial),
+      isFalse,
+      reason: 'A truncated/reordered journal prefix must not be accepted.',
+    );
+  });
+
+  test('journal history rejects duplicate and changed transitions', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final intent = initial.begin(
+      CompensationTransactionOperation.preserveLiveDatabase,
+    );
+    final duplicateIntent = intent.begin(
+      CompensationTransactionOperation.preserveLiveDatabase,
+    );
+
+    expect(intent.isValidSuccessor(duplicateIntent), isFalse);
+    expect(initial.isValidSuccessor(initial), isFalse);
+  });
+
+  test('manual review preserves in-flight operation and is terminal', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final intent = initial.begin(
+      CompensationTransactionOperation.preserveLiveDatabase,
+    );
+    final manual = intent.markManualRecoveryRequired('INTERRUPTED');
+    expect(intent.isValidSuccessor(manual), isTrue);
+    expect(manual.isValidSuccessor(intent), isFalse);
+  });
+
   test('tampered journal operation history is rejected', () {
     expect(
       () => CompensationTransactionJournal.decode(
