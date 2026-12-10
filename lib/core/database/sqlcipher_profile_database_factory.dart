@@ -908,7 +908,6 @@ class _TransactionHandle implements ProfileDatabaseHandle {
     throw FormatException('Invalid profile database identifier.');
   }
 }
-
 /// Validates SQLite's structural and relational integrity diagnostics.
 void validateSqlCipherIntegrityResults({
   required List<Map<String, Object?>> integrityCheckRows,
