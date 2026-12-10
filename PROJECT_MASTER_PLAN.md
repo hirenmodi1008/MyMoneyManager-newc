@@ -879,3 +879,16 @@ Both account-creation dialogs now expose the complete supported account type set
 
 
 AccountRepository.create now validates nonblank ID/name, trims both, validates supported account types, preserves uppercase three-letter currency validation, and validates optional four-digit suffix. Added regression source for bank/cash/savings/credit/other and INR/USD plus invalid inputs. Commits: `420a2e5613ff930cc2df102427d87a4ec5293108`, `357e440fc564fb6b1fa9c5a93c9396a8fdc8ceb8`. Tests are not executed; Accounts UI, SQLCipher and device verification remain open.
+
+## 7F. M210 continuation audit log (2026-12-10)
+
+- Re-read the permanent goal and active M209–M213 plan before continuing. M210 remains the active milestone; no M211 work was started.
+- Continued the security secret-buffer audit as supporting work, not as a replacement for M210's restore-compensation durability scope.
+- Added cleanup of registry recovery key buffers and owned registry-key copies (commits `dc95cd7`, `fa2139c`, `dfe5807`, `1695c81`).
+- Added cleanup for profile key-envelope decoded buffers, portable envelope decoded buffers, and credential derivation input buffers (commits `de278a5`, `88c14fc`, `74aa380`, `16aa621`, `dd77a7e`).
+- Added cleanup for registry secure-storage read-back and decoded key buffers (commit `c77827f`).
+- These changes have not been run through Dart format, analyzer, Flutter tests, native compilation or device tests. They are source changes only and must not be described as verified fixes until relevant tests execute.
+- M210 restore audit reconfirmed the primary blocker: the rollback readiness verifier deliberately reports `journalDurablyPersisted=false`; canonical receipts directory installation remains non-executable. The platform audit records that Android and iOS both lack the complete whole-directory transaction lock, no-replace directory promotion, descriptor-relative no-follow traversal, same-filesystem identity proof and interrupted directory transaction inspection. The existing contract is design-only and explicitly grants no execution capability.
+- The selected-generation gate and receipts transaction designer remain preparation/design-only. Their execution flags for canonical replacement, rollback, unlock and cleanup remain false. Preserve this fail-closed boundary.
+- Next M210 work: continue inspecting the actual Android/iOS native bridge and crash-recovery paths against the design contract; identify missing native operations and test gaps. Do not enable canonical replacement until both adapters independently implement and pass the complete contract.
+- Verification status remains blocked: no Flutter/Dart SDK, Android SDK/ADB, macOS/Xcode/CocoaPods or Codemagic execution evidence has been established in this environment. No Android/iOS build was started. GitHub Actions remains unused.
