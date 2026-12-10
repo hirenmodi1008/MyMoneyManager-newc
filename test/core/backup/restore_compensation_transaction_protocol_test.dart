@@ -407,4 +407,31 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test('decoder rejects recovery error code in ordinary forward phase', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final value = Map<String, Object?>.from(initial.toJson())
+      ..['last_error_code'] = 'STALE_ERROR';
+    expect(
+      () => CompensationTransactionJournal.decode(jsonEncode(value)),
+      throwsFormatException,
+    );
+  });
+
+  test('decoder rejects rollback progress without originating error code', () {
+    final initial =
+        RestoreCompensationTransactionProtocol().prepare(authorization());
+    final value = Map<String, Object?>.from(initial.toJson())
+      ..['phase'] = CompensationTransactionPhase.rollbackLiveReceiptsRestored.name
+      ..['completed_operations'] = [
+        CompensationTransactionOperation.preserveLiveDatabase.name,
+        CompensationTransactionOperation.preserveLiveReceipts.name,
+        CompensationTransactionOperation.restoreLiveReceipts.name,
+      ];
+    expect(
+      () => CompensationTransactionJournal.decode(jsonEncode(value)),
+      throwsFormatException,
+    );
+  });
 }
