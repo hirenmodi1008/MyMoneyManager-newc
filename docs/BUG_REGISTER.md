@@ -440,3 +440,15 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Regression coverage authored:** entry-kind classification; missing representation; changed inode; changed mode; repeated stable observation; opened descriptor mismatch; named-edge mismatch; and non-directory rejection. Added the focused test to the native host runner.
 - **Verification boundary:** A temporary standalone C++17 harness compiled the extracted helper logic with `-Wall -Wextra -Werror`; three focused groups passed. The committed repository test file and complete host runner have not been executed. JNI/Kotlin compilation, Android build, Flutter tests and device validation not performed. This does not implement recursive tree safety. `fullTreeSafe` remains false and all mutation paths remain unavailable.
 - **Next:** verify helper/JNI integration with the actual Android NDK/Bionic toolchain, run focused and complete host suites, then implement bounded recursive no-follow receipts-tree inspection with cycle/race handling and host fault injection.
+
+ 
+### BUG-022: Receipts generation contents were not recursively inspected
+
+- **Priority:** P0 Restore safety / untrusted tree boundary
+- **Status:** BOUNDED RECURSIVE INSPECTOR AUTHORED; HOST TESTS AUTHORED, NOT EXECUTED; ANDROID JNI NOT BUILT.
+- **Finding:** The previous read-only JNI probe checked only the C/O/S directory entries and identities. A directory could still contain symlinks or special filesystem entries, so its top-level identity alone was insufficient evidence for safe tree handling.
+- **Fix authored:** Added a shared JNI-independent descriptor-relative recursive inspector. It uses no-follow opens for child directories and regular files, compares opened and named identities, checks directory snapshots before and after recursion, and fails closed on symlinks/special entries, identity changes, depth overflow or entry-budget overflow. Defaults are depth 32 and entry budget 100,000. Missing generations are allowed as explicit crash-state absence.
+- **Integration:** Read-only JNI probe now inspects C, O and S trees and sets the full-tree-safe result slot only when all three inspections succeed. It still cannot mutate and is not exposed through MethodChannel.
+- **Regression coverage authored:** clean nested tree, symlink, special file, entry budget exhaustion and missing generation.
+- **Verification boundary:** No committed host test execution, complete native runner, Android NDK/JNI build, Gradle test, Flutter test, APK/iOS build or device test. This inspector checks filesystem structure only, not receipt contents or database integrity. All installation/rollback capabilities remain disabled.
+- **Next:** run focused and complete host suites on the approved non-GitHub-Actions build host, then add syscall-level race/fault injection and verify the exact production-shared inspector before any mutation adapter.
