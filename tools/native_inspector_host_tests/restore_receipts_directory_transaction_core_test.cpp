@@ -10,7 +10,7 @@ using namespace money_manager_receipts_transaction;
 
 class FakeOperations final : public Operations {
  public:
-  Binding binding{"profile_1","txn_1","original_1","selected_1"};
+  Binding binding{"123e4567-e89b-42d3-a456-426614174000","txn_1","original_1","selected_1"};
   Inspection state{};
   bool locked=false;
   bool invalid_preflight=false;
@@ -30,6 +30,7 @@ class FakeOperations final : public Operations {
     state.same_filesystem=true;
     state.descriptor_relative_no_follow=true;
     state.all_descriptors_revalidated=true;
+    state.all_tree_entries_safe=true;
   }
 
   bool Step(const std::string& name,int* error) {
@@ -170,6 +171,22 @@ int main() {
     assert(result.status==Status::kRejectedBeforeMutation);
     assert(ops.trace.empty());
     std::puts("PASS: invalid generated names rejected before lock or I/O");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;bad.profile_id="profile_1";
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: non-UUID profile binding rejected before native operations");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;bad.original_name=bad.profile_id;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: original-preserved entry cannot alias canonical profile name");
   }
   return 0;
 }
