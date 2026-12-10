@@ -775,3 +775,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Updated BUG-023 with the finding, source change and verification boundary.
 - **Verification:** Source change only. No host test or full native runner execution, no Android NDK/JNI or Gradle build, no Flutter test/build, no iOS build and no device validation. No mutation API or rollback path added.
 - **Next exact task:** add deterministic syscall-level fault/race injection around the production-shared recursive inspector. Cover failures from `fstatat`, `openat`, `fstat`, directory stream creation/read/close, disappearance between snapshot and open, file substitution with symlink/FIFO, nested-directory replacement, and changes between snapshots. Then run focused and full native host suites on an approved non-GitHub-Actions host. Keep M210 active and all receipt installation/mutation disabled.
+
+
+## 6AB. Recursive inspector syscall injection seam (2026-12-10)
+
+- Added a narrow `Syscalls` function table to `restore_receipts_tree_inspection_core.h`. The default table uses POSIX implementations; the same production-shared inspector can now receive deterministic test overrides for `openat`, `fstatat`, `fstat`, `fdopendir`, `readdir`, `closedir` and `close`.
+- Routed inspector operations, including descriptor/stream cleanup calls, through the seam. Added initial host cases for injected root `openat` EACCES and root `fstatat` EIO failures.
+- **Scope is deliberately incomplete:** no nested-stage injection, stream-read failure, namespace race, between-snapshot mutation or close-failure assertion has been added yet. Close return values are not yet promoted to an independent failure condition. These cases remain mandatory before claiming syscall-level fault coverage.
+- **Verification:** source and test additions only. No C++ compilation or test execution, no Android NDK/JNI or Gradle build, no Flutter tests/builds, no iOS build and no device validation. Do not claim tests pass. No filesystem mutation/restore capability exposed.
+- **Next exact task:** finish deterministic fault/race injection on the same inspector for nested open/stat, stream errors, disappearing entries, symlink/FIFO substitution, nested directory replacement, before/after snapshot additions/removals and cleanup failures. Then run focused and full native host tests on an approved non-GitHub-Actions environment.
