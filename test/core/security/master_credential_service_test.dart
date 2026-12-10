@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/security/master_credential_service.dart';
@@ -59,6 +61,26 @@ void main() {
         service.setMasterPassword('Another-long-passphrase'),
         throwsStateError,
       );
+      expect(await service.verify('A-long-passphrase-2026'), isTrue);
+    });
+
+    test('rejects decoded salt and verifier with invalid lengths', () async {
+      final malformed = <String, Object>{
+        'v': 1,
+        'kdf': 'pbkdf2-hmac-sha256',
+        'iterations': 310000,
+        'salt': 'AA==',
+        'verifier': 'AA==',
+      };
+      store.record = base64UrlEncode(utf8.encode(jsonEncode(malformed)));
+
+      expect(await service.verify('any-password'), isFalse);
+    });
+
+    test('clears verifier state after failed password verification', () async {
+      await service.setMasterPassword('A-long-passphrase-2026');
+
+      expect(await service.verify('incorrect-password'), isFalse);
       expect(await service.verify('A-long-passphrase-2026'), isTrue);
     });
 
