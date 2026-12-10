@@ -184,7 +184,9 @@ int main() {
  auto disappeared = InspectTreeAt(pfd, "tree", Limits{}, disappearance_race);
  assert(!disappeared.safe && disappeared.error_number == ENOENT);
  std::puts("PASS: directory disappearance between snapshot and open rejected");
- // Restore the nested directory for the symlink substitution race.
+ // Remove the displaced populated directory before reusing its test name.
+ assert(unlinkat(tfd, "nested.gone/part.bin", 0) == 0);
+ assert(unlinkat(tfd, "nested.gone", AT_REMOVEDIR) == 0);
  assert(mkdirat(tfd, "nested", 0700) == 0);
  Syscalls symlink_race;
  symlink_race.open_at = InjectOpenAt;
@@ -194,7 +196,7 @@ int main() {
  std::puts("PASS: directory-to-symlink substitution rejected");
  // Recreate a valid tree for before/after snapshot mutation checks.
  assert(unlinkat(tfd, "nested", 0) == 0);
- assert(unlinkat(tfd, "nested.gone", 0) == 0);
+ assert(unlinkat(tfd, "nested.gone", AT_REMOVEDIR) == 0);
  assert(mkdirat(tfd, "nested", 0700) == 0);
  f = openat(tfd, "receipt.db", O_CREAT|O_WRONLY|O_EXCL|O_CLOEXEC, 0600);
  if (f < 0 && errno == EEXIST) f = openat(tfd, "receipt.db", O_WRONLY|O_CLOEXEC);
