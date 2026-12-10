@@ -45,12 +45,13 @@ void main() {
       databaseKey: key,
       verifiedMasterPassword: 'correct horse battery',
     );
-    expect(
-        await service.unwrapDatabaseKey(
-          profileId: id,
-          verifiedMasterPassword: 'correct horse battery',
-        ),
-        key);
+    final unwrapped = await service.unwrapDatabaseKey(
+      profileId: id,
+      verifiedMasterPassword: 'correct horse battery',
+    );
+    expect(unwrapped, key);
+    expect(() => unwrapped.fillRange(0, unwrapped.length, 0), returnsNormally);
+    expect(unwrapped, everyElement(0));
   });
 
   test(
