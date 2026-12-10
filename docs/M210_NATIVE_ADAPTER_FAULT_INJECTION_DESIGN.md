@@ -136,3 +136,19 @@ The failure policy is deliberately conservative:
 - Manual-review journal failure and lock-release failure retain the lock and never report success.
 
 Added a host fake-operations test file and included it in `tools/native_inspector_host_tests/run_host_tests.sh`. The tests are authored but NOT executed. This core is not yet wired to JNI/Kotlin and contains no production filesystem adapter; no directory operation was performed. Android/iOS install capability flags remain false.
+
+
+## Android adapter audit correction (2026-12-10)
+
+The existing transaction journal already records live database and live receipts preservation as two prior operations. Selected receipt installation is one journal operation with one in-flight intent snapshot and one completion snapshot. The two physical renames C→O and S→C belong inside that single operation. The shared C++ core was corrected to expose only the selected-receipts intent, selected-receipts completion and manual-review journal phases.
+
+Android path roots are now grounded in source:
+- C: `Context.filesDir/private_receipts/<profile UUID>`;
+- O: generated sibling of C under `private_receipts`;
+- S: generated child under `Context.noBackupFilesDir/restore_staging`.
+
+The existing Kotlin profile `FileLock` is authoritative. JNI must validate a duplicate of the already-held lock descriptor; it must not acquire a second native lock. Journal appends must reuse the existing Kotlin durable append coordinator and its exact previous-snapshot check, partial-write loop, file sync and parent sync.
+
+Bionic documents `renameat2` as available from API level 30. The Gradle app configuration uses `flutter.minSdkVersion`, so the actual minimum remains dependent on the Flutter toolchain. Resolve `renameat2` at runtime and fail closed when unavailable. Do not fall back to an overwrite-capable rename or copy/delete.
+
+Detailed adapter contract: `docs/M210_ANDROID_RECEIPTS_DIRECTORY_JNI_ADAPTER_DESIGN.md`.
