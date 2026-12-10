@@ -42,7 +42,11 @@ class ProfileKeyMigrator {
       throw StateError('No legacy key exists for this profile.');
     }
 
-    final legacyKey = await _legacyKeyStore.unwrapDatabaseKey(profileId);
+    // Own a mutable buffer because store implementations may return an
+    // unmodifiable view. Only this copy is cleared by the migrator.
+    final legacyKey = List<int>.from(
+      await _legacyKeyStore.unwrapDatabaseKey(profileId),
+    );
     List<int>? migratedKey;
     try {
       if (legacyKey.length != 32) {
