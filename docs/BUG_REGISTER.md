@@ -515,3 +515,13 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - This checks error precedence and cleanup dispatch for this specific early-return branch; it does not prove every early-return path is leak-free.
 - **Verification boundary:** no C++ compilation or test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions remain unused; restore mutation remains disabled.
 - **Next:** continue auditing all cleanup branches and errno handling, then execute focused and complete native host suites on an approved non-Actions C++17 host.
+
+
+## BUG-027. Preserve primary entry-budget error when directory-stream cleanup fails
+
+- **Status:** FIX IMPLEMENTED; regression test authored, not executed.
+- Added a deterministic early-return case where the recursive inspector reaches its configured entry budget and `closedir()` also reports EIO.
+- The test requires the original `E2BIG` budget failure to remain primary and verifies the directory-stream close callback was invoked.
+- This supplements BUG-026's fdopendir cleanup-error precedence case and covers a separate `ReadDirectorySnapshot` early-return branch.
+- **Verification boundary:** no C++ compile/test execution. No Android NDK/JNI, Gradle, Flutter, iOS or device validation. GitHub Actions unused; restore mutation remains disabled.
+- **Next:** continue auditing remaining early-return cleanup paths and then run focused and complete native host tests on an approved non-Actions C++17 host.
