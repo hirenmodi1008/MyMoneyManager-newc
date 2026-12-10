@@ -17,10 +17,14 @@ RECEIPTS_OUT="$OUT_DIR/mmm_restore_receipts_directory_transaction_core_test"
 
 "${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 \
   "$TEST_DIR/restore_receipts_directory_transaction_core_test.cpp" -o "$RECEIPTS_OUT"
+
+ENTRY_OUT="$OUT_DIR/mmm_restore_receipts_entry_inspection_core_test"
+"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 "$TEST_DIR/restore_receipts_entry_inspection_core_test.cpp" -o "$ENTRY_OUT"
+"$ENTRY_OUT"
 "$RECEIPTS_OUT"
 
 CONCURRENCY_OUT="$OUT_DIR/mmm_restore_journal_concurrency_test"
 "${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 "$TEST_DIR/restore_journal_concurrency_test.cpp" -o "$CONCURRENCY_OUT"
 "$CONCURRENCY_OUT"
 
-rm -f "$INSPECTOR_OUT" "$FAULT_OUT" "$RECEIPTS_OUT" "$CONCURRENCY_OUT"
+rm -f "$INSPECTOR_OUT" "$FAULT_OUT" "$RECEIPTS_OUT" "$ENTRY_OUT" "$CONCURRENCY_OUT"
