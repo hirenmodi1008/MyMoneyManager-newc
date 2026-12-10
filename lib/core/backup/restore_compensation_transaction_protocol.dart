@@ -466,30 +466,59 @@ class CompensationTransactionJournal {
       throw const FormatException(
           'Rollback-required phase lacks preserved live artifacts.');
     }
+    final isRollbackPhase = {
+      CompensationTransactionPhase.rollbackRequired,
+      CompensationTransactionPhase.rollbackLiveReceiptsRestored,
+      CompensationTransactionPhase.rollbackLiveDatabaseRestored,
+      CompensationTransactionPhase.rollbackVerified,
+    }.contains(phase);
+    if (rollbackOps.isNotEmpty && !isRollbackPhase &&
+        phase != CompensationTransactionPhase.manualRecoveryRequired &&
+        phase != CompensationTransactionPhase.completed) {
+      throw const FormatException(
+        'Rollback operations cannot appear in a selected-generation history.',
+      );
+    }
+    if (isRollbackPhase &&
+        (forwardCount < 2 || forwardCount > 4)) {
+      throw const FormatException(
+        'Rollback history must follow preservation and precede selected-generation verification.',
+      );
+    }
     if (phase == CompensationTransactionPhase.rollbackLiveReceiptsRestored &&
-        (forwardCount < 2 || rollbackOps.length != 1)) {
+        rollbackOps.length != 1) {
       throw const FormatException(
           'Rollback receipt phase has invalid operation history.');
     }
     if (phase == CompensationTransactionPhase.rollbackLiveDatabaseRestored &&
-        (forwardCount < 2 || rollbackOps.length != 2)) {
+        rollbackOps.length != 2) {
       throw const FormatException(
           'Rollback database phase has invalid operation history.');
     }
     if (phase == CompensationTransactionPhase.rollbackVerified &&
-        (forwardCount < 2 || rollbackOps.length != 3)) {
+        rollbackOps.length != 3) {
       throw const FormatException(
           'Rollback verification phase has invalid operation history.');
     }
-    if (phase == CompensationTransactionPhase.completed &&
-        (completedOperations.isEmpty ||
-            (completedOperations.last !=
-                    CompensationTransactionOperation.verifySelectedGeneration &&
-                completedOperations.last !=
-                    CompensationTransactionOperation
-                        .verifyRestoredLiveGeneration))) {
-      throw const FormatException(
-          'Completed journal has no successful verification step.');
+    if (phase == CompensationTransactionPhase.completed) {
+      final selectedCompleted = completedOperations.isNotEmpty &&
+          completedOperations.last ==
+              CompensationTransactionOperation.verifySelectedGeneration;
+      final rollbackCompleted = completedOperations.isNotEmpty &&
+          completedOperations.last ==
+              CompensationTransactionOperation.verifyRestoredLiveGeneration;
+      if ((!selectedCompleted && !rollbackCompleted) ||
+          (selectedCompleted &&
+              (rollbackOps.isNotEmpty || lastErrorCode != null)) ||
+          (rollbackCompleted &&
+              (rollbackOps.length != 3 ||
+                  forwardCount < 2 ||
+                  forwardCount > 4 ||
+                  lastErrorCode == null))) {
+        throw const FormatException(
+          'Completed journal has inconsistent verification or rollback history.',
+        );
+      }
     }
   }
 
