@@ -794,3 +794,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **Remaining gaps:** explicit entry disappearance between snapshot/open, symlink substitution race, added/removed entry between snapshots, `fdopendir` failure and exhaustive descriptor cleanup checks on each early-return branch remain outstanding.
 - **Verification:** source and test additions only. No compiler/test execution, no Android NDK/JNI or Gradle build, no Flutter test/build, no iOS build and no device validation. No mutation API exposed. GitHub Actions remain unused.
 - **Next exact task:** add the remaining namespace mutation and cleanup tests, review all error/errno paths, then execute focused and complete native host suites using an approved non-GitHub-Actions environment. M210 remains active.
+
+
+## 6AD. Entry disappearance and before/after snapshot race tests (2026-12-10)
+
+- Added deterministic injection for a nested directory disappearing after the first snapshot and before `openat`; the test expects fail-closed ENOENT.
+- Added directory-to-symlink substitution at the same boundary; the no-follow directory open must reject it.
+- Added mutations during the second root directory-stream open to insert and remove entries between the before/after snapshots; both must fail closed with ESTALE.
+- Fixed test-fixture cleanup for displaced nested directories and added the missing descriptor-stat callback referenced by the nested `fstat` fault case.
+- **Verification:** no C++ compile or test run is claimed. The source archive could not be retrieved through the available web/download path, and no local repository/toolchain is established. No GitHub Actions were used. Android/iOS builds and device tests remain unrun. Installation/mutation remains disabled.
+- **Next exact task:** obtain an approved non-Actions C++17 host environment, compile and execute the focused recursive inspector test first, fix all compiler/runtime failures, then execute the complete native host runner. Do not add further mutation capability before these tests run and pass.
