@@ -1042,3 +1042,11 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - Added `docs/M210_ANDROID_RECEIPTS_DIRECTORY_JNI_ADAPTER_DESIGN.md`.
 - No JNI adapter or filesystem mutation has been implemented. Host tests remain authored but not executed. No Android build or device test is claimed.
 - Next: implement JNI Operations using Context roots, the already-held Kotlin lock descriptor, exact journal callbacks, no-follow descriptor-relative inspection, atomic no-replace directory rename and parent fsync.
+
+
+## 7O. C++ coordinator input and tree safety hardening (2026-12-10)
+
+- C++ binding now requires canonical lowercase UUIDv4 profile IDs and rejects an original-preserved name equal to the canonical profile directory name.
+- The C/O/S inspection evidence must explicitly attest that every receipt-tree entry is safe, in addition to descriptor-relative no-follow inspection and descriptor revalidation.
+- Host fake-operations tests cover invalid UUID, O/C alias, parent identity substitution, torn-journal append handling and the exact one-intent/one-completion journal shape.
+- Tests remain authored but NOT EXECUTED. No Android JNI adapter or build is claimed.
