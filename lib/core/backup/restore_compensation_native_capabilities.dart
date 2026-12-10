@@ -337,18 +337,10 @@ class NativeDurableCompensationTransactionJournalStore
       throw StateError('Transaction journal has no valid initial snapshot.');
     }
     final previous = snapshots.last;
-    if (previous.profileId != journal.profileId ||
-        previous.markerPath != journal.markerPath ||
-        previous.markerDigest != journal.markerDigest ||
-        previous.choice != journal.choice ||
-        journal.completedOperations.length <
-            previous.completedOperations.length ||
-        journal.completedOperations
-                .take(previous.completedOperations.length)
-                .join('|') !=
-            previous.completedOperations.join('|')) {
+    if (!previous.isValidSuccessor(journal)) {
       throw StateError(
-          'Transaction journal identity or history cannot move backwards.');
+        'Transaction journal append is not a valid next durable transition.',
+      );
     }
     final appended = await _channel.invokeMethod<bool>(
       'appendDurableTransactionJournal',
@@ -377,18 +369,10 @@ class NativeDurableCompensationTransactionJournalStore
           'Transaction journal head changed before conditional append.');
     }
     final previous = snapshots.last;
-    if (previous.profileId != journal.profileId ||
-        previous.markerPath != journal.markerPath ||
-        previous.markerDigest != journal.markerDigest ||
-        previous.choice != journal.choice ||
-        journal.completedOperations.length <
-            previous.completedOperations.length ||
-        journal.completedOperations
-                .take(previous.completedOperations.length)
-                .join('|') !=
-            previous.completedOperations.join('|')) {
+    if (!previous.isValidSuccessor(journal)) {
       throw StateError(
-          'Transaction journal identity or history cannot move backwards.');
+        'Transaction journal append is not a valid next durable transition.',
+      );
     }
     final appended = await _channel.invokeMethod<bool>(
       'appendDurableTransactionJournal',
