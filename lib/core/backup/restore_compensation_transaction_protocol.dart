@@ -367,6 +367,13 @@ class CompensationTransactionJournal {
             phase == CompensationTransactionPhase.rollbackVerified);
   }
 
+  static CompensationTransactionPhase _phaseAfterCompleted(
+    List<CompensationTransactionOperation> completed,
+  ) {
+    if (completed.isEmpty) return CompensationTransactionPhase.prepared;
+    return _phaseAfter(completed.last);
+  }
+
   static CompensationTransactionPhase _phaseAfter(
     CompensationTransactionOperation operation,
   ) =>
@@ -416,12 +423,28 @@ class CompensationTransactionJournal {
         (rollbackOps.isNotEmpty && forwardCount < 2)) {
       throw const FormatException('Transaction rollback history is invalid.');
     }
-    if (inFlightOperation != null &&
-        (completedOperations.contains(inFlightOperation) ||
-            (phase != CompensationTransactionPhase.manualRecoveryRequired &&
-                _nextOperation(phase) != inFlightOperation))) {
-      throw const FormatException(
-          'In-flight operation does not match journal phase.');
+    if (inFlightOperation != null) {
+      final completedPrefixIsForward = rollbackOps.isEmpty;
+      final expectedManualOperation = rollbackOps.isNotEmpty ||
+              rollback.contains(inFlightOperation)
+          ? (forwardCount >= 2 &&
+                  forwardCount <= 4 &&
+                  rollbackOps.length < rollback.length
+              ? rollback[rollbackOps.length]
+              : null)
+          : (completedPrefixIsForward
+              ? _nextOperation(_phaseAfterCompleted(completedOperations))
+              : null);
+      final expectedOperation =
+          phase == CompensationTransactionPhase.manualRecoveryRequired
+              ? expectedManualOperation
+              : _nextOperation(phase);
+      if (completedOperations.contains(inFlightOperation) ||
+          expectedOperation != inFlightOperation) {
+        throw const FormatException(
+          'In-flight operation does not match the exact next operation in journal history.',
+        );
+      }
     }
     if (lastErrorCode != null &&
         !RegExp(r'^[A-Z0-9_]{1,64}$').hasMatch(lastErrorCode!)) {
