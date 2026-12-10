@@ -813,3 +813,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Strengthened root snapshot race targeting to match both `st_dev` and `st_ino`, avoiding inode-only fixture identification.
 - **Verification:** source/test/documentation update only. The focused test and complete native host runner have not been compiled or run. No Android/iOS/Flutter build or device validation is claimed. GitHub Actions remain unused and all restore mutation paths remain disabled.
 - **Next exact task:** review remaining early-return cleanup and errno paths, then execute the focused recursive-inspector test and complete native host runner on an approved non-Actions C++17 environment.
+
+
+## 6AF. fdopendir cleanup-error precedence regression (2026-12-10)
+
+- Extended the fdopendir failure test to inject descriptor-close errors during cleanup.
+- Asserted that the original `EMFILE` from `fdopendir()` remains the primary reported error, and that cleanup is attempted for both the failed stream descriptor and root descriptor.
+- This is a targeted early-return regression, not exhaustive proof of descriptor cleanup for all branches.
+- **Verification:** source/test/docs only; no C++ compilation or test execution. No Android/iOS/Flutter build or device test. GitHub Actions remain unused; receipt mutation/install stays disabled.
+- **Next exact task:** finish source audit of remaining cleanup/error paths and then run focused plus complete native host tests in an approved non-Actions C++17 environment.
