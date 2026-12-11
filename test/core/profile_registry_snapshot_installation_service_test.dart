@@ -13,6 +13,7 @@ class _MemoryRegistryKeyProvider
   List<int>? _key;
   int get createCalls => _createCalls;
   int _createCalls = 0;
+  bool failAfterNextStore = false;
 
   @override
   Future<bool> hasStoredKey() async => _key != null;
@@ -28,6 +29,23 @@ class _MemoryRegistryKeyProvider
     if (keyBytes.length != 32) throw ArgumentError('key length');
     if (_key != null) throw StateError('key already exists');
     _key = List<int>.from(keyBytes);
+    if (failAfterNextStore) {
+      failAfterNextStore = false;
+      throw StateError('Injected interruption after secure key persistence.');
+    }
+  }
+}
+
+class _FailOnceRegistryStore extends EncryptedFileProfileRegistryStore {
+  _FailOnceRegistryStore({required super.keyProvider, required super.directory});
+  bool failNextImport = true;
+  @override
+  Future<void> importEncryptedSnapshot(List<int> bytes) async {
+    if (failNextImport) {
+      failNextImport = false;
+      throw StateError('Injected interruption before registry promotion.');
+    }
+    await super.importEncryptedSnapshot(bytes);
   }
 }
 
@@ -116,6 +134,64 @@ void main() {
 
     expect(await destinationKeys.hasStoredKey(), isTrue);
     expect((await destinationStore.readAll()).single.name, 'Personal');
+  });
+
+  test('resumes after recovery envelope was persisted but key was not', () async {
+    await sourceStore.writeAll([FinanceProfile(id: 'profile-portable', name: 'Personal', createdAt: DateTime.utc(2026, 12, 3))]);
+    final recoveryKey = await sourceRecovery.createRecoveryKey();
+    final envelope = await sourceRecovery.exportRecoveryEnvelope();
+    final snapshot = await sourceStore.exportProfileEncryptedSnapshot('profile-portable');
+    final recovery = RegistryRecoveryManager(keyStore: destinationKeys, directory: destinationDirectory, pendingKeyStore: _MemoryPendingKeyStore());
+    await recovery.importRecoveryEnvelope(envelope);
+    final registry = EncryptedFileProfileRegistryStore(keyProvider: destinationKeys, directory: destinationDirectory);
+    final installer = ProfileRegistrySnapshotInstallationService(recoveryManager: recovery, registryStore: registry);
+    await installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
+    expect(await destinationKeys.hasStoredKey(), isTrue);
+    expect((await registry.readAll()).single.id, 'profile-portable');
+  });
+
+  test('resumes after secure key persisted but operation was interrupted', () async {
+    await sourceStore.writeAll([FinanceProfile(id: 'profile-portable', name: 'Personal', createdAt: DateTime.utc(2026, 12, 3))]);
+    final recoveryKey = await sourceRecovery.createRecoveryKey();
+    final envelope = await sourceRecovery.exportRecoveryEnvelope();
+    final snapshot = await sourceStore.exportProfileEncryptedSnapshot('profile-portable');
+    destinationKeys.failAfterNextStore = true;
+    final recovery = RegistryRecoveryManager(keyStore: destinationKeys, directory: destinationDirectory, pendingKeyStore: _MemoryPendingKeyStore());
+    final registry = EncryptedFileProfileRegistryStore(keyProvider: destinationKeys, directory: destinationDirectory);
+    final installer = ProfileRegistrySnapshotInstallationService(recoveryManager: recovery, registryStore: registry);
+    await expectLater(installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable'), throwsStateError);
+    expect(await destinationKeys.hasStoredKey(), isTrue);
+    expect(await registry.hasEncryptedSnapshot(), isFalse);
+    await installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
+    expect((await registry.readAll()).single.id, 'profile-portable');
+  });
+
+  test('resumes after key install when registry snapshot promotion fails', () async {
+    await sourceStore.writeAll([FinanceProfile(id: 'profile-portable', name: 'Personal', createdAt: DateTime.utc(2026, 12, 3))]);
+    final recoveryKey = await sourceRecovery.createRecoveryKey();
+    final envelope = await sourceRecovery.exportRecoveryEnvelope();
+    final snapshot = await sourceStore.exportProfileEncryptedSnapshot('profile-portable');
+    final recovery = RegistryRecoveryManager(keyStore: destinationKeys, directory: destinationDirectory, pendingKeyStore: _MemoryPendingKeyStore());
+    final registry = _FailOnceRegistryStore(keyProvider: destinationKeys, directory: destinationDirectory);
+    final installer = ProfileRegistrySnapshotInstallationService(recoveryManager: recovery, registryStore: registry);
+    await expectLater(installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable'), throwsStateError);
+    expect(await destinationKeys.hasStoredKey(), isTrue);
+    expect(await registry.hasEncryptedSnapshot(), isFalse);
+    await installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
+    expect((await registry.readAll()).single.id, 'profile-portable');
+  });
+
+  test('repeated install is idempotent only for the exact installed snapshot', () async {
+    await sourceStore.writeAll([FinanceProfile(id: 'profile-portable', name: 'Personal', createdAt: DateTime.utc(2026, 12, 3))]);
+    final recoveryKey = await sourceRecovery.createRecoveryKey();
+    final envelope = await sourceRecovery.exportRecoveryEnvelope();
+    final snapshot = await sourceStore.exportProfileEncryptedSnapshot('profile-portable');
+    final recovery = RegistryRecoveryManager(keyStore: destinationKeys, directory: destinationDirectory, pendingKeyStore: _MemoryPendingKeyStore());
+    final registry = EncryptedFileProfileRegistryStore(keyProvider: destinationKeys, directory: destinationDirectory);
+    final installer = ProfileRegistrySnapshotInstallationService(recoveryManager: recovery, registryStore: registry);
+    await installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
+    await installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
+    expect((await registry.readAll()).single.id, 'profile-portable');
   });
 
   test('wrong recovery key does not install a registry key or snapshot',
