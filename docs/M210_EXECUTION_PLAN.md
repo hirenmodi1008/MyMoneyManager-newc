@@ -907,3 +907,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Four source follow-ups were committed on the same M210 branch after that build: inject `InjectDirectoryClose` into the readdir-failure case (`2594bdb`); supply required `onUnlocked` callback in first-launch widget test (`2a65e09`); supply it in widget smoke test (`746579c`); remove the duplicated appended tail from SQLCipher factory source (`b3a61a5`). No project restart or milestone change.
 - **Verification:** no follow-up tests or builds have been run on the new head. The Build #30 log is not evidence for or against these later commits. No GitHub Actions used. No Codemagic build started by this work. PR remains open, draft and unmerged; restore installation/rollback/cleanup remain disabled.
 - **Next exact task:** run the focused recursive-inspector host test and full native host runner on the current commit using an approved non-Actions environment. Then inspect the current Python failures individually and fix only confirmed source/test mismatches. Do not start another full build until focused native and source-contract checks have been repaired and verified.
+
+
+## 6AQ. Flutter CI version-pin contract correction (2026-12-11)
+
+- Audited the live M210 branch workflow and its Python source-contract test after repeated reports of formatter/CI failures.
+- Confirmed `.flutter-version` pins Flutter 3.38.5, while all three workflow jobs hard-coded `flutter-version: '3.38.5'`; the release-gate test instead required `flutter-version-file: .flutter-version` and incorrectly expected only two jobs to use it.
+- Updated all three workflow jobs (format, Android, iOS) to read the single repository pin via `flutter-version-file: .flutter-version`; updated the contract assertion to require exactly three occurrences.
+- Commits: workflow `139672544f6405af572567fba8adbb73e5c3de11`; test `1aad9fe5ed92d46c054631c21780e8acd7402433`.
+- **Verification boundary:** files re-fetched from GitHub and source text confirmed to contain three version-file pins and a matching count assertion. No Python test was executed; no Flutter SDK, Dart format/analyzer/test, native host test, Android APK or iOS build was run. GitHub Actions remain prohibited by the permanent CI restriction. No Codemagic run has been started or verified for this HEAD.
+- **Next exact task:** obtain the Codemagic build result/logs for exact HEAD `1aad9fe5ed92d46c054631c21780e8acd7402433`; run the source/tooling gates before Android packaging, then fix each confirmed failure at its root cause. Do not call this correction a build fix or claim APK success.
