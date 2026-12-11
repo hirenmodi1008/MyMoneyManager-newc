@@ -989,3 +989,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commits: production guard `4e6a83ee4e33eced1209274907e0b01bc7517b9f`; regression `214e9f10acf1ed2fcc5a55426171d20354addb7c`; assertion-scope correction `945e45fd6c62685d18c96ec60affa1c869c5763e`; bug-register update `6689f694098861cd6ab9c5ffe2a8b933a92adbea`.
 - **Verification boundary:** source committed and re-read. The provisioner test file, including all new rollback cases, has not been executed. No Dart/Flutter, Android or iOS result is claimed.
 - **Next exact task:** execute all provisioner/session lifecycle tests in a real Flutter environment, then perform the single combined Android+iOS Codemagic verification on the exact resulting M210 HEAD. Keep PR #1 open, draft and unmerged.
+
+
+## 6AY. P0 newly provisioned profile handle ownership during replacement (2026-12-11)
+
+- Continued the profile lifecycle audit across the create path after provisioner success. Found that ProfilesScreen opened a new profile database handle, then closed the previous profile before registering the new handle with ProfileDatabaseSessionController. If closing the previous handle failed, the new live native handle was not owned by the session controller, leaving retry/lock cleanup unable to reliably manage it.
+- Added replaceActiveWithCreatedHandle(): register the newly provisioned handle first, then close the previous profile. If close fails, both handles remain in the controller's ownership map so closeAll()/switch retry can drain them safely. Updated ProfilesScreen to use this replacement operation.
+- Added a deterministic controller regression test: inject one failure closing the previous profile, assert both handles remain registered and the old profile remains active, then call closeAll() and assert both handles close and session state clears.
+- Commits: controller `668414632a7748ce0e1dd1d984d25094f3d9f189`; Profiles screen `ea0636bdd5c735cb6ad83ccd6dbe49669bf0b697`; test `52f58521a71a5df42c9ac5f00bf7622737a9c01a`; BUG-039 register `2e0b2a31db98bbe7f65d37556165bcb33630fd26`.
+- **Verification boundary:** source changes and regression test are committed but not executed. No Dart format/analyzer, Flutter test, Android build, iOS build or device test is claimed. GitHub Actions remain prohibited. Use only the combined Android+iOS Codemagic gate when hosted verification is run.
+- **Next exact task:** re-read the four changed files and latest PR head; inspect the new test for formatting/type issues; run the focused and complete profile-session tests in a real Flutter environment. Then continue P0 create/retry/reopen audit and complete combined Android+iOS verification before M210 closure. Keep PR #1 open, draft and unmerged; do not start M211.
