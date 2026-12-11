@@ -143,8 +143,11 @@ void main() {
     final snapshot = await sourceStore.exportProfileEncryptedSnapshot('profile-portable');
     final recovery = RegistryRecoveryManager(keyStore: destinationKeys, directory: destinationDirectory, pendingKeyStore: _MemoryPendingKeyStore());
     await recovery.importRecoveryEnvelope(envelope);
+
+    // Recreate all service objects to model an app process restart.
+    final restartedRecovery = RegistryRecoveryManager(keyStore: destinationKeys, directory: destinationDirectory, pendingKeyStore: _MemoryPendingKeyStore());
     final registry = EncryptedFileProfileRegistryStore(keyProvider: destinationKeys, directory: destinationDirectory);
-    final installer = ProfileRegistrySnapshotInstallationService(recoveryManager: recovery, registryStore: registry);
+    final installer = ProfileRegistrySnapshotInstallationService(recoveryManager: restartedRecovery, registryStore: registry);
     await installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
     expect(await destinationKeys.hasStoredKey(), isTrue);
     expect((await registry.readAll()).single.id, 'profile-portable');
