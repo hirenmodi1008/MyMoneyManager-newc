@@ -337,4 +337,57 @@ void main() {
       isFalse,
     );
   });
+
+  test('serializes simultaneous installers targeting the same snapshot',
+      () async {
+    await sourceStore.writeAll([
+      FinanceProfile(
+        id: 'profile-portable',
+        name: 'Personal',
+        createdAt: DateTime.utc(2026, 12, 3),
+      ),
+    ]);
+    final recoveryKey = await sourceRecovery.createRecoveryKey();
+    final envelope = await sourceRecovery.exportRecoveryEnvelope();
+    final snapshot =
+        await sourceStore.exportProfileEncryptedSnapshot('profile-portable');
+
+    ProfileRegistrySnapshotInstallationService makeInstaller() {
+      return ProfileRegistrySnapshotInstallationService(
+        recoveryManager: RegistryRecoveryManager(
+          keyStore: destinationKeys,
+          directory: destinationDirectory,
+          pendingKeyStore: _MemoryPendingKeyStore(),
+        ),
+        registryStore: EncryptedFileProfileRegistryStore(
+          keyProvider: destinationKeys,
+          directory: destinationDirectory,
+        ),
+      );
+    }
+
+    final first = makeInstaller();
+    final second = makeInstaller();
+    await Future.wait([
+      first.installOnNewDevice(
+        recoveryEnvelopeBytes: envelope,
+        recoveryKey: recoveryKey,
+        encryptedProfileSnapshot: snapshot,
+        expectedProfileId: 'profile-portable',
+      ),
+      second.installOnNewDevice(
+        recoveryEnvelopeBytes: envelope,
+        recoveryKey: recoveryKey,
+        encryptedProfileSnapshot: snapshot,
+        expectedProfileId: 'profile-portable',
+      ),
+    ]);
+
+    final installed = await EncryptedFileProfileRegistryStore(
+      keyProvider: destinationKeys,
+      directory: destinationDirectory,
+    ).readAll();
+    expect(installed, hasLength(1));
+    expect(installed.single.id, 'profile-portable');
+  });
 }
