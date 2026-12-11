@@ -35,6 +35,7 @@ CI_CHECK_FAILURES=0
 source "$ROOT_DIR/scripts/ci_check_runner.sh"
 
 ci_run_check "CI check aggregator failure-injection regression" bash "$ROOT_DIR/tools/ci_tests/test_check_aggregator.sh"
+ci_run_check "Native host runner failure-aggregation regression" bash "$ROOT_DIR/tools/ci_tests/test_native_host_runner_aggregates_failures.sh"
 ci_run_check "Shell syntax for every CI script and test harness" bash -c '
   for file in "$@"; do
     bash -n "$file" || exit $?
@@ -43,6 +44,7 @@ ci_run_check "Shell syntax for every CI script and test harness" bash -c '
   "$ROOT_DIR/scripts/verify_flutter.sh" \
   "$ROOT_DIR/scripts/ci_check_runner.sh" \
   "$ROOT_DIR/tools/ci_tests/test_check_aggregator.sh" \
+  "$ROOT_DIR/tools/ci_tests/test_native_host_runner_aggregates_failures.sh" \
   "$ROOT_DIR/tools/native_inspector_host_tests/run_host_tests.sh" \
   "$ROOT_DIR/tools/ios_journal_host_tests/run_host_tests.sh"
 
