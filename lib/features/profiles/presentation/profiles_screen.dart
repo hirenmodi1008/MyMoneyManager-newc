@@ -365,15 +365,14 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               title: const Text('Master Password & Unlock'),
               subtitle: const Text('Create or verify your master password'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).pushNamed('/security/master'),
+              onTap: () => context.push('/security/master'),
             ),
             ListTile(
               leading: const CircleAvatar(child: Icon(Icons.key_outlined)),
               title: const Text('Offline Recovery Key'),
               subtitle: const Text('Set up or restore registry recovery'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  Navigator.of(context).pushNamed('/security/recovery'),
+              onTap: () => context.push('/security/recovery'),
             ),
             ListTile(
               leading:
@@ -382,8 +381,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               subtitle:
                   const Text('Inspect migration status and retry failures'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  Navigator.of(context).pushNamed('/security/migration'),
+              onTap: () => context.push('/security/migration'),
             ),
           ],
         ),
