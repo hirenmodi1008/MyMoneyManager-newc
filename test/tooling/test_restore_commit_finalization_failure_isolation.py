@@ -17,7 +17,7 @@ class RestoreCommitFinalizationFailureIsolationTests(unittest.TestCase):
 
     def test_cleanup_failure_does_not_enter_rollback_after_live_authentication(self):
         source = COORDINATOR.read_text(encoding="utf-8")
-        catch = source.index("} catch (_) {")
+        catch = source.index("} catch (error, stackTrace) {")
         guard = source.index("if (liveGenerationAuthenticated) rethrow;", catch)
         rollback = source.index("// Best-effort rollback for failures observed by this process.", guard)
         self.assertLess(guard, rollback)

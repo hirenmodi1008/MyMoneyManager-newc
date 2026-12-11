@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 
@@ -33,10 +34,13 @@ class FreshAuthorizedJournalCoordinatorContract(unittest.TestCase):
 
     def test_dart_coordinator_tests_cover_unreviewed_choice_short_circuit(self):
         source = (ROOT / "test/core/backup/restore_compensation_native_journal_preparation_coordinator_test.dart").read_text()
-        scenario = source.split("test('unreviewed choice is rejected", 1)[1].split("\\n  });", 1)[0]
-        self.assertIn("authenticationFailed", scenario)
-        self.assertIn("expect(markerReads, 0)", scenario)
-        self.assertIn("expect(authenticationCalls, 0)", scenario)
+        self.assertRegex(
+            source,
+            r"test\(\s*'unreviewed choice is rejected before marker read or candidate authentication'",
+        )
+        self.assertIn("authenticationFailed", source)
+        self.assertIn("expect(markerReads, 0)", source)
+        self.assertIn("expect(authenticationCalls, 0)", source)
 
     def test_dart_coordinator_tests_cover_fresh_selected_candidate_failure(self):
         source = (ROOT / "test/core/backup/restore_compensation_native_journal_preparation_coordinator_test.dart").read_text()
@@ -46,11 +50,14 @@ class FreshAuthorizedJournalCoordinatorContract(unittest.TestCase):
 
     def test_dart_coordinator_tests_prevent_fallback_to_other_authenticated_candidate(self):
         source = (ROOT / "test/core/backup/restore_compensation_native_journal_preparation_coordinator_test.dart").read_text()
-        scenario = source.split("test('fresh selected candidate is not substituted", 1)[1].split("\\n  });", 1)[0]
-        self.assertIn("CompensationRecoveryGenerationChoice.liveGeneration", scenario)
-        self.assertIn("CompensationGenerationKind.preservedCurrentGeneration", scenario)
-        self.assertIn("authenticationFailed", scenario)
-        self.assertIn("throwsStateError", scenario)
+        self.assertRegex(
+            source,
+            r"test\(\s*'fresh selected candidate is not substituted with another valid candidate'",
+        )
+        self.assertIn("CompensationRecoveryGenerationChoice.liveGeneration", source)
+        self.assertIn("CompensationGenerationKind.preservedCurrentGeneration", source)
+        self.assertIn("authenticationFailed", source)
+        self.assertIn("throwsStateError", source)
 
 
     def test_dart_coordinator_tests_cover_marker_read_exception_short_circuit(self):

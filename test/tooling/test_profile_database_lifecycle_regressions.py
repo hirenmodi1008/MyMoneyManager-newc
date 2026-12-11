@@ -49,12 +49,15 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
         create_handler = screen.split("Future<void> _create() async {", 1)[1]
         create_body = create_handler.split("\n  @override", 1)[0]
         verify = create_body.index("scope.credentials.verify(password)")
-        recovery = create_body.index("recoverBeforeProfileUnlock()")
-        close = create_body.index("scope.databaseSession.closeAll()")
+        recovery = create_body.index("scope.passwordRotation.recoverBeforeProfileUnlock()")
         register = create_body.index("scope.registry.create(name: name)")
+        provision = create_body.index("scope.provisioner.create(")
+        replace = create_body.index("scope.databaseSession.replaceActiveWithCreatedHandle(handle)")
         self.assertLess(verify, recovery)
-        self.assertLess(verify, close)
         self.assertLess(verify, register)
+        self.assertLess(register, provision)
+        self.assertLess(provision, replace)
+        self.assertNotIn("scope.databaseSession.closeAll()", create_body)
         self.assertIn("Master password is incorrect.", create_body)
 
 
@@ -63,12 +66,11 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
         create_handler = screen.split("Future<void> _create() async {", 1)[1]
         create_body = create_handler.split("\n  @override", 1)[0]
         provision = create_body.index("scope.provisioner.create(")
-        close = create_body.index("scope.databaseSession.closeProfile(previousProfileId)")
-        adopt = create_body.index("scope.databaseSession.adoptCreatedHandle(handle)")
-        self.assertLess(provision, close)
-        self.assertLess(close, adopt)
+        replace = create_body.index("scope.databaseSession.replaceActiveWithCreatedHandle(handle)")
+        self.assertLess(provision, replace)
         self.assertNotIn("scope.databaseSession.closeAll()", create_body)
         self.assertIn("If creation fails, the user's active database is still open.", create_body)
+        self.assertIn("session controller retains ownership of both", create_body)
 
 
     def test_factory_close_all_retains_native_handle_when_close_fails(self):
@@ -82,7 +84,9 @@ class ProfileDatabaseLifecycleRegressionTests(unittest.TestCase):
 
     def test_factory_create_does_not_detach_existing_handle_before_close(self):
         source = (ROOT / "lib/core/database/sqlcipher_profile_database_factory.dart").read_text(encoding="utf-8")
-        create = source.split("Future<void> create(ProfileId profileId", 1)[1].split("\n  @override\n  Future<void> delete", 1)[0]
+        start = source.index("Future<void> createEmpty(ProfileId profileId")
+        end = source.index("Future<void> delete(ProfileId profileId", start)
+        create = source[start:end]
         self.assertIn("final existing = _openHandles[id]", create)
         self.assertLess(create.index("await existing.close()"), create.index("_openHandles.remove(id)"))
         self.assertIn("identical(_openHandles[id], existing)", create)

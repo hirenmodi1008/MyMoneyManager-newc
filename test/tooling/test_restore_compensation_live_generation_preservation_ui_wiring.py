@@ -32,7 +32,8 @@ class LiveGenerationPreservationUiWiringContract(unittest.TestCase):
     def test_phase_two_gate_revalidates_marker_and_both_candidates(self):
         gate = self.screen.index("preservationGate.authorize(")
         fresh_candidates = self.screen.index("final freshCandidates = await authenticate();", gate)
-        preserve = self.screen.index("RestoreCompensationLiveGenerationPreservationExecutor().preserve(", gate)
+        executor = self.screen.index("RestoreCompensationLiveGenerationPreservationExecutor()", gate)
+        preserve = self.screen.index(".preserve(", executor)
         self.assertLess(gate, fresh_candidates)
         self.assertLess(fresh_candidates, preserve)
         self.assertIn("readCurrentMarkerDigest: () => readDigest(marker.markerPath)", self.screen[gate:preserve])

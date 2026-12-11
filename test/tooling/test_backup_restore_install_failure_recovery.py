@@ -25,7 +25,7 @@ class BackupRestoreInstallFailureRecoveryTests(unittest.TestCase):
     def test_old_receipts_are_asserted_restored_after_failed_install(self):
         source = DART_TEST.read_text(encoding="utf-8")
         match = re.search(
-            r"test\(\s*'database installation failure restores old receipts'",
+            r"test\(\s*'database installation failure restores old receipts(?: and retains recovery artifacts)?'",
             source,
         )
         self.assertIsNotNone(match)
