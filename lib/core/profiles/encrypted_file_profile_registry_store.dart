@@ -194,6 +194,22 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
     ]);
   }
 
+  /// Returns true only when the on-disk encrypted registry is byte-for-byte
+  /// identical to the supplied snapshot. This supports safe retry after a
+  /// completed install without treating unrelated local data as success.
+  Future<bool> isEncryptedSnapshotIdentical(List<int> bytes) async {
+    final directory = await _directory();
+    final file = _registryFile(directory);
+    if (!await file.exists()) return false;
+    final existing = await file.readAsBytes();
+    if (existing.length != bytes.length) return false;
+    var difference = 0;
+    for (var i = 0; i < existing.length; i++) {
+      difference |= existing[i] ^ bytes[i];
+    }
+    return difference == 0;
+  }
+
   /// Reports whether a registry snapshot already exists without creating a
   /// registry key or changing local state.
   Future<bool> hasEncryptedSnapshot() async {
