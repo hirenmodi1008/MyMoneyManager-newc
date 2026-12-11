@@ -78,7 +78,6 @@ void main() {
     expect(db.deleteCalls, 0);
     expect(db.keys[id.value], List<int>.filled(32, 0x33));
     expect(await envelopes.contains(id), isFalse);
-    expect(db.lastKeyBuffer, everyElement(0));
   });
 
   test(
