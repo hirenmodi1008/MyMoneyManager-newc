@@ -1089,3 +1089,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Corrected three stale source-contract tests based on direct comparison with current branch source: normalize Dart whitespace in account currency display assertions; align cross-device preflight order assertions with the resumable installOrResumeOnNewDevice API; and locate a multiline restore failure test declaration using a regular expression.
 - Commits: `8816656c57dbb5b30c47c3b4b26b91952dc579b7`, `57c26726ea3b065c096bc98ddf922266a4f1b9fe`, `c8d29483e880897b481bf09f0b79bf77de615f8d`.
 - Verification boundary: source changes only. Python tooling tests have not been rerun; Build #31's 68 failures and 16 errors remain the last measured results until a new combined build provides fresh evidence.
+
+
+## 6BI. Native journal source-contract alignment (2026-12-11)
+
+- Build #31 reported four Python errors in `test_restore_compensation_native_durable_journal.py` because assertions still searched for inline `writeAll` and direct write/fsync calls that had been extracted into dedicated production coordinators.
+- Audited the current Android and iOS implementations. Android delegates partial writes, file fsync and parent-directory fsync to `DurableJournalWriteCoordinator` through `AndroidJournalWriteOperations`. iOS delegates the equivalent sequence to `RestoreDurableJournalWriteCoordinator` through the Darwin write/fsync adapter.
+- Updated four contract tests to check the real coordinator-to-adapter wiring and write/sync ordering.
+- Commit: `ce6efe29ea12d8e0b94603523816135f7ce11bd8`.
+- Verification boundary: source inspection and test-file update only. No tests or platform builds were executed. The correction must be confirmed by the next Codemagic combined Android+iOS run.
