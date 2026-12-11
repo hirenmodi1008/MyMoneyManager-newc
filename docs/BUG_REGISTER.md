@@ -630,3 +630,8 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Commit:** `cba4f58d4b82c42fab8374b2500a4449b20a9c99`.
 - **Verification:** Codemagic YAML re-read from GitHub; workflow block inspected. No build, test or APK has run on this commit. GitHub Actions remain prohibited.
 - **Next:** trigger this named workflow in Codemagic for the exact M210 branch HEAD, provide the build log/result, fix the first confirmed root cause and repeat. Do not call this build successful until the artifact exists and passes integrity checks.
+
+
+### BUG-035 correction / superseding decision (2026-12-11)
+
+The user rejected Android-only verification and explicitly requires Android and iOS to be built and tested together. The temporary Android-only workflow added in commit `cba4f58d` has been removed in commit `f0767412f814c9d7ceb39983482042491e7ac37c`. Do not trigger or recommend it. Use the existing combined `my-money-manager-cloud-build` workflow, which runs `scripts/verify_flutter.sh --all` and publishes both the Android debug APK and iOS Simulator app. BUG-035 is superseded by this correction; it is not evidence of a successful build. Both platform artifacts and all checks remain unverified.
