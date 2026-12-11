@@ -1,34 +1,71 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TEST_DIR="$ROOT/tools/native_inspector_host_tests"
 OUT_DIR="${TMPDIR:-/tmp}"
+CXX_BIN="${CXX:-g++}"
+FAILURES=0
+
 INSPECTOR_OUT="$OUT_DIR/mmm_restore_fs_inspector_core_test"
 FAULT_OUT="$OUT_DIR/mmm_restore_fault_injection_core_test"
 RECEIPTS_OUT="$OUT_DIR/mmm_restore_receipts_directory_transaction_core_test"
-
-"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 \
-  "$TEST_DIR/restore_fs_inspector_core_test.cpp" -o "$INSPECTOR_OUT"
-"$INSPECTOR_OUT"
-
-"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 \
-  "$TEST_DIR/restore_fault_injection_core_test.cpp" -o "$FAULT_OUT"
-"$FAULT_OUT"
-
-"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 \
-  "$TEST_DIR/restore_receipts_directory_transaction_core_test.cpp" -o "$RECEIPTS_OUT"
-
 ENTRY_OUT="$OUT_DIR/mmm_restore_receipts_entry_inspection_core_test"
-"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 "$TEST_DIR/restore_receipts_entry_inspection_core_test.cpp" -o "$ENTRY_OUT"
-
 TREE_OUT="$OUT_DIR/mmm_restore_receipts_tree_inspection_core_test"
-"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 "$TEST_DIR/restore_receipts_tree_inspection_core_test.cpp" -o "$TREE_OUT"
-"$TREE_OUT"
-"$ENTRY_OUT"
-"$RECEIPTS_OUT"
-
 CONCURRENCY_OUT="$OUT_DIR/mmm_restore_journal_concurrency_test"
-"${CXX:-g++}" -std=c++17 -Wall -Wextra -Werror -O2 "$TEST_DIR/restore_journal_concurrency_test.cpp" -o "$CONCURRENCY_OUT"
-"$CONCURRENCY_OUT"
 
-rm -f "$INSPECTOR_OUT" "$FAULT_OUT" "$RECEIPTS_OUT" "$ENTRY_OUT" "$TREE_OUT" "$CONCURRENCY_OUT"
+cleanup() {
+  rm -f "$INSPECTOR_OUT" "$FAULT_OUT" "$RECEIPTS_OUT" \
+    "$ENTRY_OUT" "$TREE_OUT" "$CONCURRENCY_OUT"
+}
+trap cleanup EXIT
+
+compile_and_run() {
+  local label="$1"
+  local source="$2"
+  local output="$3"
+
+  rm -f "$output"
+  echo
+  echo "========== NATIVE TEST: $label =========="
+  if "$CXX_BIN" -std=c++17 -Wall -Wextra -Werror -O2 \
+      "$TEST_DIR/$source" -o "$output"; then
+    echo "COMPILE PASS: $label"
+  else
+    local status=$?
+    echo "COMPILE FAIL: $label (exit $status)" >&2
+    FAILURES=$((FAILURES + 1))
+    return 0
+  fi
+
+  if "$output"; then
+    echo "TEST PASS: $label"
+  else
+    local status=$?
+    echo "TEST FAIL: $label (exit $status)" >&2
+    FAILURES=$((FAILURES + 1))
+  fi
+}
+
+# Each native suite is independent. A compile or runtime failure in one
+# binary must not prevent the remaining suites from reporting their results.
+compile_and_run "filesystem inspector" \
+  "restore_fs_inspector_core_test.cpp" "$INSPECTOR_OUT"
+compile_and_run "fault injection core" \
+  "restore_fault_injection_core_test.cpp" "$FAULT_OUT"
+compile_and_run "receipt directory transaction" \
+  "restore_receipts_directory_transaction_core_test.cpp" "$RECEIPTS_OUT"
+compile_and_run "receipt entry inspection" \
+  "restore_receipts_entry_inspection_core_test.cpp" "$ENTRY_OUT"
+compile_and_run "receipt tree inspection" \
+  "restore_receipts_tree_inspection_core_test.cpp" "$TREE_OUT"
+compile_and_run "journal concurrency" \
+  "restore_journal_concurrency_test.cpp" "$CONCURRENCY_OUT"
+
+echo
+if [ "$FAILURES" -ne 0 ]; then
+  echo "NATIVE HOST TESTS FAILED: $FAILURES compile/runtime failure(s)." >&2
+  exit 1
+fi
+
+echo "ALL NATIVE HOST TESTS PASSED."
