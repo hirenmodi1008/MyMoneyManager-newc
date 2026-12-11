@@ -1082,3 +1082,10 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Build #31 remaining evidence: Python tooling suite 1,086 tests with 68 failures and 16 errors; Dart formatter changed 34 of 350 files; analyzer reported 572 issues; Flutter suite ended with 9 failures. The verification script stopped before platform builds, so this run produced no validated Android APK or iOS Simulator app.
 - Verification boundary: all five corrections are source-only commits and have not been executed. No test, analyzer, formatter, native compile, Android build or iOS build pass is claimed.
 - Next: run focused BUG-042 restore/recovery tests, receipt-tree native test and restore-layout Flutter test; classify and fix the full Python and analyzer output; then rerun the full combined Android+iOS Codemagic workflow on the exact resulting HEAD. Keep PR #1 open, draft and unmerged. Do not start M211.
+
+
+## 6BH. Build #31 Python source-contract alignment (2026-12-11)
+
+- Corrected three stale source-contract tests based on direct comparison with current branch source: normalize Dart whitespace in account currency display assertions; align cross-device preflight order assertions with the resumable installOrResumeOnNewDevice API; and locate a multiline restore failure test declaration using a regular expression.
+- Commits: `8816656c57dbb5b30c47c3b4b26b91952dc579b7`, `57c26726ea3b065c096bc98ddf922266a4f1b9fe`, `c8d29483e880897b481bf09f0b79bf77de615f8d`.
+- Verification boundary: source changes only. Python tooling tests have not been rerun; Build #31's 68 failures and 16 errors remain the last measured results until a new combined build provides fresh evidence.
