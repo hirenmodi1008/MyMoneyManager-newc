@@ -1039,3 +1039,16 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Required next implementation: an ownership-aware crash-safe transaction or resumable state machine spanning secure key storage, recovery envelope and encrypted registry snapshot. Inject failures after each persistence boundary and prove retry behavior without overwriting existing data.
 - **Verification boundary:** audit and documentation only. No BUG-042 fix or test is committed. No Dart format/analyzer, Flutter test, Android build, iOS build or device verification is claimed. GitHub Actions remain prohibited; hosted full verification must use the combined Android+iOS Codemagic workflow.
 - Keep PR #1 open, draft and unmerged. Do not start M211.
+
+
+## 6BD. BUG-042 resumable new-device registry restore implementation (2026-12-11)
+
+- Implemented an idempotent recovery-resume protocol across `RegistryRecoveryManager` and `ProfileRegistrySnapshotInstallationService`.
+- Incoming recovery envelopes are authenticated before persistence. Existing secure registry key material is accepted only if it matches the recovered key; an existing recovery envelope is accepted only if its bytes exactly match the incoming envelope. Mismatched pre-existing material is rejected and never overwritten or deleted.
+- Recovery installation now resumes missing steps: envelope present/key absent; key present/envelope present; and clean target. The installer authenticates the profile-scoped encrypted snapshot using the recovered key before installation.
+- Added exact encrypted-snapshot identity detection. If the registry snapshot already exists, retry succeeds only when it is byte-for-byte the requested snapshot and decrypts to exactly the expected profile. Unrelated or different registry state remains protected. Repeated installation of the exact completed snapshot is idempotent.
+- Existing-snapshot verification uses the non-key-creating verification method, avoiding accidental creation of a new random registry key while inspecting existing restore state.
+- Added deterministic regressions for interruption after envelope persistence, interruption after secure-key persistence, snapshot promotion failure after key installation, and repeated exact-snapshot installation. Existing wrong-recovery-key, pre-existing-registry and profile-ID mismatch coverage remains.
+- Commits: recovery resume `f026a107d49d76c63b4ba0020ffe693c9b915800`; exact snapshot identity `4c41f5947facc42b177a93c855987da7f5c0f3a5`; installer `830c78c26d723e5e8b27769a035a657764ebb001`; mutable key cleanup `948e505e061c870749add320df00057138fdb36d`; regression tests `138214e3b9fda14873427c76a029a2cb218f4d49`; existing-snapshot verification correction `91e49816dcbe856fd3b7ba47444c9a7dbedcb42c`.
+- **Verification boundary:** source re-read only. No Flutter test, Dart format/analyzer, Android build, iOS build or device verification is claimed. Cross-process concurrent installation and actual power-loss durability remain open verification requirements.
+- Next: run the focused profile registry snapshot installation and registry recovery manager suites on pinned Flutter 3.38.5; then add and execute concurrent-installer/process-restart fault injection. Keep PR #1 open, draft and unmerged. Do not start M211.
