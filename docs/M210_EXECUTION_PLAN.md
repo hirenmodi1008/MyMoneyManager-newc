@@ -1060,3 +1060,4 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Source commits: bc03c8431bbcf19aef3fe301aab121409c958789, 580eb7a18ed7ee9574a3953310cddf772c3f8675, f2e6bbd6f5f269d13b3cc588e82b47961d75d8e4.
 - Verification boundary: not executed. Same-process test coverage is not proof of cross-process OS locking, Android/iOS plugin/filesystem behavior, or power-loss durability. Other registry writers are not yet coordinated through this restore lock.
 - Next: execute the focused restore suite and recovery-manager suite on pinned Flutter 3.38.5; add subprocess contention and termination coverage where supported; run the single combined Android+iOS Codemagic workflow. Keep PR #1 open, draft and unmerged. Do not start M211.
+- Added a lock-release regression: an injected exception inside the guarded operation must still release the OS lock so a second store instance can acquire it. Commit: 2553b1d14c6310ceee611a3ca86e6b40ef2d9b3e. Not executed.
