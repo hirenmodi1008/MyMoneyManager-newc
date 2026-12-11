@@ -670,3 +670,12 @@ The user rejected Android-only verification and explicitly requires Android and 
 - **Commits:** production fix `5c5619eeca42c4046d67027ef2ec381784ec6083`; primary regression `9d88d4b18b3ae29b7713e6dcc60ec281ec4e56c9`; close-failure regression `40f7dabc3f4dbb8f62e5b18a2130d40fac7d0370`.
 - **Verification boundary:** source committed and re-read. Neither targeted Flutter test nor any full test/build/device verification has been executed. Do not mark TESTED, DEVICE VERIFIED or CLOSED until both new tests and the existing provisioner suite pass.
 - **Closure:** execute the complete provisioner test file and relevant profile lifecycle tests, then verify Android and iOS through the single combined build gate.
+
+
+### BUG-038 additional finding: envelope failure could trigger deletion before this attempt created a database
+
+- During the same provisioning rollback audit, a second destructive edge case was found: the catch block called `databaseFactory.delete(profileId)` even when `wrapDatabaseKey()` failed before `createEmpty()` was attempted. A stale/orphaned database already present under that profile ID could therefore be deleted by a provisioning attempt that had not created it.
+- Added `databaseCreationStarted`, set immediately before `createEmpty()` so partial creation followed by an exception is still compensated, while earlier credential/KDF/envelope failures never invoke database deletion.
+- Added a regression case that injects envelope-store write failure with a pre-existing database sentinel and asserts zero delete calls, unchanged database bytes and no falsely persisted envelope.
+- Additional commits: production correction `4e6a83ee4e33eced1209274907e0b01bc7517b9f`; regression `214e9f10acf1ed2fcc5a55426171d20354addb7c`; assertion-scope correction `945e45fd6c62685f4b9bb4f4d2a7d2e8f6f4d3d`.
+- **Verification boundary:** source re-read only. All three BUG-038 regression cases remain unexecuted.
