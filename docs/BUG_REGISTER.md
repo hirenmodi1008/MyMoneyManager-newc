@@ -647,3 +647,14 @@ The user rejected Android-only verification and explicitly requires Android and 
 - **Commits:** runner `60d9c89b789d70289201460073ed14adb6b88fce`; regression harness `01c4edf3a9abc46d19dfd38ef2552ffe2cd97666`; full gate integration `c53a8b7926109548ff6b782beb076c560332ed57`.
 - **Verification boundary:** source files and wiring were committed. The new regression harness, native C++ compilation, six native suites, Python suite, Dart/Flutter checks, Android Gradle/APK, iOS/Xcode build and device checks have not been executed on this head. GitHub Actions remain prohibited; the Android+iOS combined Codemagic workflow remains the only hosted full-build path.
 - **Closure:** execute the new deterministic harness, then the full native runner and combined platform verification. Do not mark TESTED or CLOSED based on source inspection alone.
+
+
+## BUG-037. Profile security shortcuts use unregistered Navigator named routes
+
+- **Priority:** P1 High (profile/security navigation)
+- **Status:** FIX IMPLEMENTED; source re-read pending; runtime/widget verification not executed.
+- **Finding:** `ProfilesScreen` is hosted inside `MaterialApp.router` with GoRouter routes. Its three security shortcuts used `Navigator.of(context).pushNamed('/security/master')`, `'/security/recovery'` and `'/security/migration'`. The app router declares these as GoRouter paths; it does not register matching Navigator named routes. Tapping these shortcuts could therefore fail with an unknown-route error instead of opening the intended screen.
+- **Fix:** Replaced all three calls with `context.push(...)`, using the already imported `go_router` package and the exact paths registered in `lib/app/router/app_router.dart`.
+- **Commit:** `526640ca6f9568a2b9bb3ccc186e21e612828df6`.
+- **Verification boundary:** source change committed. No Flutter analyzer, widget test, Android build, iOS build or device interaction was executed. Do not mark TESTED or DEVICE VERIFIED until the shortcuts are exercised on both platforms.
+- **Closure:** Add/execute navigation coverage for all three shortcuts and verify back navigation preserves the Profiles screen state.
