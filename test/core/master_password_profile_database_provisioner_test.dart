@@ -48,6 +48,40 @@ void main() {
   });
 
   test(
+      'envelope write failure never deletes database not created by this attempt',
+      () async {
+    final credentialStore = _MemoryCredentialStore();
+    final credentials = MasterCredentialService(store: credentialStore);
+    await credentials.setMasterPassword('correct horse battery');
+    final envelopeStore = _MemoryEnvelopeStore()..failWrite = true;
+    final envelopes = ProfileKeyEnvelopeService(
+      credentialStore: credentialStore,
+      envelopeStore: envelopeStore,
+    );
+    final db = _MemoryDatabaseFactory();
+    final id = ProfileId('preexisting-database');
+    db.keys[id.value] = List<int>.filled(32, 0x33);
+    final provisioner = MasterPasswordProfileDatabaseProvisioner(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: db,
+    );
+
+    await expectLater(
+      provisioner.create(
+        profileId: id,
+        verifiedMasterPassword: 'correct horse battery',
+      ),
+      throwsStateError,
+    );
+
+    expect(db.deleteCalls, 0);
+    expect(db.keys[id.value], List<int>.filled(32, 0x33));
+    expect(await envelopes.contains(id), isFalse);
+    expect(db.lastKeyBuffer, everyElement(0));
+  });
+
+  test(
       'failed database open removes the newly created database and wrapped key',
       () async {
     final credentialStore = _MemoryCredentialStore();
@@ -228,6 +262,7 @@ class _MemoryCredentialStore implements MasterCredentialStore {
 
 class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
   final Map<String, String> records = {};
+  bool failWrite = false;
   @override
   Future<bool> contains(ProfileId id) async => records.containsKey(id.value);
   @override
@@ -235,13 +270,16 @@ class _MemoryEnvelopeStore implements ProfileKeyEnvelopeStore {
   @override
   Future<String?> read(ProfileId id) async => records[id.value];
   @override
-  Future<void> write(ProfileId id, String value) async =>
-      records[id.value] = value;
+  Future<void> write(ProfileId id, String value) async {
+    if (failWrite) throw StateError('Injected envelope write failure.');
+    records[id.value] = value;
+  }
 }
 
 class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
   final Map<String, List<int>> keys = {};
   int openCalls = 0;
+  int deleteCalls = 0;
   bool failOpen = false;
   bool failDelete = false;
   bool failHandleClose = false;
@@ -256,6 +294,7 @@ class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
 
   @override
   Future<void> delete(ProfileId id) async {
+    deleteCalls++;
     if (failDelete) throw StateError('Injected database deletion failure.');
     keys.remove(id.value);
   }
