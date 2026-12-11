@@ -240,6 +240,42 @@ class ProfileDatabaseSessionController {
     _activeProfileId = id;
   }
 
+  /// Replaces the active profile with a newly provisioned handle.
+  ///
+  /// The new handle is registered before the previous profile is closed. If
+  /// closing the previous handle fails, both handles remain owned by this
+  /// controller so a later close/switch retry can safely drain them.
+  Future<void> replaceActiveWithCreatedHandle(
+      ProfileDatabaseHandle handle) async {
+    if (_closing) {
+      throw StateError('Database session is closing.');
+    }
+    final id = handle.ownerProfileId;
+    final existing = _handles[id.value];
+    if (existing != null && !identical(existing, handle)) {
+      throw StateError('A different database handle is already registered.');
+    }
+    if (identical(existing, handle)) {
+      if (_activeProfileId != id) {
+        throw StateError('Created database handle is not the active profile.');
+      }
+      return;
+    }
+
+    final previousId = _activeProfileId;
+    _handles[id.value] = handle;
+    if (previousId != null && previousId != id) {
+      try {
+        await closeProfile(previousId);
+      } catch (_) {
+        // Keep both handles registered. closeAll/switchProfile can retry
+        // native close without losing ownership of the newly opened handle.
+        rethrow;
+      }
+    }
+    _activeProfileId = id;
+  }
+
   /// Called whenever the app session locks. Closes all active handles.
   Future<void> closeAll() {
     final active = _closeAllOperation;
