@@ -693,3 +693,15 @@ The user rejected Android-only verification and explicitly requires Android and 
 - **Additional test commit:** `4982383b18dd7e096ef67ad3bbd458e7a596ea7c`.
 - **Verification boundary:** GitHub source commits only. The new test, complete profile-session controller test file, Dart analyzer, Flutter tests, Android build, iOS build and physical-device checks have not been executed. Do not mark TESTED or DEVICE VERIFIED.
 - **Closure:** execute the focused controller regression and full session-controller suite; then verify first-profile and multi-profile create/switch/reopen behavior on Android and iOS through the combined build gate.
+
+
+## BUG-040. Profile replacement could reactivate a handle after a concurrent app lock
+
+- **Priority:** P0 Critical (encrypted profile session lifecycle).
+- **Status:** FIX IMPLEMENTED; deterministic race regression added; execution not yet verified.
+- **Finding:** `replaceActiveWithCreatedHandle()` awaits closure of the previously active native database. If `closeAll()` begins during that await, the lock operation waits for the profile-specific close and then closes every registered handle. Without a lifecycle-generation check, the suspended replacement could resume after the lock and assign the now-closed newly created handle back to `_activeProfileId`. This would leave the controller reporting an active profile with a closed database after lock completion.
+- **Fix:** Capture the session lifecycle generation before replacement. After the previous-handle close completes, reject replacement if the session is closing or the generation changed. This prevents a stale replacement continuation from reactivating a handle after lock.
+- **Regression coverage:** Added a deterministic blocking-close test. It pauses old-handle close, starts `closeAll()`, releases the close, and asserts both handles are closed, the replacement future is rejected, and no active/open profile remains.
+- **Commits:** controller fix `2223f6c124af11ee36dcf56a9ead33586e8c8ef4`; regression test `bea676a99c2ecbda9d3686e9c61648d62d68e23a`.
+- **Verification boundary:** GitHub source updates only. The new race test and complete profile session-controller test file have not been executed; Dart formatting/analyzer, Flutter tests, Android build, iOS build and physical-device verification are not claimed.
+- **Closure:** Run the focused race regression and complete session-controller suite on pinned Flutter 3.38.5, then continue the first-profile/create/retry/reopen lifecycle matrix and combined Android+iOS verification.
