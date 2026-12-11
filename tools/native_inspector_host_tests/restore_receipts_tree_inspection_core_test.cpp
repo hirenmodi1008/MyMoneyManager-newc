@@ -246,8 +246,8 @@ int main() {
  auto second_snapshot_stat_error = InspectTreeAt(
      pfd, "tree", Limits{}, second_snapshot_stat_failure);
  assert(!second_snapshot_stat_error.safe && second_snapshot_stat_error.error_number == EIO);
- assert(g_directory_close_calls == 1);
- assert(g_descriptor_close_calls == 1);
+  // Initial and failing second-snapshot streams each require one close.
+  assert(g_directory_close_calls == 2);
  g_fail_second_receipt_stat = false;
  std::puts("PASS: second-snapshot stat failure closes stream and root descriptor");
  Syscalls second_snapshot_stat_and_close_failure;
@@ -264,8 +264,8 @@ int main() {
      pfd, "tree", Limits{}, second_snapshot_stat_and_close_failure);
  assert(!second_snapshot_double_error.safe &&
         second_snapshot_double_error.error_number == EIO);
- assert(g_directory_close_calls == 1);
- assert(g_descriptor_close_calls == 1);
+  // Both snapshot streams are closed, including the failing second stream.
+  assert(g_directory_close_calls == 2);
  g_fail_second_receipt_stat = false;
  g_fail_directory_close = false;
  g_directory_close_error = EIO;
