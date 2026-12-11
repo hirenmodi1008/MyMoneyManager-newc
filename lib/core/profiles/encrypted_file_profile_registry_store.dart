@@ -194,6 +194,30 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
     ]);
   }
 
+
+  /// Serializes new-device snapshot installation across app processes.
+  ///
+  /// The advisory OS file lock is released automatically if a process exits,
+  /// including after a crash. The lock file is intentionally retained.
+  Future<T> withSnapshotInstallationLock<T>(
+    Future<T> Function() operation,
+  ) async {
+    final directory = await _directory();
+    await directory.create(recursive: true);
+    final lockFile = File(path.join(directory.path, 'registry.install.lock'));
+    final handle = await lockFile.open(mode: FileMode.append);
+    try {
+      await handle.lock(FileLock.exclusive);
+      try {
+        return await operation();
+      } finally {
+        await handle.unlock();
+      }
+    } finally {
+      await handle.close();
+    }
+  }
+
   /// Returns true only when the on-disk encrypted registry is byte-for-byte
   /// identical to the supplied snapshot. This supports safe retry after a
   /// completed install without treating unrelated local data as success.
