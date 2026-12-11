@@ -619,3 +619,14 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Commits:** `139672544f6405af572567fba8adbb73e5c3de11` (workflow); `1aad9fe5ed92d46c054631c21780e8acd7402433` (test).
 - **Verification boundary:** GitHub source re-fetch confirms three pins and the matching assertion. No test execution, Codemagic result, APK or device verification is available for this commit.
 - **Next:** obtain and inspect the Codemagic log for this exact HEAD. Continue the existing P0/P1 release blockers; do not weaken the test or mark this defect TESTED until execution passes.
+
+
+## BUG-035. Android APK build coupled to combined Android+iOS workflow
+
+- **Priority:** P0 delivery/verification blocker.
+- **Status:** ANDROID-ONLY WORKFLOW ADDED; not executed.
+- **Finding:** The existing Codemagic cloud workflow runs `scripts/verify_flutter.sh --all`, coupling Android APK delivery to iOS Simulator success. This makes it harder to isolate the requested Android build outcome.
+- **Change:** Added Codemagic workflow `my-money-manager-android-apk`, which runs the full Android verification gate and publishes only the debug APK artifact. It still runs Python/native/Dart checks and Android Gradle/JUnit before APK packaging; it does not bypass failing tests.
+- **Commit:** `cba4f58d4b82c42fab8374b2500a4449b20a9c99`.
+- **Verification:** Codemagic YAML re-read from GitHub; workflow block inspected. No build, test or APK has run on this commit. GitHub Actions remain prohibited.
+- **Next:** trigger this named workflow in Codemagic for the exact M210 branch HEAD, provide the build log/result, fix the first confirmed root cause and repeat. Do not call this build successful until the artifact exists and passes integrity checks.
