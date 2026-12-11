@@ -61,12 +61,10 @@ class ProfileRegistrySnapshotInstallationService {
           'A different profile registry already exists. Refusing snapshot overwrite.',
         );
       }
-      final installed = await _registryStore.readAll();
-      if (installed.length != 1 || installed.single.id != expectedProfileId) {
-        throw StateError(
-          'Existing registry does not match the requested profile.',
-        );
-      }
+      await _registryStore.verifyProfileEncryptedSnapshot(
+        encryptedProfileSnapshot,
+        expectedProfileId: expectedProfileId,
+      );
     }
   }
 
