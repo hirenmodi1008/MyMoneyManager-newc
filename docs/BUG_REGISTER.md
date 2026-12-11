@@ -762,3 +762,10 @@ The user rejected Android-only verification and explicitly requires Android and 
 - Commits: 94859e889f6b9313a36d040ce84151934985d10e; 3058117f927f612480f3d5d9a33168cdb92a5529; 3fac3e529e1748a54af1503f3eb134209b03837f; 34ed3c789b95b1b7b73a58a87dcb329361a84717; 9f776c75e5a561fdcd44d766c7a1d4dbe18888d2.
 - Verification boundary: fixes are committed and source-inspected only. They have not been rerun. The 1,086 Python tests reported 68 failures and 16 errors; Dart formatting changed 34 files; analyzer reported 572 issues; Flutter suite ended with 9 failures. These remain open and require classification/fixes. Platform builds were blocked by the shared verification gate. Do not claim any pass from these corrections.
 - Next: rerun targeted BUG-042 installation/recovery tests, the receipt-tree native suite and restore-layout Flutter test on Codemagic; then classify all Python source-contract failures and analyzer diagnostics before another full combined Android+iOS build. Keep PR #1 open, draft and unmerged; do not start M211.
+
+
+### Build #31 source-contract test corrections (2026-12-11)
+
+- Three Python source-contract tests were stale against the committed implementation: account balance formatting had been split across lines; cross-device installation now uses the resumable installOrResumeOnNewDevice path rather than the former installAndRecoverOnNewDevice call; and the restore failure Dart test uses a multiline test() declaration. Updated the contracts to normalize whitespace, assert the current resumable ordering, and locate the multiline test with a regular expression.
+- Commits: account currency contract `8816656c57dbb5b30c47c3b4b26b91952dc579b7`; cross-device resumable preflight contract `57c26726ea3b065c096bc98ddf922266a4f1b9fe`; restore failure contract `c8d29483e880897b481bf09f0b79bf77de615f8d`.
+- Verification boundary: test source updates only. The Python suite has not been rerun; no reduction in the recorded Build #31 failure count is claimed.
