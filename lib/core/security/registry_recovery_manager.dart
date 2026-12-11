@@ -143,8 +143,11 @@ class RegistryRecoveryManager {
       throw StateError(
           'A recovery envelope already exists. Resolve it explicitly.');
     }
+    final random = Random.secure();
+    final token = List<int>.generate(8, (_) => random.nextInt(256));
+    final suffix = token.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
     final temp =
-        File(path.join(directory.path, 'registry_recovery.import.tmp'));
+        File(path.join(directory.path, 'registry_recovery.import.$suffix.tmp'));
     try {
       await temp.writeAsBytes(bytes, flush: true);
       // Re-read the staged bytes before atomic rename to detect I/O truncation.
