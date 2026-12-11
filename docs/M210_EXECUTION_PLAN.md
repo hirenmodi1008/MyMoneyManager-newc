@@ -927,3 +927,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commit: `cba4f58d4b82c42fab8374b2500a4449b20a9c99`.
 - **Verification boundary:** Codemagic YAML was re-fetched and the new workflow block inspected. No Codemagic build was started; no shell script, test, Gradle task or APK build was executed. GitHub Actions remain prohibited. Current branch HEAD after this workflow commit: `cba4f58d4b82c42fab8374b2500a4449b20a9c99`.
 - **Next exact task:** in Codemagic, select workflow `my-money-manager-android-apk` for branch `m210-native-fault-injection-foundation`; capture the build ID and full logs. Fix each failing gate on the same branch, then rerun this Android-only workflow until the APK artifact is produced and verified. Do not start M211.
+
+
+## 6AS. User correction: keep Android and iOS verification together (2026-12-11)
+
+- User explicitly requires Android and iOS to be built and verified together on every full build so iOS defects are found and fixed alongside Android, rather than discovered in a later cycle.
+- Corrected the previous Android-only workflow decision. Removed the newly-added `my-money-manager-android-apk` workflow from `codemagic.yaml`.
+- The canonical full build remains `my-money-manager-cloud-build`, which runs `bash ./scripts/verify_flutter.sh --all` on the same branch/commit and publishes both `app-debug.apk` and `Runner.app` artifacts. Do not use Android-only workflow for future release verification.
+- Correction commit: `f0767412f814c9d7ceb39983482042491e7ac37c`.
+- **Verification boundary:** Codemagic YAML source re-read; the combined workflow is present and the Android-only block removed. No build or test was run. Both platforms remain unverified until one combined Codemagic build passes all gates and produces both artifacts.
