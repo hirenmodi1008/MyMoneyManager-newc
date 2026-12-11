@@ -80,6 +80,40 @@ void main() {
   });
 
   test(
+      'ownership mismatch closes returned handle before deleting profile material',
+      () async {
+    final credentialStore = _MemoryCredentialStore();
+    final credentials = MasterCredentialService(store: credentialStore);
+    await credentials.setMasterPassword('correct horse battery');
+    final envelopeStore = _MemoryEnvelopeStore();
+    final envelopes = ProfileKeyEnvelopeService(
+      credentialStore: credentialStore,
+      envelopeStore: envelopeStore,
+    );
+    final db = _MemoryDatabaseFactory()
+      ..ownerOverride = ProfileId('unexpected-owner');
+    final provisioner = MasterPasswordProfileDatabaseProvisioner(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: db,
+    );
+    final id = ProfileId('profile-owner-mismatch');
+
+    await expectLater(
+      provisioner.create(
+        profileId: id,
+        verifiedMasterPassword: 'correct horse battery',
+      ),
+      throwsStateError,
+    );
+
+    expect(db.lastHandle, isNotNull);
+    expect(db.lastHandle!.closed, isTrue);
+    expect(db.keys.containsKey(id.value), isFalse);
+    expect(await envelopes.contains(id), isFalse);
+  });
+
+  test(
       'failed cleanup preserves wrapped key so registry can retain recoverable profile',
       () async {
     final credentialStore = _MemoryCredentialStore();
@@ -174,6 +208,8 @@ class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
   int openCalls = 0;
   bool failOpen = false;
   bool failDelete = false;
+  ProfileId? ownerOverride;
+  _MemoryHandle? lastHandle;
   List<int>? lastKeyBuffer;
   @override
   Future<void> createEmpty(ProfileId id, List<int> key) async {
@@ -196,7 +232,9 @@ class _MemoryDatabaseFactory implements ProfileDatabaseFactory {
     if (expected == null || base64Encode(expected) != base64Encode(key)) {
       throw StateError('Database key mismatch.');
     }
-    return _MemoryHandle(id);
+    final handle = _MemoryHandle(ownerOverride ?? id);
+    lastHandle = handle;
+    return handle;
   }
 }
 
@@ -204,8 +242,11 @@ class _MemoryHandle implements ProfileDatabaseHandle {
   _MemoryHandle(this.ownerProfileId);
   @override
   final ProfileId ownerProfileId;
+  bool closed = false;
   @override
-  Future<void> close() async {}
+  Future<void> close() async {
+    closed = true;
+  }
   @override
   Future<void> verifyIntegrity() async {}
   @override
