@@ -24,7 +24,7 @@ jobs:
       - name: Set up pinned Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.38.5'
+          flutter-version-file: .flutter-version
           channel: stable
           cache: true
 
@@ -99,7 +99,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.38.5'
+          flutter-version-file: .flutter-version
           channel: stable
           cache: true
       - name: Capture Android toolchain, host tests, Flutter checks and build
@@ -152,7 +152,7 @@ jobs:
           ref: ${{ github.sha }}
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.38.5'
+          flutter-version-file: .flutter-version
           channel: stable
           cache: true
       - name: Capture iOS toolchain, host tests, Flutter checks and build
