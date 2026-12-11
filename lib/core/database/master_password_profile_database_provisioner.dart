@@ -40,6 +40,7 @@ class MasterPasswordProfileDatabaseProvisioner {
     final databaseKey =
         List<int>.generate(32, (_) => _random.nextInt(256), growable: false);
     var envelopeCreated = false;
+    ProfileDatabaseHandle? openedHandle;
     try {
       await _envelopes.wrapDatabaseKey(
         profileId: profileId,
@@ -48,10 +49,20 @@ class MasterPasswordProfileDatabaseProvisioner {
       );
       envelopeCreated = true;
       await _databaseFactory.createEmpty(profileId, databaseKey);
-      final handle = await _databaseFactory.open(profileId, databaseKey);
-      assertProfileOwnership(requested: profileId, handle: handle);
-      return handle;
+      openedHandle = await _databaseFactory.open(profileId, databaseKey);
+      assertProfileOwnership(requested: profileId, handle: openedHandle);
+      final createdHandle = openedHandle;
+      openedHandle = null;
+      return createdHandle;
     } catch (_) {
+      // If open returned a handle but ownership validation failed, close that
+      // native handle before attempting to delete its database. If close fails,
+      // stop compensation and preserve the wrapped key for recovery.
+      final invalidHandle = openedHandle;
+      if (invalidHandle != null) {
+        await invalidHandle.close();
+        openedHandle = null;
+      }
       try {
         await _databaseFactory.delete(profileId);
       } catch (_) {
