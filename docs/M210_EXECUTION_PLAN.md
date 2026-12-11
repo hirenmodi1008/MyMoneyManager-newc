@@ -1029,3 +1029,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commits: registry fix `6676799debcca34cc8d02bfc5c2e0d23d92506d8`; regression `c6c45036a2fd7b76e3cfd3410ec29090bf79965e`; formatting follow-up `7fb2306c7215f86d4f339f7c9b1a000498ac8464`.
 - **Verification boundary:** source only. The new regression and complete registry/encrypted-store tests remain unexecuted. No Dart formatter/analyzer, Flutter test or Android/iOS build is claimed. GitHub Actions remain prohibited; hosted full verification must use the combined Android+iOS Codemagic workflow.
 - **Next exact task:** execute concurrent registry test plus full profile registry and encrypted registry-store suites on Flutter 3.38.5; then continue P0 first-profile retry/reopen and M210 restore durability gates. Keep PR #1 open, draft and unmerged; do not start M211.
+
+
+## 6BC. P0 new-device restore partial-commit audit finding (2026-12-11)
+
+- Audited the cross-device profile registry installation sequence after the concurrent-registry mutation review.
+- Confirmed that `installOnNewDevice()` persists the recovery envelope and recovered registry key before importing the encrypted profile snapshot. If snapshot import fails after key persistence, the key/envelope remain, while the normal retry preflight rejects the now-nonempty target. The current sequence has no demonstrated rollback or resumable recovery path for this partial commit.
+- Recorded as BUG-042, P0. No speculative cleanup was added: a safe correction must distinguish newly installed key/envelope material from pre-existing or concurrently created user data.
+- Required next implementation: an ownership-aware crash-safe transaction or resumable state machine spanning secure key storage, recovery envelope and encrypted registry snapshot. Inject failures after each persistence boundary and prove retry behavior without overwriting existing data.
+- **Verification boundary:** audit and documentation only. No BUG-042 fix or test is committed. No Dart format/analyzer, Flutter test, Android build, iOS build or device verification is claimed. GitHub Actions remain prohibited; hosted full verification must use the combined Android+iOS Codemagic workflow.
+- Keep PR #1 open, draft and unmerged. Do not start M211.
