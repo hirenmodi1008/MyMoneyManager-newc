@@ -769,3 +769,12 @@ The user rejected Android-only verification and explicitly requires Android and 
 - Three Python source-contract tests were stale against the committed implementation: account balance formatting had been split across lines; cross-device installation now uses the resumable installOrResumeOnNewDevice path rather than the former installAndRecoverOnNewDevice call; and the restore failure Dart test uses a multiline test() declaration. Updated the contracts to normalize whitespace, assert the current resumable ordering, and locate the multiline test with a regular expression.
 - Commits: account currency contract `8816656c57dbb5b30c47c3b4b26b91952dc579b7`; cross-device resumable preflight contract `57c26726ea3b065c096bc98ddf922266a4f1b9fe`; restore failure contract `c8d29483e880897b481bf09f0b79bf77de615f8d`.
 - Verification boundary: test source updates only. The Python suite has not been rerun; no reduction in the recorded Build #31 failure count is claimed.
+
+
+### Build #31 native journal contract follow-up (2026-12-11)
+
+- The Build #31 Python error output showed four `test_restore_compensation_native_durable_journal.py` errors caused by assertions targeting the pre-extraction implementation (`writeAll` and direct write/fsync calls inside `AppDelegate.swift` / `MainActivity.kt`).
+- Current production implementation uses `RestoreDurableJournalWriteCoordinator` in Swift and `DurableJournalWriteCoordinator` plus `AndroidJournalWriteOperations` in Kotlin. The adapters supply platform write, file-sync and parent-directory-sync operations; the coordinators own partial-write/retry/order behavior.
+- Updated the four source-contract tests to verify this actual production composition and its ordering rather than requiring deleted inline helper names.
+- Commit: `ce6efe29ea12d8e0b94603523816135f7ce11bd8`.
+- Verification boundary: test-source correction only. No Python rerun, native compilation, iOS host test rerun, Flutter test or Android/iOS build is claimed. Other Build #31 failures/errors remain unresolved and must be classified against current source.
