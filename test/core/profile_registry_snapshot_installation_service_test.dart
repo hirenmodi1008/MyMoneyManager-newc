@@ -390,4 +390,29 @@ void main() {
     expect(installed, hasLength(1));
     expect(installed.single.id, 'profile-portable');
   });
+
+  test('installation lock is released when the guarded operation fails',
+      () async {
+    final firstStore = EncryptedFileProfileRegistryStore(
+      keyProvider: destinationKeys,
+      directory: destinationDirectory,
+    );
+    final secondStore = EncryptedFileProfileRegistryStore(
+      keyProvider: destinationKeys,
+      directory: destinationDirectory,
+    );
+
+    await expectLater(
+      firstStore.withSnapshotInstallationLock<void>(() async {
+        throw StateError('Injected failure while holding installation lock.');
+      }),
+      throwsA(isA<StateError>()),
+    );
+
+    var entered = false;
+    await secondStore.withSnapshotInstallationLock<void>(() async {
+      entered = true;
+    });
+    expect(entered, isTrue);
+  });
 }
