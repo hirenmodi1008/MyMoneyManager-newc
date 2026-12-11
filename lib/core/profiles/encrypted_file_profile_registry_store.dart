@@ -199,22 +199,45 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
   ///
   /// The advisory OS file lock is released automatically if a process exits,
   /// including after a crash. The lock file is intentionally retained.
+  static final Map<String, Future<void>> _snapshotInstallationTails = {};
+
   Future<T> withSnapshotInstallationLock<T>(
     Future<T> Function() operation,
   ) async {
     final directory = await _directory();
     await directory.create(recursive: true);
-    final lockFile = File(path.join(directory.path, 'registry.install.lock'));
-    final handle = await lockFile.open(mode: FileMode.append);
+    final lockPath =
+        path.absolute(path.join(directory.path, 'registry.install.lock'));
+
+    // POSIX record locks are process-associated on some supported hosts.
+    // Distinct file handles in one process can therefore appear to hold the
+    // same lock concurrently. Queue same-process callers before taking the
+    // OS lock, which continues to serialize independent app processes.
+    final previous = _snapshotInstallationTails[lockPath] ??
+        Future<void>.value();
+    final release = Completer<void>();
+    final tail = previous.then((_) => release.future);
+    _snapshotInstallationTails[lockPath] = tail;
+    await previous;
+
+    final lockFile = File(lockPath);
+    RandomAccessFile? handle;
     try {
+      handle = await lockFile.open(mode: FileMode.append);
       await handle.lock(FileLock.exclusive);
-      try {
-        return await operation();
-      } finally {
-        await handle.unlock();
-      }
+      return await operation();
     } finally {
-      await handle.close();
+      if (handle != null) {
+        try {
+          await handle.unlock();
+        } finally {
+          await handle.close();
+        }
+      }
+      release.complete();
+      if (identical(_snapshotInstallationTails[lockPath], tail)) {
+        _snapshotInstallationTails.remove(lockPath);
+      }
     }
   }
 
