@@ -658,3 +658,15 @@ The user rejected Android-only verification and explicitly requires Android and 
 - **Commit:** `526640ca6f9568a2b9bb3ccc186e21e612828df6`.
 - **Verification boundary:** source change committed. No Flutter analyzer, widget test, Android build, iOS build or device interaction was executed. Do not mark TESTED or DEVICE VERIFIED until the shortcuts are exercised on both platforms.
 - **Closure:** Add/execute navigation coverage for all three shortcuts and verify back navigation preserves the Profiles screen state.
+
+
+## BUG-038. Profile provisioning rollback did not close a returned handle after ownership mismatch
+
+- **Priority:** P0 Critical (encrypted profile lifecycle and rollback safety)
+- **Status:** FIX IMPLEMENTED; two deterministic regression cases added; execution not yet verified.
+- **Finding:** `MasterPasswordProfileDatabaseProvisioner.create()` awaited the database factory's `open()` and then validated that the returned handle belonged to the requested profile. If `open()` returned a handle tagged with a different profile, `assertProfileOwnership()` threw and the catch block immediately attempted database deletion without first closing the already-open native handle. This could cause deletion to fail on a locked database, or risk deleting backing storage while a native handle remained open.
+- **Fix:** Retain the returned handle until ownership validation succeeds. On validation failure, close the handle before database deletion. If handle close fails, stop compensation and preserve the database and wrapped key so the profile remains recoverable rather than deleting material while the handle may still be live.
+- **Regression coverage:** Added one test asserting a mismatched-owner handle is closed before database/envelope cleanup; added a second injected-close-failure test asserting the database and wrapped key are preserved and the transient key buffer is cleared.
+- **Commits:** production fix `5c5619eeca42c4046d67027ef2ec381784ec6083`; primary regression `9d88d4b18b3ae29b7713e6dcc60ec281ec4e56c9`; close-failure regression `40f7dabc3f4dbb8f62e5b18a2130d40fac7d0370`.
+- **Verification boundary:** source committed and re-read. Neither targeted Flutter test nor any full test/build/device verification has been executed. Do not mark TESTED, DEVICE VERIFIED or CLOSED until both new tests and the existing provisioner suite pass.
+- **Closure:** execute the complete provisioner test file and relevant profile lifecycle tests, then verify Android and iOS through the single combined build gate.
