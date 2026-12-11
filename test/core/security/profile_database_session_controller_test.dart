@@ -403,7 +403,10 @@ void main() {
     expect(controller.activeProfileId, ProfileId('profile-replacement-old'));
     expect(
       controller.openProfileIds,
-      [ProfileId('profile-replacement-old'), ProfileId('profile-replacement-new')],
+      [
+        ProfileId('profile-replacement-old'),
+        ProfileId('profile-replacement-new'),
+      ],
     );
 
     await controller.closeAll();
