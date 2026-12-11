@@ -689,5 +689,7 @@ The user rejected Android-only verification and explicitly requires Android and 
 - **Fix:** Added replaceActiveWithCreatedHandle(). It registers the newly provisioned handle with the session controller before closing the previous profile. If previous-profile close fails, both handles remain registered and can be safely drained by a later closeAll() or profile-switch retry. Updated profile creation to use this operation.
 - **Commits:** controller 668414632a7748ce0e1dd1d984d25094f3d9f189; Profiles screen ea0636bdd5c735cb6ad83ccd6dbe49669bf0b697; regression test 52f58521a71a5df42c9ac5f00bf7622737a9c01a.
 - **Regression coverage:** injects a close failure on the previous profile and asserts both old and newly provisioned handles remain registered, then verifies a subsequent closeAll() closes both and clears session state.
+- **Additional regression coverage:** verifies the success path closes the previous profile, activates the new handle, exposes only the new profile as open, and allows a clean closeAll().
+- **Additional test commit:** `4982383b18dd7e096ef67ad3bbd458e7a596ea7c`.
 - **Verification boundary:** GitHub source commits only. The new test, complete profile-session controller test file, Dart analyzer, Flutter tests, Android build, iOS build and physical-device checks have not been executed. Do not mark TESTED or DEVICE VERIFIED.
 - **Closure:** execute the focused controller regression and full session-controller suite; then verify first-profile and multi-profile create/switch/reopen behavior on Android and iOS through the combined build gate.
