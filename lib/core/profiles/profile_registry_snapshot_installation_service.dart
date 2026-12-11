@@ -76,6 +76,22 @@ class ProfileRegistrySnapshotInstallationService {
     required List<int> encryptedProfileSnapshot,
     required String expectedProfileId,
   }) async {
+    await _registryStore.withSnapshotInstallationLock(() async {
+      await _installOnNewDeviceLocked(
+        recoveryEnvelopeBytes: recoveryEnvelopeBytes,
+        recoveryKey: recoveryKey,
+        encryptedProfileSnapshot: encryptedProfileSnapshot,
+        expectedProfileId: expectedProfileId,
+      );
+    });
+  }
+
+  Future<void> _installOnNewDeviceLocked({
+    required List<int> recoveryEnvelopeBytes,
+    required String recoveryKey,
+    required List<int> encryptedProfileSnapshot,
+    required String expectedProfileId,
+  }) async {
     await verifyOnNewDevice(
       recoveryEnvelopeBytes: recoveryEnvelopeBytes,
       recoveryKey: recoveryKey,
