@@ -1052,3 +1052,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commits: recovery resume `f026a107d49d76c63b4ba0020ffe693c9b915800`; exact snapshot identity `4c41f5947facc42b177a93c855987da7f5c0f3a5`; installer `830c78c26d723e5e8b27769a035a657764ebb001`; mutable key cleanup `948e505e061c870749add320df00057138fdb36d`; regression tests `138214e3b9fda14873427c76a029a2cb218f4d49`; process-restart retry tests `06df8026692620a8c11a678f18cb38135bacb8bc` and `889703d50dfdab25bace4d0b8b8798a13f723b11`; existing-snapshot verification correction `91e49816dcbe856fd3b7ba47444c9a7dbedcb42c`.
 - **Verification boundary:** source re-read only. No Flutter test, Dart format/analyzer, Android build, iOS build or device verification is claimed. Cross-process concurrent installation and actual power-loss durability remain open verification requirements.
 - Next: run the focused profile registry snapshot installation and registry recovery manager suites on pinned Flutter 3.38.5; then add and execute concurrent-installer/process-restart fault injection. Keep PR #1 open, draft and unmerged. Do not start M211.
+
+## 6BE. BUG-042 restore installer serialization follow-up (2026-12-11)
+
+- Added a retained sidecar lock file and exclusive OS advisory file lock around the complete new-device verify/resume/install operation. The lock is acquired before inspecting partial key/envelope/snapshot state and released after final registry verification; process exit releases the OS lock.
+- Added a concurrent two-installer regression using separate installer, recovery-manager and registry-store instances targeting one destination directory.
+- Source commits: bc03c8431bbcf19aef3fe301aab121409c958789, 580eb7a18ed7ee9574a3953310cddf772c3f8675, f2e6bbd6f5f269d13b3cc588e82b47961d75d8e4.
+- Verification boundary: not executed. Same-process test coverage is not proof of cross-process OS locking, Android/iOS plugin/filesystem behavior, or power-loss durability. Other registry writers are not yet coordinated through this restore lock.
+- Next: execute the focused restore suite and recovery-manager suite on pinned Flutter 3.38.5; add subprocess contention and termination coverage where supported; run the single combined Android+iOS Codemagic workflow. Keep PR #1 open, draft and unmerged. Do not start M211.
