@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -23,9 +24,12 @@ class BackupRestoreInstallFailureRecoveryTests(unittest.TestCase):
 
     def test_old_receipts_are_asserted_restored_after_failed_install(self):
         source = DART_TEST.read_text(encoding="utf-8")
-        test_body = source.split(
-            "test('database installation failure restores old receipts", 1
-        )[1]
+        match = re.search(
+            r"test\(\s*'database installation failure restores old receipts'",
+            source,
+        )
+        self.assertIsNotNone(match)
+        test_body = source[match.end():]
         self.assertIn("old.enc').exists()", test_body)
         self.assertIn("receipt.enc').exists()", test_body)
 
