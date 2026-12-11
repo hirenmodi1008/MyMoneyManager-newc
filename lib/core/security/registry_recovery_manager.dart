@@ -225,7 +225,7 @@ class RegistryRecoveryManager {
     );
     try {
       if (await _keyStore.hasStoredKey()) {
-        final stored = await _keyStore.getOrCreateKey();
+        final stored = List<int>.from(await _keyStore.getOrCreateKey());
         try {
           if (!_sameBytes(stored, recovered)) {
             throw StateError(
@@ -279,7 +279,7 @@ class RegistryRecoveryManager {
         await _keyStore.storeKey(recovered);
       }
 
-      final persisted = await _keyStore.getOrCreateKey();
+      final persisted = List<int>.from(await _keyStore.getOrCreateKey());
       try {
         if (!_sameBytes(persisted, recovered)) {
           throw StateError(
