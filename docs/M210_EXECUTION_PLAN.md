@@ -917,3 +917,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commits: workflow `139672544f6405af572567fba8adbb73e5c3de11`; test `1aad9fe5ed92d46c054631c21780e8acd7402433`.
 - **Verification boundary:** files re-fetched from GitHub and source text confirmed to contain three version-file pins and a matching count assertion. No Python test was executed; no Flutter SDK, Dart format/analyzer/test, native host test, Android APK or iOS build was run. GitHub Actions remain prohibited by the permanent CI restriction. No Codemagic run has been started or verified for this HEAD.
 - **Next exact task:** obtain the Codemagic build result/logs for exact HEAD `1aad9fe5ed92d46c054631c21780e8acd7402433`; run the source/tooling gates before Android packaging, then fix each confirmed failure at its root cause. Do not call this correction a build fix or claim APK success.
+
+
+## 6AR. Dedicated Android-only Codemagic APK workflow (2026-12-11)
+
+- Added `my-money-manager-android-apk` to `codemagic.yaml` so the requested Android debug APK can be verified independently of the iOS Simulator job.
+- The workflow uses the pinned Flutter 3.38.5 environment, validates Android SDK and Java availability, writes Android `local.properties`, then runs the complete existing `scripts/verify_flutter.sh --android` gate before publishing `build/app/outputs/flutter-apk/app-debug.apk`.
+- This does not skip Python/native/Dart checks. It isolates the Android build target so an iOS-only failure cannot be mistaken for an Android APK failure.
+- Commit: `cba4f58d4b82c42fab8374b2500a4449b20a9c99`.
+- **Verification boundary:** Codemagic YAML was re-fetched and the new workflow block inspected. No Codemagic build was started; no shell script, test, Gradle task or APK build was executed. GitHub Actions remain prohibited. Current branch HEAD after this workflow commit: `cba4f58d4b82c42fab8374b2500a4449b20a9c99`.
+- **Next exact task:** in Codemagic, select workflow `my-money-manager-android-apk` for branch `m210-native-fault-injection-foundation`; capture the build ID and full logs. Fix each failing gate on the same branch, then rerun this Android-only workflow until the APK artifact is produced and verified. Do not start M211.
