@@ -778,3 +778,12 @@ The user rejected Android-only verification and explicitly requires Android and 
 - Updated the four source-contract tests to verify this actual production composition and its ordering rather than requiring deleted inline helper names.
 - Commit: `ce6efe29ea12d8e0b94603523816135f7ce11bd8`.
 - Verification boundary: test-source correction only. No Python rerun, native compilation, iOS host test rerun, Flutter test or Android/iOS build is claimed. Other Build #31 failures/errors remain unresolved and must be classified against current source.
+
+
+### Build #31 Python source-contract follow-up (2026-12-11)
+
+- Current branch head after the latest test-contract alignment: `71d10ef154bd9f0fe047669bf01f608c44cf5866`.
+- The 16 Python `ERROR` entries in Build #31 have now been traced. Four native journal errors were addressed in `ce6efe29`; the cross-device resumable installer contract was addressed in `57c26726`; eleven additional source-contract corrections were committed in `71d10ef`.
+- The eleven corrections do not change finance, profile, backup or restore production behavior. They update tests to match the current multiline transaction update, current profile session replacement API, current factory `createEmpty` API, current restore coordinator catch, multiline Dart test declarations, multiline preservation executor call and multiline evidence field-count expression.
+- Verification remains pending. The Build #31 Python result (1,086 tests, 68 failures, 16 errors) remains the last measured result until the suite is rerun. No Android APK or iOS Simulator build was produced by Build #31.
+- Priority: P0 verification blocker. Rerun Python suite on exact HEAD; then triage all remaining failures and the formatter/analyzer/Flutter failures before another full combined platform build. Keep PR #1 draft and unmerged; do not start M211.

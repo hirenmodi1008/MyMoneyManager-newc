@@ -1098,3 +1098,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Updated four contract tests to check the real coordinator-to-adapter wiring and write/sync ordering.
 - Commit: `ce6efe29ea12d8e0b94603523816135f7ce11bd8`.
 - Verification boundary: source inspection and test-file update only. No tests or platform builds were executed. The correction must be confirmed by the next Codemagic combined Android+iOS run.
+
+
+## 6BJ. Build #31 Python source-contract follow-up (2026-12-11)
+
+- Re-read the actual 2.1 MB Codemagic Build #31 log and traced all 16 Python `ERROR` entries to their corresponding current test and production source.
+- Confirmed the cross-device preflight error was already corrected to the current resumable `installOrResumeOnNewDevice` path in commit `57c26726ea3b065c096bc98ddf922266a4f1b9fe`.
+- Confirmed four native durable-journal errors were updated for the Android `DurableJournalWriteCoordinator` and iOS `RestoreDurableJournalWriteCoordinator` adapters in commit `ce6efe29ea12d8e0b94603523816135f7ce11bd8`.
+- Updated eleven further Python source-contract errors in commit `71d10ef154bd9f0fe047669bf01f608c44cf5866`, across backup restore failure matching, ledger settlement ordering, profile database lifecycle, restore finalization, fresh journal authorization, preservation UI wiring and selected-generation evidence field-count matching.
+- Source inspection confirms the ledger edit guards remain before the linked finance transaction update inside a database transaction. Profile creation verifies the master password before registry mutation, provisions the new database, and switches through `replaceActiveWithCreatedHandle`; the database factory retains a handle until native close succeeds.
+- These are test-contract corrections, not production runtime changes. No Python tests have been rerun, so the Build #31 count of 16 errors is still the last measured result and no reduction is claimed.
+- Next verification: rerun the complete Python tooling suite on this exact HEAD. Then classify every remaining assertion failure against current source, fix formatter/analyzer and Flutter test issues, and only after all pre-build gates pass run the combined Android + iOS Codemagic build. Do not start M211. Keep PR #1 open, draft and unmerged.
