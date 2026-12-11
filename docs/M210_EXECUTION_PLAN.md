@@ -968,3 +968,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Fix commit: `526640ca6f9568a2b9bb3ccc186e21e612828df6`; defect recorded as BUG-037 in the permanent bug register.
 - **Verification boundary:** this was a GitHub source audit and source correction only. Existing first-launch widget tests were inspected but not executed. No profile lifecycle widget/integration test, Dart analyzer, Flutter test, Android build, iOS build or physical-device test was run. Do not mark onboarding/profile P0 issues closed based on this source review.
 - **Next exact task:** add/execute focused navigation coverage for the three security shortcuts and continue P0 lifecycle audit across profile creation failure/retry, profile switching, app relaunch, wrong-password rejection and profile data isolation. Then run the shared native/Python/Dart gates and the single combined Android+iOS Codemagic build on the exact resulting M210 HEAD. Keep PR #1 open, draft and unmerged.
+
+
+## 6AW. P0 profile provisioning rollback handle-ownership audit (2026-12-11)
+
+- Audited `MasterPasswordProfileDatabaseProvisioner.create()` and its failure compensation path.
+- Found that if the database factory returned an opened handle tagged to a different profile, the ownership assertion threw but rollback attempted to delete the database before closing that already-open handle.
+- Corrected the sequence: keep the returned handle pending until ownership validation succeeds; on validation failure close it before deleting database material. If close fails, abort destructive compensation and preserve the database plus wrapped key for recovery. The transient database-key buffer is still cleared by the outer finally block.
+- Added two deterministic regression cases: (1) wrong-owner handle closes before database/envelope cleanup; (2) injected handle-close failure preserves database and wrapped key while clearing the transient key buffer.
+- Commits: production fix `5c5619eeca42c4046d67027ef2ec381784ec6083`; tests `9d88d4b18b3ae29b7713e6dcc60ec281ec4e56c9` and `40f7dabc3f4dbb8f62e5b18a2130d40fac7d0370`; BUG-038 `f7cd08de4026c1a2d311bc7b55c7f81f9ea0e724`.
+- **Verification boundary:** GitHub source re-read only. The two new tests and existing provisioner test file have not been executed. No Dart analyzer, Android build, iOS build or device test is claimed.
+- **Next exact task:** run the provisioner and profile session tests in a real Flutter environment, then continue auditing first-profile creation/retry and cross-profile isolation. Run Android and iOS together in the canonical Codemagic full build. Keep PR #1 open, draft and unmerged; do not start M211.
