@@ -1006,5 +1006,6 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Extended the BUG-039 controller regression coverage to include the normal successful replacement path, not only the injected close-failure path.
 - The success test opens an existing profile, replaces it with a newly provisioned handle, and asserts that the previous handle is closed, the new handle is active and remains open, only the new profile is registered as open, and a subsequent closeAll() completes.
 - Test commit: `4982383b18dd7e096ef67ad3bbd458e7a596ea7c`; BUG-039 register update: `920456bbe99fd92acac25173907d9fa26bb23d54`.
+- Follow-up source formatting adjustment to keep the multi-profile ID expectation readable: `f8729657f714c7ff7ab953c9444259495955569f`. Flutter formatter is still not available in this environment, so this is a manual layout adjustment, not formatter verification.
 - **Verification boundary:** test source only; it has not been executed. No Dart formatting/analyzer, Flutter test, Android build, iOS build or device verification is claimed.
 - **Next exact task:** run the complete `profile_database_session_controller_test.dart` and provisioner test suite in the pinned Flutter 3.38.5 environment; then continue the full P0 lifecycle matrix and combined Android+iOS build gate. Keep PR #1 open, draft and unmerged. Do not start M211.
