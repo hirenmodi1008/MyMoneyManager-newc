@@ -40,6 +40,7 @@ class MasterPasswordProfileDatabaseProvisioner {
     final databaseKey =
         List<int>.generate(32, (_) => _random.nextInt(256), growable: false);
     var envelopeCreated = false;
+    var databaseCreationStarted = false;
     ProfileDatabaseHandle? openedHandle;
     try {
       await _envelopes.wrapDatabaseKey(
@@ -48,6 +49,10 @@ class MasterPasswordProfileDatabaseProvisioner {
         verifiedMasterPassword: verifiedMasterPassword,
       );
       envelopeCreated = true;
+      // Set before the call because createEmpty may partially create storage
+      // and then throw. Earlier envelope/KDF failures must never delete a
+      // database that this provisioning attempt did not create.
+      databaseCreationStarted = true;
       await _databaseFactory.createEmpty(profileId, databaseKey);
       openedHandle = await _databaseFactory.open(profileId, databaseKey);
       assertProfileOwnership(requested: profileId, handle: openedHandle);
@@ -63,12 +68,14 @@ class MasterPasswordProfileDatabaseProvisioner {
         await invalidHandle.close();
         openedHandle = null;
       }
-      try {
-        await _databaseFactory.delete(profileId);
-      } catch (_) {
-        // Keep the envelope if database deletion failed: retaining the key
-        // gives recovery a chance if a partial database file remains.
-        rethrow;
+      if (databaseCreationStarted) {
+        try {
+          await _databaseFactory.delete(profileId);
+        } catch (_) {
+          // Keep the envelope if database deletion failed: retaining the key
+          // gives recovery a chance if a partial database file remains.
+          rethrow;
+        }
       }
       if (envelopeCreated) await _envelopes.delete(profileId);
       rethrow;
