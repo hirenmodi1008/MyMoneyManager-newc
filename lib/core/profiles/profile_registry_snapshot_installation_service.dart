@@ -1,12 +1,9 @@
 import '../security/registry_recovery_manager.dart';
 import 'encrypted_file_profile_registry_store.dart';
 
-/// Coordinates first-time installation of a profile-scoped encrypted registry
-/// snapshot on a clean device.
-///
-/// The recovery envelope authenticates and installs the registry key first.
-/// The encrypted profile snapshot is then authenticated and installed using
-/// that recovered key. Existing local registry state is never overwritten.
+/// Coordinates crash-resumable installation of a profile-scoped encrypted
+/// registry snapshot on a new device. Partial key/envelope installation is
+/// accepted only when it matches the authenticated incoming backup exactly.
 class ProfileRegistrySnapshotInstallationService {
   ProfileRegistrySnapshotInstallationService({
     required RegistryRecoveryManager recoveryManager,
@@ -17,8 +14,9 @@ class ProfileRegistrySnapshotInstallationService {
   final RegistryRecoveryManager _recoveryManager;
   final EncryptedFileProfileRegistryStore _registryStore;
 
-  /// Performs read-only authentication of the recovery envelope and registry
-  /// snapshot. No key or registry file is persisted by this method.
+  /// Authenticates the recovery material and snapshot without persisting keys
+  /// or files. Matching partial installation state is allowed for safe retry;
+  /// unrelated existing state is never overwritten.
   Future<void> verifyOnNewDevice({
     required List<int> recoveryEnvelopeBytes,
     required String recoveryKey,
@@ -36,14 +34,13 @@ class ProfileRegistrySnapshotInstallationService {
       throw ArgumentError('Encrypted profile snapshot is required.');
     }
 
-    await _recoveryManager.assertNewDeviceInstallTargetIsEmpty();
-    if (await _registryStore.hasEncryptedSnapshot()) {
-      throw StateError(
-        'A profile registry already exists. Refusing cross-device snapshot installation.',
-      );
-    }
+    await _recoveryManager.verifyInstallOrResumeOnNewDevice(
+      envelopeBytes: recoveryEnvelopeBytes,
+      recoveryKey: recoveryKey,
+    );
 
-    final recoveredRegistryKey = await _recoveryManager.decryptRecoveryEnvelope(
+    final recoveredRegistryKey =
+        await _recoveryManager.decryptRecoveryEnvelope(
       envelopeBytes: recoveryEnvelopeBytes,
       recoveryKey: recoveryKey,
     );
@@ -56,16 +53,31 @@ class ProfileRegistrySnapshotInstallationService {
     } finally {
       recoveredRegistryKey.fillRange(0, recoveredRegistryKey.length, 0);
     }
+
+    if (await _registryStore.hasEncryptedSnapshot()) {
+      if (!await _registryStore
+          .isEncryptedSnapshotIdentical(encryptedProfileSnapshot)) {
+        throw StateError(
+          'A different profile registry already exists. Refusing snapshot overwrite.',
+        );
+      }
+      final installed = await _registryStore.readAll();
+      if (installed.length != 1 || installed.single.id != expectedProfileId) {
+        throw StateError(
+          'Existing registry does not match the requested profile.',
+        );
+      }
+    }
   }
 
+  /// Completes a first install or resumes one interrupted after recovery
+  /// envelope persistence, secure-key persistence, or registry-file promotion.
   Future<void> installOnNewDevice({
     required List<int> recoveryEnvelopeBytes,
     required String recoveryKey,
     required List<int> encryptedProfileSnapshot,
     required String expectedProfileId,
   }) async {
-    // Keep the read-only verification as the first step so invalid recovery
-    // material cannot leave newly persisted destination key material behind.
     await verifyOnNewDevice(
       recoveryEnvelopeBytes: recoveryEnvelopeBytes,
       recoveryKey: recoveryKey,
@@ -73,11 +85,27 @@ class ProfileRegistrySnapshotInstallationService {
       expectedProfileId: expectedProfileId,
     );
 
-    await _recoveryManager.installAndRecoverOnNewDevice(
+    if (await _registryStore.hasEncryptedSnapshot()) {
+      // verifyOnNewDevice has already proved this is the exact requested
+      // snapshot and that it decrypts to the expected single profile.
+      return;
+    }
+
+    await _recoveryManager.installOrResumeOnNewDevice(
       envelopeBytes: recoveryEnvelopeBytes,
       recoveryKey: recoveryKey,
     );
-    await _registryStore.importEncryptedSnapshot(encryptedProfileSnapshot);
+
+    try {
+      await _registryStore.importEncryptedSnapshot(encryptedProfileSnapshot);
+    } catch (_) {
+      // Another concurrent installer may have promoted the same snapshot.
+      // Accept only an exact byte match; never hide a real write failure.
+      if (!await _registryStore
+          .isEncryptedSnapshotIdentical(encryptedProfileSnapshot)) {
+        rethrow;
+      }
+    }
 
     final installed = await _registryStore.readAll();
     if (installed.length != 1 || installed.single.id != expectedProfileId) {
