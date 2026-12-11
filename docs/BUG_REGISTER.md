@@ -705,3 +705,15 @@ The user rejected Android-only verification and explicitly requires Android and 
 - **Commits:** controller fix `2223f6c124af11ee36dcf56a9ead33586e8c8ef4`; regression test `bea676a99c2ecbda9d3686e9c61648d62d68e23a`.
 - **Verification boundary:** GitHub source updates only. The new race test and complete profile session-controller test file have not been executed; Dart formatting/analyzer, Flutter tests, Android build, iOS build and physical-device verification are not claimed.
 - **Closure:** Run the focused race regression and complete session-controller suite on pinned Flutter 3.38.5, then continue the first-profile/create/retry/reopen lifecycle matrix and combined Android+iOS verification.
+
+
+## BUG-041. Concurrent profile registry mutations could lose profile records
+
+- **Priority:** P0 Critical (profile metadata integrity).
+- **Status:** FIX IMPLEMENTED; deterministic regression added; execution not yet verified.
+- **Finding:** `ProfileRegistry.create()` performed an uncoordinated read-modify-write. Two concurrent create requests could both read the same old profile list, then each write a different expanded snapshot. The last write would silently discard the other newly created profile. The same lost-update window applied to rename, archive and failed-provisioning compensation because they also read and replace the complete registry snapshot. The encrypted file store serialized physical writes, but that did not serialize the preceding reads and therefore did not prevent stale-snapshot overwrites.
+- **Fix:** Added a registry-level mutation queue. Create, select, rename, archive and failed-provisioning compensation now execute sequentially; listProfiles waits for queued mutations before reading. This preserves the complete read-modify-write transaction, not merely the final encrypted file write.
+- **Regression coverage:** Added a deterministic test store that pauses the first registry read, starts a second profile creation concurrently, then releases the first. The test asserts both profiles remain present after both futures complete. This test would expose the stale-read/last-write-wins defect without the mutation queue.
+- **Commits:** registry fix `6676799debcca34cc8d02bfc5c2e0d23d92506d8`; regression `c6c45036a2fd7b76e3cfd3410ec29090bf79965e`; formatting follow-up `7fb2306c7215f86d4f339f7c9b1a000498ac8464`.
+- **Verification boundary:** source re-read only. The new concurrency test and complete registry tests have not been executed. Dart format/analyzer, Flutter tests and Android/iOS builds are not claimed.
+- **Closure:** Run the new concurrent-create regression and full registry/encrypted-store tests on pinned Flutter 3.38.5. Continue the M210 P0 lifecycle and restore-durability gates; do not start M211.
