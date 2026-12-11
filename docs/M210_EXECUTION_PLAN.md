@@ -1019,3 +1019,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commits: controller fix `2223f6c124af11ee36dcf56a9ead33586e8c8ef4`; regression test `bea676a99c2ecbda9d3686e9c61648d62d68e23a`.
 - **Verification boundary:** source committed only. The new test and full controller test file remain unexecuted. No Dart format/analyzer, Flutter test, Android build or iOS build is claimed. GitHub Actions remain prohibited; only the combined Android+iOS Codemagic workflow is permitted for hosted full verification.
 - **Next exact task:** run the focused race regression and complete profile session-controller tests on pinned Flutter 3.38.5, then continue first-profile create/retry/reopen and profile data-isolation audit. Keep PR #1 open, draft and unmerged; do not start M211.
+
+
+## 6BB. P0 profile registry concurrent mutation integrity (2026-12-11)
+
+- Audited first-profile creation and registry mutation paths. Found a stale-snapshot race: concurrent create operations could both read the same registry list and write independent snapshots, with the last write silently dropping the other profile. Rename, archive and provisioning compensation shared the same read-modify-write exposure. The encrypted file store's write queue alone did not protect the earlier reads.
+- Added a registry-level serialized mutation queue covering create, select, rename, archive and failed-provisioning compensation. `listProfiles()` waits for pending mutations before reading.
+- Added a deterministic concurrency regression with a store that blocks the first read while a second create is requested, then verifies both profile records survive.
+- Commits: registry fix `6676799debcca34cc8d02bfc5c2e0d23d92506d8`; regression `c6c45036a2fd7b76e3cfd3410ec29090bf79965e`; formatting follow-up `7fb2306c7215f86d4f339f7c9b1a000498ac8464`.
+- **Verification boundary:** source only. The new regression and complete registry/encrypted-store tests remain unexecuted. No Dart formatter/analyzer, Flutter test or Android/iOS build is claimed. GitHub Actions remain prohibited; hosted full verification must use the combined Android+iOS Codemagic workflow.
+- **Next exact task:** execute concurrent registry test plus full profile registry and encrypted registry-store suites on Flutter 3.38.5; then continue P0 first-profile retry/reopen and M210 restore durability gates. Keep PR #1 open, draft and unmerged; do not start M211.
