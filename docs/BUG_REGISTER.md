@@ -787,3 +787,11 @@ The user rejected Android-only verification and explicitly requires Android and 
 - The eleven corrections do not change finance, profile, backup or restore production behavior. They update tests to match the current multiline transaction update, current profile session replacement API, current factory `createEmpty` API, current restore coordinator catch, multiline Dart test declarations, multiline preservation executor call and multiline evidence field-count expression.
 - Verification remains pending. The Build #31 Python result (1,086 tests, 68 failures, 16 errors) remains the last measured result until the suite is rerun. No Android APK or iOS Simulator build was produced by Build #31.
 - Priority: P0 verification blocker. Rerun Python suite on exact HEAD; then triage all remaining failures and the formatter/analyzer/Flutter failures before another full combined platform build. Keep PR #1 draft and unmerged; do not start M211.
+
+
+### Pre-build diagnostic workflow (2026-12-11)
+
+- Added Codemagic workflow `my-money-manager-prebuild-gates` to run all independent pre-build checks without building APK/iOS artifacts and to retain the full log plus exit code.
+- This avoids spending a full Android+iOS build on a known pre-build failure. It does not replace the combined build and does not produce app artifacts.
+- Next action: run this diagnostic workflow on the latest branch HEAD. Fix each remaining failure from its artifact log. Only after it passes should `my-money-manager-cloud-build` be run for both Android and iOS.
+- Status: P0 verification blocker remains open until the diagnostic passes and the subsequent combined platform build succeeds.

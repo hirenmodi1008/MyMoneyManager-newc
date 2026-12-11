@@ -1109,3 +1109,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Source inspection confirms the ledger edit guards remain before the linked finance transaction update inside a database transaction. Profile creation verifies the master password before registry mutation, provisions the new database, and switches through `replaceActiveWithCreatedHandle`; the database factory retains a handle until native close succeeds.
 - These are test-contract corrections, not production runtime changes. No Python tests have been rerun, so the Build #31 count of 16 errors is still the last measured result and no reduction is claimed.
 - Next verification: rerun the complete Python tooling suite on this exact HEAD. Then classify every remaining assertion failure against current source, fix formatter/analyzer and Flutter test issues, and only after all pre-build gates pass run the combined Android + iOS Codemagic build. Do not start M211. Keep PR #1 open, draft and unmerged.
+
+
+## 6BK. Codemagic pre-build diagnostic workflow (2026-12-11)
+
+- Added `my-money-manager-prebuild-gates` to `codemagic.yaml`. It runs the complete `scripts/verify_flutter.sh --checks` gate on the pinned Flutter 3.38.5 / Xcode 26.6 macOS runner without starting Android APK or iOS Simulator builds.
+- The workflow retains the complete console output and exit code as downloadable artifacts, including the independent C++ host, Python tooling, Swift host, Dart formatter, Flutter analyzer and Flutter test results.
+- Purpose: diagnose and fix every pre-build blocker without repeatedly spending time on platform builds that the fail-closed script would stop before reaching.
+- This workflow is a diagnostic gate, not a successful application build. It does not produce an APK or iOS app. Once it passes, run `my-money-manager-cloud-build`, which repeats all pre-build checks, runs the Android Gradle unit tests, builds the Android debug APK, and builds the iOS Simulator app.
+- Verification boundary: workflow definition committed only. Codemagic has not run this workflow. No test or build pass is claimed. Do not use GitHub Actions. Keep PR #1 draft and unmerged; do not start M211.
