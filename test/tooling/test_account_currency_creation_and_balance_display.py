@@ -1,4 +1,5 @@
 import pathlib
+import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -31,8 +32,9 @@ class AccountCurrencyCreationAndBalanceDisplayTests(unittest.TestCase):
 
     def test_account_cards_and_history_use_their_own_currency(self):
         screen = (ROOT / "lib/features/finance/presentation/accounts_screen.dart").read_text()
-        self.assertIn("_money(balance?.openingBalanceMinor ?? 0, a['currency_code'] as String? ?? 'INR')", screen)
-        self.assertIn("_money(balance?.currentBalanceMinor ?? 0, a['currency_code'] as String? ?? 'INR')", screen)
+        normalized = re.sub(r"\s+", " ", screen)
+        self.assertIn("_money(balance?.openingBalanceMinor ?? 0, a['currency_code'] as String? ?? 'INR')", normalized)
+        self.assertIn("_money(balance?.currentBalanceMinor ?? 0, a['currency_code'] as String? ?? 'INR')", normalized)
         self.assertIn("r['currency_code'] as String? ?? 'INR'", screen)
         self.assertNotIn("String _money(int minor) => '₹", screen)
 
