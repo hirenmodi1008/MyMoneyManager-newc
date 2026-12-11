@@ -349,6 +349,40 @@ void main() {
     expect(controller.openProfileIds, isEmpty);
   });
 
+  test('session lock during replacement never reactivates a closed handle',
+      () async {
+    final credentials = _FakeCredentials(() async => true);
+    final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 6));
+    final factory = _SequentialDatabaseFactory();
+    final controller = ProfileDatabaseSessionController(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: factory,
+    );
+    final previous = _BlockingCloseHandle(
+      ProfileId('profile-replacement-lock-old'),
+    );
+    controller.adoptCreatedHandle(previous);
+    final created = _FakeHandle(
+      ProfileId('profile-replacement-lock-new'),
+    );
+
+    final replacing = controller.replaceActiveWithCreatedHandle(created);
+    await previous.closeStarted.future;
+
+    final locking = controller.closeAll();
+    previous.allowClose.complete();
+
+    await locking;
+    await expectLater(replacing, throwsA(isA<StateError>()));
+
+    expect(previous.closed, isTrue);
+    expect(created.closed, isTrue);
+    expect(controller.activeProfileId, isNull);
+    expect(controller.activeDatabaseHandle, isNull);
+    expect(controller.openProfileIds, isEmpty);
+  });
+
   test('replacement closes old profile and activates the created handle',
       () async {
     final credentials = _FakeCredentials(() async => true);
@@ -776,6 +810,26 @@ class _DelayedDatabaseFactory extends SqlCipherProfileDatabaseFactory {
 
   @override
   Future<void> closeAll() async {}
+}
+
+class _BlockingCloseHandle implements ProfileDatabaseHandle {
+  _BlockingCloseHandle(this.ownerProfileId);
+
+  @override
+  final ProfileId ownerProfileId;
+  final Completer<void> closeStarted = Completer<void>();
+  final Completer<void> allowClose = Completer<void>();
+  bool closed = false;
+
+  @override
+  Future<void> close() async {
+    if (!closeStarted.isCompleted) closeStarted.complete();
+    await allowClose.future;
+    closed = true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeHandle implements ProfileDatabaseHandle {
