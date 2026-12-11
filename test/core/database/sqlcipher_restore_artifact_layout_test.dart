@@ -156,11 +156,11 @@ void main() {
     });
 
     test('a file cannot be used as the database directory', () async {
-      final file = File('${root.path}/not-a-directory');
-      await file.writeAsString('not a directory');
+      final directory = Directory('${root.path}/not-a-directory');
+      await File(directory.path).writeAsString('not a directory');
       await expectLater(
         SqlCipherProfileDatabaseFactory.inspectSqlCipherRestoreLayoutInDirectory(
-          file,
+          directory,
           const ProfileId('layout-test'),
         ),
         throwsA(isA<FileSystemException>()),
