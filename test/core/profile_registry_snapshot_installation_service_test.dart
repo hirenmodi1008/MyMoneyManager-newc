@@ -162,8 +162,11 @@ void main() {
     await expectLater(installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable'), throwsStateError);
     expect(await destinationKeys.hasStoredKey(), isTrue);
     expect(await registry.hasEncryptedSnapshot(), isFalse);
-    await installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
-    expect((await registry.readAll()).single.id, 'profile-portable');
+    final restartedRecovery = RegistryRecoveryManager(keyStore: destinationKeys, directory: destinationDirectory, pendingKeyStore: _MemoryPendingKeyStore());
+    final restartedRegistry = EncryptedFileProfileRegistryStore(keyProvider: destinationKeys, directory: destinationDirectory);
+    final restartedInstaller = ProfileRegistrySnapshotInstallationService(recoveryManager: restartedRecovery, registryStore: restartedRegistry);
+    await restartedInstaller.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
+    expect((await restartedRegistry.readAll()).single.id, 'profile-portable');
   });
 
   test('resumes after key install when registry snapshot promotion fails', () async {
@@ -177,8 +180,11 @@ void main() {
     await expectLater(installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable'), throwsStateError);
     expect(await destinationKeys.hasStoredKey(), isTrue);
     expect(await registry.hasEncryptedSnapshot(), isFalse);
-    await installer.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
-    expect((await registry.readAll()).single.id, 'profile-portable');
+    final restartedRecovery = RegistryRecoveryManager(keyStore: destinationKeys, directory: destinationDirectory, pendingKeyStore: _MemoryPendingKeyStore());
+    final restartedRegistry = EncryptedFileProfileRegistryStore(keyProvider: destinationKeys, directory: destinationDirectory);
+    final restartedInstaller = ProfileRegistrySnapshotInstallationService(recoveryManager: restartedRecovery, registryStore: restartedRegistry);
+    await restartedInstaller.installOnNewDevice(recoveryEnvelopeBytes: envelope, recoveryKey: recoveryKey, encryptedProfileSnapshot: snapshot, expectedProfileId: 'profile-portable');
+    expect((await restartedRegistry.readAll()).single.id, 'profile-portable');
   });
 
   test('repeated install is idempotent only for the exact installed snapshot', () async {
