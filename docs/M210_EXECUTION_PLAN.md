@@ -947,3 +947,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **Version/documentation discrepancy:** Codemagic pins Xcode 26.6, while a comment in the iOS scaffold path refers to Xcode 27.2. This is a stale comment, not evidence of a build failure. It should be aligned with the tested/pinned Xcode version when the build path is next edited.
 - **Verification boundary:** no tests, C++ compilation, Dart checks, Gradle/JUnit, Xcode build, Codemagic run or artifacts were executed/produced in this audit. The current source tree and PR metadata were read from GitHub only.
 - **Next exact task:** execute the single canonical Codemagic `my-money-manager-cloud-build` for this exact branch/HEAD when the user can provide the Codemagic run/log access. Inspect scaffold generation first, then all shared checks, Android tests/APK, iOS build/Runner.app. Fix confirmed failures on the same M210 branch. Do not run Android-only or GitHub Actions; do not start M211.
+
+
+## 6AU. Native host-suite diagnostic aggregation (2026-12-11)
+
+- Source audit confirmed the native host runner used fail-fast shell execution. A failure in an early C++ compile/test could prevent later independent native binaries from running, hiding additional failures in the same verification attempt.
+- Updated `tools/native_inspector_host_tests/run_host_tests.sh` to compile and run each of the six native host suites independently, continue after individual compile/runtime failures, clean all temporary binaries on exit, and return nonzero after reporting all outcomes if any suite failed.
+- Added deterministic regression harness `tools/ci_tests/test_native_host_runner_aggregates_failures.sh`. It injects one compile failure and one runtime failure and asserts all six compile attempts, five eligible test executions, both failure reports and a nonzero overall exit.
+- Integrated the regression harness into `scripts/verify_flutter.sh` pre-build checks and shell syntax validation. Recorded BUG-036 in the permanent bug register.
+- **Commits:** `60d9c89b789d70289201460073ed14adb6b88fce`, `01c4edf3a9abc46d19dfd38ef2552ffe2cd97666`, `c53a8b7926109548ff6b782beb076c560332ed57`, bug register `67b2e12342eaeead18f2abd5ecb3b29bc9c8aae2`.
+- **Verification boundary:** changes are source committed only. The deterministic regression, C++ compilation and native suite execution have not been run. No Flutter, Android or iOS build is claimed. GitHub Actions remain unused; combined Android+iOS Codemagic remains required.
+- **Next exact task:** run the deterministic regression harness and full native runner on an approved non-Actions environment. Then continue M210 P0/P1 app workflow verification and execute the single combined Android+iOS build on the exact resulting HEAD.
