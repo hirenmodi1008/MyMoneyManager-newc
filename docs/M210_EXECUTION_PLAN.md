@@ -979,3 +979,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commits: production fix `5c5619eeca42c4046d67027ef2ec381784ec6083`; tests `9d88d4b18b3ae29b7713e6dcc60ec281ec4e56c9` and `40f7dabc3f4dbb8f62e5b18a2130d40fac7d0370`; BUG-038 `f7cd08de4026c1a2d311bc7b55c7f81f9ea0e724`.
 - **Verification boundary:** GitHub source re-read only. The two new tests and existing provisioner test file have not been executed. No Dart analyzer, Android build, iOS build or device test is claimed.
 - **Next exact task:** run the provisioner and profile session tests in a real Flutter environment, then continue auditing first-profile creation/retry and cross-profile isolation. Run Android and iOS together in the canonical Codemagic full build. Keep PR #1 open, draft and unmerged; do not start M211.
+
+
+## 6AX. P0 profile provisioning rollback pre-creation deletion guard (2026-12-11)
+
+- Extended the provisioning rollback audit after identifying that the catch block could call `databaseFactory.delete(profileId)` even when key-envelope creation failed before this attempt had called `createEmpty()`. A stale/orphaned database at that ID could be deleted by a provisioning attempt that had not created it.
+- Added `databaseCreationStarted`, set immediately before `createEmpty()`. This still compensates for partial database creation if `createEmpty()` throws, but it prevents database deletion for failures during credential verification, key derivation, encryption or envelope persistence.
+- Added regression coverage using a pre-existing database sentinel and injected envelope-store write failure. The test asserts that no database deletion is attempted and the sentinel remains unchanged. This complements BUG-038's wrong-owner-handle close-order and close-failure preservation tests.
+- Commits: production guard `4e6a83ee4e33eced1209274907e0b01bc7517b9f`; regression `214e9f10acf1ed2fcc5a55426171d20354addb7c`; assertion-scope correction `945e45fd6c62685f4b9bb4f4d2a7d2e8f6f4d3d`; bug-register update `6689f694098861cd6ab9c5ffe2a8b933a92adbea`.
+- **Verification boundary:** source committed and re-read. The provisioner test file, including all new rollback cases, has not been executed. No Dart/Flutter, Android or iOS result is claimed.
+- **Next exact task:** execute all provisioner/session lifecycle tests in a real Flutter environment, then perform the single combined Android+iOS Codemagic verification on the exact resulting M210 HEAD. Keep PR #1 open, draft and unmerged.
