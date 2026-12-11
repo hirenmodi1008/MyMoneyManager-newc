@@ -349,6 +349,45 @@ void main() {
     expect(controller.openProfileIds, isEmpty);
   });
 
+  test(
+      'replacement retains both handles when previous profile close fails',
+      () async {
+    final credentials = _FakeCredentials(() async => true);
+    final envelopes = _FakeEnvelopes(() async => List<int>.filled(32, 6));
+    final factory = _SequentialDatabaseFactory();
+    final controller = ProfileDatabaseSessionController(
+      credentials: credentials,
+      envelopes: envelopes,
+      databaseFactory: factory,
+    );
+    final previous = await controller.openProfile(
+      profileId: ProfileId('profile-replacement-old'),
+      masterPassword: 'test-password',
+    ) as _FakeHandle;
+    final created = _FakeHandle(ProfileId('profile-replacement-new'))
+      ..failCloseCount = 1;
+
+    await expectLater(
+      controller.replaceActiveWithCreatedHandle(created),
+      throwsA(isA<StateError>()),
+    );
+
+    expect(previous.closed, isFalse);
+    expect(created.closed, isFalse);
+    expect(controller.activeProfileId, ProfileId('profile-replacement-old'));
+    expect(
+      controller.openProfileIds,
+      [ProfileId('profile-replacement-old'), ProfileId('profile-replacement-new')],
+    );
+
+    await controller.closeAll();
+
+    expect(previous.closed, isTrue);
+    expect(created.closed, isTrue);
+    expect(controller.activeProfileId, isNull);
+    expect(controller.openProfileIds, isEmpty);
+  });
+
   test('failed closeAll retains active handle so lock can be retried',
       () async {
     final credentials = _FakeCredentials(() async => true);
