@@ -1009,3 +1009,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Follow-up source formatting adjustment to keep the multi-profile ID expectation readable: `f8729657f714c7ff7ab953c9444259495955569f`. Flutter formatter is still not available in this environment, so this is a manual layout adjustment, not formatter verification.
 - **Verification boundary:** test source only; it has not been executed. No Dart formatting/analyzer, Flutter test, Android build, iOS build or device verification is claimed.
 - **Next exact task:** run the complete `profile_database_session_controller_test.dart` and provisioner test suite in the pinned Flutter 3.38.5 environment; then continue the full P0 lifecycle matrix and combined Android+iOS build gate. Keep PR #1 open, draft and unmerged. Do not start M211.
+
+
+## 6BA. P0 profile replacement versus concurrent session lock (2026-12-11)
+
+- Continued the P0 profile lifecycle audit after BUG-039. Found a race in which `replaceActiveWithCreatedHandle()` could be suspended while closing the previous profile; a concurrent `closeAll()` could then close both registered handles, after which the stale replacement continuation could set the closed new handle as active.
+- Added a lifecycle-generation guard to reject the replacement after any lock/close transition that occurs during the await. The guard runs after the previous-handle close and before changing the active profile ID.
+- Added a deterministic blocking-close regression: pause the previous handle's close, begin `closeAll()`, release the close, and assert the replacement rejects and both handles are closed with no active/open profile remaining.
+- Commits: controller fix `2223f6c124af11ee36dcf56a9ead33586e8c8ef4`; regression test `bea676a99c2ecbda9d3686e9c61648d62d68e23a`.
+- **Verification boundary:** source committed only. The new test and full controller test file remain unexecuted. No Dart format/analyzer, Flutter test, Android build or iOS build is claimed. GitHub Actions remain prohibited; only the combined Android+iOS Codemagic workflow is permitted for hosted full verification.
+- **Next exact task:** run the focused race regression and complete profile session-controller tests on pinned Flutter 3.38.5, then continue first-profile create/retry/reopen and profile data-isolation audit. Keep PR #1 open, draft and unmerged; do not start M211.
