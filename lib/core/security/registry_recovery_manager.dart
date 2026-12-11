@@ -211,6 +211,102 @@ class RegistryRecoveryManager {
     }
   }
 
+  /// Verifies that an incoming recovery envelope is compatible with any
+  /// partial installation already present on this device. Existing key or
+  /// envelope material is accepted only when it matches the authenticated
+  /// incoming recovery material exactly.
+  Future<void> verifyInstallOrResumeOnNewDevice({
+    required List<int> envelopeBytes,
+    required String recoveryKey,
+  }) async {
+    final recovered = await decryptRecoveryEnvelope(
+      envelopeBytes: envelopeBytes,
+      recoveryKey: recoveryKey,
+    );
+    try {
+      if (await _keyStore.hasStoredKey()) {
+        final stored = await _keyStore.getOrCreateKey();
+        try {
+          if (!_sameBytes(stored, recovered)) {
+            throw StateError(
+              'A different registry encryption key is already installed. Refusing recovery.',
+            );
+          }
+        } finally {
+          stored.fillRange(0, stored.length, 0);
+        }
+      }
+
+      final directory = await _directory();
+      final envelopeFile = File(path.join(directory.path, _fileName));
+      if (await envelopeFile.exists()) {
+        final existing = await envelopeFile.readAsBytes();
+        if (!_sameBytes(existing, envelopeBytes)) {
+          throw StateError(
+            'A different recovery envelope is already installed. Refusing recovery.',
+          );
+        }
+      }
+    } finally {
+      recovered.fillRange(0, recovered.length, 0);
+    }
+  }
+
+  /// Idempotently completes a new-device recovery interrupted after either
+  /// the recovery envelope or secure registry key was persisted. It never
+  /// overwrites mismatching pre-existing material.
+  Future<void> installOrResumeOnNewDevice({
+    required List<int> envelopeBytes,
+    required String recoveryKey,
+  }) async {
+    await verifyInstallOrResumeOnNewDevice(
+      envelopeBytes: envelopeBytes,
+      recoveryKey: recoveryKey,
+    );
+    final recovered = await decryptRecoveryEnvelope(
+      envelopeBytes: envelopeBytes,
+      recoveryKey: recoveryKey,
+    );
+    try {
+      final directory = await _directory();
+      await directory.create(recursive: true);
+      final envelopeFile = File(path.join(directory.path, _fileName));
+      if (!await envelopeFile.exists()) {
+        await importRecoveryEnvelope(envelopeBytes);
+      }
+
+      if (!await _keyStore.hasStoredKey()) {
+        await _keyStore.storeKey(recovered);
+      }
+
+      final persisted = await _keyStore.getOrCreateKey();
+      try {
+        if (!_sameBytes(persisted, recovered)) {
+          throw StateError(
+            'Persisted registry key does not match the recovery envelope.',
+          );
+        }
+      } finally {
+        persisted.fillRange(0, persisted.length, 0);
+      }
+      if (!await envelopeFile.exists() ||
+          !_sameBytes(await envelopeFile.readAsBytes(), envelopeBytes)) {
+        throw StateError('Recovery envelope installation could not be verified.');
+      }
+    } finally {
+      recovered.fillRange(0, recovered.length, 0);
+    }
+  }
+
+  bool _sameBytes(List<int> left, List<int> right) {
+    if (left.length != right.length) return false;
+    var difference = 0;
+    for (var i = 0; i < left.length; i++) {
+      difference |= left[i] ^ right[i];
+    }
+    return difference == 0;
+  }
+
   /// Authenticates an encrypted recovery envelope without persisting the
   /// recovered registry key. The caller owns the returned mutable 32-byte
   /// buffer and must clear it after its read-only validation operation.
