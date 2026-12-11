@@ -608,3 +608,14 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 - **Other Build #30 evidence:** Python tooling suite reported 1,086 tests, 71 failures and 14 errors. The log also reported Dart format changed 27 files, Flutter analyzer reported 1,003 issues including fatal errors, and Flutter tests reported 29 failures. These are Build #30 results for commit `08afd31`, not results for the current branch head. No blanket test-fix or pass is claimed.
 - **Verification boundary:** All four follow-up commits are source-reviewed only. No C++ test, Python suite, Dart formatter/analyzer/widget test, Android Gradle/APK, iOS build or device test has been rerun on the current head. GitHub Actions were not used. No new Codemagic build has been started by this work.
 - **Next:** Re-run the focused recursive inspector host test and the full native host runner on the current head using an approved non-Actions environment. Then triage Python errors/failures by confirming each current source contract before changing tests or production code. Do not weaken assertions or treat source presence as verification.
+
+
+## BUG-034. Flutter CI release-gate version-pin contract mismatch
+
+- **Priority:** P0 verification blocker.
+- **Status:** FIX IMPLEMENTED; source re-read from GitHub; not executed.
+- **Finding:** `.flutter-version` was the declared project pin (3.38.5), but the three Flutter CI jobs hard-coded the same version. The Python release-gate test required `flutter-version-file: .flutter-version` while expecting only two jobs, although the workflow has three (format, Android, iOS). The test and workflow therefore disagreed and the source-contract suite would fail if executed on this head.
+- **Fix:** Changed all three jobs to `flutter-version-file: .flutter-version` and changed the regression assertion to require exactly three occurrences.
+- **Commits:** `139672544f6405af572567fba8adbb73e5c3de11` (workflow); `1aad9fe5ed92d46c054631c21780e8acd7402433` (test).
+- **Verification boundary:** GitHub source re-fetch confirms three pins and the matching assertion. No test execution, Codemagic result, APK or device verification is available for this commit.
+- **Next:** obtain and inspect the Codemagic log for this exact HEAD. Continue the existing P0/P1 release blockers; do not weaken the test or mark this defect TESTED until execution passes.
