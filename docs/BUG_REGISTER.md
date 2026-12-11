@@ -635,3 +635,15 @@ These are existing project audit items, not necessarily user-reproduced app bugs
 ### BUG-035 correction / superseding decision (2026-12-11)
 
 The user rejected Android-only verification and explicitly requires Android and iOS to be built and tested together. The temporary Android-only workflow added in commit `cba4f58d` has been removed in commit `f0767412f814c9d7ceb39983482042491e7ac37c`. Do not trigger or recommend it. Use the existing combined `my-money-manager-cloud-build` workflow, which runs `scripts/verify_flutter.sh --all` and publishes both the Android debug APK and iOS Simulator app. BUG-035 is superseded by this correction; it is not evidence of a successful build. Both platform artifacts and all checks remain unverified.
+
+
+## BUG-036. Native host runner stops after the first failing suite
+
+- **Priority:** P1 verification reliability.
+- **Status:** FIX IMPLEMENTED; deterministic regression harness added; not executed on the repository checkout or Codemagic.
+- **Finding:** `tools/native_inspector_host_tests/run_host_tests.sh` used `set -e` with sequential compile/run commands. A compile or runtime failure in an early native suite terminated the runner, preventing later independent suites from reporting their own results. This reduced diagnostic coverage and made a single failure hide other native defects.
+- **Fix:** Reworked the runner to attempt compile and execution for all six independent native binaries, record each compile/runtime result, clean temporary binaries on exit, and return failure after all eligible suites have been attempted if any failure occurred. A failed compile skips only that binary's execution, not the remaining suites.
+- **Regression coverage:** Added `tools/ci_tests/test_native_host_runner_aggregates_failures.sh`. It injects one compiler failure and one executable test failure, asserts all six compile attempts occur, all five successfully compiled binaries are attempted, both failures are reported, and the overall runner exits nonzero. Added this harness to `scripts/verify_flutter.sh` pre-build checks and shell syntax validation.
+- **Commits:** runner `60d9c89b789d70289201460073ed14adb6b88fce`; regression harness `01c4edf3a9abc46d19dfd38ef2552ffe2cd97666`; full gate integration `c53a8b7926109548ff6b782beb076c560332ed57`.
+- **Verification boundary:** source files and wiring were committed. The new regression harness, native C++ compilation, six native suites, Python suite, Dart/Flutter checks, Android Gradle/APK, iOS/Xcode build and device checks have not been executed on this head. GitHub Actions remain prohibited; the Android+iOS combined Codemagic workflow remains the only hosted full-build path.
+- **Closure:** execute the new deterministic harness, then the full native runner and combined platform verification. Do not mark TESTED or CLOSED based on source inspection alone.
