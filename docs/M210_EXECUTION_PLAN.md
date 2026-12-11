@@ -1070,3 +1070,15 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Verification boundary: audit/documentation only. No source fix or runtime test is claimed. Keep PR #1 open, draft and unmerged. Do not start M211.
 
 - Follow-up production-wiring trace: `ProfileBackupRestoreScreen` currently wires only the already-installed local-profile restore path through readiness/execution coordinators. It does not invoke cross-device preflight, registry snapshot installation, or portable database/receipt key installation. The portable key installation services require an existing local registry (and receipt-key installation additionally requires the database key). This means the current UI path is not a complete new-device restore flow. Identify the intended new-device entry point and integrate the whole operation before choosing the transaction-lock owner; do not retrofit a lock into the unrelated local restore path.
+
+
+## 6BG. Codemagic Build #31 failure analysis and targeted corrections (2026-12-11)
+
+- Inspected the downloaded Codemagic Build #31 log for commit 3c192d2. The combined workflow reached the full verification script using Flutter 3.38.5, Dart 3.10.4 and Xcode 26.6.
+- Native receipt-tree test failure was an incorrect test expectation: the second-snapshot stat failure closes both the initial and second snapshot streams. Updated both corresponding expected close counts from one to two; root descriptor close remains exactly one.
+- BUG-042 concurrent installer test failed because POSIX advisory record locks may be process-associated. Added a static per-absolute-lock-path Future queue to serialize same-process store instances before acquiring the OS-level lock. The OS lock remains necessary for independent processes. Recovery-envelope import now uses a unique random staging filename to avoid shared temporary-file collisions.
+- Corrected a Flutter test compile error by passing a Directory to inspectSqlCipherRestoreLayoutInDirectory while creating a regular file at that directory path for the negative test.
+- Commits: 94859e889f6b9313a36d040ce84151934985d10e; 3058117f927f612480f3d5d9a33168cdb92a5529; 3fac3e529e1748a54af1503f3eb134209b03837f; 34ed3c789b95b1b7b73a58a87dcb329361a84717; 9f776c75e5a561fdcd44d766c7a1d4dbe18888d2.
+- Build #31 remaining evidence: Python tooling suite 1,086 tests with 68 failures and 16 errors; Dart formatter changed 34 of 350 files; analyzer reported 572 issues; Flutter suite ended with 9 failures. The verification script stopped before platform builds, so this run produced no validated Android APK or iOS Simulator app.
+- Verification boundary: all five corrections are source-only commits and have not been executed. No test, analyzer, formatter, native compile, Android build or iOS build pass is claimed.
+- Next: run focused BUG-042 restore/recovery tests, receipt-tree native test and restore-layout Flutter test; classify and fix the full Python and analyzer output; then rerun the full combined Android+iOS Codemagic workflow on the exact resulting HEAD. Keep PR #1 open, draft and unmerged. Do not start M211.
