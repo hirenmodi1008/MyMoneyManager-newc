@@ -999,3 +999,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Commits: controller `668414632a7748ce0e1dd1d984d25094f3d9f189`; Profiles screen `ea0636bdd5c735cb6ad83ccd6dbe49669bf0b697`; test `52f58521a71a5df42c9ac5f00bf7622737a9c01a`; BUG-039 register `2e0b2a31db98bbe7f65d37556165bcb33630fd26`.
 - **Verification boundary:** source changes and regression test are committed but not executed. No Dart format/analyzer, Flutter test, Android build, iOS build or device test is claimed. GitHub Actions remain prohibited. Use only the combined Android+iOS Codemagic gate when hosted verification is run.
 - **Next exact task:** re-read the four changed files and latest PR head; inspect the new test for formatting/type issues; run the focused and complete profile-session tests in a real Flutter environment. Then continue P0 create/retry/reopen audit and complete combined Android+iOS verification before M210 closure. Keep PR #1 open, draft and unmerged; do not start M211.
+
+
+## 6AZ. Profile replacement success-path regression coverage (2026-12-11)
+
+- Extended the BUG-039 controller regression coverage to include the normal successful replacement path, not only the injected close-failure path.
+- The success test opens an existing profile, replaces it with a newly provisioned handle, and asserts that the previous handle is closed, the new handle is active and remains open, only the new profile is registered as open, and a subsequent closeAll() completes.
+- Test commit: `4982383b18dd7e096ef67ad3bbd458e7a596ea7c`; BUG-039 register update: `920456bbe99fd92acac25173907d9fa26bb23d54`.
+- **Verification boundary:** test source only; it has not been executed. No Dart formatting/analyzer, Flutter test, Android build, iOS build or device verification is claimed.
+- **Next exact task:** run the complete `profile_database_session_controller_test.dart` and provisioner test suite in the pinned Flutter 3.38.5 environment; then continue the full P0 lifecycle matrix and combined Android+iOS build gate. Keep PR #1 open, draft and unmerged. Do not start M211.
