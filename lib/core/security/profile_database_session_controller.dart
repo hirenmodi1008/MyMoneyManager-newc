@@ -250,6 +250,7 @@ class ProfileDatabaseSessionController {
     if (_closing) {
       throw StateError('Database session is closing.');
     }
+    final generation = _lifecycleGeneration;
     final id = handle.ownerProfileId;
     final existing = _handles[id.value];
     if (existing != null && !identical(existing, handle)) {
@@ -272,6 +273,12 @@ class ProfileDatabaseSessionController {
         // native close without losing ownership of the newly opened handle.
         rethrow;
       }
+    }
+    // A lock may begin while the previous native handle is closing. Never
+    // reactivate the newly created handle after that lifecycle transition.
+    if (_closing || generation != _lifecycleGeneration) {
+      throw StateError(
+          'Profile replacement was cancelled by a session lifecycle change.');
     }
     _activeProfileId = id;
   }
