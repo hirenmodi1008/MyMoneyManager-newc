@@ -1061,3 +1061,10 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Verification boundary: not executed. Same-process test coverage is not proof of cross-process OS locking, Android/iOS plugin/filesystem behavior, or power-loss durability. Other registry writers are not yet coordinated through this restore lock.
 - Next: execute the focused restore suite and recovery-manager suite on pinned Flutter 3.38.5; add subprocess contention and termination coverage where supported; run the single combined Android+iOS Codemagic workflow. Keep PR #1 open, draft and unmerged. Do not start M211.
 - Added a lock-release regression: an injected exception inside the guarded operation must still release the OS lock so a second store instance can acquire it. Commit: 2553b1d14c6310ceee611a3ca86e6b40ef2d9b3e. Not executed.
+
+## 6BF. BUG-043 cross-device preflight-to-commit serialization audit (2026-12-11)
+
+- Audited the cross-device preflight service and restore commit boundaries. `CrossDeviceProfileRestorePreflightService.verify()` is explicitly read-only and its documentation requires callers to serialize preflight with later installation. The registry snapshot sidecar lock added for BUG-042 is scoped only to `ProfileRegistrySnapshotInstallationService.installOnNewDevice()` and is not held across database/receipt key persistence and the subsequent backup restore commit.
+- Recorded BUG-043 as P0. Do not claim end-to-end cross-device restore serialization based on the registry-only lock.
+- Required next work: trace production callers and all mutation owners; define one transaction coordinator and shared lock spanning preflight through commit/rollback; ensure all competing writers cooperate; add deterministic race/failure tests.
+- Verification boundary: audit/documentation only. No source fix or runtime test is claimed. Keep PR #1 open, draft and unmerged. Do not start M211.
