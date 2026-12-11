@@ -23,9 +23,10 @@ class CrossDeviceRegistrySnapshotPreflightTests(unittest.TestCase):
 
     def test_snapshot_preflight_precedes_destination_persistence(self):
         preflight = INSTALLER.index('verifyProfileEncryptedSnapshotWithKey(')
-        persist = INSTALLER.index('installAndRecoverOnNewDevice(')
+        persist = INSTALLER.index('installOrResumeOnNewDevice(')
         import_snapshot = INSTALLER.index('importEncryptedSnapshot(')
-        self.assertLess(INSTALLER.index('assertNewDeviceInstallTargetIsEmpty()'), preflight)
+        self.assertIn('verifyOnNewDevice(', INSTALLER)
+        self.assertIn('verifyInstallOrResumeOnNewDevice(', RECOVERY)
         self.assertLess(preflight, persist)
         self.assertLess(persist, import_snapshot)
         self.assertIn('recoveredRegistryKey.fillRange(0, recoveredRegistryKey.length, 0);', INSTALLER)
