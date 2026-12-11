@@ -227,16 +227,20 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
       await handle.lock(FileLock.exclusive);
       return await operation();
     } finally {
-      if (handle != null) {
-        try {
-          await handle.unlock();
-        } finally {
-          await handle.close();
+      try {
+        if (handle != null) {
+          try {
+            await handle.unlock();
+          } finally {
+            await handle.close();
+          }
         }
-      }
-      release.complete();
-      if (identical(_snapshotInstallationTails[lockPath], tail)) {
-        _snapshotInstallationTails.remove(lockPath);
+      } finally {
+        // Never strand queued callers, even if unlock/close itself fails.
+        release.complete();
+        if (identical(_snapshotInstallationTails[lockPath], tail)) {
+          _snapshotInstallationTails.remove(lockPath);
+        }
       }
     }
   }
