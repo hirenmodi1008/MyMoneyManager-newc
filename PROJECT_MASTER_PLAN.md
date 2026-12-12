@@ -1078,3 +1078,10 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - The tree inspector takes before/after snapshots at both the root and nested directory. The injected failure is the root's second snapshot, so four close attempts are expected. Updated the two affected assertions to four and injected a close failure only on the fourth close, preserving the intended primary stat error.
 - Commit: `1eac8ec62c0db2af6e2aa42e704447146ea65254`. Detailed record: BUG-044 in `docs/BUG_REGISTER.md` and section 6AA in `docs/M210_EXECUTION_PLAN.md`.
 - Verification: not executed after correction. Do not claim native host pass. Continue M210; do not start M211. GitHub Actions remain prohibited; use Codemagic only when the exact-HEAD pre-build checks are ready.
+
+
+## 7S. M210 native journal Flutter mock assertion correction (2026-12-12)
+
+- Reviewed the Build #31/independent pre-build log's native durable-journal Flutter failure. The test invoked a matcher inside an asynchronous MethodChannel mock callback, which the platform test messenger surfaced as a PlatformException.
+- Changed the test to capture the journal contents in the callback and assert the trailing newline after the native-store call returns. Production serialization was not modified. Commit: `c6d4499f04cd8d95667626dacb7f77405b319006`.
+- Recorded as BUG-045 in `docs/BUG_REGISTER.md` and section 6AB in `docs/M210_EXECUTION_PLAN.md`. The test has not been rerun; no PASS is claimed.
