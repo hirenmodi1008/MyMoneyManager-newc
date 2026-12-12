@@ -760,7 +760,7 @@ The user rejected Android-only verification and explicitly requires Android and 
 - The concurrent BUG-042 installer test exposed same-process lock semantics: OS advisory record locks can be process-associated, so two separate handles in one process are not guaranteed to serialize. Added a static per-absolute-lock-path async queue before the retained OS lock, preserving cross-process locking while serializing same-process callers. Also made recovery-envelope staging filenames unique to prevent temporary-file collisions from concurrent imports.
 - Fixed a compile-time type mismatch in test/core/database/sqlcipher_restore_artifact_layout_test.dart: the inspected path is represented as a Directory, while the test creates a regular file at that path.
 - Commits: 94859e889f6b9313a36d040ce84151934985d10e; 3058117f927f612480f3d5d9a33168cdb92a5529; 3fac3e529e1748a54af1503f3eb134209b03837f; 34ed3c789b95b1b7b73a58a87dcb329361a84717; 9f776c75e5a561fdcd44d766c7a1d4dbe18888d2.
-- Verification boundary: fixes are committed and source-inspected only. They have not been rerun. The 1,086 Python tests reported 68 failures and 16 errors; Dart formatting changed 34 files; analyzer reported 572 issues; Flutter suite ended with 9 failures. These remain open and require classification/fixes. Platform builds were blocked by the shared verification gate. Do not claim any pass from these corrections.
+- Verification boundary: fixes are committed and source-inspected only. They have not been rerun. The actual Build #31 log reports 1,086 Python tests with 68 failures and 16 errors; Dart formatting changed 34 files; analyzer reported 572 info diagnostics; Flutter unit/widget suite ended with 9 failures. Native host runner failed only in the receipt-tree inspection test at the second-snapshot cleanup assertion. These remain open and require classification/fixes. Platform builds were blocked by the shared verification gate. Do not claim any pass from these corrections.
 - Next: rerun targeted BUG-042 installation/recovery tests, the receipt-tree native suite and restore-layout Flutter test on Codemagic; then classify all Python source-contract failures and analyzer diagnostics before another full combined Android+iOS build. Keep PR #1 open, draft and unmerged; do not start M211.
 
 
@@ -818,7 +818,7 @@ The user rejected Android-only verification and explicitly requires Android and 
 
 ### Build #31 Flutter failure triage and test-fixture corrections (2026-12-12)
 
-The exact Build #31 Flutter test log contains seven failing tests. Source inspection separated production lifecycle handling from test-fixture/contract errors:
+The exact Build #31 Flutter test log ends at +889 with 9 failing tests. The nine [E] entries are: simultaneous snapshot installers; SQLCipher restore artifact layout; two profile-session replacement tests; native journal newline assertion; existing-install unlock navigation; category duplicate fixture; notification schema version; budget currency schema version. Source inspection separated production lifecycle handling from test-fixture/contract errors:
 
 1. `session lock during replacement never reactivates a closed handle`: the future was not observed until after the asynchronous close completed, allowing the expected StateError to surface as an unhandled test-zone error. The test now attaches `expectLater` immediately before triggering the lifecycle race.
 2. `replacement retains both handles when previous profile close fails`: the injected close failure was assigned to the newly created handle, while production closes the previous handle first. The fixture now injects the failure into the previous handle.
@@ -838,3 +838,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Updated the notification schema Python contract from v18 to v19 and corrected its regex assertion to match the actual v19 marker in the Dart schema test. Commit: `9d4b08f10fe875622308ba31a15e3444ec5bcf8f`.
 - Updated the account-currency source contract to account for the actual line break immediately after `_money(`; the normalized expression itself remains unchanged. Commit: `d8f22de8435db574f5cf6532d1b7a138a86439b2`.
 - Status: test-only source-contract corrections, NOT TESTED. The measured Python result remains 69 failures and 1 error until rerun. Do not report a reduced failure count yet.
+
+
+### Build #31 log baseline corrected after direct Library re-read (2026-12-12)
+
+- Re-read the full original Codemagic log `run_flutter_checks_and_build_android_plus_ios_simulator.log (23).txt` rather than relying on earlier chat summaries.
+- Exact measured baseline: Python tooling: 1,086 tests, 68 failures, 16 errors; native host runner: one runtime failure in receipt-tree inspection at the second-snapshot cleanup assertion; Dart formatter: 34 files changed; analyzer: 572 info diagnostics and exit 1; Flutter unit/widget suite: 9 failures (progress ended at +889 -9). Android/iOS platform builds were blocked by the failed pre-build gates and no artifacts were produced.
+- The nine Flutter [E] entries are: simultaneous snapshot installers; SQLCipher restore artifact layout; two profile-session replacement tests; native journal newline assertion; existing-install unlock navigation; category duplicate fixture; notification schema version; budget currency schema version. The last seven were previously source-inspected and corrected in commits recorded above; the simultaneous installer and SQLCipher layout cases also have follow-up source corrections in the branch history. None has been rerun after correction.
+- The earlier BUG_REGISTER wording claiming seven Flutter failures, 69 Python failures/one error, or 571 analyzer diagnostics was inaccurate and is superseded by this measured log baseline.
+- Status: all correction commits remain UNVERIFIED until the pre-build workflow is rerun on the exact current branch HEAD.
