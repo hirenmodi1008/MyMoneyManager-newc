@@ -795,3 +795,13 @@ The user rejected Android-only verification and explicitly requires Android and 
 - This avoids spending a full Android+iOS build on a known pre-build failure. It does not replace the combined build and does not produce app artifacts.
 - Next action: run this diagnostic workflow on the latest branch HEAD. Fix each remaining failure from its artifact log. Only after it passes should `my-money-manager-cloud-build` be run for both Android and iOS.
 - Status: P0 verification blocker remains open until the diagnostic passes and the subsequent combined platform build succeeds.
+
+
+### Build #31 receipt-tree fault-injection targeting correction (2026-12-12)
+
+- Re-inspected the exact failing assertion in `tools/native_inspector_host_tests/restore_receipts_tree_inspection_core_test.cpp` and the production inspector in `android/app/src/main/cpp/restore_receipts_tree_inspection_core.h`.
+- The test intended to inject an error while the second directory snapshot stats `receipt.db`, then assert that both snapshot streams were closed. However, the injection counter fired on call 2, which is the opened-file identity revalidation during the entry-inspection loop, before the second snapshot begins. Therefore only the first snapshot stream had been opened/closed, and the expected close count of 2 was invalid for the path actually exercised.
+- Corrected the fault-injection trigger to call 3: first snapshot observation, opened-file identity revalidation, then second-snapshot observation. This makes the test reach the intended second-snapshot failure/cleanup branch and keeps the two-close expectation meaningful.
+- Commit: `bce4d8d07055c6ff82f511e8596973722256664b`.
+- Status: FIX IMPLEMENTED, NOT TESTED. The commit diff was inspected through GitHub. The native host runner has not yet been rerun, so do not claim the assertion now passes. This correction changes only test fault targeting, not production receipt-tree behavior.
+- Next: run the focused native receipt-tree host test first, then the complete native host runner. If it passes, continue to classify the remaining Python failures, Flutter widget failures and analyzer diagnostics from Build #31. Do not start a new platform build until all pre-build gates pass.
