@@ -111,7 +111,8 @@ class _AppSessionGateState extends State<AppSessionGate> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
+    return _SessionOverlayHost(
+      child: AnimatedBuilder(
       animation: widget.session,
       builder: (context, _) {
         if (!widget.session.isLocked) {
@@ -173,6 +174,36 @@ class _AppSessionGateState extends State<AppSessionGate> {
           },
         );
       },
+      ),
     );
   }
+}
+
+/// MaterialApp.router's builder is above the router Navigator's Overlay.
+/// The lock/setup gate is rendered at that level, so it needs its own stable
+/// Overlay ancestor for EditableText IME and selection-toolbar teardown.
+class _SessionOverlayHost extends StatefulWidget {
+  const _SessionOverlayHost({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_SessionOverlayHost> createState() => _SessionOverlayHostState();
+}
+
+class _SessionOverlayHostState extends State<_SessionOverlayHost> {
+  late final OverlayEntry _entry = OverlayEntry(
+    builder: (_) => widget.child,
+  );
+
+  @override
+  void didUpdateWidget(covariant _SessionOverlayHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _entry.markNeedsBuild();
+  }
+
+  @override
+  Widget build(BuildContext context) => Overlay(
+        initialEntries: [_entry],
+      );
 }
