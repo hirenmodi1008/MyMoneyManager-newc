@@ -37,7 +37,13 @@ class _AppLockScreenState extends State<AppLockScreen> {
       _message = ok ? null : 'Incorrect master password. Please try again.';
       if (ok) _password.clear();
     });
-    if (ok) widget.onUnlocked();
+    if (ok) {
+      // Close the active IME connection before navigation disposes the
+      // password TextField. This avoids leaving a pending batch edit attached
+      // to an EditableText that is being removed from the widget tree.
+      FocusScope.of(context).unfocus();
+      widget.onUnlocked();
+    }
   }
 
   Future<void> _unlockBiometric() async {
