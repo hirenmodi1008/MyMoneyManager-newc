@@ -161,7 +161,7 @@ void main() {
         .setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'createDurableTransactionJournal') {
         nativeCreateCalls++;
-        expect(call.arguments['contents'], endsWith('\\n'));
+        expect(call.arguments['contents'], endsWith('\n'));
         final created = CompensationTransactionJournal.decode(
           (call.arguments['contents'] as String).trimRight(),
         );
