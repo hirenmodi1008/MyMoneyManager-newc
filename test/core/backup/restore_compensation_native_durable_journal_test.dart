@@ -157,13 +157,14 @@ void main() {
   test('native journal creation persists exact initial prepared snapshot',
       () async {
     var nativeCreateCalls = 0;
+    String? persistedContents;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
       if (call.method == 'createDurableTransactionJournal') {
         nativeCreateCalls++;
-        expect(call.arguments['contents'], endsWith('\n'));
+        persistedContents = call.arguments['contents'] as String?;
         final created = CompensationTransactionJournal.decode(
-          (call.arguments['contents'] as String).trimRight(),
+          (persistedContents ?? '').trimRight(),
         );
         expect(created.phase, CompensationTransactionPhase.prepared);
         expect(created.completedOperations, isEmpty);
@@ -179,5 +180,7 @@ void main() {
       transactionFileName: 'restore.txn.jsonl',
     ).createExclusive(initial);
     expect(nativeCreateCalls, 1);
+    expect(persistedContents, isNotNull);
+    expect(persistedContents!, endsWith('\n'));
   });
 }
