@@ -1085,3 +1085,11 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - Reviewed the Build #31/independent pre-build log's native durable-journal Flutter failure. The test invoked a matcher inside an asynchronous MethodChannel mock callback, which the platform test messenger surfaced as a PlatformException.
 - Changed the test to capture the journal contents in the callback and assert the trailing newline after the native-store call returns. Production serialization was not modified. Commit: `c6d4499f04cd8d95667626dacb7f77405b319006`.
 - Recorded as BUG-045 in `docs/BUG_REGISTER.md` and section 6AB in `docs/M210_EXECUTION_PLAN.md`. The test has not been rerun; no PASS is claimed.
+
+
+## 7T. M210 journal test boundary and reconciler contract alignment (2026-12-12)
+
+- Corrected the native durable-journal Flutter test so a trailing-newline matcher runs after the MethodChannel mock returns, rather than inside the mock callback. Commit: `c6d4499f04cd8d95667626dacb7f77405b319006`.
+- Updated three Python crash-reconciler source-contract tests to reflect the current design: the reconciler validates every adjacent snapshot through `CompensationTransactionJournal.isValidSuccessor()`, which owns the exact operation-prefix, write-ahead intent/completion and manual-review-preservation rules. Flutter runtime tests assert skipped transitions and in-flight interruption. Commit: `3b11ad09aa3adedb753a81f5d321d43f3cb49d66`.
+- Documentation: BUG-045/046 in `docs/BUG_REGISTER.md`; sections 6AB/6AC in `docs/M210_EXECUTION_PLAN.md`.
+- Verification: both test-only corrections are committed but not executed. No production journal/reconciler code changed and no test PASS is claimed.
