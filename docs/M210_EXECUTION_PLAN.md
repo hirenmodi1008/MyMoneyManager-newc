@@ -1137,3 +1137,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Source comparison found FirstLaunchSetupScreen explicitly unfocuses before navigation, while AppLockScreen did not. Added `FocusScope.of(context).unfocus()` after successful credential verification and before `onUnlocked()` navigation.
 - Commit: `1ae51fff2b4033110f3dac0a0d5b52bdb86b9b33`. Bug register updated with the source trace and verification boundary.
 - Status: FIX IMPLEMENTED, NOT TESTED. Rerun the targeted existing-install unlock widget test, full Flutter test suite, and physical Android password/IME sequence. Do not claim the original erase/retype defect is closed based on this correction.
+
+
+### 6V. Build #31 seven Flutter test failures classified (2026-12-12)
+
+- Re-read the exact seven Flutter [E] entries from the Build #31 log. Two profile-session tests had invalid asynchronous failure observation / injected the close error into the wrong handle. The native journal test expected a literal backslash-n rather than a newline. The category test accidentally seeded a same-kind duplicate. Two schema source tests asserted version 18 despite the current v19 schema. The existing-install unlock navigation test exposed an IME/TextField disposal lifecycle issue; AppLockScreen now unfocuses before navigation.
+- Corrections were committed on the active branch: `d2976db`, `70e38e2`, `f8ec4bc`, `f4c6fb5`, `42217ca`, `90dbba5`, plus the production unlock focus correction `1ae51ff`.
+- Native receipt-tree fault-injection targeting was corrected separately in `bce4d8d`.
+- These are source/test corrections only. The seven-test Flutter suite has not been rerun; do not claim the failures are resolved yet.
+- Analyzer result was 571 diagnostics, all reported at info severity in the captured log; there were no analyzer warning/error severity entries in that log. The gate still exited nonzero, so classify the lint policy and resolve the infos without blanket suppression.
+- The Python tooling suite remains at its measured Build #31 baseline of 69 failures and 1 error. The list spans restore/security contracts, finance/ledger contracts, notifications, TrackWallet import/PDF and project-plan guards. Every failure must be checked against current production behavior before deciding whether the source or test is stale.
