@@ -814,3 +814,19 @@ The user rejected Android-only verification and explicitly requires Android and 
 - Added `FocusScope.of(context).unfocus()` after successful verification and before invoking the navigation callback, so the IME is asked to close before the TextField is disposed.
 - Commit: `1ae51fff2b4033110f3dac0a0d5b52bdb86b9b33`.
 - Status: FIX IMPLEMENTED, NOT TESTED. This is a source-based root-cause correction consistent with the observed stack trace. The targeted widget test and physical Android keyboard flow must be rerun before marking TESTED or DEVICE VERIFIED.
+
+
+### Build #31 Flutter failure triage and test-fixture corrections (2026-12-12)
+
+The exact Build #31 Flutter test log contains seven failing tests. Source inspection separated production lifecycle handling from test-fixture/contract errors:
+
+1. `session lock during replacement never reactivates a closed handle`: the future was not observed until after the asynchronous close completed, allowing the expected StateError to surface as an unhandled test-zone error. The test now attaches `expectLater` immediately before triggering the lifecycle race.
+2. `replacement retains both handles when previous profile close fails`: the injected close failure was assigned to the newly created handle, while production closes the previous handle first. The fixture now injects the failure into the previous handle.
+3. `native journal creation persists exact initial prepared snapshot`: the assertion expected the two-character literal backslash-n rather than an actual newline terminator. The test now asserts `endsWith('\\n')` in Dart source (newline character).
+4. `successful app unlock navigates to profiles for explicit database reopen`: production AppLockScreen now unfocuses before navigation (see BUG-001 follow-up above).
+5. `same name is allowed under a different parent or category kind`: the fixture seeded an income root named Other, then attempted to create another income root named Other, which is correctly a duplicate. The seed is now an expense root, so the test exercises same-name/different-parent and same-name/different-kind behaviour.
+6. `schema v18 keeps profile-scoped notification defaults` and 7. `schema v15 adds currency to existing budgets with INR compatibility`: both tests incorrectly asserted the current schema version was 18. The schema is version 19 because the later category-seed migration is present; assertions were updated to 19 while retaining the version-18 and version-15 migration checks.
+
+Test correction commits: `d2976db3708df513cf8e90a45c1d913de7c0840a`, `70e38e28821d8b057299361d728a4076ac5f5c13`, `f8ec4bc1c64e8f8d4b3baf42fb2e80f43fb5ccef`, `f4c6fb5d65a0dee5391e5113d991f8efea60fb3e`, `42217caa664c7492f71c1a473ef7d249ad2838d2`, `90dbba56c9d6da00ea88d0736caca14393efe8d4`.
+
+Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in the seven-failure count is claimed until the full Flutter suite is rerun on the new branch head. The separate 69 Python failures, one Python error and 571 analyzer info diagnostics remain open.
