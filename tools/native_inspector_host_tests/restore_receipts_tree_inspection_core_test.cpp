@@ -26,6 +26,7 @@ static int g_fd_stat_calls = 0;
 static bool g_fail_nested_fd_stat = false;
 static bool g_replace_receipt_with_fifo = false;
 static bool g_fail_directory_close = false;
+static int g_fail_directory_close_on_call = 0;
 static int g_directory_close_error = EIO;
 static int g_directory_close_calls = 0;
 static bool g_fail_directory_open = false;
@@ -108,7 +109,12 @@ static dirent* InjectDirRead(DIR* stream) {
 static int InjectDirectoryClose(DIR* stream) {
  ++g_directory_close_calls;
  const int result = ::closedir(stream);
- if (g_fail_directory_close) { errno = g_directory_close_error; return -1; }
+ if (g_fail_directory_close ||
+     (g_fail_directory_close_on_call > 0 &&
+      g_directory_close_calls == g_fail_directory_close_on_call)) {
+   errno = g_directory_close_error;
+   return -1;
+ }
  return result;
 }
 static int InjectDescriptorClose(int fd) {
@@ -249,8 +255,9 @@ int main() {
  auto second_snapshot_stat_error = InspectTreeAt(
      pfd, "tree", Limits{}, second_snapshot_stat_failure);
  assert(!second_snapshot_stat_error.safe && second_snapshot_stat_error.error_number == EIO);
-  // Initial and failing second-snapshot streams each require one close.
-  assert(g_directory_close_calls == 2);
+  // Root and nested directories each take before/after snapshots.
+  // The failing root after-snapshot is the fourth stream close overall.
+  assert(g_directory_close_calls == 4);
  g_fail_second_receipt_stat = false;
  std::puts("PASS: second-snapshot stat failure closes stream and root descriptor");
  Syscalls second_snapshot_stat_and_close_failure;
@@ -259,7 +266,7 @@ int main() {
  second_snapshot_stat_and_close_failure.fd_close = InjectDescriptorClose;
  g_fail_second_receipt_stat = true;
  g_receipt_stat_calls = 0;
- g_fail_directory_close = true;
+ g_fail_directory_close_on_call = 4;
  g_directory_close_error = ENOSPC;
  g_directory_close_calls = 0;
  g_descriptor_close_calls = 0;
@@ -267,10 +274,12 @@ int main() {
      pfd, "tree", Limits{}, second_snapshot_stat_and_close_failure);
  assert(!second_snapshot_double_error.safe &&
         second_snapshot_double_error.error_number == EIO);
-  // Both snapshot streams are closed, including the failing second stream.
-  assert(g_directory_close_calls == 2);
+  // Root and nested before/after streams all close; only the fourth
+  // (failing root after-snapshot) close is injected to fail. The earlier
+  // second-snapshot stat error must remain the primary failure.
+  assert(g_directory_close_calls == 4);
  g_fail_second_receipt_stat = false;
- g_fail_directory_close = false;
+ g_fail_directory_close_on_call = 0;
  g_directory_close_error = EIO;
  std::puts("PASS: second-snapshot stat error remains primary when cleanup fails");
  Syscalls final_root_stat_failure;
