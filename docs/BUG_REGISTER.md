@@ -805,3 +805,12 @@ The user rejected Android-only verification and explicitly requires Android and 
 - Commit: `bce4d8d07055c6ff82f511e8596973722256664b`.
 - Status: FIX IMPLEMENTED, NOT TESTED. The commit diff was inspected through GitHub. The native host runner has not yet been rerun, so do not claim the assertion now passes. This correction changes only test fault targeting, not production receipt-tree behavior.
 - Next: run the focused native receipt-tree host test first, then the complete native host runner. If it passes, continue to classify the remaining Python failures, Flutter widget failures and analyzer diagnostics from Build #31. Do not start a new platform build until all pre-build gates pass.
+
+
+### BUG-001 existing-install unlock TextField disposal follow-up (2026-12-12)
+
+- The Build #31 Flutter log records a failure in `successful app unlock navigates to profiles for explicit database reopen`, with Flutter's `EditableTextState.dispose` asserting `unfinished batch edits: 1` while the existing-install password field is removed during navigation.
+- Source trace: `AppLockScreen._unlockPassword()` awaited credential verification and navigated via `widget.onUnlocked()` while the password TextField could still own the active keyboard/IME connection. The first-launch setup path already unfocuses before navigation; the existing-install unlock path did not.
+- Added `FocusScope.of(context).unfocus()` after successful verification and before invoking the navigation callback, so the IME is asked to close before the TextField is disposed.
+- Commit: `1ae51fff2b4033110f3dac0a0d5b52bdb86b9b33`.
+- Status: FIX IMPLEMENTED, NOT TESTED. This is a source-based root-cause correction consistent with the observed stack trace. The targeted widget test and physical Android keyboard flow must be rerun before marking TESTED or DEVICE VERIFIED.
