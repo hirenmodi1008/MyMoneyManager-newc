@@ -98,7 +98,7 @@ void main() {
   test('same name is allowed under a different parent or category kind', () async {
     final db = _CategoryDatabase(profile, seed: [
       {'id': 'food', 'name': 'Food', 'kind': 'expense', 'parent_id': null, 'is_archived': 0},
-      {'id': 'income-root', 'name': 'Other', 'kind': 'income', 'parent_id': null, 'is_archived': 0},
+      {'id': 'expense-root', 'name': 'Other', 'kind': 'expense', 'parent_id': null, 'is_archived': 0},
     ]);
     await CategoryRepository(profile, db).create(const CategoryRecord(
       id: 'food-other', name: 'Other', kind: 'expense', parentId: 'food'));
