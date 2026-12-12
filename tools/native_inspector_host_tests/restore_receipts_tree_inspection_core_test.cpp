@@ -61,8 +61,11 @@ static int InjectStatAt(int fd, const char* path, struct stat* value, int flags)
  if (g_fail_root_stat && std::string(path) == "tree") { errno = EIO; return -1; }
  if (g_fail_final_root_stat && std::string(path) == "tree" &&
      ++g_root_stat_calls == 3) { errno = EIO; return -1; }
+ // The receipt is observed once in the first directory snapshot, then once
+ // during opened-file identity validation, and then in the second snapshot.
+ // Inject on call three so this test reaches the second-snapshot cleanup path.
  if (g_fail_second_receipt_stat && std::string(path) == "receipt.db" &&
-     ++g_receipt_stat_calls == 2) { errno = EIO; return -1; }
+     ++g_receipt_stat_calls == 3) { errno = EIO; return -1; }
  if (g_fail_nested_stat && std::string(path) == "nested" &&
      ++g_nested_stat_calls == 2) { errno = EIO; return -1; }
  if (g_replace_nested_directory && std::string(path) == "nested" &&
