@@ -1189,3 +1189,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Updated both relevant assertions to expect four closes and changed the double-failure fixture to fail only the fourth close. This ensures the second-root-snapshot stat failure is reached and remains the primary error while its own stream-close failure is injected.
 - Commit: `1eac8ec62c0db2af6e2aa42e704447146ea65254`.
 - Verification: source/test update only, NOT EXECUTED. Current environment has no repository checkout/native compiler toolchain and cannot resolve GitHub hosts. Codemagic pre-build native host runner must confirm it on exact HEAD. Do not start Android/iOS platform builds until all pre-build checks pass.
+
+
+## 6AB. BUG-045 native journal channel mock assertion boundary (2026-12-12)
+
+- The attached Flutter log showed `native journal creation persists exact initial prepared snapshot` failing as a `PlatformException`. Inspection of the current test found a Flutter matcher assertion running inside the asynchronous MethodChannel mock handler. A matcher failure is translated by the platform test messenger into a platform exception, hiding the original assertion.
+- Changed the test to capture the callback's journal contents, validate the decoded initial prepared snapshot, then assert the trailing newline after the native-store call completes. No production journal code changed.
+- Commit: `c6d4499f04cd8d95667626dacb7f77405b319006`.
+- Verification: committed, NOT EXECUTED. The focused test and full Flutter suite must pass on Codemagic before closure.
