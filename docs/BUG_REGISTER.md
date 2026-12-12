@@ -830,3 +830,11 @@ The exact Build #31 Flutter test log contains seven failing tests. Source inspec
 Test correction commits: `d2976db3708df513cf8e90a45c1d913de7c0840a`, `70e38e28821d8b057299361d728a4076ac5f5c13`, `f8ec4bc1c64e8f8d4b3baf42fb2e80f43fb5ccef`, `f4c6fb5d65a0dee5391e5113d991f8efea60fb3e`, `42217caa664c7492f71c1a473ef7d249ad2838d2`, `90dbba56c9d6da00ea88d0736caca14393efe8d4`.
 
 Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in the seven-failure count is claimed until the full Flutter suite is rerun on the new branch head. The separate 69 Python failures, one Python error and 571 analyzer info diagnostics remain open.
+
+
+### Build #31 Python source-contract follow-up (2026-12-12)
+
+- The single Python suite ERROR was caused by a source-contract test searching for a rollback comment that had been replaced during the production coordinator refactor. The production guard `if (liveGenerationAuthenticated) rethrow;` is present before the current `// Compensate each resource independently.` rollback boundary. Updated the test to anchor to the current boundary instead of the removed comment. Commit: `d69a16370d27d35953ca70fca2f6cd7337d6f265`.
+- Updated the notification schema Python contract from v18 to v19 and corrected its regex assertion to match the actual v19 marker in the Dart schema test. Commit: `9d4b08f10fe875622308ba31a15e3444ec5bcf8f`.
+- Updated the account-currency source contract to account for the actual line break immediately after `_money(`; the normalized expression itself remains unchanged. Commit: `d8f22de8435db574f5cf6532d1b7a138a86439b2`.
+- Status: test-only source-contract corrections, NOT TESTED. The measured Python result remains 69 failures and 1 error until rerun. Do not report a reduced failure count yet.
