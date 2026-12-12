@@ -1163,3 +1163,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - The nine Flutter [E] test entries are: simultaneous snapshot installers; SQLCipher restore artifact layout; two profile-session replacement tests; native journal newline assertion; existing-install unlock navigation; category duplicate fixture; notification schema v18 test; budget currency schema v15 test. Corrections for these have been committed or are recorded in the active branch, but none is yet verified by a post-fix run.
 - Previous notes that stated 69 Python failures/1 error, 571 analyzer issues, or seven Flutter failures were inaccurate. Use the above measured counts until a fresh run produces new results.
 - Next: rerun the focused receipt-tree native test and complete native host runner, then rerun Python and Flutter checks on one exact HEAD. Do not start platform builds until every pre-build gate passes.
+
+
+### 6Y. Concurrent installation and lock-screen Overlay corrections (2026-12-12)
+
+- Re-read the original Build #31 error details. The simultaneous registry installer test failed because the import temporary file had a shared fixed name. Current source uses a cryptographically random per-import temporary filename, and the snapshot installer lock serializes same-process callers before acquiring the OS lock. These changes are present in the active branch but remain unverified.
+- The SQLCipher artifact-layout compile error was a test fixture type mismatch (File passed where Directory is required). Current test passes a Directory and creates a File at the same path to preserve the invalid-root scenario. Not rerun.
+- The existing-install unlock test exposed both a missing Overlay ancestor and unfinished IME batch edits. `AppSessionGate` is mounted above the GoRouter Navigator by `MaterialApp.router.builder`; its lock screen therefore lacked the Navigator Overlay. Added a stable OverlayEntry host around the gate, with entry invalidation on child updates. This is a production composition correction, not a test-only overlay mock. Existing AppLockScreen unfocus-before-navigation remains in place.
+- Commits: `b7477d1` and formatting follow-up `4464af5`; the earlier IME unfocus correction is `1ae51ff`.
+- Status: SOURCE/TEST FIXES COMMITTED, NOT TESTED. Rerun the concurrent installer test, SQLCipher artifact layout test, existing-install unlock/navigation test and password erase/retype widget test before any closure claim.
