@@ -874,3 +874,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Corrected both second-snapshot cleanup assertions to expect four closes. Added a targeted close-failure injection on close call four, rather than failing every nested/root stream close, so the earlier root second-snapshot stat error remains the primary error and the intended cleanup branch is reached.
 - Commit: `1eac8ec62c0db2af6e2aa42e704447146ea65254`.
 - Verification: source/test committed, NOT EXECUTED. The current environment cannot resolve GitHub hosts and has no project checkout/native host toolchain. Do not claim the host test passes until Codemagic reruns the native host runner on the exact branch HEAD.
+
+
+### BUG-045 native journal channel mock swallowed a matcher failure (2026-12-12)
+
+- Reviewed the attached Flutter test failure for `native journal creation persists exact initial prepared snapshot`. The mock MethodChannel handler called Flutter's `expect(..., endsWith('\\n'))` inside the asynchronous platform callback. A matcher failure was caught by the MethodChannel/test messenger and surfaced to the caller as a `PlatformException`, obscuring the real assertion and incorrectly making a valid journal create appear to fail.
+- Fixed the test to capture the supplied journal contents in the mock callback, decode/check the prepared snapshot there, and assert the trailing newline after `createExclusive()` returns. Production journal serialization was not changed.
+- Commit: `c6d4499f04cd8d95667626dacb7f77405b319006`.
+- Verification: test source committed, NOT EXECUTED. Re-run this focused Flutter test and the complete Flutter suite on Codemagic before closing BUG-045.
