@@ -5,7 +5,7 @@
 **Active PR:** [#1](https://github.com/hirenmodi1008/MyMoneyManager/pull/1)  
 **Current milestone:** M210, Restore Compensation Platform Durability Audit  
 **Status:** IN PROGRESS. Keep PR #1 open, draft and unmerged.  
-**Last plan review:** 2026-12-10
+**Last plan review:** 2026-12-12
 
 ## 1. Purpose and authority
 
@@ -1118,3 +1118,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Purpose: diagnose and fix every pre-build blocker without repeatedly spending time on platform builds that the fail-closed script would stop before reaching.
 - This workflow is a diagnostic gate, not a successful application build. It does not produce an APK or iOS app. Once it passes, run `my-money-manager-cloud-build`, which repeats all pre-build checks, runs the Android Gradle unit tests, builds the Android debug APK, and builds the iOS Simulator app.
 - Verification boundary: workflow definition committed only. Codemagic has not run this workflow. No test or build pass is claimed. Do not use GitHub Actions. Keep PR #1 draft and unmerged; do not start M211.
+
+
+## 6T. Build #31 exact-HEAD pre-build failure triage (2026-12-12)
+
+- Codemagic Build #31 was run against commit `a4f53287b3d45be97742e31ca4c3803b1012a127` on `m210-native-fault-injection-foundation`. The pre-build workflow failed before Android/iOS platform builds; no release artifacts were produced by that run.
+- The attached log reports: native receipt-tree host test aborted at the second-snapshot stat-failure cleanup assertion; Python tooling suite ran 1,086 tests with 69 failures and 1 error; Flutter analyzer reported 571 issues; Flutter unit/widget suite ended with 7 failures. Platform build gates did not execute after the pre-build failure. Treat these as the measured baseline for that exact commit only.
+- Re-traced the native receipt-tree failure. The injected receipt stat failure was configured for call 2, but call 2 is the opened-file identity revalidation. The intended second directory snapshot is call 3. Updated the test fault trigger to call 3 so the test reaches the second-snapshot cleanup path.
+- Test-only correction commit: `bce4d8d07055c6ff82f511e8596973722256664b`. Follow-up documentation commit: `f15416d04a86946c88c9c97ecb1a8d2a94610bff`. The branch head must be re-read after this documentation commit; do not assume either source/test commit has passed.
+- Verification status: NOT TESTED after correction. No native host rerun, Python rerun, analyzer rerun, Flutter test rerun, Android build or iOS build is claimed.
+- Next execution order: (1) run focused receipt-tree host test; (2) run complete native host runner; (3) classify and fix all 69 Python failures plus the error against current source, preserving production behaviour; (4) resolve analyzer diagnostics by severity and correctness, not by blanket suppression; (5) isolate and fix the 7 Flutter widget/unit failures, especially the existing-install password unlock test and text-input lifecycle exceptions; (6) rerun all pre-build gates on one exact commit; (7) only then run combined Android and iOS builds and device checks.
+- Permanent constraints: GitHub Actions remains disabled. Use Codemagic only when the pre-build gate is ready. Keep PR #1 open, draft and unmerged. Do not start M211. Destructive restore, rollback and recovery-artifact deletion remain disabled until the platform-specific durability gates pass.
