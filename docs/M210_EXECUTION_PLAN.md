@@ -1147,3 +1147,10 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - These are source/test corrections only. The seven-test Flutter suite has not been rerun; do not claim the failures are resolved yet.
 - Analyzer result was 571 diagnostics, all reported at info severity in the captured log; there were no analyzer warning/error severity entries in that log. The gate still exited nonzero, so classify the lint policy and resolve the infos without blanket suppression.
 - The Python tooling suite remains at its measured Build #31 baseline of 69 failures and 1 error. The list spans restore/security contracts, finance/ledger contracts, notifications, TrackWallet import/PDF and project-plan guards. Every failure must be checked against current production behavior before deciding whether the source or test is stale.
+
+
+### 6W. Python Build #31 error and obvious stale contracts corrected (2026-12-12)
+
+- Fixed the one Python ERROR by changing the restore-finalization source contract to anchor to the current compensation boundary after the authenticated-generation rethrow guard. Commit `d69a163`.
+- Corrected the schema-alignment contract to assert the actual v19 marker, and corrected the account-currency source contract for a line break after `_money(`. Commits `9d4b08f` and `d8f22de`.
+- These changes address test expectations only. No Python test was rerun, so the recorded 69-failure/1-error result remains the only measured result for Build #31. The new test status is unverified.
