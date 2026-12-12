@@ -48,7 +48,7 @@ void main() {
       'lib/core/database/finance_schema.dart',
     ).readAsStringSync();
 
-    expect(schema, contains('static const version = 18;'));
+    expect(schema, contains('static const version = 19;'));
     expect(schema, contains('oldVersion < 15 && newVersion >= 15'));
     expect(
         schema,
