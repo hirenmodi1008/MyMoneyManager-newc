@@ -368,13 +368,17 @@ void main() {
     );
 
     final replacing = controller.replaceActiveWithCreatedHandle(created);
+    final replacementExpectation = expectLater(
+      replacing,
+      throwsA(isA<StateError>()),
+    );
     await previous.closeStarted.future;
 
     final locking = controller.closeAll();
     previous.allowClose.complete();
 
     await locking;
-    await expectLater(replacing, throwsA(isA<StateError>()));
+    await replacementExpectation;
 
     expect(previous.closed, isTrue);
     expect(created.closed, isTrue);
@@ -423,9 +427,9 @@ void main() {
     final previous = await controller.openProfile(
       profileId: ProfileId('profile-replacement-old'),
       masterPassword: 'test-password',
-    ) as _FakeHandle;
-    final created = _FakeHandle(ProfileId('profile-replacement-new'))
+    ) as _FakeHandle
       ..failCloseCount = 1;
+    final created = _FakeHandle(ProfileId('profile-replacement-new'));
 
     await expectLater(
       controller.replaceActiveWithCreatedHandle(created),
