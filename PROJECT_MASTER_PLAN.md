@@ -1060,3 +1060,13 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - Recursive tree-safety evidence remains false by design. This read-only probe cannot authorize installation and has no mutation, journal, lock, cleanup or rollback capability.
 - Source authored only. JNI/Kotlin compile and Android device execution are not verified. All restore install/rollback capabilities remain disabled.
 - Next: extract host-testable entry inspection helpers, add classification/race tests, and implement full recursive no-follow receipt-tree inspection.
+
+
+## 7Q. M210 final receipt-tree verification gate correction (2026-12-12)
+
+- Re-read the complete permanent project goal and the active M210 execution/bug-control documents before continuing. M210 remains the only active milestone; no redesign or M211 work was started.
+- Source audit of the production-shared C++ receipts-directory transaction coordinator found that final post-promotion validation omitted the recursive `all_tree_entries_safe` evidence. The final canonical tree could otherwise be accepted without the complete safety evidence required by the C/O/S state-machine design.
+- Corrected `ValidAfterPromote()` to require `all_tree_entries_safe` and added a host fault-injection regression test for unsafe evidence on the final (third) inspection. Commits: `1315828bcbcd16b2b936295d10e000626b3a9fd0` and `131060bf498296f625df37247e65773e8ff4cbc3`.
+- Updated `docs/BUG_REGISTER.md` (BUG-043) and `docs/M210_EXECUTION_PLAN.md` (6Z) with the source defect, exact fix, test and verification boundary.
+- Verification: source/test/documentation commits only. The host test has not been executed. No Android JNI/Kotlin adapter, iOS equivalent, Android/iOS build, or device durability evidence is claimed. Keep receipts installation, rollback, unlock and cleanup fail-closed. Do not start M211.
+- Next: execute the focused native receipts-directory transaction host test and the complete registered native host suite in the Codemagic pre-build gate; then continue the Android JNI adapter implementation only after source/test results are reviewed. Preserve the permanent prohibition on GitHub Actions.
