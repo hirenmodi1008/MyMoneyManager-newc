@@ -1129,3 +1129,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Verification status: NOT TESTED after correction. No native host rerun, Python rerun, analyzer rerun, Flutter test rerun, Android build or iOS build is claimed.
 - Next execution order: (1) run focused receipt-tree host test; (2) run complete native host runner; (3) classify and fix all 69 Python failures plus the error against current source, preserving production behaviour; (4) resolve analyzer diagnostics by severity and correctness, not by blanket suppression; (5) isolate and fix the 7 Flutter widget/unit failures, especially the existing-install password unlock test and text-input lifecycle exceptions; (6) rerun all pre-build gates on one exact commit; (7) only then run combined Android and iOS builds and device checks.
 - Permanent constraints: GitHub Actions remains disabled. Use Codemagic only when the pre-build gate is ready. Keep PR #1 open, draft and unmerged. Do not start M211. Destructive restore, rollback and recovery-artifact deletion remain disabled until the platform-specific durability gates pass.
+
+
+### 6U. Existing-install unlock IME disposal correction (2026-12-12)
+
+- The Build #31 Flutter failure trace for the existing-install unlock navigation test showed `EditableTextState.dispose` failing with `unfinished batch edits: 1` as the password TextField was removed during successful navigation.
+- Source comparison found FirstLaunchSetupScreen explicitly unfocuses before navigation, while AppLockScreen did not. Added `FocusScope.of(context).unfocus()` after successful credential verification and before `onUnlocked()` navigation.
+- Commit: `1ae51fff2b4033110f3dac0a0d5b52bdb86b9b33`. Bug register updated with the source trace and verification boundary.
+- Status: FIX IMPLEMENTED, NOT TESTED. Rerun the targeted existing-install unlock widget test, full Flutter test suite, and physical Android password/IME sequence. Do not claim the original erase/retype defect is closed based on this correction.
