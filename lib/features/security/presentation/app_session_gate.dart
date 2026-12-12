@@ -113,67 +113,67 @@ class _AppSessionGateState extends State<AppSessionGate> {
   Widget build(BuildContext context) {
     return _SessionOverlayHost(
       child: AnimatedBuilder(
-      animation: widget.session,
-      builder: (context, _) {
-        if (!widget.session.isLocked) {
-          return Listener(
-            behavior: HitTestBehavior.translucent,
-            onPointerDown: (_) => widget.session.recordUserActivity(),
-            onPointerSignal: (_) => widget.session.recordUserActivity(),
-            child: widget.child,
-          );
-        }
+        animation: widget.session,
+        builder: (context, _) {
+          if (!widget.session.isLocked) {
+            return Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => widget.session.recordUserActivity(),
+              onPointerSignal: (_) => widget.session.recordUserActivity(),
+              child: widget.child,
+            );
+          }
 
-        return FutureBuilder<_StartupSecurityState>(
-          future: _startupState,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              );
-            }
-            if (snapshot.hasError) {
-              return Scaffold(
-                body: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'Security settings could not be read. Your data has not been changed.',
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: _retryStartupRead,
-                          child: const Text('Try again'),
-                        ),
-                      ],
+          return FutureBuilder<_StartupSecurityState>(
+            future: _startupState,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError) {
+                return Scaffold(
+                  body: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Security settings could not be read. Your data has not been changed.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: _retryStartupRead,
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              );
-            }
+                );
+              }
 
-            switch (snapshot.data!) {
-              case _StartupSecurityState.firstLaunch:
-                return FirstLaunchSetupScreen(
-                  credentials: widget.credentials,
-                  session: widget.session,
-                  onCredentialConfigured: _markCredentialConfigured,
-                );
-              case _StartupSecurityState.recoveryRequired:
-                return _recoveryRequiredScreen();
-              case _StartupSecurityState.existingCredential:
-                return AppLockScreen(
-                  session: widget.session,
-                  onUnlocked: widget.onUnlocked,
-                );
-            }
-          },
-        );
-      },
+              switch (snapshot.data!) {
+                case _StartupSecurityState.firstLaunch:
+                  return FirstLaunchSetupScreen(
+                    credentials: widget.credentials,
+                    session: widget.session,
+                    onCredentialConfigured: _markCredentialConfigured,
+                  );
+                case _StartupSecurityState.recoveryRequired:
+                  return _recoveryRequiredScreen();
+                case _StartupSecurityState.existingCredential:
+                  return AppLockScreen(
+                    session: widget.session,
+                    onUnlocked: widget.onUnlocked,
+                  );
+              }
+            },
+          );
+        },
       ),
     );
   }
