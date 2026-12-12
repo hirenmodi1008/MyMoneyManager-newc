@@ -19,7 +19,7 @@ class RestoreCommitFinalizationFailureIsolationTests(unittest.TestCase):
         source = COORDINATOR.read_text(encoding="utf-8")
         catch = source.index("} catch (error, stackTrace) {")
         guard = source.index("if (liveGenerationAuthenticated) rethrow;", catch)
-        rollback = source.index("// Best-effort rollback for failures observed by this process.", guard)
+        rollback = source.index("// Compensate each resource independently.", guard)
         self.assertLess(guard, rollback)
 
     def test_startup_inspection_recognizes_authenticated_commit_phase(self):
