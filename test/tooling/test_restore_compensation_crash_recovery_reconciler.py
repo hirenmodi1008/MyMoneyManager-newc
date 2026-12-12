@@ -15,8 +15,11 @@ class CrashRecoveryReconcilerSourceTests(unittest.TestCase):
 
     def test_inflight_operation_is_not_assumed_complete(self):
         source = (ROOT / "lib/core/backup/restore_compensation_crash_recovery_reconciler.dart").read_text()
-        self.assertIn("An operation was in flight at interruption", source)
-        self.assertIn("An in-flight operation disappeared or changed", source)
+        self.assertIn("latest.inFlightOperation != null", source)
+        self.assertIn(
+            "An operation was in flight at interruption; its side effects are uncertain.",
+            source,
+        )
         self.assertIn("manualReviewRequired", source)
 
     def test_reconciler_never_authorizes_mutation_unlock_or_cleanup(self):
@@ -59,15 +62,39 @@ class CrashRecoveryReconcilerSourceTests(unittest.TestCase):
 
     def test_history_must_be_monotonic_prefix_extension(self):
         source = (ROOT / "lib/core/backup/restore_compensation_crash_recovery_reconciler.dart").read_text()
-        self.assertIn("currentOps.length >= priorOps.length", source)
-        self.assertIn("currentOps[i] == priorOps[i]", source)
-        self.assertIn("Transaction operation history moved backwards or changed.", source)
+        self.assertIn(
+            "journalSnapshots[index - 1].isValidSuccessor(current)",
+            source,
+        )
+        protocol = (
+            ROOT / "lib/core/backup/restore_compensation_transaction_protocol.dart"
+        ).read_text()
+        self.assertIn("sameCompleted", protocol)
+        self.assertIn("appendedCompleted", protocol)
+        self.assertIn("next.completedOperations.last == inFlightOperation", protocol)
+        self.assertIn("Transaction journal operation history is out of order.", protocol)
 
     def test_prior_inflight_operation_requires_completion_or_manual_preservation(self):
         source = (ROOT / "lib/core/backup/restore_compensation_crash_recovery_reconciler.dart").read_text()
-        self.assertIn("resolvedByCompletion", source)
-        self.assertIn("preservedForManualReview", source)
-        self.assertIn("An in-flight operation disappeared or changed without a valid completion record.", source)
+        self.assertIn(
+            "journalSnapshots[index - 1].isValidSuccessor(current)",
+            source,
+        )
+        protocol = (
+            ROOT / "lib/core/backup/restore_compensation_transaction_protocol.dart"
+        ).read_text()
+        self.assertIn("inFlightOperation != null", protocol)
+        self.assertIn("next.inFlightOperation == null", protocol)
+        self.assertIn("next.completedOperations.last == inFlightOperation", protocol)
+        self.assertIn(
+            "Manual review preserves the exact in-flight state and operation history.",
+            protocol,
+        )
+        runtime_tests = (
+            ROOT / "test/core/backup/restore_compensation_crash_recovery_reconciler_test.dart"
+        ).read_text()
+        self.assertIn("in-flight operation forces manual review", runtime_tests)
+        self.assertIn("skipped journal transition forces manual review", runtime_tests)
 
     def test_latest_manual_or_inflight_state_forces_review(self):
         source = (ROOT / "lib/core/backup/restore_compensation_crash_recovery_reconciler.dart").read_text()
