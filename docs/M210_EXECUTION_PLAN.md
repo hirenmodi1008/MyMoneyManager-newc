@@ -1123,11 +1123,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 ## 6T. Build #31 exact-HEAD pre-build failure triage (2026-12-12)
 
 - Codemagic Build #31 was run against commit `a4f53287b3d45be97742e31ca4c3803b1012a127` on `m210-native-fault-injection-foundation`. The pre-build workflow failed before Android/iOS platform builds; no release artifacts were produced by that run.
-- The attached log reports: native receipt-tree host test aborted at the second-snapshot stat-failure cleanup assertion; Python tooling suite ran 1,086 tests with 69 failures and 1 error; Flutter analyzer reported 571 issues; Flutter unit/widget suite ended with 7 failures. Platform build gates did not execute after the pre-build failure. Treat these as the measured baseline for that exact commit only.
+- The attached log reports: native receipt-tree host test aborted at the second-snapshot stat-failure cleanup assertion; Python tooling suite ran 1,086 tests with 68 failures and 16 errors; Flutter analyzer reported 572 info diagnostics; Flutter unit/widget suite ended with 9 failures. Native host runner had one receipt-tree inspection failure. Platform build gates did not execute after the pre-build failure. Treat these as the measured baseline for that exact commit only.
 - Re-traced the native receipt-tree failure. The injected receipt stat failure was configured for call 2, but call 2 is the opened-file identity revalidation. The intended second directory snapshot is call 3. Updated the test fault trigger to call 3 so the test reaches the second-snapshot cleanup path.
 - Test-only correction commit: `bce4d8d07055c6ff82f511e8596973722256664b`. Follow-up documentation commit: `f15416d04a86946c88c9c97ecb1a8d2a94610bff`. The branch head must be re-read after this documentation commit; do not assume either source/test commit has passed.
 - Verification status: NOT TESTED after correction. No native host rerun, Python rerun, analyzer rerun, Flutter test rerun, Android build or iOS build is claimed.
-- Next execution order: (1) run focused receipt-tree host test; (2) run complete native host runner; (3) classify and fix all 69 Python failures plus the error against current source, preserving production behaviour; (4) resolve analyzer diagnostics by severity and correctness, not by blanket suppression; (5) isolate and fix the 7 Flutter widget/unit failures, especially the existing-install password unlock test and text-input lifecycle exceptions; (6) rerun all pre-build gates on one exact commit; (7) only then run combined Android and iOS builds and device checks.
+- Next execution order: (1) run focused receipt-tree host test; (2) run complete native host runner; (3) classify and fix all 69 Python failures plus the error against current source, preserving production behaviour; (4) resolve analyzer diagnostics by severity and correctness, not by blanket suppression; (5) isolate and fix the 9 Flutter widget/unit failures, especially the existing-install password unlock test and text-input lifecycle exceptions; (6) rerun all pre-build gates on one exact commit; (7) only then run combined Android and iOS builds and device checks.
 - Permanent constraints: GitHub Actions remains disabled. Use Codemagic only when the pre-build gate is ready. Keep PR #1 open, draft and unmerged. Do not start M211. Destructive restore, rollback and recovery-artifact deletion remain disabled until the platform-specific durability gates pass.
 
 
@@ -1146,7 +1146,7 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Native receipt-tree fault-injection targeting was corrected separately in `bce4d8d`.
 - These are source/test corrections only. The seven-test Flutter suite has not been rerun; do not claim the failures are resolved yet.
 - Analyzer result was 571 diagnostics, all reported at info severity in the captured log; there were no analyzer warning/error severity entries in that log. The gate still exited nonzero, so classify the lint policy and resolve the infos without blanket suppression.
-- The Python tooling suite remains at its measured Build #31 baseline of 69 failures and 1 error. The list spans restore/security contracts, finance/ledger contracts, notifications, TrackWallet import/PDF and project-plan guards. Every failure must be checked against current production behavior before deciding whether the source or test is stale.
+- The Python tooling suite's measured Build #31 baseline is 68 failures and 16 errors. The list spans restore/security contracts, finance/ledger contracts, notifications, TrackWallet import/PDF and project-plan guards. Every failure must be checked against current production behavior before deciding whether the source or test is stale.
 
 
 ### 6W. Python Build #31 error and obvious stale contracts corrected (2026-12-12)
@@ -1154,3 +1154,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Fixed the one Python ERROR by changing the restore-finalization source contract to anchor to the current compensation boundary after the authenticated-generation rethrow guard. Commit `d69a163`.
 - Corrected the schema-alignment contract to assert the actual v19 marker, and corrected the account-currency source contract for a line break after `_money(`. Commits `9d4b08f` and `d8f22de`.
 - These changes address test expectations only. No Python test was rerun, so the recorded 69-failure/1-error result remains the only measured result for Build #31. The new test status is unverified.
+
+
+### 6X. Build #31 baseline reconciled against original Codemagic log (2026-12-12)
+
+- Directly re-read the original Library log `run_flutter_checks_and_build_android_plus_ios_simulator.log (23).txt`. This supersedes any earlier summary with different counts.
+- Exact baseline on the logged Build #31 commit: 1,086 Python tests: 68 failures and 16 errors; native host runner: one receipt-tree inspection runtime failure; Dart format: 34 files changed; analyzer: 572 info diagnostics, gate exit 1; Flutter unit/widget suite: 9 failures, progress ended at +889 -9. No Android APK or iOS Simulator artifact was produced because pre-build gates failed.
+- The nine Flutter [E] test entries are: simultaneous snapshot installers; SQLCipher restore artifact layout; two profile-session replacement tests; native journal newline assertion; existing-install unlock navigation; category duplicate fixture; notification schema v18 test; budget currency schema v15 test. Corrections for these have been committed or are recorded in the active branch, but none is yet verified by a post-fix run.
+- Previous notes that stated 69 Python failures/1 error, 571 analyzer issues, or seven Flutter failures were inaccurate. Use the above measured counts until a fresh run produces new results.
+- Next: rerun the focused receipt-tree native test and complete native host runner, then rerun Python and Flutter checks on one exact HEAD. Do not start platform builds until every pre-build gate passes.
