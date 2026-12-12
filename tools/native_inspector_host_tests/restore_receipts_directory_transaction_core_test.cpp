@@ -17,6 +17,8 @@ class FakeOperations final : public Operations {
   std::string fail_operation;
   bool fail_manual_journal=false;
   bool change_parent_after_first_rename=false;
+  bool unsafe_final_tree=false;
+  int inspection_count=0;
   std::vector<std::string> trace;
   std::vector<Phase> journal;
 
@@ -45,9 +47,11 @@ class FakeOperations final : public Operations {
   }
   bool Inspect(const Binding&,Inspection* out,int* e) override {
     if(!Step("inspect",e))return false;
+    ++inspection_count;
     *out=state;
     if(invalid_preflight && state.canonical.kind==EntryKind::kDirectory &&
        state.original.kind==EntryKind::kMissing)out->descriptor_relative_no_follow=false;
+    if(unsafe_final_tree && inspection_count==3)out->all_tree_entries_safe=false;
     return true;
   }
   bool AppendDurableJournal(const Binding&,Phase phase,int* e) override {
@@ -129,6 +133,17 @@ int main() {
     assert(ValidMissing(ops.state.selected));
     assert(ops.journal.back()==Phase::kManualReview);
     std::puts("PASS: interrupted promotion leaves both generations and no auto-rollback");
+  }
+  {
+    FakeOperations ops;ops.unsafe_final_tree=true;
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.mutation_started && result.lock_released && !ops.locked);
+    assert(ValidDirectory(ops.state.canonical));
+    assert(ValidDirectory(ops.state.original));
+    assert(ValidMissing(ops.state.selected));
+    assert(ops.journal.back()==Phase::kManualReview);
+    std::puts("PASS: final promoted receipt tree must pass recursive safety inspection");
   }
   {
     FakeOperations ops;ops.invalid_preflight=true;
