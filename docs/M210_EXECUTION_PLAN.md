@@ -1180,3 +1180,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Fixed the final predicate to require `all_tree_entries_safe` alongside root/parent identity, same-filesystem, descriptor-relative no-follow and descriptor-revalidation evidence. Commit: `1315828bcbcd16b2b936295d10e000626b3a9fd0`.
 - Added a host fault-injection test that makes the third inspection (post-promotion) report an unsafe tree and requires a manual-review result rather than install success, preserving both generations and the journal evidence. Commit: `131060bf498296f625df37247e65773e8ff4cbc3`.
 - Verification: source and test committed; NOT EXECUTED. Do not mark complete until the registered native host suite passes on this exact HEAD. Android JNI/Kotlin adapter and iOS implementation remain unimplemented; receipt installation and rollback remain fail-closed.
+
+
+## 6AA. BUG-044 nested receipt-tree snapshot cleanup accounting (2026-12-12)
+
+- Re-read the attached `run_all_independent_pre_build_checks_and_retain_full_log.log.txt`. The native host suite passed the filesystem inspector, journal fault-injection, receipt-directory transaction and receipt-entry tests, then aborted in receipt-tree inspection because it expected two directory-stream closes.
+- The receipt-tree inspector recursively takes before/after snapshots for both the root and its nested directory. The second root snapshot is the injected failure, so four stream-close attempts are expected, not two.
+- Updated both relevant assertions to expect four closes and changed the double-failure fixture to fail only the fourth close. This ensures the second-root-snapshot stat failure is reached and remains the primary error while its own stream-close failure is injected.
+- Commit: `1eac8ec62c0db2af6e2aa42e704447146ea65254`.
+- Verification: source/test update only, NOT EXECUTED. Current environment has no repository checkout/native compiler toolchain and cannot resolve GitHub hosts. Codemagic pre-build native host runner must confirm it on exact HEAD. Do not start Android/iOS platform builds until all pre-build checks pass.
