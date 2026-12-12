@@ -56,7 +56,7 @@ inline bool ValidAfterPreserve(const Inspection&v,const Identity&old_id,const Id
  return ValidMissing(v.canonical)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidDirectory(v.selected)&&SameIdentity(v.selected.identity,selected_id)&&v.parent_identities_valid&&SameIdentity(v.canonical_parent,canonical_parent)&&SameIdentity(v.staging_parent,staging_parent)&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated&&v.all_tree_entries_safe;
 }
 inline bool ValidAfterPromote(const Inspection&v,const Identity&old_id,const Identity&selected_id,const Identity&canonical_parent,const Identity&staging_parent){
- return ValidDirectory(v.canonical)&&SameIdentity(v.canonical.identity,selected_id)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidMissing(v.selected)&&v.parent_identities_valid&&SameIdentity(v.canonical_parent,canonical_parent)&&SameIdentity(v.staging_parent,staging_parent)&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated;
+ return ValidDirectory(v.canonical)&&SameIdentity(v.canonical.identity,selected_id)&&ValidDirectory(v.original)&&SameIdentity(v.original.identity,old_id)&&ValidMissing(v.selected)&&v.parent_identities_valid&&SameIdentity(v.canonical_parent,canonical_parent)&&SameIdentity(v.staging_parent,staging_parent)&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated&&v.all_tree_entries_safe;
 }
 inline Result Run(Operations&ops,const Binding&binding){
  Result result{};int error=0;
