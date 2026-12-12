@@ -865,3 +865,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Fixed `ValidAfterPromote()` to require `v.all_tree_entries_safe` in addition to all existing identity, same-filesystem, descriptor-relative and revalidation conditions. Commit: `1315828bcbcd16b2b936295d10e000626b3a9fd0`.
 - Added a production-shared C++ host regression case that injects unsafe final-tree evidence on the third inspection (after preflight and post-preserve) and requires manual review, no successful install result, preservation of C/O/S evidence, and a manual-review journal transition. Commit: `131060bf498296f625df37247e65773e8ff4cbc3`.
 - Status: SOURCE + REGRESSION TEST COMMITTED, NOT EXECUTED. The current environment does not have the project checkout/NDK host runner; GitHub Actions must remain unused. Run the registered native host suite through the Codemagic pre-build gate when ready. Do not close BUG-043 until this regression and the complete native host runner pass.
+
+
+### BUG-044 nested receipt-tree snapshot cleanup accounting (2026-12-12)
+
+- Inspected the attached independent pre-build log `run_all_independent_pre_build_checks_and_retain_full_log.log.txt`. The registered native host runner passed the filesystem inspector, journal fault-injection core, receipt-directory transaction core, and receipt-entry inspection tests, but aborted in the receipt-tree inspection test at `g_directory_close_calls == 2` (source line 250 in that run).
+- The earlier call-count correction to inject the receipt stat error on call 3 was correct, but the cleanup assertion still counted only the root directory's two snapshots. The fixture also recursively inspects the nested directory, which opens and closes its own before/after snapshot streams. The correct total is four stream-close attempts: root-before, nested-before, nested-after, root-after (the failing stream).
+- Corrected both second-snapshot cleanup assertions to expect four closes. Added a targeted close-failure injection on close call four, rather than failing every nested/root stream close, so the earlier root second-snapshot stat error remains the primary error and the intended cleanup branch is reached.
+- Commit: `1eac8ec62c0db2af6e2aa42e704447146ea65254`.
+- Verification: source/test committed, NOT EXECUTED. The current environment cannot resolve GitHub hosts and has no project checkout/native host toolchain. Do not claim the host test passes until Codemagic reruns the native host runner on the exact branch HEAD.
