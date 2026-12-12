@@ -882,3 +882,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Fixed the test to capture the supplied journal contents in the mock callback, decode/check the prepared snapshot there, and assert the trailing newline after `createExclusive()` returns. Production journal serialization was not changed.
 - Commit: `c6d4499f04cd8d95667626dacb7f77405b319006`.
 - Verification: test source committed, NOT EXECUTED. Re-run this focused Flutter test and the complete Flutter suite on Codemagic before closing BUG-045.
+
+
+### BUG-046 reconciler source-contract tests duplicated journal protocol logic (2026-12-12)
+
+- The independent pre-build log showed three failures in `test_restore_compensation_crash_recovery_reconciler.py`. Those tests expected the reconciler itself to contain `currentOps`, `resolvedByCompletion`, and legacy error strings.
+- Current production design intentionally centralizes exact monotonic-prefix, intent/completion, and manual-preservation validation in `CompensationTransactionJournal.isValidSuccessor()`. The reconciler validates every adjacent snapshot by calling that protocol method. Runtime Flutter tests cover skipped transitions and interrupted in-flight operations.
+- Updated the Python source-contract tests to assert the reconciler's delegation and the protocol's actual monotonic-prefix/completion/manual-preservation rules, plus the relevant runtime test cases. No production behavior was changed.
+- Commit: `3b11ad09aa3adedb753a81f5d321d43f3cb49d66`.
+- Verification: source-contract test update committed, NOT EXECUTED. Do not mark these tests passing until the Python tooling suite is rerun on exact HEAD.
