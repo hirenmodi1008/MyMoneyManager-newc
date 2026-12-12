@@ -1070,3 +1070,11 @@ This checkpoint is the durable handoff for every new chat and overrides older ne
 - Updated `docs/BUG_REGISTER.md` (BUG-043) and `docs/M210_EXECUTION_PLAN.md` (6Z) with the source defect, exact fix, test and verification boundary.
 - Verification: source/test/documentation commits only. The host test has not been executed. No Android JNI/Kotlin adapter, iOS equivalent, Android/iOS build, or device durability evidence is claimed. Keep receipts installation, rollback, unlock and cleanup fail-closed. Do not start M211.
 - Next: execute the focused native receipts-directory transaction host test and the complete registered native host suite in the Codemagic pre-build gate; then continue the Android JNI adapter implementation only after source/test results are reviewed. Preserve the permanent prohibition on GitHub Actions.
+
+
+## 7R. M210 receipt-tree nested snapshot cleanup correction (2026-12-12)
+
+- Reviewed the attached independent pre-build log. The native host runner passed filesystem inspection, journal fault-injection, receipt-directory transaction and receipt-entry tests, then aborted in receipt-tree inspection because a test expected two stream closes.
+- The tree inspector takes before/after snapshots at both the root and nested directory. The injected failure is the root's second snapshot, so four close attempts are expected. Updated the two affected assertions to four and injected a close failure only on the fourth close, preserving the intended primary stat error.
+- Commit: `1eac8ec62c0db2af6e2aa42e704447146ea65254`. Detailed record: BUG-044 in `docs/BUG_REGISTER.md` and section 6AA in `docs/M210_EXECUTION_PLAN.md`.
+- Verification: not executed after correction. Do not claim native host pass. Continue M210; do not start M211. GitHub Actions remain prohibited; use Codemagic only when the exact-HEAD pre-build checks are ready.
