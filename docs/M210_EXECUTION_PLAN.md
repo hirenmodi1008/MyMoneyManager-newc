@@ -1197,3 +1197,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Changed the test to capture the callback's journal contents, validate the decoded initial prepared snapshot, then assert the trailing newline after the native-store call completes. No production journal code changed.
 - Commit: `c6d4499f04cd8d95667626dacb7f77405b319006`.
 - Verification: committed, NOT EXECUTED. The focused test and full Flutter suite must pass on Codemagic before closure.
+
+
+## 6AC. BUG-046 reconciler source-contract test alignment (2026-12-12)
+
+- Three Python source-contract failures expected monotonic history and in-flight completion phrases to be implemented directly in the crash reconciler. Current production architecture delegates each adjacent transition to `CompensationTransactionJournal.isValidSuccessor()`, which enforces identity binding, exact completed-operation prefix, next-operation intent, matching completion, and exact manual-review preservation. Flutter runtime tests cover skipped transitions and in-flight interruption.
+- Updated the Python tests to assert this delegation and inspect the protocol implementation and corresponding runtime tests. Production code was not changed.
+- Commit: `3b11ad09aa3adedb753a81f5d321d43f3cb49d66`.
+- Verification: committed, NOT EXECUTED. Full Python suite remains pending.
