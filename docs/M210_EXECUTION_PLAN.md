@@ -1172,3 +1172,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - The existing-install unlock test exposed both a missing Overlay ancestor and unfinished IME batch edits. `AppSessionGate` is mounted above the GoRouter Navigator by `MaterialApp.router.builder`; its lock screen therefore lacked the Navigator Overlay. Added a stable OverlayEntry host around the gate, with entry invalidation on child updates. This is a production composition correction, not a test-only overlay mock. Existing AppLockScreen unfocus-before-navigation remains in place.
 - Commits: `b7477d1` and formatting follow-up `4464af5`; the earlier IME unfocus correction is `1ae51ff`.
 - Status: SOURCE/TEST FIXES COMMITTED, NOT TESTED. Rerun the concurrent installer test, SQLCipher artifact layout test, existing-install unlock/navigation test and password erase/retype widget test before any closure claim.
+
+
+## 6Z. BUG-043 final promoted receipt-tree safety gate (2026-12-12)
+
+- During source review of the production-shared C++ C/O/S transaction coordinator, found that `ValidAfterPromote()` did not require the final recursive `all_tree_entries_safe` evidence, although preflight and post-preserve validation required it and the state-machine design requires a final tree reinspection.
+- Fixed the final predicate to require `all_tree_entries_safe` alongside root/parent identity, same-filesystem, descriptor-relative no-follow and descriptor-revalidation evidence. Commit: `1315828bcbcd16b2b936295d10e000626b3a9fd0`.
+- Added a host fault-injection test that makes the third inspection (post-promotion) report an unsafe tree and requires a manual-review result rather than install success, preserving both generations and the journal evidence. Commit: `131060bf498296f625df37247e65773e8ff4cbc3`.
+- Verification: source and test committed; NOT EXECUTED. Do not mark complete until the registered native host suite passes on this exact HEAD. Android JNI/Kotlin adapter and iOS implementation remain unimplemented; receipt installation and rollback remain fail-closed.
