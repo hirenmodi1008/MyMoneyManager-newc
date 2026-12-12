@@ -427,8 +427,8 @@ void main() {
     final previous = await controller.openProfile(
       profileId: ProfileId('profile-replacement-old'),
       masterPassword: 'test-password',
-    ) as _FakeHandle
-      ..failCloseCount = 1;
+    ) as _FakeHandle;
+    previous.failCloseCount = 1;
     final created = _FakeHandle(ProfileId('profile-replacement-new'));
 
     await expectLater(
