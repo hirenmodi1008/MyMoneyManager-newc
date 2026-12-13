@@ -78,6 +78,17 @@ The shared coordinator core uses only:
 
 It no longer emits separate preserve-original and promote-selected journal records. The two directory renames are one `installSelectedReceipts` operation under the existing journal protocol. The host test asserts exactly two successful journal snapshots for this operation.
 
+## 6C. Kotlin verified descriptor scope (authored, not wired)
+
+`MainActivity` now contains a private synchronous helper, `withVerifiedHeldProfileTransactionLock`. It:
+- resolves the held lock by transaction ID and checks the exact profile ID;
+- requires a valid `FileLock` and open original stream/channel;
+- compares the lock path's no-follow `lstat` identity with `fstat` on the original held descriptor;
+- duplicates that exact descriptor with `Os.dup`, rechecks the duplicate's device/inode identity, and passes only the duplicate to a synchronous callback;
+- closes the duplicate in `finally`, while retaining the original lock and stream in the held-lock map.
+
+No current caller invokes this helper. There is no JNI method accepting the descriptor and no coordinator wiring. Kotlin compilation and Android device execution have not been performed. The helper is an isolated handoff seam only.
+
 ## 6B. Caller-owned profile lock boundary (authored, not wired)
 
 The portable C++ coordinator no longer acquires or releases the Android profile lock. `Operations` verifies that the caller already holds the exact profile/transaction lock, and the coordinator returns an explicit `LockDisposition`:
