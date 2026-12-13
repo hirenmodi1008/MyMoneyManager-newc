@@ -20,7 +20,7 @@ class FakeOperations final : public Operations {
   bool unsafe_final_tree=false;
   int inspection_count=0;
   std::vector<std::string> trace;
-  std::vector<Phase> journal;
+  std::vector<JournalPhase> journal;
 
   FakeOperations() {
     state.canonical={EntryKind::kDirectory,{1,101,true}};
@@ -54,8 +54,8 @@ class FakeOperations final : public Operations {
     if(unsafe_final_tree && inspection_count==3)out->all_tree_entries_safe=false;
     return true;
   }
-  bool AppendDurableJournal(const Binding&,Phase phase,int* e) override {
-    const std::string name=phase==Phase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
+  bool AppendDurableJournal(const Binding&,JournalPhase phase,int* e) override {
+    const std::string name=phase==JournalPhase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
     if(fail_manual_journal && phase==Phase::kManualReview){trace.push_back(name);*e=ENOSPC;return false;}
     if(!Step(name,e)) return false;
     journal.push_back(phase);
