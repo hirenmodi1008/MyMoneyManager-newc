@@ -55,8 +55,8 @@ class FakeOperations final : public Operations {
     return true;
   }
   bool AppendDurableJournal(const Binding&,JournalPhase phase,int* e) override {
-    const std::string name=phase==JournalPhase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
-    if(fail_manual_journal && phase==Phase::kManualReview){trace.push_back(name);*e=ENOSPC;return false;}
+    const std::string name=phase==JournalJournalPhase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
+    if(fail_manual_journal && phase==JournalPhase::kManualReview){trace.push_back(name);*e=ENOSPC;return false;}
     if(!Step(name,e)) return false;
     journal.push_back(phase);
     return true;
@@ -86,11 +86,11 @@ int main() {
     FakeOperations ops;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kInstalled && result.lock_released && !ops.locked);
-    assert(result.last_phase==Phase::kInstallSelectedReceiptsComplete);
+    assert(result.last_phase==ResultPhase::kInstallSelectedReceiptsComplete);
     assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true},{1,11,true},{1,22,true}));
     assert(ops.journal.size()==2);
-    assert(ops.journal[0]==Phase::kInstallSelectedReceiptsIntent);
-    assert(ops.journal[1]==Phase::kInstallSelectedReceiptsComplete);
+    assert(ops.journal[0]==JournalPhase::kInstallSelectedReceiptsIntent);
+    assert(ops.journal[1]==JournalPhase::kInstallSelectedReceiptsComplete);
     std::puts("PASS: C->O then S->C uses durable journal and verification ordering");
   }
   {
@@ -100,7 +100,7 @@ int main() {
     assert(result.mutation_started && result.lock_released && !ops.locked);
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidMissing(ops.state.original));
-    assert(ops.journal.back()==Phase::kManualReview);
+    assert(ops.journal.back()==JournalPhase::kManualReview);
     std::puts("PASS: failed first rename records manual review without mutation");
   }
   {
@@ -111,7 +111,7 @@ int main() {
     assert(ValidMissing(ops.state.canonical));
     assert(ValidDirectory(ops.state.original));
     assert(ValidDirectory(ops.state.selected));
-    assert(ops.journal.back()==Phase::kManualReview);
+    assert(ops.journal.back()==JournalPhase::kManualReview);
     std::puts("PASS: interrupted preserve leaves evidence and does not auto-rollback");
   }
   {
@@ -121,7 +121,7 @@ int main() {
     assert(result.mutation_started && result.lock_released);
     assert(ValidMissing(ops.state.canonical));
     assert(ValidDirectory(ops.state.original));
-    assert(ops.journal.back()==Phase::kManualReview);
+    assert(ops.journal.back()==JournalPhase::kManualReview);
     std::puts("PASS: parent directory identity substitution blocks second rename");
   }
   {
@@ -132,7 +132,7 @@ int main() {
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidDirectory(ops.state.original));
     assert(ValidMissing(ops.state.selected));
-    assert(ops.journal.back()==Phase::kManualReview);
+    assert(ops.journal.back()==JournalPhase::kManualReview);
     std::puts("PASS: interrupted promotion leaves both generations and no auto-rollback");
   }
   {
@@ -143,7 +143,7 @@ int main() {
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidDirectory(ops.state.original));
     assert(ValidMissing(ops.state.selected));
-    assert(ops.journal.back()==Phase::kManualReview);
+    assert(ops.journal.back()==JournalPhase::kManualReview);
     std::puts("PASS: final promoted receipt tree must pass recursive safety inspection");
   }
   {
@@ -151,7 +151,7 @@ int main() {
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
     assert(!result.mutation_started);
-    assert(result.last_phase==Phase::kNotStarted);
+    assert(result.last_phase==ResultPhase::kNotStarted);
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidMissing(ops.state.original));
     std::puts("PASS: unverified preflight blocks all directory mutations");
