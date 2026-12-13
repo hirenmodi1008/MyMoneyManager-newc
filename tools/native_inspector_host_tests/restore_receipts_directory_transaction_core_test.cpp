@@ -188,7 +188,7 @@ int main() {
   {
     FakeOperations ops;ops.locked=false;
     const Result result=Run(ops,ops.binding);
-    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.status==Status::kLockUnavailable);
     assert(result.lock_disposition==LockDisposition::kCallerMustRetain);
     assert(!ops.lock_verified && ops.locked==false);
     assert(ops.trace.size()==1 && ops.trace[0]=="verify-lock");
