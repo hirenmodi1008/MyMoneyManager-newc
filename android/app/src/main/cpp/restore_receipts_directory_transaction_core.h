@@ -74,6 +74,8 @@ inline Result Run(Operations&ops,const Binding&binding){
  if(!ops.Inspect(binding,&before,&error)||!ValidPreflight(before))return stop(error?error:EINVAL,Phase::kPrepared,false);
  const Identity old_id=before.canonical.identity, selected_id=before.selected.identity;
  const Identity canonical_parent=before.canonical_parent, staging_parent=before.staging_parent;
+ if(!ops.AppendDurableJournal(binding,Phase::kPrepared,&error))return stop(error,Phase::kPrepared,false,false);
+ result.last_phase=Phase::kPrepared;
  if(!ops.AppendDurableJournal(binding,Phase::kPreserveOriginalIntent,&error))return stop(error,Phase::kPrepared,false,false);
  result.last_phase=Phase::kPreserveOriginalIntent;
  if(!ops.RenameCanonicalToOriginal(binding,&error))return stop(error,result.last_phase,true);
