@@ -13,8 +13,14 @@ class BackupRestoreInstallFailureRecoveryTests(unittest.TestCase):
         self.assertIn("failNextRestore: true", source)
         self.assertIn("Injected database installation failure.", source)
         self.assertIn("database installation failure restores old receipts", source)
-        self.assertIn("restore_commit_${profileId.value}.json').exists()", source)
-        self.assertIn("previous_profile_${profileId.value}.db').exists()", source)
+        self.assertRegex(
+            source,
+            r"restore_commit_\$\{profileId\.value\}\.json'\)\s*\.exists\(\)",
+        )
+        self.assertRegex(
+            source,
+            r"previous_profile_\$\{profileId\.value\}\.db'\)\s*\.exists\(\)",
+        )
 
     def test_new_restore_test_is_inside_main_test_suite(self):
         source = DART_TEST.read_text(encoding="utf-8")
