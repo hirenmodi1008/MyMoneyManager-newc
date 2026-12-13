@@ -109,6 +109,20 @@ Each transition carries the exact expected previous encoded snapshot and exact n
 
 The injected Operations seam accepts the complete transition object, not a phase enum alone. Host tests record and assert exact previous/next string pass-through. This is still a portable-core contract only: no Kotlin/JNI caller currently constructs these four pairs or invokes this coordinator. Do not treat this as production journal integration or enable installation.
 
+## 6D. Read-only held-lock descriptor identity probe (authored, not built)
+
+A private JNI method, `nativeVerifyHeldProfileLockDescriptor`, and an unused Kotlin wrapper were added. The wrapper enters the verified held-lock scope, passes its duplicate `FileDescriptor` to JNI, and supplies only the Context-derived `noBackupFilesDir` root and validated profile UUID.
+
+The JNI probe:
+- extracts the Android `FileDescriptor` integer descriptor field;
+- verifies the descriptor refers to a regular file with `fstat`;
+- opens the fixed `restore_staging` child relative to the trusted root with `openat(O_DIRECTORY | O_NOFOLLOW)`;
+- opens the exact generated `profile_<UUID>.transaction.lock` entry with `openat(O_NOFOLLOW)`;
+- compares the held descriptor and named lock entry by device/inode, then rechecks the named entry with `fstatat(AT_SYMLINK_NOFOLLOW)`;
+- returns a five-slot read-only result: status, errno, held descriptor device, held descriptor inode, and path-match flag.
+
+This is a narrow identity probe only. It does not verify a transaction journal binding, does not run the C++ directory transaction coordinator, does not append a journal snapshot, and cannot authorize any filesystem mutation. The Kotlin wrapper is unused and is not registered on MethodChannel. The JNI lookup of Android's private descriptor integer field must be validated on supported Android API levels; no NDK/Kotlin compile or device test has been run. If the runtime does not expose the expected field, the probe fails closed.
+
 ## 7. Current implementation boundary
 
 - Shared C++ coordinator core exists, with injected Operations.
