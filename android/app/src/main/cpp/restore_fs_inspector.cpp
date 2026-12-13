@@ -39,6 +39,12 @@ jlongArray MakeResult(JNIEnv* env,
   return result;
 }
 
+jlongArray MakeLongArray(JNIEnv* env, const jlong* values, jsize count) {
+  jlongArray result = env->NewLongArray(count);
+  if (result != nullptr) env->SetLongArrayRegion(result, 0, count, values);
+  return result;
+}
+
 money_manager_restore_fs::InspectionResult ErrorResult(
     money_manager_restore_fs::Status status, int error_number) {
   money_manager_restore_fs::InspectionResult result{};
