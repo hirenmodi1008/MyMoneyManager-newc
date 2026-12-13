@@ -291,7 +291,8 @@ int main() {
  auto final_root_stat_error = InspectTreeAt(
      pfd, "tree", Limits{}, final_root_stat_failure);
  assert(!final_root_stat_error.safe && final_root_stat_error.error_number == EIO);
- assert(g_descriptor_close_calls == 1);
+ // Receipt file, nested file, nested directory and root directory descriptors close.
+ assert(g_descriptor_close_calls == 4);
  g_fail_final_root_stat = false;
  std::puts("PASS: final root identity revalidation failure closes root descriptor");
  Syscalls stream_open_failure;
