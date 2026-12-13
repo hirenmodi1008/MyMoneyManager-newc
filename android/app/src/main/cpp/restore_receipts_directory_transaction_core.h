@@ -88,8 +88,8 @@ inline Result Run(Operations&ops,const Binding&binding){
  if(!ops.AppendDurableJournal(binding,Phase::kInstallSelectedReceiptsComplete,&error))return stop(error,result.last_phase,true,false);
  result.last_phase=Phase::kInstallSelectedReceiptsComplete;
  int re=0;
- if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=Phase::kPromoteSelectedComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
- result.status=Status::kInstalled;result.error_number=0;result.last_phase=Phase::kPromoteSelectedComplete;result.mutation_started=true;result.lock_released=true;return result;
+ if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=Phase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
+ result.status=Status::kInstalled;result.error_number=0;result.last_phase=Phase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_released=true;return result;
 }
 }
 #endif
