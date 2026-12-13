@@ -75,7 +75,7 @@ inline Result Run(Operations&ops,const Binding&binding){
  if(!ops.Inspect(binding,&before,&error)||!ValidPreflight(before))return stop(error?error:EINVAL,ResultPhase::kNotStarted,false);
  const Identity old_id=before.canonical.identity, selected_id=before.selected.identity;
  const Identity canonical_parent=before.canonical_parent, staging_parent=before.staging_parent;
- if(!ops.AppendDurableJournal(binding,JournalPhase::kInstallSelectedReceiptsIntent,&error))return stop(error,Phase::kInstallSelectedReceiptsIntent,false,false);
+ if(!ops.AppendDurableJournal(binding,JournalPhase::kInstallSelectedReceiptsIntent,&error))return stop(error,ResultPhase::kInstallSelectedReceiptsIntent,false,false);
  result.last_phase=ResultPhase::kInstallSelectedReceiptsIntent;
  if(!ops.RenameCanonicalToOriginal(binding,&error))return stop(error,result.last_phase,true);
  result.mutation_started=true;
@@ -89,7 +89,7 @@ inline Result Run(Operations&ops,const Binding&binding){
  if(!ops.AppendDurableJournal(binding,JournalPhase::kInstallSelectedReceiptsComplete,&error))return stop(error,result.last_phase,true,false);
  result.last_phase=ResultPhase::kInstallSelectedReceiptsComplete;
  int re=0;
- if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=Phase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
+ if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=ResultPhase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
  result.status=Status::kInstalled;result.error_number=0;result.last_phase=Phase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_released=true;return result;
 }
 }
