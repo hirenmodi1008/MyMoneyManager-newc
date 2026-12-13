@@ -428,25 +428,12 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectReceiptsDirector
 
 extern "C" JNIEXPORT jlongArray JNICALL
 Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeVerifyHeldProfileLockDescriptor(
-    JNIEnv* env, jobject /* thiz */, jobject descriptor,
+    JNIEnv* env, jobject /* thiz */, jint held_fd,
     jstring no_backup_root_path, jstring profile_id) {
   jlong values[5] = {1, EINVAL, 0, 0, 0};
-  if (descriptor == nullptr || no_backup_root_path == nullptr || profile_id == nullptr) {
+  if (held_fd < 0 || no_backup_root_path == nullptr || profile_id == nullptr) {
     return MakeLongArray(env, values, 5);
   }
-  jclass descriptor_class = env->GetObjectClass(descriptor);
-  if (descriptor_class == nullptr) return nullptr;
-  jfieldID fd_field = env->GetFieldID(descriptor_class, "descriptor", "I");
-  if (fd_field == nullptr || env->ExceptionCheck()) {
-    env->ExceptionClear();
-    fd_field = env->GetFieldID(descriptor_class, "fd", "I");
-  }
-  if (fd_field == nullptr || env->ExceptionCheck()) {
-    env->ExceptionClear();
-    return MakeLongArray(env, values, 5);
-  }
-  const jint held_fd = env->GetIntField(descriptor, fd_field);
-  if (held_fd < 0) return MakeLongArray(env, values, 5);
 
   const char* root_chars = env->GetStringUTFChars(no_backup_root_path, nullptr);
   const char* profile_chars = env->GetStringUTFChars(profile_id, nullptr);
