@@ -165,6 +165,8 @@ int main() {
     assert(result.status==Status::kStoppedForManualReview);
     assert(!result.mutation_started);
     assert(result.last_phase==ResultPhase::kNotStarted);
+    assert(ops.journal.size()==1 && ops.journal.back()==JournalPhase::kManualReview);
+    assert(ops.journal_previous.back()=="snapshot-5" && ops.journal_next.back()=="manual-from-5");
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidMissing(ops.state.original));
     std::puts("PASS: unverified preflight blocks all directory mutations");
