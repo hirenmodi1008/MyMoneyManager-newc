@@ -55,7 +55,7 @@ class FakeOperations final : public Operations {
     return true;
   }
   bool AppendDurableJournal(const Binding&,JournalPhase phase,int* e) override {
-    const std::string name=phase==JournalJournalPhase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
+    const std::string name=phase==JournalPhase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
     if(fail_manual_journal && phase==JournalPhase::kManualReview){trace.push_back(name);*e=ENOSPC;return false;}
     if(!Step(name,e)) return false;
     journal.push_back(phase);
