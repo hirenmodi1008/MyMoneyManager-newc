@@ -128,7 +128,7 @@ int main() {
     FakeOperations ops;ops.change_parent_after_first_rename=true;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(result.mutation_started && result.lock_released);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMayRelease);
     assert(ValidMissing(ops.state.canonical));
     assert(ValidDirectory(ops.state.original));
     assert(ops.journal.back()==JournalPhase::kManualReview);
@@ -149,7 +149,7 @@ int main() {
     FakeOperations ops;ops.unsafe_final_tree=true;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(result.mutation_started && result.lock_released && !ops.locked);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMayRelease && ops.locked);
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidDirectory(ops.state.original));
     assert(ValidMissing(ops.state.selected));
@@ -189,7 +189,7 @@ int main() {
     FakeOperations ops;ops.locked=false;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(result.lock_retained_for_recovery && !result.lock_released);
+    assert(result.lock_disposition==LockDisposition::kCallerMustRetain);
     assert(!ops.lock_verified && ops.locked==false);
     assert(ops.trace.size()==1 && ops.trace[0]=="verify-lock");
     std::puts("PASS: failed caller-lock verification prevents all mutations");
