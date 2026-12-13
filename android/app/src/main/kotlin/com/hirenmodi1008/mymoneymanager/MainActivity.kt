@@ -249,6 +249,52 @@ class MainActivity : FlutterActivity() {
         return true
     }
 
+    /**
+     * Runs a synchronous native operation with a duplicate of the exact
+     * caller-held profile lock descriptor. The original FileLock and stream
+     * remain owned by this Activity and stay alive for the entire callback.
+     * The duplicate is closed on every exit path.
+     */
+    @Synchronized
+    private fun <T> withVerifiedHeldProfileTransactionLock(
+        profileId: String,
+        transactionId: String,
+        operation: (java.io.FileDescriptor) -> T
+    ): T {
+        validateProfileTransactionIdentifiers(profileId, transactionId)
+        val held = heldProfileTransactionLocks[transactionId]
+            ?: throw IllegalStateException("Transaction lock is not held by this process")
+        if (held.profileId != profileId || !held.lock.isValid ||
+            !held.stream.channel.isOpen) {
+            throw IllegalStateException("Held profile transaction lock is invalid")
+        }
+
+        val directory = stagingDirectory()
+        val lockFile = safeChild(directory, "profile_" + profileId, ".transaction.lock")
+        val pathStat = Os.lstat(lockFile.path)
+        val originalStat = Os.fstat(held.stream.fd)
+        if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+            (originalStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+            pathStat.st_dev != originalStat.st_dev ||
+            pathStat.st_ino != originalStat.st_ino) {
+            throw IllegalStateException("Held profile transaction lock path changed identity")
+        }
+
+        val duplicate = Os.dup(held.stream.fd)
+        try {
+            val duplicateStat = Os.fstat(duplicate)
+            if ((duplicateStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                duplicateStat.st_dev != originalStat.st_dev ||
+                duplicateStat.st_ino != originalStat.st_ino ||
+                !held.lock.isValid || !held.stream.channel.isOpen) {
+                throw IllegalStateException("Duplicated profile transaction lock descriptor changed identity")
+            }
+            return operation(duplicate)
+        } finally {
+            Os.close(duplicate)
+        }
+    }
+
     private fun stagingDirectory(): File {
         val directory = File(noBackupFilesDir, "restore_staging")
         if (!directory.exists() && !directory.mkdir()) {
