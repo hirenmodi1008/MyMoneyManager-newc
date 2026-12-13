@@ -10,7 +10,13 @@ using namespace money_manager_receipts_transaction;
 
 class FakeOperations final : public Operations {
  public:
-  Binding binding{"123e4567-e89b-42d3-a456-426614174000","txn_1","original_1","selected_1"};
+  Binding binding{
+    "123e4567-e89b-42d3-a456-426614174000","txn_1","original_1","selected_1",
+    {JournalPhase::kInstallSelectedReceiptsIntent,"snapshot-5","snapshot-6"},
+    {JournalPhase::kInstallSelectedReceiptsComplete,"snapshot-6","snapshot-7"},
+    {JournalPhase::kManualReview,"snapshot-5","manual-from-5"},
+    {JournalPhase::kManualReview,"snapshot-6","manual-from-6"}
+  };
   Inspection state{};
   bool locked=false;
   bool invalid_preflight=false;
@@ -21,6 +27,7 @@ class FakeOperations final : public Operations {
   int inspection_count=0;
   std::vector<std::string> trace;
   std::vector<JournalPhase> journal;
+  std::vector<std::string> journal_previous, journal_next;
 
   FakeOperations() {
     state.canonical={EntryKind::kDirectory,{1,101,true}};
@@ -54,11 +61,14 @@ class FakeOperations final : public Operations {
     if(unsafe_final_tree && inspection_count==3)out->all_tree_entries_safe=false;
     return true;
   }
-  bool AppendDurableJournal(const Binding&,JournalPhase phase,int* e) override {
+  bool AppendDurableJournal(const Binding&,const JournalTransition& transition,int* e) override {
+    const JournalPhase phase=transition.phase;
     const std::string name=phase==JournalPhase::kManualReview?"journal-manual":"journal-"+std::to_string(static_cast<int>(phase));
     if(fail_manual_journal && phase==JournalPhase::kManualReview){trace.push_back(name);*e=ENOSPC;return false;}
     if(!Step(name,e)) return false;
     journal.push_back(phase);
+    journal_previous.push_back(transition.expected_previous_snapshot);
+    journal_next.push_back(transition.next_snapshot);
     return true;
   }
   bool RenameCanonicalToOriginal(const Binding&,int* e) override {
@@ -91,6 +101,8 @@ int main() {
     assert(ops.journal.size()==2);
     assert(ops.journal[0]==JournalPhase::kInstallSelectedReceiptsIntent);
     assert(ops.journal[1]==JournalPhase::kInstallSelectedReceiptsComplete);
+    assert(ops.journal_previous[0]=="snapshot-5" && ops.journal_next[0]=="snapshot-6");
+    assert(ops.journal_previous[1]=="snapshot-6" && ops.journal_next[1]=="snapshot-7");
     std::puts("PASS: C->O then S->C uses durable journal and verification ordering");
   }
   {
@@ -101,6 +113,7 @@ int main() {
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidMissing(ops.state.original));
     assert(ops.journal.back()==JournalPhase::kManualReview);
+    assert(ops.journal_previous.back()=="snapshot-6" && ops.journal_next.back()=="manual-from-6");
     std::puts("PASS: failed first rename records manual review without mutation");
   }
   {
