@@ -109,6 +109,13 @@ Each transition carries the exact expected previous encoded snapshot and exact n
 
 The injected Operations seam accepts the complete transition object, not a phase enum alone. Host tests record and assert exact previous/next string pass-through. This is still a portable-core contract only: no Kotlin/JNI caller currently constructs these four pairs or invokes this coordinator. Do not treat this as production journal integration or enable installation.
 
+## 6F. Focused host verification and runner correction (2026-12-14)
+
+- Compiled the exact committed lock identity header and focused test source from the branch using `g++ -std=c++17 -Wall -Wextra -Werror -O2`.
+- The focused binary executed successfully and printed: `PASS: held lock descriptor requires regular-file device/inode identity`.
+- During review of the registered full host runner, found the new test invocation had two trailing backslashes before the newline. Corrected it to one shell line-continuation backslash in commit `34ad32e730321715c03650ea6b73c53453433f92`.
+- Scope: only the isolated lock identity predicate test was executed. The complete native host runner, JNI/NDK build, Kotlin compile, Android API compatibility, Android device tests, Flutter suite and iOS checks remain unexecuted. This does not verify the JNI descriptor-field lookup or the full restore transaction.
+
 ## 6E. Host-testable lock identity predicate (authored, not executed)
 
 The native descriptor probe now delegates regular-file and device/inode equality checks to the platform-independent `restore_lock_identity_core.h` predicate. A focused host test covers:
