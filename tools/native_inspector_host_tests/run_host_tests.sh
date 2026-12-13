@@ -62,6 +62,8 @@ compile_and_run "receipt tree inspection" \
   "restore_receipts_tree_inspection_core_test.cpp" "$TREE_OUT"
 compile_and_run "journal concurrency" \
   "restore_journal_concurrency_test.cpp" "$CONCURRENCY_OUT"
+compile_and_run "held lock identity" \\
+  "restore_lock_identity_core_test.cpp" "$LOCK_IDENTITY_OUT"
 
 echo
 if [ "$FAILURES" -ne 0 ]; then
