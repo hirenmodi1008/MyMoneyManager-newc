@@ -2,6 +2,7 @@ package com.hirenmodi1008.mymoneymanager
 
 import android.content.Intent
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import io.flutter.embedding.android.FlutterActivity
@@ -51,7 +52,7 @@ class MainActivity : FlutterActivity() {
     ): LongArray
 
     private external fun nativeVerifyHeldProfileLockDescriptor(
-        heldLockDescriptor: java.io.FileDescriptor,
+        heldLockFd: Int,
         trustedNoBackupRootPath: String,
         profileId: String
     ): LongArray
@@ -313,9 +314,11 @@ class MainActivity : FlutterActivity() {
         profileId, transactionId
     ) { duplicate ->
         System.loadLibrary("money_manager_restore_fs")
-        nativeVerifyHeldProfileLockDescriptor(
-            duplicate, noBackupFilesDir.canonicalPath, profileId
-        )
+        ParcelFileDescriptor.dup(duplicate).use { parcelDescriptor ->
+            nativeVerifyHeldProfileLockDescriptor(
+                parcelDescriptor.fd, noBackupFilesDir.canonicalPath, profileId
+            )
+        }
     }
 
     private fun stagingDirectory(): File {
