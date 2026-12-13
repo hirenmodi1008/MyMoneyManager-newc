@@ -78,6 +78,18 @@ The shared coordinator core uses only:
 
 It no longer emits separate preserve-original and promote-selected journal records. The two directory renames are one `installSelectedReceipts` operation under the existing journal protocol. The host test asserts exactly two successful journal snapshots for this operation.
 
+## 6A. Exact journal snapshot handoff contract (authored, not wired)
+
+The portable C++ coordinator now receives four explicit journal transitions in its immutable binding:
+- install intent: expected snapshot 5 -> exact snapshot 6;
+- install completion: expected snapshot 6 -> exact snapshot 7;
+- manual recovery before install intent: snapshot 5 -> manual-recovery snapshot derived from snapshot 5;
+- manual recovery after install intent: snapshot 6 -> manual-recovery snapshot derived from snapshot 6.
+
+Each transition carries the exact expected previous encoded snapshot and exact next encoded snapshot supplied by the Dart/Kotlin layer. The C++ coordinator does not serialize or reconstruct Dart journal JSON. It selects the pre-intent or post-intent manual-recovery pair from its last durable progress state. Each pair is bounded to 16 KiB and must be non-empty and distinct.
+
+The injected Operations seam accepts the complete transition object, not a phase enum alone. Host tests record and assert exact previous/next string pass-through. This is still a portable-core contract only: no Kotlin/JNI caller currently constructs these four pairs or invokes this coordinator. Do not treat this as production journal integration or enable installation.
+
 ## 7. Current implementation boundary
 
 - Shared C++ coordinator core exists, with injected Operations.
