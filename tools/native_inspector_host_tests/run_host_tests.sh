@@ -13,10 +13,11 @@ RECEIPTS_OUT="$OUT_DIR/mmm_restore_receipts_directory_transaction_core_test"
 ENTRY_OUT="$OUT_DIR/mmm_restore_receipts_entry_inspection_core_test"
 TREE_OUT="$OUT_DIR/mmm_restore_receipts_tree_inspection_core_test"
 CONCURRENCY_OUT="$OUT_DIR/mmm_restore_journal_concurrency_test"
+LOCK_IDENTITY_OUT="$OUT_DIR/mmm_restore_lock_identity_core_test"
 
 cleanup() {
   rm -f "$INSPECTOR_OUT" "$FAULT_OUT" "$RECEIPTS_OUT" \
-    "$ENTRY_OUT" "$TREE_OUT" "$CONCURRENCY_OUT"
+    "$ENTRY_OUT" "$TREE_OUT" "$CONCURRENCY_OUT" "$LOCK_IDENTITY_OUT"
 }
 trap cleanup EXIT
 
