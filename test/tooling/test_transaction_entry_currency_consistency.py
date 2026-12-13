@@ -15,7 +15,8 @@ class TransactionEntryCurrencyConsistencyTests(unittest.TestCase):
     def test_transfer_destination_picker_only_offers_same_currency_accounts(self):
         source = (ROOT / "lib/features/finance/presentation/transaction_entry_screen.dart").read_text()
         self.assertIn("List<Map<String, Object?>> get _eligibleDestinations", source)
-        self.assertIn("_currencyForAccount(account['id'] as String?) == _selectedCurrencyCode", source)
+        normalized = re.sub(r"\s+", "", source)
+        self.assertIn("_currencyForAccount(account['id']asString?)==_selectedCurrencyCode", normalized)
         self.assertIn("_eligibleDestinations,", source)
         self.assertIn("Transfer accounts must use the same currency.", source)
 
