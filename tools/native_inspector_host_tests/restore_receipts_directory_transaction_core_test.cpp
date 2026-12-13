@@ -203,5 +203,21 @@ int main() {
     assert(ops.trace.empty());
     std::puts("PASS: original-preserved entry cannot alias canonical profile name");
   }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;bad.selected_name=bad.profile_id;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: selected-staged entry cannot alias canonical profile name");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;bad.selected_name=bad.original_name;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: original-preserved and selected-staged names cannot collide");
+  }
   return 0;
 }
