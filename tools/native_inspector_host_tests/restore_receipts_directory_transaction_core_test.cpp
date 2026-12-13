@@ -86,6 +86,7 @@ int main() {
     FakeOperations ops;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kInstalled && result.lock_released && !ops.locked);
+    assert(result.last_phase==Phase::kInstallSelectedReceiptsComplete);
     assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true},{1,11,true},{1,22,true}));
     assert(ops.journal.size()==2);
     assert(ops.journal[0]==Phase::kInstallSelectedReceiptsIntent);
@@ -150,6 +151,7 @@ int main() {
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
     assert(!result.mutation_started);
+    assert(result.last_phase==Phase::kNotStarted);
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidMissing(ops.state.original));
     std::puts("PASS: unverified preflight blocks all directory mutations");
