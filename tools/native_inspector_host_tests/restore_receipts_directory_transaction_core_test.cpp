@@ -18,7 +18,8 @@ class FakeOperations final : public Operations {
     {JournalPhase::kManualReview,"snapshot-6","manual-from-6"}
   };
   Inspection state{};
-  bool locked=false;
+  bool locked=true;
+  bool lock_verified=false;
   bool invalid_preflight=false;
   std::string fail_operation;
   bool fail_manual_journal=false;
@@ -47,10 +48,11 @@ class FakeOperations final : public Operations {
     if(fail_operation==name){*error=EIO;return false;}
     return true;
   }
-  bool AcquireProfileLock(const Binding&,int* e) override {
-    if(!Step("lock",e)) return false;
-    locked=true;
-    return true;
+  bool VerifyCallerHeldProfileLock(const Binding&,int* e) override {
+    if(!Step("verify-lock",e)) return false;
+    lock_verified=locked;
+    if(!lock_verified)*e=EBUSY;
+    return lock_verified;
   }
   bool Inspect(const Binding&,Inspection* out,int* e) override {
     if(!Step("inspect",e))return false;
@@ -84,18 +86,13 @@ class FakeOperations final : public Operations {
   bool SyncAffectedParents(const Binding&,bool both,int* e) override {
     return Step(both?"sync-both":"sync-canonical",e);
   }
-  bool ReleaseProfileLock(const Binding&,int* e) override {
-    if(!Step("unlock",e)) return false;
-    locked=false;
-    return true;
-  }
 };
 
 int main() {
   {
     FakeOperations ops;
     const Result result=Run(ops,ops.binding);
-    assert(result.status==Status::kInstalled && result.lock_released && !ops.locked);
+    assert(result.status==Status::kInstalled && result.lock_disposition==LockDisposition::kCallerMayRelease && ops.locked);
     assert(result.last_phase==ResultPhase::kInstallSelectedReceiptsComplete);
     assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true},{1,11,true},{1,22,true}));
     assert(ops.journal.size()==2);
@@ -109,7 +106,7 @@ int main() {
     FakeOperations ops;ops.fail_operation="rename-c-o";
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(result.mutation_started && result.lock_released && !ops.locked);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMayRelease && ops.locked);
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidMissing(ops.state.original));
     assert(ops.journal.back()==JournalPhase::kManualReview);
@@ -120,7 +117,7 @@ int main() {
     FakeOperations ops;ops.fail_operation="sync-canonical";
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(result.mutation_started && result.lock_released);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMayRelease);
     assert(ValidMissing(ops.state.canonical));
     assert(ValidDirectory(ops.state.original));
     assert(ValidDirectory(ops.state.selected));
@@ -175,7 +172,7 @@ int main() {
     FakeOperations ops;ops.fail_operation="journal-0";
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(result.lock_retained_for_recovery && !result.lock_released && ops.locked);
+    assert(result.lock_disposition==LockDisposition::kCallerMustRetain && ops.locked);
     assert(ops.journal.empty());
     assert(ops.trace.back()=="journal-0");
     std::puts("PASS: failed journal append is not followed by another append and lock remains held");
@@ -184,17 +181,18 @@ int main() {
     FakeOperations ops;ops.fail_operation="rename-c-o";ops.fail_manual_journal=true;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(result.lock_retained_for_recovery && !result.lock_released);
+    assert(result.lock_disposition==LockDisposition::kCallerMustRetain);
     assert(ops.locked);
     std::puts("PASS: journal failure retains profile lock for recovery");
   }
   {
-    FakeOperations ops;ops.fail_operation="unlock";
+    FakeOperations ops;ops.locked=false;
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
     assert(result.lock_retained_for_recovery && !result.lock_released);
-    assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true},{1,11,true},{1,22,true}));
-    std::puts("PASS: lock release failure does not report successful install");
+    assert(!ops.lock_verified && ops.locked==false);
+    assert(ops.trace.size()==1 && ops.trace[0]=="verify-lock");
+    std::puts("PASS: failed caller-lock verification prevents all mutations");
   }
   {
     FakeOperations ops;
