@@ -138,7 +138,7 @@ int main() {
     FakeOperations ops;ops.fail_operation="sync-both";
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kStoppedForManualReview);
-    assert(result.mutation_started && result.lock_released);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMayRelease);
     assert(ValidDirectory(ops.state.canonical));
     assert(ValidDirectory(ops.state.original));
     assert(ValidMissing(ops.state.selected));
