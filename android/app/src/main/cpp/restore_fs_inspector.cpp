@@ -12,6 +12,7 @@
 #include "restore_fs_inspector_core.h"
 #include "restore_receipts_entry_inspection_core.h"
 #include "restore_receipts_tree_inspection_core.h"
+#include "restore_lock_identity_core.h"
 
 namespace {
 
@@ -476,7 +477,7 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeVerifyHeldProfileLockDe
     values[1] = errno;
     return MakeLongArray(env, values, 5);
   }
-  if (!S_ISREG(held_stat.st_mode)) {
+  if (!money_manager_restore_lock_identity::IsRegularFile(held_stat)) {
     values[1] = EINVAL;
     return MakeLongArray(env, values, 5);
   }
@@ -502,10 +503,10 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeVerifyHeldProfileLockDe
     values[1] = errno;
   } else if (fstat(named_fd, &named_stat) != 0) {
     values[1] = errno;
-  } else if (!S_ISREG(named_stat.st_mode)) {
+  } else if (!money_manager_restore_lock_identity::IsRegularFile(named_stat)) {
     values[1] = EINVAL;
-  } else if (named_stat.st_dev != held_stat.st_dev ||
-             named_stat.st_ino != held_stat.st_ino) {
+  } else if (!money_manager_restore_lock_identity::SameRegularFileIdentity(
+                 held_stat, named_stat)) {
     values[1] = ESTALE;
   } else {
     struct stat edge_stat {};
