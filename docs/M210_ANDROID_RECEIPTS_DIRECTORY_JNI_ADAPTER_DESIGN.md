@@ -109,6 +109,17 @@ Each transition carries the exact expected previous encoded snapshot and exact n
 
 The injected Operations seam accepts the complete transition object, not a phase enum alone. Host tests record and assert exact previous/next string pass-through. This is still a portable-core contract only: no Kotlin/JNI caller currently constructs these four pairs or invokes this coordinator. Do not treat this as production journal integration or enable installation.
 
+## 6E. Host-testable lock identity predicate (authored, not executed)
+
+The native descriptor probe now delegates regular-file and device/inode equality checks to the platform-independent `restore_lock_identity_core.h` predicate. A focused host test covers:
+- matching regular-file device/inode identity;
+- inode mismatch;
+- device mismatch;
+- symbolic-link rejection;
+- directory descriptor rejection.
+
+The test is registered in `tools/native_inspector_host_tests/run_host_tests.sh`. Its registration and source were inspected on the branch, but the runner has not been executed in this environment. This is source-level coverage only, not a passing test result.
+
 ## 6D. Read-only held-lock descriptor identity probe (authored, not built)
 
 A private JNI method, `nativeVerifyHeldProfileLockDescriptor`, and an unused Kotlin wrapper were added. The wrapper enters the verified held-lock scope, passes its duplicate `FileDescriptor` to JNI, and supplies only the Context-derived `noBackupFilesDir` root and validated profile UUID.
