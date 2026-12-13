@@ -8,6 +8,7 @@ enum class EntryKind { kMissing, kDirectory, kOther, kUnknown };
 enum class JournalPhase { kInstallSelectedReceiptsIntent, kInstallSelectedReceiptsComplete, kManualReview };
 enum class ResultPhase { kNotStarted, kInstallSelectedReceiptsIntent, kInstallSelectedReceiptsComplete };
 enum class Status { kInstalled, kRejectedBeforeMutation, kStoppedForManualReview, kLockUnavailable };
+enum class LockDisposition { kCallerMayRelease, kCallerMustRetain };
 struct Identity { uint64_t device=0, inode=0; bool valid=false; };
 struct Entry { EntryKind kind=EntryKind::kUnknown; Identity identity; };
 struct Inspection {
@@ -28,7 +29,7 @@ struct Binding {
 struct Result {
  Status status=Status::kRejectedBeforeMutation; int error_number=EINVAL;
  ResultPhase last_phase=ResultPhase::kNotStarted; bool mutation_started=false;
- bool lock_released=false, lock_retained_for_recovery=false;
+ LockDisposition lock_disposition=LockDisposition::kCallerMustRetain;
 };
 inline bool SameIdentity(const Identity&a,const Identity&b){return a.valid&&b.valid&&a.device==b.device&&a.inode==b.inode;}
 inline bool ValidDirectory(const Entry&e){return e.kind==EntryKind::kDirectory&&e.identity.valid;}
@@ -54,13 +55,13 @@ inline bool ValidBinding(const Binding&b){
 }
 class Operations {
  public: virtual ~Operations()=default;
- virtual bool AcquireProfileLock(const Binding&,int*)=0;
+ virtual bool VerifyCallerHeldProfileLock(const Binding&,int*)=0;
  virtual bool Inspect(const Binding&,Inspection*,int*)=0;
  virtual bool AppendDurableJournal(const Binding&,const JournalTransition&,int*)=0;
  virtual bool RenameCanonicalToOriginal(const Binding&,int*)=0;
  virtual bool RenameSelectedToCanonical(const Binding&,int*)=0;
  virtual bool SyncAffectedParents(const Binding&,bool both_parents,int*)=0;
- virtual bool ReleaseProfileLock(const Binding&,int*)=0;
+ 
 };
 inline bool ValidPreflight(const Inspection&v){
  return ValidDirectory(v.canonical)&&ValidMissing(v.original)&&ValidDirectory(v.selected)&&v.parent_identities_valid&&v.canonical_parent.valid&&v.staging_parent.valid&&v.same_filesystem&&v.canonical_parent.device==v.staging_parent.device&&v.descriptor_relative_no_follow&&v.all_descriptors_revalidated&&v.all_tree_entries_safe&&!SameIdentity(v.canonical.identity,v.selected.identity);
@@ -74,14 +75,14 @@ inline bool ValidAfterPromote(const Inspection&v,const Identity&old_id,const Ide
 inline Result Run(Operations&ops,const Binding&binding){
  Result result{};int error=0;
  if(!ValidBinding(binding)){result.error_number=EINVAL;return result;}
- if(!ops.AcquireProfileLock(binding,&error)){result.status=Status::kLockUnavailable;result.error_number=error?error:EBUSY;return result;}
+ if(!ops.VerifyCallerHeldProfileLock(binding,&error)){result.status=Status::kLockUnavailable;result.error_number=error?error:EBUSY;return result;}
  const auto stop=[&](int failure,ResultPhase last,bool mutated,bool journal_append_safe=true){
   Result out{};out.status=Status::kStoppedForManualReview;out.error_number=failure?failure:EIO;out.last_phase=last;out.mutation_started=mutated;
   int je=0;
-  if(!journal_append_safe){out.lock_retained_for_recovery=true;return out;}
+  if(!journal_append_safe){out.lock_disposition=LockDisposition::kCallerMustRetain;return out;}
   const JournalTransition& manual=last==ResultPhase::kNotStarted?binding.manual_before_intent:binding.manual_after_intent;
-  if(ops.AppendDurableJournal(binding,manual,&je)){int re=0;out.lock_released=ops.ReleaseProfileLock(binding,&re);out.lock_retained_for_recovery=!out.lock_released;if(!out.lock_released&&re)out.error_number=re;}
-  else{out.lock_retained_for_recovery=true;if(je)out.error_number=je;}
+  if(ops.AppendDurableJournal(binding,manual,&je)){out.lock_disposition=LockDisposition::kCallerMayRelease;}
+  else{out.lock_disposition=LockDisposition::kCallerMustRetain;if(je)out.error_number=je;}
   return out;
  };
  Inspection before{};
@@ -102,8 +103,8 @@ inline Result Run(Operations&ops,const Binding&binding){
  if(!ops.AppendDurableJournal(binding,binding.complete,&error))return stop(error,result.last_phase,true,false);
  result.last_phase=ResultPhase::kInstallSelectedReceiptsComplete;
  int re=0;
- if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=ResultPhase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
- result.status=Status::kInstalled;result.error_number=0;result.last_phase=ResultPhase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_released=true;return result;
+ 
+ result.status=Status::kInstalled;result.error_number=0;result.last_phase=ResultPhase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_disposition=LockDisposition::kCallerMayRelease;return result;
 }
 }
 #endif
