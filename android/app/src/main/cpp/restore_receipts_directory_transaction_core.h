@@ -37,7 +37,7 @@ inline bool ValidProfileUuid(const std::string& value){
 }
 inline bool ValidBinding(const Binding&b){
  const auto safe=[](const std::string&s){if(s.empty()||s.size()>120||s=="."||s=="..")return false;for(unsigned char c:s)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return false;return true;};
- return ValidProfileUuid(b.profile_id)&&safe(b.transaction_id)&&safe(b.original_name)&&safe(b.selected_name)&&b.original_name!=b.profile_id&&b.selected_name!=b.profile_id&&b.original_name!=b.selected_name;
+ return ValidProfileUuid(b.profile_id)&&safe(b.transaction_id)&&safe(b.original_name)&&safe(b.selected_name)&&b.original_name!=b.profile_id&&b.selected_name!=b.profile_id&&b.original_name!=b.selected_name&&b.transaction_id!=b.profile_id&&b.transaction_id!=b.original_name&&b.transaction_id!=b.selected_name;
 }
 class Operations {
  public: virtual ~Operations()=default;
