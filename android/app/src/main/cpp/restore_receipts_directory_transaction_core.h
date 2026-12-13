@@ -5,7 +5,7 @@
 #include <string>
 namespace money_manager_receipts_transaction {
 enum class EntryKind { kMissing, kDirectory, kOther, kUnknown };
-enum class Phase { kPrepared, kPreserveOriginalIntent, kPreserveOriginalComplete, kPromoteSelectedIntent, kPromoteSelectedComplete, kManualReview };
+enum class Phase { kInstallSelectedReceiptsIntent, kInstallSelectedReceiptsComplete, kManualReview };
 enum class Status { kInstalled, kRejectedBeforeMutation, kStoppedForManualReview, kLockUnavailable };
 struct Identity { uint64_t device=0, inode=0; bool valid=false; };
 struct Entry { EntryKind kind=EntryKind::kUnknown; Identity identity; };
@@ -74,24 +74,18 @@ inline Result Run(Operations&ops,const Binding&binding){
  if(!ops.Inspect(binding,&before,&error)||!ValidPreflight(before))return stop(error?error:EINVAL,Phase::kPrepared,false);
  const Identity old_id=before.canonical.identity, selected_id=before.selected.identity;
  const Identity canonical_parent=before.canonical_parent, staging_parent=before.staging_parent;
- if(!ops.AppendDurableJournal(binding,Phase::kPrepared,&error))return stop(error,Phase::kPrepared,false,false);
- result.last_phase=Phase::kPrepared;
- if(!ops.AppendDurableJournal(binding,Phase::kPreserveOriginalIntent,&error))return stop(error,Phase::kPrepared,false,false);
- result.last_phase=Phase::kPreserveOriginalIntent;
+ if(!ops.AppendDurableJournal(binding,Phase::kInstallSelectedReceiptsIntent,&error))return stop(error,Phase::kInstallSelectedReceiptsIntent,false,false);
+ result.last_phase=Phase::kInstallSelectedReceiptsIntent;
  if(!ops.RenameCanonicalToOriginal(binding,&error))return stop(error,result.last_phase,true);
  result.mutation_started=true;
  if(!ops.SyncAffectedParents(binding,false,&error))return stop(error,result.last_phase,true);
  Inspection preserved{};
  if(!ops.Inspect(binding,&preserved,&error)||!ValidAfterPreserve(preserved,old_id,selected_id,canonical_parent,staging_parent))return stop(error?error:ESTALE,result.last_phase,true);
- if(!ops.AppendDurableJournal(binding,Phase::kPreserveOriginalComplete,&error))return stop(error,result.last_phase,true,false);
- result.last_phase=Phase::kPreserveOriginalComplete;
- if(!ops.AppendDurableJournal(binding,Phase::kPromoteSelectedIntent,&error))return stop(error,result.last_phase,true,false);
- result.last_phase=Phase::kPromoteSelectedIntent;
  if(!ops.RenameSelectedToCanonical(binding,&error))return stop(error,result.last_phase,true);
  if(!ops.SyncAffectedParents(binding,true,&error))return stop(error,result.last_phase,true);
  Inspection installed{};
  if(!ops.Inspect(binding,&installed,&error)||!ValidAfterPromote(installed,old_id,selected_id,canonical_parent,staging_parent))return stop(error?error:ESTALE,result.last_phase,true);
- if(!ops.AppendDurableJournal(binding,Phase::kPromoteSelectedComplete,&error))return stop(error,result.last_phase,true,false);
+ if(!ops.AppendDurableJournal(binding,Phase::kInstallSelectedReceiptsComplete,&error))return stop(error,result.last_phase,true,false);
  result.last_phase=Phase::kPromoteSelectedComplete;
  int re=0;
  if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=Phase::kPromoteSelectedComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
