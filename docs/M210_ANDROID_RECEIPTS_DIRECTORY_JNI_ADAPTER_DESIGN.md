@@ -78,6 +78,14 @@ The shared coordinator core uses only:
 
 It no longer emits separate preserve-original and promote-selected journal records. The two directory renames are one `installSelectedReceipts` operation under the existing journal protocol. The host test asserts exactly two successful journal snapshots for this operation.
 
+## 6B. Caller-owned profile lock boundary (authored, not wired)
+
+The portable C++ coordinator no longer acquires or releases the Android profile lock. `Operations` verifies that the caller already holds the exact profile/transaction lock, and the coordinator returns an explicit `LockDisposition`:
+- `kCallerMayRelease` only after the required durable terminal or manual-recovery snapshot has been appended successfully;
+- `kCallerMustRetain` when a journal append is failed or ambiguous, or when the coordinator cannot safely classify the operation.
+
+Kotlin remains the sole owner of the original `FileLock` and its stream. The future JNI wrapper must verify the matching held-lock map entry and descriptor identity before entering the coordinator, keep the original lock alive for the entire synchronous call, then release it only when the returned disposition permits. This contract does not yet implement the JNI descriptor handoff or change the held-lock map. It is not production integration.
+
 ## 6A. Exact journal snapshot handoff contract (authored, not wired)
 
 The portable C++ coordinator now receives four explicit journal transitions in its immutable binding:
