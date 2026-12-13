@@ -89,7 +89,9 @@ int main() {
     assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true},{1,11,true},{1,22,true}));
     assert(ops.journal.size()==4);
     assert(ops.journal[0]==Phase::kPreserveOriginalIntent);
-    assert(ops.journal[1]==Phase::kPreserveOriginalComplete);\n    assert(ops.journal[2]==Phase::kPromoteSelectedIntent);\n    assert(ops.journal[3]==Phase::kPromoteSelectedComplete);
+    assert(ops.journal[1]==Phase::kPreserveOriginalComplete);
+    assert(ops.journal[2]==Phase::kPromoteSelectedIntent);
+    assert(ops.journal[3]==Phase::kPromoteSelectedComplete);
     std::puts("PASS: C->O then S->C uses durable journal and verification ordering");
   }
   {
