@@ -50,6 +50,12 @@ class MainActivity : FlutterActivity() {
         generatedPathComponents: Array<String>
     ): LongArray
 
+    private external fun nativeVerifyHeldProfileLockDescriptor(
+        heldLockDescriptor: java.io.FileDescriptor,
+        trustedNoBackupRootPath: String,
+        profileId: String
+    ): LongArray
+
     /**
      * Private read-only C/O/S entry probe. It is intentionally not exposed
      * through Flutter MethodChannel. The native side derives only fixed
@@ -293,6 +299,23 @@ class MainActivity : FlutterActivity() {
         } finally {
             Os.close(duplicate)
         }
+    }
+
+    /**
+     * Read-only native verification of the duplicated caller-held lock descriptor.
+     * Result: [status, errno, descriptor device, descriptor inode, path matched].
+     */
+    @Suppress("unused")
+    private fun verifyHeldProfileLockDescriptorReadOnly(
+        profileId: String,
+        transactionId: String
+    ): LongArray = withVerifiedHeldProfileTransactionLock(
+        profileId, transactionId
+    ) { duplicate ->
+        System.loadLibrary("money_manager_restore_fs")
+        nativeVerifyHeldProfileLockDescriptor(
+            duplicate, noBackupFilesDir.canonicalPath, profileId
+        )
     }
 
     private fun stagingDirectory(): File {
