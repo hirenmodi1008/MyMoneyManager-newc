@@ -131,8 +131,7 @@ The test is registered in `tools/native_inspector_host_tests/run_host_tests.sh`.
 
 A private JNI method, `nativeVerifyHeldProfileLockDescriptor`, and an unused Kotlin wrapper were added. The wrapper enters the verified held-lock scope, passes its duplicate `FileDescriptor` to JNI, and supplies only the Context-derived `noBackupFilesDir` root and validated profile UUID.
 
-The JNI probe:
-- extracts the Android `FileDescriptor` integer descriptor field;
+The JNI probe receives a raw descriptor integer obtained through the public `ParcelFileDescriptor.dup(FileDescriptor).fd` API. Kotlin scopes that parcel descriptor with `use`, so the extra duplicate is closed after the synchronous JNI call. The original held `FileLock` and stream remain owned by Kotlin. This avoids reflection against private `java.io.FileDescriptor` fields.
 - verifies the descriptor refers to a regular file with `fstat`;
 - opens the fixed `restore_staging` child relative to the trusted root with `openat(O_DIRECTORY | O_NOFOLLOW)`;
 - opens the exact generated `profile_<UUID>.transaction.lock` entry with `openat(O_NOFOLLOW)`;
