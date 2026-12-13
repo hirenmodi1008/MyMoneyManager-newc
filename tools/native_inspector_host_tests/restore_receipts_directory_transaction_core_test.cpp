@@ -219,5 +219,21 @@ int main() {
     assert(ops.trace.empty());
     std::puts("PASS: original-preserved and selected-staged names cannot collide");
   }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;bad.transaction_id=bad.original_name;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: transaction identifier cannot alias original-preserved entry");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;bad.transaction_id=bad.selected_name;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: transaction identifier cannot alias selected-staged entry");
+  }
   return 0;
 }
