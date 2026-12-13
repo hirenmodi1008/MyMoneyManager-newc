@@ -418,3 +418,105 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectReceiptsDirector
   close(backup_fd); close(files_fd);
   return MakeReceiptsEntriesResult(env, values);
 }
+
+extern "C" JNIEXPORT jlongArray JNICALL
+Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeVerifyHeldProfileLockDescriptor(
+    JNIEnv* env, jobject /* thiz */, jobject descriptor,
+    jstring no_backup_root_path, jstring profile_id) {
+  jlong values[5] = {1, EINVAL, 0, 0, 0};
+  if (descriptor == nullptr || no_backup_root_path == nullptr || profile_id == nullptr) {
+    return MakeLongArray(env, values, 5);
+  }
+  jclass descriptor_class = env->GetObjectClass(descriptor);
+  if (descriptor_class == nullptr) return nullptr;
+  jfieldID fd_field = env->GetFieldID(descriptor_class, "descriptor", "I");
+  if (fd_field == nullptr || env->ExceptionCheck()) {
+    env->ExceptionClear();
+    fd_field = env->GetFieldID(descriptor_class, "fd", "I");
+  }
+  if (fd_field == nullptr || env->ExceptionCheck()) {
+    env->ExceptionClear();
+    return MakeLongArray(env, values, 5);
+  }
+  const jint held_fd = env->GetIntField(descriptor, fd_field);
+  if (held_fd < 0) return MakeLongArray(env, values, 5);
+
+  const char* root_chars = env->GetStringUTFChars(no_backup_root_path, nullptr);
+  const char* profile_chars = env->GetStringUTFChars(profile_id, nullptr);
+  if (root_chars == nullptr || profile_chars == nullptr) {
+    if (root_chars != nullptr) env->ReleaseStringUTFChars(no_backup_root_path, root_chars);
+    if (profile_chars != nullptr) env->ReleaseStringUTFChars(profile_id, profile_chars);
+    return nullptr;
+  }
+  const std::string root(root_chars), profile(profile_chars);
+  env->ReleaseStringUTFChars(no_backup_root_path, root_chars);
+  env->ReleaseStringUTFChars(profile_id, profile_chars);
+  const auto safe_uuid = [](const std::string& v) {
+    if (v.size() != 36 || v[8] != '-' || v[13] != '-' ||
+        v[18] != '-' || v[23] != '-' || v[14] != '4' ||
+        (v[19] != '8' && v[19] != '9' && v[19] != 'a' && v[19] != 'b')) return false;
+    for (size_t i = 0; i < v.size(); ++i) {
+      if (i == 8 || i == 13 || i == 18 || i == 23) continue;
+      if (!((v[i] >= '0' && v[i] <= '9') || (v[i] >= 'a' && v[i] <= 'f'))) return false;
+    }
+    return true;
+  };
+  if (root.empty() || root.front() != '/' || !safe_uuid(profile)) {
+    return MakeLongArray(env, values, 5);
+  }
+
+  struct stat held_stat {}, named_stat {};
+  if (fstat(held_fd, &held_stat) != 0) {
+    values[1] = errno;
+    return MakeLongArray(env, values, 5);
+  }
+  if (!S_ISREG(held_stat.st_mode)) {
+    values[1] = EINVAL;
+    return MakeLongArray(env, values, 5);
+  }
+  values[2] = static_cast<jlong>(held_stat.st_dev);
+  values[3] = static_cast<jlong>(held_stat.st_ino);
+
+  const int root_fd = open(root.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+  if (root_fd < 0) {
+    values[1] = errno;
+    return MakeLongArray(env, values, 5);
+  }
+  const int staging_fd = openat(root_fd, "restore_staging",
+      O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
+  if (staging_fd < 0) {
+    values[1] = errno;
+    close(root_fd);
+    return MakeLongArray(env, values, 5);
+  }
+  const std::string lock_name = "profile_" + profile + ".transaction.lock";
+  const int named_fd = openat(staging_fd, lock_name.c_str(),
+      O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+  if (named_fd < 0) {
+    values[1] = errno;
+  } else if (fstat(named_fd, &named_stat) != 0) {
+    values[1] = errno;
+  } else if (!S_ISREG(named_stat.st_mode)) {
+    values[1] = EINVAL;
+  } else if (named_stat.st_dev != held_stat.st_dev ||
+             named_stat.st_ino != held_stat.st_ino) {
+    values[1] = ESTALE;
+  } else {
+    struct stat edge_stat {};
+    if (fstatat(staging_fd, lock_name.c_str(), &edge_stat, AT_SYMLINK_NOFOLLOW) != 0) {
+      values[1] = errno;
+    } else if (!S_ISREG(edge_stat.st_mode) ||
+               edge_stat.st_dev != named_stat.st_dev ||
+               edge_stat.st_ino != named_stat.st_ino) {
+      values[1] = ESTALE;
+    } else {
+      values[0] = 0;
+      values[1] = 0;
+      values[4] = 1;
+    }
+  }
+  if (named_fd >= 0) close(named_fd);
+  close(staging_fd);
+  close(root_fd);
+  return MakeLongArray(env, values, 5);
+}
