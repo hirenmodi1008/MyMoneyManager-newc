@@ -87,11 +87,12 @@ int main() {
     const Result result=Run(ops,ops.binding);
     assert(result.status==Status::kInstalled && result.lock_released && !ops.locked);
     assert(ValidAfterPromote(ops.state,{1,101,true},{1,202,true},{1,11,true},{1,22,true}));
-    assert(ops.journal.size()==4);
-    assert(ops.journal[0]==Phase::kPreserveOriginalIntent);
-    assert(ops.journal[1]==Phase::kPreserveOriginalComplete);
-    assert(ops.journal[2]==Phase::kPromoteSelectedIntent);
-    assert(ops.journal[3]==Phase::kPromoteSelectedComplete);
+    assert(ops.journal.size()==5);
+    assert(ops.journal[0]==Phase::kPrepared);
+    assert(ops.journal[1]==Phase::kPreserveOriginalIntent);
+    assert(ops.journal[2]==Phase::kPreserveOriginalComplete);
+    assert(ops.journal[3]==Phase::kPromoteSelectedIntent);
+    assert(ops.journal[4]==Phase::kPromoteSelectedComplete);
     std::puts("PASS: C->O then S->C uses durable journal and verification ordering");
   }
   {
