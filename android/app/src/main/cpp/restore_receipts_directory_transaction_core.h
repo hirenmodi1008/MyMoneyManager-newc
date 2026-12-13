@@ -5,7 +5,7 @@
 #include <string>
 namespace money_manager_receipts_transaction {
 enum class EntryKind { kMissing, kDirectory, kOther, kUnknown };
-enum class Phase { kInstallSelectedReceiptsIntent, kInstallSelectedReceiptsComplete, kManualReview };
+enum class Phase { kNotStarted, kInstallSelectedReceiptsIntent, kInstallSelectedReceiptsComplete, kManualReview };
 enum class Status { kInstalled, kRejectedBeforeMutation, kStoppedForManualReview, kLockUnavailable };
 struct Identity { uint64_t device=0, inode=0; bool valid=false; };
 struct Entry { EntryKind kind=EntryKind::kUnknown; Identity identity; };
@@ -19,7 +19,7 @@ struct Inspection {
 struct Binding { std::string profile_id, transaction_id, original_name, selected_name; };
 struct Result {
  Status status=Status::kRejectedBeforeMutation; int error_number=EINVAL;
- Phase last_phase=Phase::kPrepared; bool mutation_started=false;
+ Phase last_phase=Phase::kNotStarted; bool mutation_started=false;
  bool lock_released=false, lock_retained_for_recovery=false;
 };
 inline bool SameIdentity(const Identity&a,const Identity&b){return a.valid&&b.valid&&a.device==b.device&&a.inode==b.inode;}
@@ -71,7 +71,7 @@ inline Result Run(Operations&ops,const Binding&binding){
   return out;
  };
  Inspection before{};
- if(!ops.Inspect(binding,&before,&error)||!ValidPreflight(before))return stop(error?error:EINVAL,Phase::kPrepared,false);
+ if(!ops.Inspect(binding,&before,&error)||!ValidPreflight(before))return stop(error?error:EINVAL,Phase::kNotStarted,false);
  const Identity old_id=before.canonical.identity, selected_id=before.selected.identity;
  const Identity canonical_parent=before.canonical_parent, staging_parent=before.staging_parent;
  if(!ops.AppendDurableJournal(binding,Phase::kInstallSelectedReceiptsIntent,&error))return stop(error,Phase::kInstallSelectedReceiptsIntent,false,false);
@@ -86,7 +86,7 @@ inline Result Run(Operations&ops,const Binding&binding){
  Inspection installed{};
  if(!ops.Inspect(binding,&installed,&error)||!ValidAfterPromote(installed,old_id,selected_id,canonical_parent,staging_parent))return stop(error?error:ESTALE,result.last_phase,true);
  if(!ops.AppendDurableJournal(binding,Phase::kInstallSelectedReceiptsComplete,&error))return stop(error,result.last_phase,true,false);
- result.last_phase=Phase::kPromoteSelectedComplete;
+ result.last_phase=Phase::kInstallSelectedReceiptsComplete;
  int re=0;
  if(!ops.ReleaseProfileLock(binding,&re)){result.status=Status::kStoppedForManualReview;result.error_number=re?re:EIO;result.last_phase=Phase::kPromoteSelectedComplete;result.mutation_started=true;result.lock_retained_for_recovery=true;return result;}
  result.status=Status::kInstalled;result.error_number=0;result.last_phase=Phase::kPromoteSelectedComplete;result.mutation_started=true;result.lock_released=true;return result;
