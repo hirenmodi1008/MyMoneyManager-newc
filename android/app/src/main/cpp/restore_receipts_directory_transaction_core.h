@@ -51,7 +51,22 @@ inline bool ValidTransition(const JournalTransition&t,JournalPhase expected){
 }
 inline bool ValidBinding(const Binding&b){
  const auto safe=[](const std::string&s){if(s.empty()||s.size()>120||s=="."||s=="..")return false;for(unsigned char c:s)if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return false;return true;};
- return ValidTransition(b.intent,JournalPhase::kInstallSelectedReceiptsIntent)&&ValidTransition(b.complete,JournalPhase::kInstallSelectedReceiptsComplete)&&ValidTransition(b.manual_before_intent,JournalPhase::kManualReview)&&ValidTransition(b.manual_after_intent,JournalPhase::kManualReview)&&ValidProfileUuid(b.profile_id)&&safe(b.transaction_id)&&safe(b.original_name)&&safe(b.selected_name)&&b.original_name!=b.profile_id&&b.selected_name!=b.profile_id&&b.original_name!=b.selected_name&&b.transaction_id!=b.profile_id&&b.transaction_id!=b.original_name&&b.transaction_id!=b.selected_name;
+ const bool valid_transitions=
+  ValidTransition(b.intent,JournalPhase::kInstallSelectedReceiptsIntent)&&
+  ValidTransition(b.complete,JournalPhase::kInstallSelectedReceiptsComplete)&&
+  ValidTransition(b.manual_before_intent,JournalPhase::kManualReview)&&
+  ValidTransition(b.manual_after_intent,JournalPhase::kManualReview);
+ const bool valid_journal_edges=
+  b.manual_before_intent.expected_previous_snapshot==b.intent.expected_previous_snapshot&&
+  b.complete.expected_previous_snapshot==b.intent.next_snapshot&&
+  b.manual_after_intent.expected_previous_snapshot==b.intent.next_snapshot&&
+  b.manual_before_intent.next_snapshot!=b.intent.next_snapshot&&
+  b.manual_after_intent.next_snapshot!=b.complete.next_snapshot;
+ return valid_transitions&&valid_journal_edges&&ValidProfileUuid(b.profile_id)&&
+  safe(b.transaction_id)&&safe(b.original_name)&&safe(b.selected_name)&&
+  b.original_name!=b.profile_id&&b.selected_name!=b.profile_id&&
+  b.original_name!=b.selected_name&&b.transaction_id!=b.profile_id&&
+  b.transaction_id!=b.original_name&&b.transaction_id!=b.selected_name;
 }
 class Operations {
  public: virtual ~Operations()=default;
