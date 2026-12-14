@@ -250,5 +250,41 @@ int main() {
     assert(ops.trace.empty());
     std::puts("PASS: transaction identifier cannot alias selected-staged entry");
   }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;
+    bad.complete.expected_previous_snapshot="snapshot-5";
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: completion journal edge must follow intent snapshot");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;
+    bad.manual_before_intent.expected_previous_snapshot="stale-snapshot";
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: pre-intent manual journal edge must match current head");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;
+    bad.manual_after_intent.expected_previous_snapshot="snapshot-5";
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: post-intent manual journal edge must follow intent snapshot");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;
+    bad.manual_after_intent.next_snapshot=bad.complete.next_snapshot;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: completion and manual-review successors must be distinct");
+  }
   return 0;
 }
