@@ -286,5 +286,23 @@ int main() {
     assert(ops.trace.empty());
     std::puts("PASS: completion and manual-review successors must be distinct");
   }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;
+    bad.manual_before_intent.next_snapshot=bad.complete.next_snapshot;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: pre-intent manual and completion snapshots cannot collide");
+  }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;
+    bad.manual_before_intent.next_snapshot=bad.manual_after_intent.next_snapshot;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: pre-intent and post-intent manual snapshots cannot collide");
+  }
   return 0;
 }
