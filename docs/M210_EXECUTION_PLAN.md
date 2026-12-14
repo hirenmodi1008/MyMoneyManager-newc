@@ -1214,3 +1214,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Focused verification: compiled and executed the reviewed header/test in a temporary mirrored source tree with `g++ -std=c++17 -Wall -Wextra -Werror -O2`; result: `PASS: lock descriptor identity rejects path replacement`.
 - Verification boundary: the complete repository native host runner, Android JNI/NDK compile and Android device test remain unexecuted. A local `git clone` attempt could not resolve `github.com`, so no full checkout was available in this environment. No full-suite PASS is claimed.
 - M210 remains active; do not start M211 or enable restore/rollback mutation paths. Keep PR #1 open, draft and unmerged; GitHub Actions remain unused.
+
+
+## 6BM. M210 native journal-edge binding validation (2026-12-14)
+
+- Source audit found that the portable C/O/S coordinator validated each supplied journal transition independently, but did not validate the four transition edges as one coherent branch from the same journal head.
+- Hardened `ValidBinding()` so the pre-intent manual-review transition must branch from the intent's expected previous snapshot; completion and post-intent manual-review transitions must both branch from the intent's next snapshot; and the two alternative successor snapshots must be distinct from the forward successor.
+- Added four host regression cases for stale/mismatched completion, pre-intent manual, post-intent manual, and duplicate completion/manual successor bindings. Each requires rejection before lock verification or filesystem I/O.
+- Commits: coordinator `144a85eb5324dc2ad54106101333981b461f62c4`; tests `2df9f981cd1fa0b57373d14adfed115fb722bc7f`.
+- Verification: source and regression tests committed, NOT EXECUTED. Full native host runner, Android JNI/Kotlin integration and iOS adapter remain pending. This does not enable any restore mutation path.
