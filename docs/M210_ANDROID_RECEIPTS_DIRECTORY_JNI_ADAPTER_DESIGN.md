@@ -138,7 +138,7 @@ The JNI probe receives a raw descriptor integer obtained through the public `Par
 - compares the held descriptor and named lock entry by device/inode, then rechecks the named entry with `fstatat(AT_SYMLINK_NOFOLLOW)`;
 - returns a five-slot read-only result: status, errno, held descriptor device, held descriptor inode, and path-match flag.
 
-This is a narrow identity probe only. It does not verify a transaction journal binding, does not run the C++ directory transaction coordinator, does not append a journal snapshot, and cannot authorize any filesystem mutation. The Kotlin wrapper is unused and is not registered on MethodChannel. The JNI lookup of Android's private descriptor integer field must be validated on supported Android API levels; no NDK/Kotlin compile or device test has been run. If the runtime does not expose the expected field, the probe fails closed.
+This is a narrow identity probe only. It does not verify a transaction journal binding, does not run the C++ directory transaction coordinator, does not append a journal snapshot, and cannot authorize any filesystem mutation. The Kotlin wrapper is unused and is not registered on MethodChannel. The JNI bridge receives the raw descriptor integer through the public `ParcelFileDescriptor.dup(FileDescriptor).fd` API. It does not reflect on private `java.io.FileDescriptor` fields. The API handoff still requires Kotlin/NDK compilation and Android runtime validation; neither has been run.
 
 ## 7. Current implementation boundary
 
