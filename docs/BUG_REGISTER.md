@@ -891,3 +891,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Updated the Python source-contract tests to assert the reconciler's delegation and the protocol's actual monotonic-prefix/completion/manual-preservation rules, plus the relevant runtime test cases. No production behavior was changed.
 - Commit: `3b11ad09aa3adedb753a81f5d321d43f3cb49d66`.
 - Verification: source-contract test update committed, NOT EXECUTED. Do not mark these tests passing until the Python tooling suite is rerun on exact HEAD.
+
+
+### BUG-047 held profile-lock descriptor must survive pathname replacement
+
+- Extended the native host regression test to exercise a real duplicated file descriptor and a replaced pathname. The original held descriptor must continue to identify the original inode and must not be confused with a newly created file at the same path.
+- Test commit: `f832d8c87073ae9a139f20799bc98942ee3e315c`.
+- Focused host test compiled and executed successfully from the reviewed source mirror with C++17, `-Wall -Wextra -Werror`, and `-O2`.
+- Status: focused test PASS only. Full native host runner, Android NDK/JNI build and device verification remain pending. Do not close this item until the complete suite and platform checks pass on the exact HEAD.
