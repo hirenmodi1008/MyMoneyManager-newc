@@ -908,3 +908,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Added four host regression cases requiring invalid edge bindings to be rejected before lock verification or filesystem I/O.
 - Commits: `144a85eb5324dc2ad54106101333981b461f62c4` and `2df9f981cd1fa0b57373d14adfed115fb722bc7f`.
 - Status: SOURCE + TEST COMMITTED, NOT EXECUTED. The full native host runner and platform integration remain pending. Do not mark verified until the registered runner passes on the exact HEAD.
+
+
+### BUG-048 follow-up: journal branch snapshot collisions
+
+- Extended the journal binding guard to reject a pre-intent manual-review successor that collides with either the forward completion successor or the post-intent manual-review successor.
+- Added two regression cases requiring rejection before lock verification and all filesystem operations.
+- Commits: `c988e93111e75e1b1174bcab399d15a9bbe5e5aa` and `95cea783a03baa1e6b59ead7c596a3c150cf8a39`.
+- Status: SOURCE + TEST COMMITTED, NOT EXECUTED. Full native host and platform checks remain pending.
