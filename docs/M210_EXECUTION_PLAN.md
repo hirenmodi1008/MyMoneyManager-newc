@@ -1223,3 +1223,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added four host regression cases for stale/mismatched completion, pre-intent manual, post-intent manual, and duplicate completion/manual successor bindings. Each requires rejection before lock verification or filesystem I/O.
 - Commits: coordinator `144a85eb5324dc2ad54106101333981b461f62c4`; tests `2df9f981cd1fa0b57373d14adfed115fb722bc7f`.
 - Verification: source and regression tests committed, NOT EXECUTED. Full native host runner, Android JNI/Kotlin integration and iOS adapter remain pending. This does not enable any restore mutation path.
+
+
+## 6BN. M210 journal branch snapshot collision rejection (2026-12-14)
+
+- Follow-up review of the new journal-edge validation found two additional invalid bindings: the pre-intent manual-review successor could reuse the forward completion snapshot, or reuse the post-intent manual-review successor.
+- Hardened `ValidBinding()` to require these branch successor snapshots to remain distinct.
+- Added two host regression cases. Both require rejection before caller-lock verification or filesystem I/O.
+- Commits: coordinator `c988e93111e75e1b1174bcab399d15a9bbe5e5aa`; tests `95cea783a03baa1e6b59ead7c596a3c150cf8a39`.
+- Verification: committed, NOT EXECUTED. No full native host runner or platform build is claimed.
