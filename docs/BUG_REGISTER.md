@@ -899,3 +899,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Test commit: `f832d8c87073ae9a139f20799bc98942ee3e315c`.
 - Focused host test compiled and executed successfully from the reviewed source mirror with C++17, `-Wall -Wextra -Werror`, and `-O2`.
 - Status: focused test PASS only. Full native host runner, Android NDK/JNI build and device verification remain pending. Do not close this item until the complete suite and platform checks pass on the exact HEAD.
+
+
+### BUG-048 C/O/S coordinator journal transition edges were not cross-validated
+
+- `ValidBinding()` previously checked each transition's phase, size and non-empty snapshots independently, but did not require the four transitions to form the expected journal branch. A stale or mismatched edge could reach lock verification and fail only during a later append, potentially after directory mutation for a post-intent mismatch.
+- Added preflight binding rules: pre-intent manual review branches from the same previous snapshot as intent; completion and post-intent manual review both branch from intent's next snapshot; alternative manual/forward successor snapshots must not be identical.
+- Added four host regression cases requiring invalid edge bindings to be rejected before lock verification or filesystem I/O.
+- Commits: `144a85eb5324dc2ad54106101333981b461f62c4` and `2df9f981cd1fa0b57373d14adfed115fb722bc7f`.
+- Status: SOURCE + TEST COMMITTED, NOT EXECUTED. The full native host runner and platform integration remain pending. Do not mark verified until the registered runner passes on the exact HEAD.
