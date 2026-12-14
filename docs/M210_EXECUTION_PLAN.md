@@ -1205,3 +1205,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Updated the Python tests to assert this delegation and inspect the protocol implementation and corresponding runtime tests. Production code was not changed.
 - Commit: `3b11ad09aa3adedb753a81f5d321d43f3cb49d66`.
 - Verification: committed, NOT EXECUTED. Full Python suite remains pending.
+
+
+## 6BL. Held profile-lock descriptor path-replacement regression (2026-12-14)
+
+- Extended the held-lock identity host test with a real temporary file and duplicated descriptor. It verifies the original and duplicate identify the same regular file, then unlinks/recreates the pathname and requires the original descriptor identity not to match the replacement file.
+- Test commit: `f832d8c87073ae9a139f20799bc98942ee3e315c`.
+- Focused verification: compiled and executed the reviewed header/test in a temporary mirrored source tree with `g++ -std=c++17 -Wall -Wextra -Werror -O2`; result: `PASS: lock descriptor identity rejects path replacement`.
+- Verification boundary: the complete repository native host runner, Android JNI/NDK compile and Android device test remain unexecuted. A local `git clone` attempt could not resolve `github.com`, so no full checkout was available in this environment. No full-suite PASS is claimed.
+- M210 remains active; do not start M211 or enable restore/rollback mutation paths. Keep PR #1 open, draft and unmerged; GitHub Actions remain unused.
