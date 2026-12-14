@@ -1232,3 +1232,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added two host regression cases. Both require rejection before caller-lock verification or filesystem I/O.
 - Commits: coordinator `c988e93111e75e1b1174bcab399d15a9bbe5e5aa`; tests `95cea783a03baa1e6b59ead7c596a3c150cf8a39`.
 - Verification: committed, NOT EXECUTED. No full native host runner or platform build is claimed.
+
+
+## 6BO. M210 stale-head recovery snapshot rejection (2026-12-14)
+
+- Continued pairwise audit of all four exact journal successor snapshots found a stale-head collision: the post-intent manual-recovery successor could equal the pre-intent expected journal head.
+- Added a binding guard rejecting this rewind-shaped snapshot and a host regression case that requires rejection before lock verification or filesystem I/O.
+- Commits: coordinator `9f4c55a4c14f7f216dd1dfb076691c0573cf0110`; regression test `7ff4a66f9495d486af3edd6ef0c1978f61d5f2f0`.
+- Verification: source and test committed; test NOT EXECUTED. No full native host or platform validation is claimed.
