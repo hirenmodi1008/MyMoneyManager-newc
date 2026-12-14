@@ -304,5 +304,14 @@ int main() {
     assert(ops.trace.empty());
     std::puts("PASS: pre-intent and post-intent manual snapshots cannot collide");
   }
+  {
+    FakeOperations ops;
+    Binding bad=ops.binding;
+    bad.manual_after_intent.next_snapshot=bad.intent.expected_previous_snapshot;
+    const Result result=Run(ops,bad);
+    assert(result.status==Status::kRejectedBeforeMutation);
+    assert(ops.trace.empty());
+    std::puts("PASS: post-intent manual snapshot cannot rewind to the pre-intent head");
+  }
   return 0;
 }
