@@ -916,3 +916,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Added two regression cases requiring rejection before lock verification and all filesystem operations.
 - Commits: `c988e93111e75e1b1174bcab399d15a9bbe5e5aa` and `95cea783a03baa1e6b59ead7c596a3c150cf8a39`.
 - Status: SOURCE + TEST COMMITTED, NOT EXECUTED. Full native host and platform checks remain pending.
+
+
+### BUG-048 follow-up: reject stale-head manual recovery snapshot
+
+- The post-intent manual-recovery successor is now forbidden from reusing the original pre-intent journal head. This prevents a recovery branch from appearing to rewind to an older journal snapshot.
+- Added a regression case requiring rejection before lock verification or filesystem I/O.
+- Commits: `9f4c55a4c14f7f216dd1dfb076691c0573cf0110`; `7ff4a66f9495d486af3edd6ef0c1978f61d5f2f0`.
+- Status: committed, NOT EXECUTED; full native/platform checks remain pending.
