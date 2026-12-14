@@ -61,7 +61,9 @@ inline bool ValidBinding(const Binding&b){
   b.complete.expected_previous_snapshot==b.intent.next_snapshot&&
   b.manual_after_intent.expected_previous_snapshot==b.intent.next_snapshot&&
   b.manual_before_intent.next_snapshot!=b.intent.next_snapshot&&
-  b.manual_after_intent.next_snapshot!=b.complete.next_snapshot;
+  b.manual_after_intent.next_snapshot!=b.complete.next_snapshot&&
+  b.manual_before_intent.next_snapshot!=b.complete.next_snapshot&&
+  b.manual_before_intent.next_snapshot!=b.manual_after_intent.next_snapshot;
  return valid_transitions&&valid_journal_edges&&ValidProfileUuid(b.profile_id)&&
   safe(b.transaction_id)&&safe(b.original_name)&&safe(b.selected_name)&&
   b.original_name!=b.profile_id&&b.selected_name!=b.profile_id&&
