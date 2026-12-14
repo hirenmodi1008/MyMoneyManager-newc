@@ -102,8 +102,6 @@ inline Result Run(Operations&ops,const Binding&binding){
  if(!ops.Inspect(binding,&installed,&error)||!ValidAfterPromote(installed,old_id,selected_id,canonical_parent,staging_parent))return stop(error?error:ESTALE,result.last_phase,true);
  if(!ops.AppendDurableJournal(binding,binding.complete,&error))return stop(error,result.last_phase,true,false);
  result.last_phase=ResultPhase::kInstallSelectedReceiptsComplete;
- int re=0;
- 
  result.status=Status::kInstalled;result.error_number=0;result.last_phase=ResultPhase::kInstallSelectedReceiptsComplete;result.mutation_started=true;result.lock_disposition=LockDisposition::kCallerMayRelease;return result;
 }
 }
