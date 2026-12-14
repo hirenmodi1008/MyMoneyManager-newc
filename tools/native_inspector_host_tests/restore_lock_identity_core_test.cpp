@@ -1,6 +1,10 @@
 #include <cassert>
+#include <cerrno>
 #include <cstdio>
+#include <cstdlib>
+#include <fcntl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "../../android/app/src/main/cpp/restore_lock_identity_core.h"
 
@@ -33,6 +37,31 @@ int main() {
   assert(!IsRegularFile(held));
   assert(!SameRegularFileIdentity(held, named));
 
-  std::puts("PASS: held lock descriptor requires regular-file device/inode identity");
+  char path[] = "/tmp/mmm-lock-identity-XXXXXX";
+  const int held_fd = mkstemp(path);
+  assert(held_fd >= 0);
+  const int duplicate_fd = dup(held_fd);
+  assert(duplicate_fd >= 0);
+
+  struct stat held_actual {};
+  struct stat duplicate_actual {};
+  assert(fstat(held_fd, &held_actual) == 0);
+  assert(fstat(duplicate_fd, &duplicate_actual) == 0);
+  assert(SameRegularFileIdentity(held_actual, duplicate_actual));
+
+  assert(unlink(path) == 0);
+  const int replacement_fd = open(
+      path, O_CREAT | O_EXCL | O_RDWR | O_CLOEXEC, 0600);
+  assert(replacement_fd >= 0);
+  struct stat replacement_actual {};
+  assert(fstat(replacement_fd, &replacement_actual) == 0);
+  assert(!SameRegularFileIdentity(held_actual, replacement_actual));
+
+  assert(close(replacement_fd) == 0);
+  assert(unlink(path) == 0);
+  assert(close(duplicate_fd) == 0);
+  assert(close(held_fd) == 0);
+
+  std::puts("PASS: lock descriptor identity rejects path replacement");
   return 0;
 }
