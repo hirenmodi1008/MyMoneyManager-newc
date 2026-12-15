@@ -423,6 +423,65 @@ void main() {
   );
 
   testWidgets(
+    'existing-install password field handles backspace then replacement on relaunch',
+    (tester) async {
+      await credentials.setMasterPassword('Existing-passphrase-2026');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AppSessionGate(
+            credentials: credentials,
+            session: session,
+            hasExistingProfileRegistry: () async => true,
+            onUnlocked: () {},
+            child: const Scaffold(body: Text('Financial workspace')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Unlock to open your financial workspace.'), findsOneWidget);
+      await tester.tap(find.text('Use master password'));
+      await tester.pumpAndSettle();
+
+      final passwordField =
+          find.byKey(const ValueKey('app-lock-master-password'));
+      await tester.enterText(passwordField, 'Old-password-123');
+      await tester.tap(passwordField);
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await tester.pump();
+
+      var editable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, 'Old-password-12');
+
+      await tester.enterText(passwordField, 'New-password-456');
+      await tester.pump();
+      editable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, 'New-password-456');
+
+      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.pump();
+      editable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, 'New-password-456');
+      expect(find.text('Financial workspace'), findsNothing);
+    },
+  );
+
+  testWidgets(
     'existing-install password field preserves exact erase and retype input',
     (tester) async {
       await credentials.setMasterPassword('Existing-passphrase-2026');
