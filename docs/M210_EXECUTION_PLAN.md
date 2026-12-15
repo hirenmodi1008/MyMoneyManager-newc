@@ -1330,3 +1330,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - The preserved-live receipt artifact is a different object: `MMMRCPT1` serialized bundle promoted to `<transaction>_live_receipts.ready`. It is not a directory and cannot be passed as C/O/S selected S.
 - Added the exact handoff gap and bounded staging requirements to `docs/M210_PRODUCTION_COS_ADAPTER_INTEGRATION_AUDIT.md`. Do not pass Dart temp paths or bundle files to C/O/S and do not introduce a path-based fallback.
 - No source implementation or test/build result is claimed in this sub-step. Destructive restore remains gated off.
+
+
+## 6K. BUG-050 correction: existing selected-generation staging components found (2026-12-15)
+
+- Recursive branch-tree inspection found existing `RestoreCompensationSelectedGenerationStagingAdapter`, `RestoreCompensationSelectedReceiptsArchiveExtractionStager`, and `RestoreCompensationSelectedReceiptsNativeDurabilityVerifier`, plus multiple preparation/authorization/readiness/preflight layers. Earlier 6J wording that no extraction stager/decoder existed was incomplete and is superseded.
+- These are separate Dart components, not a completed production flow. The active `profile_restore_recovery_screen.dart` does not import or invoke them.
+- The selected-generation staging adapter copies a supplied MMMRCPT1 archive; the producer that binds/builds this archive from the authenticated selected receipt directory still needs source proof. The extraction stager and native durability verifier are separate calls, with no production orchestrator binding their reports to one transaction/profile/choice/journal head.
+- Existing focused tests inspected are source/report contract tests, not an end-to-end temporary-directory plus MethodChannel test of the complete staging chain. No tests were run in this audit.
+- Next: prove the archive producer; add a single non-mutating orchestrator over the existing components and bind all evidence; add functional extraction/MethodChannel tests; then implement Android JNI and iOS Darwin C/O/S mutation adapters. Keep destructive restore disabled and M210 open.
