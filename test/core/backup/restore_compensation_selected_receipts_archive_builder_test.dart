@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_selected_receipts_archive_builder.dart';
+import 'package:my_money_manager/core/backup/restore_compensation_selected_receipts_archive_extraction_stager.dart';
+import 'package:my_money_manager/core/backup/restore_compensation_selected_receipts_installation_transaction_preparation.dart';
 import 'package:my_money_manager/core/backup/restore_compensation_transaction_preflight.dart';
 import 'package:my_money_manager/core/backup/restore_rollback_receipt_inventory.dart';
 
@@ -63,6 +65,78 @@ void main() {
     expect(report.archiveLength, bytes.length);
   });
 
+  test('archive output is accepted by the existing MMMRCPT1 extraction stager', () async {
+    final inventory = await RestoreRollbackReceiptInventoryBuilder().build(receipts);
+    final expected = await _fingerprint(receipts, inventory);
+    final stagingRoot = Directory('${temporary.path}/native_staging');
+    await stagingRoot.create();
+    final archive = File('${stagingRoot.path}/token_selected_receipts.stage');
+    final built = await RestoreCompensationSelectedReceiptsArchiveBuilder().build(
+      profileId: 'profile_123',
+      transactionFileName: 'profile_123.txn.jsonl',
+      selectedReceiptDirectory: receipts,
+      destinationArchive: archive,
+      expectedFingerprint: expected,
+    );
+    final canonicalReceipts = '${temporary.path}/canonical_receipts';
+    const planDigest = 'a' * 64;
+    const authorizationDigest = 'b' * 64;
+    const preflightDigest = 'c' * 64;
+    const journalDigest = 'd' * 64;
+    final preparationCanonical = [
+      'profile_123',
+      'profile_123.txn.jsonl',
+      planDigest,
+      authorizationDigest,
+      preflightDigest,
+      journalDigest,
+      archive.absolute.path,
+      built.archiveLength.toString(),
+      built.archiveSha256,
+      'MMMRCPT1',
+      built.receiptFileCount.toString(),
+      built.receiptTotalBytes.toString(),
+      Directory(canonicalReceipts).absolute.path,
+      stagingRoot.absolute.path,
+    ].join('\\n');
+    final preparationDigest = _hex(
+      (await Sha256().hash(preparationCanonical.codeUnits)).bytes,
+    );
+    final preparation = SelectedReceiptsInstallationTransactionPreparation(
+      profileId: 'profile_123',
+      transactionFileName: 'profile_123.txn.jsonl',
+      transactionPlanSha256: planDigest,
+      authorizationSha256: authorizationDigest,
+      preflightEvidenceSha256: preflightDigest,
+      journalIntentSha256: journalDigest,
+      stagedArchivePath: archive.absolute.path,
+      stagedArchiveLength: built.archiveLength,
+      stagedArchiveSha256: built.archiveSha256,
+      expectedArchiveFormat: 'MMMRCPT1',
+      expectedArchiveEntryCount: built.receiptFileCount,
+      expectedArchiveTotalBytes: built.receiptTotalBytes,
+      canonicalReceiptDirectoryPath: Directory(canonicalReceipts).absolute.path,
+      stagingDirectoryPath: stagingRoot.absolute.path,
+      preparationDigest: preparationDigest,
+    );
+
+    final extracted = await RestoreCompensationSelectedReceiptsArchiveExtractionStager()
+        .extractToPrivateStaging(
+      preparation: preparation,
+      stagingToken: 'token',
+    );
+    expect(extracted.verified, isTrue);
+    expect(extracted.profileId, 'profile_123');
+    expect(extracted.transactionFileName, 'profile_123.txn.jsonl');
+    expect(extracted.receiptFileCount, built.receiptFileCount);
+    expect(extracted.receiptTotalBytes, built.receiptTotalBytes);
+    expect(
+      await File('${extracted.extractionDirectoryPath}/2026/12/receipt.bin')
+          .readAsBytes(),
+      List<int>.generate(64, (index) => index),
+    );
+  });
+
   test('rejects a source that no longer matches the selected fingerprint', () async {
     final inventory = await RestoreRollbackReceiptInventoryBuilder().build(receipts);
     final expected = await _fingerprint(receipts, inventory);
@@ -103,6 +177,9 @@ void main() {
     expect(await archive.exists(), isFalse);
   });
 }
+
+String _hex(List<int> bytes) =>
+    bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
 
 Future<CompensationArtifactFingerprint> _fingerprint(
   Directory receipts,
