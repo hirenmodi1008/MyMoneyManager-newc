@@ -997,3 +997,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Added a fifth lifecycle fault-injection test for raw descriptor close failure after stream-wrapper construction failure.
 - Standalone local Kotlin harness executed five lifecycle test cases successfully. This is not the repository JUnit/Gradle task, Android compilation, JNI test or device test.
 - BUG-049 remains OPEN / PARTIAL FIX / NOT DEVICE VERIFIED. Full repository tests, Android build, and cross-process/device verification remain required.
+
+
+### BUG-050 safety containment update (2026-12-15)
+
+- Source audit confirmed the profile backup/restore UI still reaches the legacy `BackupRestoreCommitCoordinator`, whose receipt-directory path-based rename/copy and compensation logic is not the M210 production C/O/S transaction coordinator.
+- Added `RestoreDestructiveExecutionGate` with a compile-time `enabled = false` value and no caller/runtime override.
+- Wired the gate as the first operation in `BackupRestoreCommitCoordinator.commit`, before validation, filesystem reads, journal writes, database backup/restore, receipt renames, rollback or cleanup. This blocks the legacy destructive restore path on both Android and iOS.
+- Added a Flutter test asserting the gate remains disabled and throws. Test source is committed but has NOT been run; no Dart test, analyzer, formatter, APK, iOS Simulator or device result is claimed.
+- This is a safety containment change, not the production C/O/S implementation. Native adapters and exact production coordinator wiring remain missing. BUG-050 remains OPEN / P0 / M210 RELEASE BLOCKER. Do not enable the gate until every M210 acceptance gate passes.
