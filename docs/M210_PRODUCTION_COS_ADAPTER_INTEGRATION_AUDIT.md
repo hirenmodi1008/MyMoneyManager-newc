@@ -108,3 +108,19 @@ A broader recursive source-tree inspection found that the earlier section 6 and 
 4. Continue the Android JNI and iOS Darwin C/O/S production adapter implementation and exact production-coordinator fault injection. The staging chain alone does not satisfy M210.
 
 The earlier section 6J statement that no decoder/extraction stager exists is superseded by this correction. The accurate status is: **Dart staging components exist, but their complete production orchestration and selected archive producer binding are not verified or wired; native C/O/S mutation adapters remain missing.**
+
+
+## 8. Selected MMMRCPT1 archive producer implemented (2026-12-15)
+
+Added `RestoreCompensationSelectedReceiptsArchiveBuilder` and a focused functional test file.
+
+- The builder serializes the selected receipt directory in the exact `MMMRCPT1` wire format consumed by `RestoreCompensationSelectedReceiptsArchiveStager`: 8-byte magic, big-endian uint32 entry count, then per entry big-endian uint32 UTF-8 path length, big-endian uint64 file length, normalized relative path, and raw file bytes.
+- It requires the selected source directory inventory to match the authenticated generation fingerprint (file count, total bytes and deterministic manifest SHA-256) before writing.
+- It re-hashes each file as it is copied and recomputes the full source inventory after serialization. Detected mismatch fails closed.
+- It exclusively creates a new archive outside the selected source tree. Partial output is intentionally retained on failure. An ambiguous output close is not retried.
+- The returned report binds profile ID, transaction filename, normalized source/archive paths, count, bytes, manifest, archive length/hash and an evidence digest. The report exposes no canonical mutation capability.
+- Added temporary-directory tests for valid wire-format output, stale source fingerprint rejection, and rejecting output inside the source receipt tree.
+
+**Remaining limitations:** the builder is not yet invoked by `profile_restore_recovery_screen.dart` or a single orchestration boundary. It uses Dart filesystem APIs and does not claim native directory durability; the existing staging adapter must copy and sync the archive, followed by extraction and native tree sync. The exact archive file path must be bound to the same selected choice and six-snapshot journal head by the orchestration layer. Android JNI and iOS Darwin C/O/S mutation adapters remain absent.
+
+**Verification:** source changes and test source committed. Flutter SDK/runtime is not available in this work session; the new Dart tests, formatter, analyzer, repository test suite and platform builds have NOT been run. No test/build pass is claimed. Keep the destructive gate disabled.
