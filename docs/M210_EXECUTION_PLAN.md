@@ -1309,3 +1309,15 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Each case asserts the expected directory layout, manual-review journal behavior, and whether the caller-held profile lock may be released or must remain held.
 - This expands host-test source coverage of the portable C/O/S orchestration core only. It does not test a production filesystem adapter, JNI/MethodChannel wiring, Darwin adapter, or real on-disk fault injection.
 - The host test runner has NOT been run in this environment. No test/build success is claimed. BUG-050 remains OPEN and destructive restore remains disabled.
+
+
+## 6I. BUG-050 production C/O/S adapter integration audit (2026-12-15)
+
+- Re-read the live Dart compensation journal protocol and preservation executor, Android MainActivity/JNI bridge, iOS AppDelegate/Darwin bridge, portable C/O/S core, and native capability contract on the active branch.
+- Confirmed the Dart compensation journal is a broader transaction state machine (database preservation, receipt preservation, selected receipt/database installation, verification and separate rollback transitions). The C/O/S core handles only the selected receipts-directory replacement and requires a selected directory S.
+- The current preservation executor produces a staged database file and an MMMRCPT1 receipt-bundle file. It does not itself produce the selected extracted receipt directory S required by C/O/S. The extraction output must be traced and explicitly bound before invoking the native coordinator.
+- Android exposes journal and per-file promotion methods, but the held-lock descriptor verifier is private/unused and no JNI directory mutation adapter exists. Its existing per-file promotion is hard-link plus unlink, not no-replace directory rename; capability remains false.
+- iOS exposes journal and per-file promotion methods, but has no held-lock descriptor verification bridge or directory transaction invocation. Its `renamex_np(RENAME_EXCL)` is currently used for a regular file, not the C/O/S directory transaction. Recursive tree enumeration remains path-based.
+- The journal's own process lock is separate from the profile transaction lock. The production C/O/S operation must verify and use the already-held profile lock descriptor continuously, never acquire a second lock.
+- Added `docs/M210_PRODUCTION_COS_ADAPTER_INTEGRATION_AUDIT.md` with the confirmed source facts and exact implementation order. This is a source audit, not implementation or runtime verification.
+- No test/build/device result is claimed. Keep `RestoreDestructiveExecutionGate.enabled = false`, all native capability flags false, and M210 open. PR #1 remains draft/unmerged.
