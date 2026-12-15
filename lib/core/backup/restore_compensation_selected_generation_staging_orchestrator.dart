@@ -307,6 +307,12 @@ class RestoreCompensationSelectedGenerationStagingOrchestrator {
             p.normalize(p.absolute(staging.stagedReceiptArchive.path)) ||
         preparation.stagedArchiveLength != staging.stagedReceiptArchive.length ||
         preparation.stagedArchiveSha256 != staging.stagedReceiptArchive.sha256 ||
+        preparation.expectedArchiveFormat !=
+            RestoreCompensationSelectedReceiptsArchiveBuilder.archiveMagic ||
+        preparation.expectedArchiveEntryCount !=
+            staging.archiveBuild.receiptFileCount ||
+        preparation.expectedArchiveTotalBytes !=
+            staging.archiveBuild.receiptTotalBytes ||
         preparation.canonicalReceiptDirectoryPath !=
             binding.canonicalReceiptDirectoryPath ||
         preparation.stagingDirectoryPath != binding.stagingDirectoryPath ||
