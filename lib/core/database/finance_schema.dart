@@ -2,7 +2,7 @@
 class FinanceSchema {
   FinanceSchema._();
 
-  static const version = 18;
+  static const version = 19;
 
   static Future<void> create(
     dynamic database,
@@ -239,6 +239,71 @@ class FinanceSchema {
         .execute('CREATE INDEX idx_categories_parent ON categories(parent_id)');
     await database.execute(
         'CREATE INDEX idx_attachments_transaction ON transaction_attachments(transaction_id)');
+    await seedDefaultCategories(database);
+  }
+
+  /// Adds the built-in category catalogue without overwriting user data.
+  /// Stable IDs make the operation idempotent across retries and upgrades.
+  static Future<void> seedDefaultCategories(dynamic database) async {
+    const roots = <({String id, String name, String kind})>[
+      (id: 'sys_exp_food', name: 'Food & Dining', kind: 'expense'),
+      (id: 'sys_exp_transport', name: 'Transport', kind: 'expense'),
+      (id: 'sys_exp_shopping', name: 'Shopping', kind: 'expense'),
+      (id: 'sys_exp_bills', name: 'Bills & Utilities', kind: 'expense'),
+      (id: 'sys_exp_health', name: 'Health & Medical', kind: 'expense'),
+      (id: 'sys_exp_home', name: 'Home & Living', kind: 'expense'),
+      (id: 'sys_exp_entertainment', name: 'Entertainment', kind: 'expense'),
+      (id: 'sys_exp_education', name: 'Education', kind: 'expense'),
+      (id: 'sys_exp_personal', name: 'Personal Care', kind: 'expense'),
+      (id: 'sys_exp_travel', name: 'Travel', kind: 'expense'),
+      (id: 'sys_inc_salary', name: 'Salary', kind: 'income'),
+      (id: 'sys_inc_business', name: 'Business', kind: 'income'),
+      (id: 'sys_inc_investment', name: 'Investment', kind: 'income'),
+      (id: 'sys_inc_gift', name: 'Gift', kind: 'income'),
+      (id: 'sys_inc_other', name: 'Other Income', kind: 'income'),
+    ];
+    const children = <({String id, String name, String parentId})>[
+      (id: 'sys_exp_food_groceries', name: 'Groceries', parentId: 'sys_exp_food'),
+      (id: 'sys_exp_food_restaurants', name: 'Restaurants', parentId: 'sys_exp_food'),
+      (id: 'sys_exp_food_cafe', name: 'Cafe & Snacks', parentId: 'sys_exp_food'),
+      (id: 'sys_exp_transport_fuel', name: 'Fuel', parentId: 'sys_exp_transport'),
+      (id: 'sys_exp_transport_public', name: 'Public Transport', parentId: 'sys_exp_transport'),
+      (id: 'sys_exp_transport_maintenance', name: 'Vehicle Maintenance', parentId: 'sys_exp_transport'),
+      (id: 'sys_exp_shopping_clothing', name: 'Clothing', parentId: 'sys_exp_shopping'),
+      (id: 'sys_exp_bills_electricity', name: 'Electricity', parentId: 'sys_exp_bills'),
+      (id: 'sys_exp_bills_mobile', name: 'Mobile & Internet', parentId: 'sys_exp_bills'),
+      (id: 'sys_exp_health_medicine', name: 'Medicine', parentId: 'sys_exp_health'),
+      (id: 'sys_exp_home_rent', name: 'Rent', parentId: 'sys_exp_home'),
+      (id: 'sys_exp_entertainment_movies', name: 'Movies & Events', parentId: 'sys_exp_entertainment'),
+      (id: 'sys_exp_education_fees', name: 'Fees & Courses', parentId: 'sys_exp_education'),
+      (id: 'sys_exp_personal_grooming', name: 'Grooming', parentId: 'sys_exp_personal'),
+      (id: 'sys_exp_travel_stay', name: 'Hotel & Stay', parentId: 'sys_exp_travel'),
+    ];
+    final now = DateTime.now().toUtc().toIso8601String();
+    for (final item in roots) {
+      final existing = await database.query(
+        'categories', columns: ['id'], where: 'id = ?', whereArgs: [item.id], limit: 1,
+      );
+      if (existing.isEmpty) {
+        await database.insert('categories', {
+          'id': item.id, 'name': item.name, 'kind': item.kind,
+          'parent_id': null, 'is_system': 1, 'is_archived': 0,
+          'created_at': now, 'updated_at': now,
+        });
+      }
+    }
+    for (final item in children) {
+      final existing = await database.query(
+        'categories', columns: ['id'], where: 'id = ?', whereArgs: [item.id], limit: 1,
+      );
+      if (existing.isEmpty) {
+        await database.insert('categories', {
+          'id': item.id, 'name': item.name, 'kind': 'expense',
+          'parent_id': item.parentId, 'is_system': 1, 'is_archived': 0,
+          'created_at': now, 'updated_at': now,
+        });
+      }
+    }
   }
 
   static Future<void> migrate(
@@ -478,6 +543,9 @@ class FinanceSchema {
       await database.execute(
         'ALTER TABLE budget_notification_state_v18 RENAME TO budget_notification_state',
       );
+    }
+    if (oldVersion < 19 && newVersion >= 19) {
+      await seedDefaultCategories(database);
     }
     if (newVersion > oldVersion) {
       await database.update(

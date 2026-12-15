@@ -321,6 +321,14 @@ class NativeDurableCompensationTransactionJournalStore
 
   @override
   Future<void> createExclusive(CompensationTransactionJournal journal) async {
+    if (journal.phase != CompensationTransactionPhase.prepared ||
+        journal.completedOperations.isNotEmpty ||
+        journal.inFlightOperation != null ||
+        journal.lastErrorCode != null) {
+      throw StateError(
+        'A durable transaction journal must begin with the exact initial prepared snapshot.',
+      );
+    }
     final created = await _channel.invokeMethod<bool>(
       'createDurableTransactionJournal',
       {'name': transactionFileName, 'contents': _line(journal)},
@@ -337,18 +345,10 @@ class NativeDurableCompensationTransactionJournalStore
       throw StateError('Transaction journal has no valid initial snapshot.');
     }
     final previous = snapshots.last;
-    if (previous.profileId != journal.profileId ||
-        previous.markerPath != journal.markerPath ||
-        previous.markerDigest != journal.markerDigest ||
-        previous.choice != journal.choice ||
-        journal.completedOperations.length <
-            previous.completedOperations.length ||
-        journal.completedOperations
-                .take(previous.completedOperations.length)
-                .join('|') !=
-            previous.completedOperations.join('|')) {
+    if (!previous.isValidSuccessor(journal)) {
       throw StateError(
-          'Transaction journal identity or history cannot move backwards.');
+        'Transaction journal append is not a valid next durable transition.',
+      );
     }
     final appended = await _channel.invokeMethod<bool>(
       'appendDurableTransactionJournal',
@@ -377,18 +377,10 @@ class NativeDurableCompensationTransactionJournalStore
           'Transaction journal head changed before conditional append.');
     }
     final previous = snapshots.last;
-    if (previous.profileId != journal.profileId ||
-        previous.markerPath != journal.markerPath ||
-        previous.markerDigest != journal.markerDigest ||
-        previous.choice != journal.choice ||
-        journal.completedOperations.length <
-            previous.completedOperations.length ||
-        journal.completedOperations
-                .take(previous.completedOperations.length)
-                .join('|') !=
-            previous.completedOperations.join('|')) {
+    if (!previous.isValidSuccessor(journal)) {
       throw StateError(
-          'Transaction journal identity or history cannot move backwards.');
+        'Transaction journal append is not a valid next durable transition.',
+      );
     }
     final appended = await _channel.invokeMethod<bool>(
       'appendDurableTransactionJournal',
@@ -427,17 +419,21 @@ class NativeDurableCompensationTransactionJournalStore
         .map(CompensationTransactionJournal.decode)
         .toList(growable: false);
     final first = snapshots.first;
+    if (first.phase != CompensationTransactionPhase.prepared ||
+        first.completedOperations.isNotEmpty ||
+        first.inFlightOperation != null ||
+        first.lastErrorCode != null) {
+      throw const FormatException(
+        'Native transaction journal is missing its exact initial prepared snapshot.',
+      );
+    }
     for (var index = 1; index < snapshots.length; index++) {
-      final current = snapshots[index];
       final previous = snapshots[index - 1];
-      if (current.profileId != first.profileId ||
-          current.markerPath != first.markerPath ||
-          current.markerDigest != first.markerDigest ||
-          current.choice != first.choice ||
-          current.completedOperations.length <
-              previous.completedOperations.length) {
+      final current = snapshots[index];
+      if (!previous.isValidSuccessor(current)) {
         throw const FormatException(
-            'Native transaction journal snapshots are inconsistent.');
+          'Native transaction journal contains a missing, duplicated, reordered, or invalid transition.',
+        );
       }
     }
     return List.unmodifiable(snapshots);

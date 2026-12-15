@@ -30,6 +30,9 @@ void main() {
 
     expect(result, ProfileKeyMigrationResult.migrated);
     expect(legacy.values.containsKey(id.value), isFalse);
+    // The legacy store's backing value is not modified by clearing the
+    // migrator-owned copy.
+    expect(originalKey, List<int>.generate(32, (i) => i + 1));
     expect(
         await envelopes.unwrapDatabaseKey(
           profileId: id,

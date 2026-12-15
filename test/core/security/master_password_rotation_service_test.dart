@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_money_manager/core/profiles/profile_id.dart';
 import 'package:my_money_manager/core/security/master_credential_service.dart';
@@ -161,6 +163,33 @@ void main() {
           throwsA(isA<StateError>()));
       expect(envelopes.values, before);
       expect(await credentialService.verify('old-master-password'), isTrue);
+    });
+
+    test('rejects malformed credential salt and verifier without mutation',
+        () async {
+      final original = Map<String, String>.from(envelopes.values);
+      for (final field in ['salt', 'verifier']) {
+        final record = <String, Object>{
+          'v': 1,
+          'kdf': 'pbkdf2-hmac-sha256',
+          'iterations': 310000,
+          'salt': base64UrlEncode(List<int>.filled(32, 7)),
+          'verifier': base64UrlEncode(List<int>.filled(32, 9)),
+        };
+        record[field] = base64UrlEncode(List<int>.filled(8, 1));
+        credentials.value =
+            base64UrlEncode(utf8.encode(jsonEncode(record)));
+        await expectLater(
+          rotation.rotate(
+            currentPassword: 'old-master-password',
+            newPassword: 'new-master-password',
+            profileIds: [a, b],
+          ),
+          throwsA(isA<StateError>()),
+        );
+        expect(envelopes.values, original);
+        expect(journal.value, isNull);
+      }
     });
 
     test('rejects duplicate profile identifiers', () async {

@@ -1,4 +1,53 @@
 workflows:
+  my-money-manager-prebuild-gates:
+    name: My Money Manager - Pre-build gates only (no APK/iOS build)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: 3.38.5
+      xcode: 26.6
+
+    scripts:
+      - name: Run all independent pre-build checks and retain full log
+        script: |
+          set -euo pipefail
+          flutter --version
+          dart --version
+          xcodebuild -version
+
+          set +e
+          bash ./scripts/verify_flutter.sh --checks 2>&1 | tee "$CM_BUILD_DIR/m210-prebuild-gates.log"
+          status=${PIPESTATUS[0]}
+          printf '%s\n' "$status" > "$CM_BUILD_DIR/m210-prebuild-gates.exit-code"
+          exit "$status"
+
+    artifacts:
+      - m210-prebuild-gates.log
+      - m210-prebuild-gates.exit-code
+
+  my-money-manager-first-launch-diagnostic:
+    name: My Money Manager - First launch credential diagnostic
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+
+    environment:
+      groups:
+        - Github
+      flutter: 3.38.5
+      xcode: 26.6
+
+    scripts:
+      - name: Run focused first-launch credential regression test
+        script: |
+          set -euo pipefail
+          flutter --version
+          dart --version
+          flutter pub get
+          dart format --output=none --set-exit-if-changed test/features/security/presentation/first_launch_setup_screen_test.dart
+          flutter analyze --no-fatal-infos test/features/security/presentation/first_launch_setup_screen_test.dart
+          flutter test --reporter expanded test/features/security/presentation/first_launch_setup_screen_test.dart
+
   my-money-manager-github-token-diagnostic:
     name: My Money Manager - GitHub token diagnostic (no app build)
     max_build_duration: 10

@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -12,8 +13,14 @@ class BackupRestoreInstallFailureRecoveryTests(unittest.TestCase):
         self.assertIn("failNextRestore: true", source)
         self.assertIn("Injected database installation failure.", source)
         self.assertIn("database installation failure restores old receipts", source)
-        self.assertIn("restore_commit_${profileId.value}.json').exists()", source)
-        self.assertIn("previous_profile_${profileId.value}.db').exists()", source)
+        self.assertRegex(
+            source,
+            r"restore_commit_\$\{profileId\.value\}\.json'\)\s*\.exists\(\)",
+        )
+        self.assertRegex(
+            source,
+            r"previous_profile_\$\{profileId\.value\}\.db'\)\s*\.exists\(\)",
+        )
 
     def test_new_restore_test_is_inside_main_test_suite(self):
         source = DART_TEST.read_text(encoding="utf-8")
@@ -23,9 +30,12 @@ class BackupRestoreInstallFailureRecoveryTests(unittest.TestCase):
 
     def test_old_receipts_are_asserted_restored_after_failed_install(self):
         source = DART_TEST.read_text(encoding="utf-8")
-        test_body = source.split(
-            "test('database installation failure restores old receipts", 1
-        )[1]
+        match = re.search(
+            r"test\(\s*'database installation failure restores old receipts(?: and retains recovery artifacts)?'",
+            source,
+        )
+        self.assertIsNotNone(match)
+        test_body = source[match.end():]
         self.assertIn("old.enc').exists()", test_body)
         self.assertIn("receipt.enc').exists()", test_body)
 

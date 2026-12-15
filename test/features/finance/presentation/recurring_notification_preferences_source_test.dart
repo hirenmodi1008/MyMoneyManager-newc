@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('schema v18 keeps profile-scoped notification defaults', () {
+  test('schema v19 retains profile-scoped notification defaults from v18', () {
     final source =
         File('lib/core/database/finance_schema.dart').readAsStringSync();
-    expect(source, contains('static const version = 18;'));
+    expect(source, contains('static const version = 19;'));
     expect(source, contains('CREATE TABLE notification_preferences'));
     expect(source, contains("'enabled': 0"));
     expect(source, contains("'lead_minutes': 15"));

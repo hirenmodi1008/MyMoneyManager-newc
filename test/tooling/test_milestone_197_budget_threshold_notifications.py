@@ -20,9 +20,9 @@ BANK_SMS_IMPORT = ROOT / "lib/features/finance/presentation/bank_sms_import_scre
 
 
 class BudgetThresholdNotificationTests(unittest.TestCase):
-    def test_schema_v16_persists_unique_period_threshold_state(self):
+    def test_current_schema_v19_persists_unique_period_threshold_state(self):
         source = SCHEMA.read_text()
-        self.assertIn("static const version = 18;", source)
+        self.assertIn("static const version = 19;", source)
         self.assertIn("CREATE TABLE budget_notification_state", source)
         self.assertIn("CREATE TABLE IF NOT EXISTS budget_notification_state", source)
         self.assertIn("UNIQUE(budget_id, period_start, threshold_percent)", source)

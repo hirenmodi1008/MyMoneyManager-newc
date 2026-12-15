@@ -50,7 +50,10 @@ class ProjectMasterPlanGuardTests(unittest.TestCase):
         start = int(current.group(1))
         section = self.plan.split("## 6. Active rolling plan:", 1)[1].split("## 7.", 1)[0]
         milestones = [int(value) for value in re.findall(r"^\| (\d+) \|", section, re.MULTILINE)]
-        self.assertEqual(milestones, list(range(start, start + 5)))
+        self.assertEqual(len(milestones), 5)
+        self.assertEqual(milestones, list(range(milestones[0], milestones[0] + 5)))
+        self.assertIn(start, milestones)
+        self.assertEqual(milestones[-1], start + 3)
 
     def test_readme_points_to_permanent_control_file_and_latest_milestone(self):
         self.assertIn("PROJECT_MASTER_PLAN.md", self.readme)

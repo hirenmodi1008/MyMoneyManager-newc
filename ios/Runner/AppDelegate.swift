@@ -3,6 +3,152 @@ import UIKit
 import UserNotifications
 import Darwin
 
+
+// BEGIN RESTORE JOURNAL WRITE COORDINATOR
+// Injectable journal append coordinator. Production supplies Darwin operations;
+// host tests can inject short writes and sync failures.
+struct RestoreDurableJournalWriteCoordinator {
+  static func append(
+    _ data: Data,
+    write: (UnsafeRawPointer, Int) -> Int,
+    syncFile: () throws -> Void,
+    syncParentDirectory: () throws -> Void
+  ) throws {
+    guard !data.isEmpty else { return }
+    try data.withUnsafeBytes { raw in
+      guard let base = raw.baseAddress else { return }
+      var offset = 0
+      while offset < data.count {
+        let written = write(base.advanced(by: offset), data.count - offset)
+        if written < 0 {
+          if errno == EINTR { continue }
+          throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        if written == 0 || written > data.count - offset {
+          throw POSIXError(.EIO)
+        }
+        offset += written
+      }
+    }
+    try syncFile()
+    try syncParentDirectory()
+  }
+}
+// END RESTORE JOURNAL WRITE COORDINATOR
+
+// BEGIN RESTORE STAGED PROMOTION COORDINATOR
+struct RestorePromotionFileIdentity: Equatable {
+  let device: UInt64
+  let inode: UInt64
+}
+
+protocol RestoreStagedPromotionOperations {
+  func inspectRegularFile(_ path: String) throws -> RestorePromotionFileIdentity
+  func assertPathAbsent(_ path: String) throws
+  func openAndSyncRegularFile(_ path: String) throws -> RestorePromotionFileIdentity
+  func renameExclusive(_ source: String, _ destination: String) throws
+  func syncDirectory(_ path: String) throws
+}
+
+struct RestoreStagedPromotionCoordinator {
+  static func promote(
+    source: String,
+    destination: String,
+    directory: String,
+    operations: RestoreStagedPromotionOperations
+  ) throws {
+    let inspectedSource = try operations.inspectRegularFile(source)
+    try operations.assertPathAbsent(destination)
+    let openedSource = try operations.openAndSyncRegularFile(source)
+    guard openedSource == inspectedSource else {
+      throw NSError(domain: "RestoreFilesystem", code: 35, userInfo: [
+        NSLocalizedDescriptionKey: "Opened staged source changed identity"
+      ])
+    }
+    let currentSource = try operations.inspectRegularFile(source)
+    guard currentSource == openedSource else {
+      throw NSError(domain: "RestoreFilesystem", code: 36, userInfo: [
+        NSLocalizedDescriptionKey: "Staged source changed before exclusive rename"
+      ])
+    }
+    try operations.renameExclusive(source, destination)
+    let promotedDestination = try operations.inspectRegularFile(destination)
+    guard promotedDestination == openedSource else {
+      throw NSError(domain: "RestoreFilesystem", code: 37, userInfo: [
+        NSLocalizedDescriptionKey: "Promoted destination does not match staged source"
+      ])
+    }
+    try operations.syncDirectory(directory)
+  }
+}
+// END RESTORE STAGED PROMOTION COORDINATOR
+
+// BEGIN HELD PROFILE TRANSACTION LOCK RELEASE COORDINATOR
+// Preserve the in-process ownership record unless both unlock and close succeed.
+// A failed close is never retried because descriptor state may be ambiguous.
+struct RestoreHeldProfileTransactionLockReleaseCoordinator {
+  static func release(
+    unlock: () throws -> Void,
+    close: () throws -> Void,
+    removeOwnership: () -> Void
+  ) throws {
+    try unlock()
+    try close()
+    removeOwnership()
+  }
+}
+// END HELD PROFILE TRANSACTION LOCK RELEASE COORDINATOR
+
+
+private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOperations {
+  func inspectRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
+    var info = stat()
+    guard lstat(path, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else {
+      throw NSError(domain: "RestoreFilesystem", code: 3, userInfo: [
+        NSLocalizedDescriptionKey: "Staged path must be a regular non-symlink file"
+      ])
+    }
+    return RestorePromotionFileIdentity(device: UInt64(info.st_dev), inode: UInt64(info.st_ino))
+  }
+
+  func assertPathAbsent(_ path: String) throws {
+    var info = stat()
+    guard lstat(path, &info) != 0 && errno == ENOENT else {
+      throw NSError(domain: "RestoreFilesystem", code: 4, userInfo: [
+        NSLocalizedDescriptionKey: "Destination already exists or cannot be inspected"
+      ])
+    }
+  }
+
+  func openAndSyncRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
+    let fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    defer { close(fd) }
+    var info = stat()
+    guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+    guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    return RestorePromotionFileIdentity(device: UInt64(info.st_dev), inode: UInt64(info.st_ino))
+  }
+
+  func renameExclusive(_ source: String, _ destination: String) throws {
+    let result = source.withCString { sourcePath in
+      destination.withCString { destinationPath in
+        renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))
+      }
+    }
+    guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+  }
+
+  func syncDirectory(_ path: String) throws {
+    let fd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    defer { close(fd) }
+    guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+  }
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private struct HeldProfileReceiptsLock {
@@ -62,21 +208,42 @@ import Darwin
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
 
-    var lockInfo = stat()
-    guard fstat(fd, &lockInfo) == 0 else {
+    var openedLockInfo = stat()
+    guard fstat(fd, &openedLockInfo) == 0 else {
       let validationError = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
       close(fd)
       throw validationError
     }
-    guard (lockInfo.st_mode & S_IFMT) == S_IFREG else {
+    guard (openedLockInfo.st_mode & S_IFMT) == S_IFREG else {
       close(fd)
       throw POSIXError(.EINVAL)
+    }
+    var currentLockPathInfo = stat()
+    guard lstat(lockURL.path, &currentLockPathInfo) == 0,
+          (currentLockPathInfo.st_mode & S_IFMT) == S_IFREG,
+          currentLockPathInfo.st_dev == openedLockInfo.st_dev,
+          currentLockPathInfo.st_ino == openedLockInfo.st_ino else {
+      close(fd)
+      throw NSError(domain: "RestoreFilesystem", code: 58, userInfo: [
+        NSLocalizedDescriptionKey: "Profile transaction lock path changed identity"
+      ])
     }
 
     guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
       let lockError = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
       close(fd)
       throw lockError
+    }
+    var lockedPathInfo = stat()
+    guard lstat(lockURL.path, &lockedPathInfo) == 0,
+          (lockedPathInfo.st_mode & S_IFMT) == S_IFREG,
+          lockedPathInfo.st_dev == openedLockInfo.st_dev,
+          lockedPathInfo.st_ino == openedLockInfo.st_ino else {
+      _ = flock(fd, LOCK_UN)
+      close(fd)
+      throw NSError(domain: "RestoreFilesystem", code: 59, userInfo: [
+        NSLocalizedDescriptionKey: "Profile transaction lock path changed while acquiring lock"
+      ])
     }
 
     do {
@@ -111,17 +278,23 @@ import Darwin
       ])
     }
 
-    let unlockResult = flock(held.fileDescriptor, LOCK_UN)
-    let unlockError = errno
-    let closeResult = close(held.fileDescriptor)
-    heldProfileReceiptsLocks.removeValue(forKey: transactionId)
-
-    guard unlockResult == 0 else {
-      throw POSIXError(POSIXErrorCode(rawValue: unlockError) ?? .EIO)
-    }
-    guard closeResult == 0 else {
-      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-    }
+    try RestoreHeldProfileTransactionLockReleaseCoordinator.release(
+      unlock: {
+        guard flock(held.fileDescriptor, LOCK_UN) == 0 else {
+          let errorCode = errno
+          throw POSIXError(POSIXErrorCode(rawValue: errorCode) ?? .EIO)
+        }
+      },
+      close: {
+        guard Darwin.close(held.fileDescriptor) == 0 else {
+          let errorCode = errno
+          throw POSIXError(POSIXErrorCode(rawValue: errorCode) ?? .EIO)
+        }
+      },
+      removeOwnership: {
+        heldProfileReceiptsLocks.removeValue(forKey: transactionId)
+      }
+    )
     return true
   }
 
@@ -195,62 +368,12 @@ import Darwin
     let directory = try restoreStagingDirectory()
     let source = try validChild(sourceName, suffix: ".stage", in: directory)
     let destination = try validChild(destinationName, suffix: ".ready", in: directory)
-
-    var sourceInfo = stat()
-    guard lstat(source.path, &sourceInfo) == 0,
-          (sourceInfo.st_mode & S_IFMT) == S_IFREG else {
-      throw NSError(domain: "RestoreFilesystem", code: 3, userInfo: [
-        NSLocalizedDescriptionKey: "Staged source must be a regular non-symlink file"
-      ])
-    }
-    var destinationInfo = stat()
-    guard lstat(destination.path, &destinationInfo) != 0 && errno == ENOENT else {
-      throw NSError(domain: "RestoreFilesystem", code: 4, userInfo: [
-        NSLocalizedDescriptionKey: "Destination already exists or cannot be inspected"
-      ])
-    }
-
-    let sourceFD = open(source.path, O_RDONLY | O_NOFOLLOW)
-    guard sourceFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-    defer { close(sourceFD) }
-    var openedSourceInfo = stat()
-    guard fstat(sourceFD, &openedSourceInfo) == 0,
-          (openedSourceInfo.st_mode & S_IFMT) == S_IFREG,
-          openedSourceInfo.st_dev == sourceInfo.st_dev,
-          openedSourceInfo.st_ino == sourceInfo.st_ino else {
-      throw NSError(domain: "RestoreFilesystem", code: 35, userInfo: [
-        NSLocalizedDescriptionKey: "Opened staged source changed identity"
-      ])
-    }
-    guard fsync(sourceFD) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-
-    var currentSourceInfo = stat()
-    guard lstat(source.path, &currentSourceInfo) == 0,
-          (currentSourceInfo.st_mode & S_IFMT) == S_IFREG,
-          currentSourceInfo.st_dev == openedSourceInfo.st_dev,
-          currentSourceInfo.st_ino == openedSourceInfo.st_ino else {
-      throw NSError(domain: "RestoreFilesystem", code: 36, userInfo: [
-        NSLocalizedDescriptionKey: "Staged source changed before exclusive rename"
-      ])
-    }
-    let renameResult = source.path.withCString { sourcePath in
-      destination.path.withCString { destinationPath in
-        renamex_np(sourcePath, destinationPath, UInt32(RENAME_EXCL))
-      }
-    }
-    guard renameResult == 0 else {
-      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-    }
-    var promotedInfo = stat()
-    guard lstat(destination.path, &promotedInfo) == 0,
-          (promotedInfo.st_mode & S_IFMT) == S_IFREG,
-          promotedInfo.st_dev == openedSourceInfo.st_dev,
-          promotedInfo.st_ino == openedSourceInfo.st_ino else {
-      throw NSError(domain: "RestoreFilesystem", code: 37, userInfo: [
-        NSLocalizedDescriptionKey: "Promoted destination does not match staged source"
-      ])
-    }
-    try syncDirectory(directory)
+    try RestoreStagedPromotionCoordinator.promote(
+      source: source.path,
+      destination: destination.path,
+      directory: directory.path,
+      operations: DarwinRestoreStagedPromotionOperations()
+    )
     return true
   }
 
@@ -271,13 +394,24 @@ import Darwin
     guard lockFD >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     defer { close(lockFD) }
 
-    var lockInfo = stat()
-    guard fstat(lockFD, &lockInfo) == 0 else {
+    var openedLockInfo = stat()
+    guard fstat(lockFD, &openedLockInfo) == 0 else {
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
-    guard (lockInfo.st_mode & S_IFMT) == S_IFREG else {
+    guard (openedLockInfo.st_mode & S_IFMT) == S_IFREG else {
       throw NSError(domain: "RestoreFilesystem", code: 24, userInfo: [
         NSLocalizedDescriptionKey: "Transaction journal lock is not a regular file"
+      ])
+    }
+    // Match the opened descriptor to the current path entry, including when
+    // O_CREAT created the lock for the first time.
+    var currentPathInfo = stat()
+    guard lstat(lockURL.path, &currentPathInfo) == 0,
+          (currentPathInfo.st_mode & S_IFMT) == S_IFREG,
+          currentPathInfo.st_dev == openedLockInfo.st_dev,
+          currentPathInfo.st_ino == openedLockInfo.st_ino else {
+      throw NSError(domain: "RestoreFilesystem", code: 56, userInfo: [
+        NSLocalizedDescriptionKey: "Transaction journal lock path changed identity"
       ])
     }
 
@@ -285,24 +419,32 @@ import Darwin
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
     defer { _ = flock(lockFD, LOCK_UN) }
+    var lockedPathInfo = stat()
+    guard lstat(lockURL.path, &lockedPathInfo) == 0,
+          (lockedPathInfo.st_mode & S_IFMT) == S_IFREG,
+          lockedPathInfo.st_dev == openedLockInfo.st_dev,
+          lockedPathInfo.st_ino == openedLockInfo.st_ino else {
+      throw NSError(domain: "RestoreFilesystem", code: 57, userInfo: [
+        NSLocalizedDescriptionKey: "Transaction journal lock path changed while acquiring lock"
+      ])
+    }
     let journalURL = directory.appendingPathComponent(name)
     return try body(journalURL)
   }
 
-  private func writeAll(_ data: Data, to fd: Int32) throws {
-    try data.withUnsafeBytes { raw in
-      guard let base = raw.baseAddress else { return }
-      var offset = 0
-      while offset < data.count {
-        let written = Darwin.write(fd, base.advanced(by: offset), data.count - offset)
-        if written < 0 {
-          if errno == EINTR { continue }
+  private func appendDurablyJournalBytes(_ data: Data, to fd: Int32, in directory: URL) throws {
+    try RestoreDurableJournalWriteCoordinator.append(
+      data,
+      write: { pointer, count in Darwin.write(fd, pointer, count) },
+      syncFile: {
+        guard fsync(fd) == 0 else {
           throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
-        if written == 0 { throw POSIXError(.EIO) }
-        offset += written
+      },
+      syncParentDirectory: {
+        try syncDirectory(directory)
       }
-    }
+    )
   }
 
   private func syncStagedFile(_ name: String) throws -> Bool {
@@ -322,6 +464,15 @@ import Darwin
     let fd = open(url.path, O_RDONLY | O_NOFOLLOW)
     guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     defer { close(fd) }
+    var openedInfo = stat()
+    guard fstat(fd, &openedInfo) == 0,
+          (openedInfo.st_mode & S_IFMT) == S_IFREG,
+          openedInfo.st_dev == info.st_dev,
+          openedInfo.st_ino == info.st_ino else {
+      throw NSError(domain: "RestoreFilesystem", code: 60, userInfo: [
+        NSLocalizedDescriptionKey: "Opened staged file changed identity before sync"
+      ])
+    }
     guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
     try syncDirectory(directory)
     return true
@@ -349,6 +500,15 @@ import Darwin
       let fd = open(url.path, O_RDONLY | O_NOFOLLOW)
       guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       defer { close(fd) }
+      var openedInfo = stat()
+      guard fstat(fd, &openedInfo) == 0,
+            (openedInfo.st_mode & S_IFMT) == S_IFREG,
+            openedInfo.st_dev == info.st_dev,
+            openedInfo.st_ino == info.st_ino else {
+        throw NSError(domain: "RestoreFilesystem", code: 45, userInfo: [
+          NSLocalizedDescriptionKey: "Receipt file changed identity before sync"
+        ])
+      }
       guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       return
     }
@@ -370,6 +530,15 @@ import Darwin
       let fd = open(url.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
       guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       defer { close(fd) }
+      var openedInfo = stat()
+      guard fstat(fd, &openedInfo) == 0,
+            (openedInfo.st_mode & S_IFMT) == S_IFDIR,
+            openedInfo.st_dev == info.st_dev,
+            openedInfo.st_ino == info.st_ino else {
+        throw NSError(domain: "RestoreFilesystem", code: 46, userInfo: [
+          NSLocalizedDescriptionKey: "Receipt directory changed identity before sync"
+        ])
+      }
       guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       return
     }
@@ -425,9 +594,7 @@ import Darwin
       let fd = open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, mode_t(S_IRUSR | S_IWUSR))
       guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
       defer { close(fd) }
-      try writeAll(data, to: fd)
-      guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-      try syncDirectory(try restoreStagingDirectory())
+      try appendDurablyJournalBytes(data, to: fd, in: try restoreStagingDirectory())
       return true
     }
   }
@@ -495,9 +662,7 @@ import Darwin
           NSLocalizedDescriptionKey: "Opened transaction journal changed identity"
         ])
       }
-      try writeAll(data, to: fd)
-      guard fsync(fd) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-      try syncDirectory(try restoreStagingDirectory())
+      try appendDurablyJournalBytes(data, to: fd, in: try restoreStagingDirectory())
       return true
     }
   }

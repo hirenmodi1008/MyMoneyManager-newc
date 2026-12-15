@@ -6,10 +6,12 @@ import '../../../core/security/biometric_auth_service.dart';
 class AppLockScreen extends StatefulWidget {
   const AppLockScreen({
     required this.session,
+    required this.onUnlocked,
     super.key,
   });
 
   final AppSessionManager session;
+  final VoidCallback onUnlocked;
 
   @override
   State<AppLockScreen> createState() => _AppLockScreenState();
@@ -17,13 +19,14 @@ class AppLockScreen extends StatefulWidget {
 
 class _AppLockScreenState extends State<AppLockScreen> {
   final _password = TextEditingController();
-  bool _obscure = true;
+  final ValueNotifier<bool> _obscure = ValueNotifier(true);
   bool _showPasswordFallback = false;
   String? _message;
 
   @override
   void dispose() {
     _password.dispose();
+    _obscure.dispose();
     super.dispose();
   }
 
@@ -34,11 +37,22 @@ class _AppLockScreenState extends State<AppLockScreen> {
       _message = ok ? null : 'Incorrect master password. Please try again.';
       if (ok) _password.clear();
     });
+    if (ok) {
+      // Close the active IME connection before navigation disposes the
+      // password TextField. This avoids leaving a pending batch edit attached
+      // to an EditableText that is being removed from the widget tree.
+      FocusScope.of(context).unfocus();
+      widget.onUnlocked();
+    }
   }
 
   Future<void> _unlockBiometric() async {
     final result = await widget.session.unlockWithBiometrics();
     if (!mounted) return;
+    if (result == BiometricStatus.authenticated) {
+      widget.onUnlocked();
+      return;
+    }
     if (result != BiometricStatus.authenticated) {
       setState(() {
         _message = switch (result) {
@@ -121,35 +135,46 @@ class _AppLockScreenState extends State<AppLockScreen> {
                 ),
                 if (_showPasswordFallback) ...[
                   const SizedBox(height: 12),
-                  TextField(
-                    controller: _password,
-                    obscureText: _obscure,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    onSubmitted: (_) => _unlockPassword(),
-                    decoration: InputDecoration(
-                      labelText: 'Master password',
-                      suffixIcon: IconButton(
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                        icon: Icon(_obscure
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _obscure,
+                    builder: (context, obscure, _) => TextField(
+                      controller: _password,
+                      key: const ValueKey('app-lock-master-password'),
+                      keyboardType: TextInputType.visiblePassword,
+                      obscureText: obscure,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      autofillHints: const [AutofillHints.password],
+                      smartDashesType: SmartDashesType.disabled,
+                      smartQuotesType: SmartQuotesType.disabled,
+                      onSubmitted: (_) => _unlockPassword(),
+                      decoration: InputDecoration(
+                        labelText: 'Master password',
+                        suffixIcon: IconButton(
+                          onPressed: () => _obscure.value = !obscure,
+                          icon: Icon(obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: widget.session.isAuthenticating ||
-                            _password.text.isEmpty
-                        ? null
-                        : _unlockPassword,
-                    child: widget.session.isAuthenticating
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Unlock'),
+                  AnimatedBuilder(
+                    animation: _password,
+                    builder: (context, _) => FilledButton(
+                      onPressed: widget.session.isAuthenticating ||
+                              _password.text.isEmpty
+                          ? null
+                          : _unlockPassword,
+                      child: widget.session.isAuthenticating
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Unlock'),
+                    ),
                   ),
                 ],
               ],

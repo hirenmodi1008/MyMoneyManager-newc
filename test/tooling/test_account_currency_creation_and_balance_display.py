@@ -1,4 +1,5 @@
 import pathlib
+import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -31,10 +32,21 @@ class AccountCurrencyCreationAndBalanceDisplayTests(unittest.TestCase):
 
     def test_account_cards_and_history_use_their_own_currency(self):
         screen = (ROOT / "lib/features/finance/presentation/accounts_screen.dart").read_text()
-        self.assertIn("_money(balance?.openingBalanceMinor ?? 0, a['currency_code'] as String? ?? 'INR')", screen)
-        self.assertIn("_money(balance?.currentBalanceMinor ?? 0, a['currency_code'] as String? ?? 'INR')", screen)
+        normalized = re.sub(r"\s+", "", screen)
+        self.assertIn("_money(balance?.openingBalanceMinor??0,a['currency_code']asString???'INR')", normalized)
+        self.assertIn("_money(balance?.currentBalanceMinor??0,a['currency_code']asString???'INR')", normalized)
         self.assertIn("r['currency_code'] as String? ?? 'INR'", screen)
         self.assertNotIn("String _money(int minor) => '₹", screen)
+
+    def test_both_account_creation_forms_expose_every_supported_account_type(self):
+        account_screen = (ROOT / "lib/features/finance/presentation/accounts_screen.dart").read_text()
+        transaction_screen = (ROOT / "lib/features/finance/presentation/transaction_entry_screen.dart").read_text()
+        repository = (ROOT / "lib/features/finance/data/finance_repositories.dart").read_text()
+        supported = ("bank", "cash", "savings", "credit", "other")
+        for account_type in supported:
+            self.assertIn(f"value: '{account_type}'", account_screen)
+            self.assertIn(f"value: '{account_type}'", transaction_screen)
+            self.assertIn(f"'{account_type}'", repository)
 
 
 if __name__ == '__main__':

@@ -229,7 +229,7 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                   const SizedBox(height: 8),
                   Text(_configured
                       ? 'Enter your master password. If you cannot use it, use your offline recovery key.'
-                      : 'Use at least 10 characters. Your password is not stored as plain text.'),
+                      : 'Use at least 8 characters. Your password is not stored as plain text.'),
                   const SizedBox(height: 22),
                   TextField(
                     controller: _password,
@@ -308,7 +308,7 @@ class _MasterCredentialScreenState extends State<MasterCredentialScreen> {
                       enableSuggestions: false,
                       decoration: const InputDecoration(
                         labelText:
-                            'New master password (at least 10 characters)',
+                            'New master password (at least 8 characters)',
                         border: OutlineInputBorder(),
                       ),
                     ),

@@ -112,6 +112,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           DropdownMenuItem(
                               value: 'savings',
                               child: Text(context.tr('Savings'))),
+                          DropdownMenuItem(
+                              value: 'credit',
+                              child: Text(context.tr('Credit'))),
+                          DropdownMenuItem(
+                              value: 'other',
+                              child: Text(context.tr('Other'))),
                         ],
                         onChanged: (v) {
                           if (v != null) update(() => type = v);

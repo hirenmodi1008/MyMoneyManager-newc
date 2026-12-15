@@ -194,6 +194,73 @@ class EncryptedFileProfileRegistryStore implements ProfileRegistryStore {
     ]);
   }
 
+
+  /// Serializes new-device snapshot installation across app processes.
+  ///
+  /// The advisory OS file lock is released automatically if a process exits,
+  /// including after a crash. The lock file is intentionally retained.
+  static final Map<String, Future<void>> _snapshotInstallationTails = {};
+
+  Future<T> withSnapshotInstallationLock<T>(
+    Future<T> Function() operation,
+  ) async {
+    final directory = await _directory();
+    await directory.create(recursive: true);
+    final lockPath =
+        path.absolute(path.join(directory.path, 'registry.install.lock'));
+
+    // POSIX record locks are process-associated on some supported hosts.
+    // Distinct file handles in one process can therefore appear to hold the
+    // same lock concurrently. Queue same-process callers before taking the
+    // OS lock, which continues to serialize independent app processes.
+    final previous = _snapshotInstallationTails[lockPath] ??
+        Future<void>.value();
+    final release = Completer<void>();
+    final tail = previous.then((_) => release.future);
+    _snapshotInstallationTails[lockPath] = tail;
+    await previous;
+
+    final lockFile = File(lockPath);
+    RandomAccessFile? handle;
+    try {
+      handle = await lockFile.open(mode: FileMode.append);
+      await handle.lock(FileLock.exclusive);
+      return await operation();
+    } finally {
+      try {
+        if (handle != null) {
+          try {
+            await handle.unlock();
+          } finally {
+            await handle.close();
+          }
+        }
+      } finally {
+        // Never strand queued callers, even if unlock/close itself fails.
+        release.complete();
+        if (identical(_snapshotInstallationTails[lockPath], tail)) {
+          _snapshotInstallationTails.remove(lockPath);
+        }
+      }
+    }
+  }
+
+  /// Returns true only when the on-disk encrypted registry is byte-for-byte
+  /// identical to the supplied snapshot. This supports safe retry after a
+  /// completed install without treating unrelated local data as success.
+  Future<bool> isEncryptedSnapshotIdentical(List<int> bytes) async {
+    final directory = await _directory();
+    final file = _registryFile(directory);
+    if (!await file.exists()) return false;
+    final existing = await file.readAsBytes();
+    if (existing.length != bytes.length) return false;
+    var difference = 0;
+    for (var i = 0; i < existing.length; i++) {
+      difference |= existing[i] ^ bytes[i];
+    }
+    return difference == 0;
+  }
+
   /// Reports whether a registry snapshot already exists without creating a
   /// registry key or changing local state.
   Future<bool> hasEncryptedSnapshot() async {

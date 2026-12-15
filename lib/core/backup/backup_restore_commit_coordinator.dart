@@ -84,7 +84,9 @@ class BackupRestoreCommitCoordinator {
 
     var oldReceiptsMoved = false;
     var newReceiptsInstalled = false;
-    var databaseInstalled = false;
+    // Arm rollback before invoking the adapter: a failed restore call may already have
+    // truncated or replaced the live database before throwing.
+    var databaseMutationStarted = false;
     // Once the installed generation has passed live cryptographic
     // authentication, cleanup failures must never enter the rollback path.
     // The durable journal is retained for conservative startup inspection.
@@ -120,12 +122,12 @@ class BackupRestoreCommitCoordinator {
       await _writeJournal(journal, profileId, 'new_receipts_installed',
           rollbackDbPath, rollbackReceipts.path, databaseExists);
 
+      databaseMutationStarted = true;
       await _databaseFactory.restoreEncryptedDatabase(
         profileId: profileId,
         sourcePath: stagedDb.path,
         databaseKey: databaseKey,
       );
-      databaseInstalled = true;
       await _writeJournal(journal, profileId, 'database_installed',
           rollbackDbPath, rollbackReceipts.path, databaseExists);
 
@@ -167,40 +169,73 @@ class BackupRestoreCommitCoordinator {
       final oldDb = File(rollbackDbPath);
       if (await oldDb.exists()) await oldDb.delete();
       if (await journal.exists()) await journal.delete();
-    } catch (_) {
+    } catch (error, stackTrace) {
       // After live authentication, rollback is no longer safe: cleanup may
       // already have removed one or more rollback artifacts. Preserve the
       // journal and remaining artifacts for explicit startup recovery.
       if (liveGenerationAuthenticated) rethrow;
 
-      // Best-effort rollback for failures observed by this process.
-      if (newReceiptsInstalled && await liveReceipts.exists()) {
-        await liveReceipts.delete(recursive: true);
-      }
-      if (oldReceiptsMoved && await rollbackReceipts.exists()) {
-        await rollbackReceipts.rename(liveReceipts.path);
-      } else if (!oldReceiptsMoved && await rollbackReceipts.exists()) {
-        // There was no prior receipt directory. Remove only the synthetic
-        // empty marker when it is still empty; never discard user files.
-        if (await rollbackReceipts.list().isEmpty) {
-          await rollbackReceipts.delete();
+      // Compensate each resource independently. A receipt filesystem error
+      // must not prevent restoring the previous SQLCipher database.
+      Object? databaseCompensationError;
+      Object? receiptCompensationError;
+
+      if (databaseMutationStarted) {
+        try {
+          if (databaseExists && await File(rollbackDbPath).exists()) {
+            await _databaseFactory.restoreEncryptedDatabase(
+              profileId: profileId,
+              sourcePath: rollbackDbPath,
+              databaseKey: databaseKey,
+            );
+          } else if (!databaseExists) {
+            await _databaseFactory.delete(profileId);
+          } else {
+            throw StateError('Previous database rollback copy is missing.');
+          }
+        } catch (rollbackError) {
+          databaseCompensationError = rollbackError;
         }
       }
-      if (databaseInstalled) {
-        if (databaseExists && await File(rollbackDbPath).exists()) {
-          await _databaseFactory.restoreEncryptedDatabase(
-            profileId: profileId,
-            sourcePath: rollbackDbPath,
-            databaseKey: databaseKey,
-          );
-        } else {
-          await _databaseFactory.delete(profileId);
+
+      try {
+        if (newReceiptsInstalled && await liveReceipts.exists()) {
+          await liveReceipts.delete(recursive: true);
         }
+        if (oldReceiptsMoved && await rollbackReceipts.exists()) {
+          await rollbackReceipts.rename(liveReceipts.path);
+        } else if (!oldReceiptsMoved && await rollbackReceipts.exists()) {
+          // There was no prior receipt directory. Remove only the synthetic
+          // empty marker when it is still empty; never discard user files.
+          if (await rollbackReceipts.list().isEmpty) {
+            await rollbackReceipts.delete();
+          }
+        }
+      } catch (rollbackError) {
+        receiptCompensationError = rollbackError;
       }
-      rethrow;
+
+      if (databaseCompensationError != null ||
+          receiptCompensationError != null) {
+        throw StateError(
+          'Restore failed ($error). Compensation also failed: '
+          'database=$databaseCompensationError; '
+          'receipts=$receiptCompensationError. Preserve the journal and all '
+          'remaining rollback artifacts for manual recovery.',
+        );
+      }
+      Error.throwWithStackTrace(error, stackTrace);
     } finally {
-      if (await newReceipts.exists()) {
-        await newReceipts.delete(recursive: true);
+      // Temporary receipt staging cleanup is best-effort. A cleanup exception
+      // must not mask the original restore/compensation failure; the durable
+      // journal remains the source of truth for interrupted restore recovery.
+      try {
+        if (await newReceipts.exists()) {
+          await newReceipts.delete(recursive: true);
+        }
+      } catch (_) {
+        // Leave the orphaned temporary directory for conservative recovery
+        // inspection rather than replacing the primary failure.
       }
     }
   }

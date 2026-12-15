@@ -2,6 +2,7 @@ package com.hirenmodi1008.mymoneymanager
 
 import android.content.Intent
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.system.Os
 import android.system.OsConstants
 import io.flutter.embedding.android.FlutterActivity
@@ -49,6 +50,53 @@ class MainActivity : FlutterActivity() {
         trustedStagingRootPath: String,
         generatedPathComponents: Array<String>
     ): LongArray
+
+    private external fun nativeVerifyHeldProfileLockDescriptor(
+        heldLockFd: Int,
+        trustedNoBackupRootPath: String,
+        profileId: String
+    ): LongArray
+
+    /**
+     * Private read-only C/O/S entry probe. It is intentionally not exposed
+     * through Flutter MethodChannel. The native side derives only fixed
+     * Context child roots and validates every generated leaf name.
+     *
+     * Result slots:
+     * 0 status, 1 errno, 2-6 parent identities/filesystem,
+     * 7-10 canonical entry, 11-14 original entry, 15-18 selected entry,
+     * 19 parent identity revalidation, 20 entry inspection, 21 full-tree-safe.
+     */
+    private external fun nativeInspectReceiptsDirectoryEntries(
+        trustedFilesRootPath: String,
+        trustedNoBackupRootPath: String,
+        profileId: String,
+        originalName: String,
+        selectedName: String
+    ): LongArray
+
+    @Suppress("unused")
+    private fun inspectReceiptsDirectoryEntriesDescriptorRelative(
+        profileId: String,
+        originalName: String,
+        selectedName: String
+    ): LongArray {
+        validateProfileTransactionIdentifiers(profileId, "m210_read_only_probe")
+        if (!Regex("^[A-Za-z0-9_-]{1,120}$").matches(originalName) ||
+            !Regex("^[A-Za-z0-9_-]{1,120}$").matches(selectedName) ||
+            originalName == profileId || originalName == selectedName ||
+            selectedName == profileId) {
+            throw IllegalArgumentException("Invalid generated receipts entry names")
+        }
+        System.loadLibrary("money_manager_restore_fs")
+        return nativeInspectReceiptsDirectoryEntries(
+            filesDir.canonicalPath,
+            noBackupFilesDir.canonicalPath,
+            profileId,
+            originalName,
+            selectedName
+        )
+    }
 
     /**
      * Private native probe. It is deliberately not registered on MethodChannel
@@ -153,12 +201,28 @@ class MainActivity : FlutterActivity() {
             Os.close(lockFd)
             throw IllegalStateException("Profile transaction lock is not a regular file")
         }
+        try {
+            val pathStat = Os.lstat(lockFile.path)
+            if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                pathStat.st_dev != lockStat.st_dev || pathStat.st_ino != lockStat.st_ino) {
+                throw IllegalStateException("Profile transaction lock path changed identity")
+            }
+        } catch (error: Exception) {
+            Os.close(lockFd)
+            throw error
+        }
         val stream = FileOutputStream(lockFd)
         var acquiredLock: java.nio.channels.FileLock? = null
         try {
             val lock = stream.channel.tryLock()
                 ?: throw IllegalStateException("Profile transaction lock is held by another process")
             acquiredLock = lock
+            val lockedPathStat = Os.lstat(lockFile.path)
+            if ((lockedPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                lockedPathStat.st_dev != lockStat.st_dev ||
+                lockedPathStat.st_ino != lockStat.st_ino) {
+                throw IllegalStateException("Profile transaction lock path changed while acquiring lock")
+            }
             syncDirectory(directory)
             val held = HeldProfileTransactionLock(profileId, stream, lock)
             if (heldProfileTransactionLocks.putIfAbsent(transactionId, held) != null) {
@@ -180,16 +244,81 @@ class MainActivity : FlutterActivity() {
         if (held.profileId != profileId) {
             throw IllegalStateException("Profile does not match held transaction lock")
         }
-        try {
-            held.lock.release()
-        } finally {
-            try {
-                held.stream.close()
-            } finally {
-                heldProfileTransactionLocks.remove(transactionId)
+        HeldProfileTransactionLockRelease.release(
+            releaseLock = { held.lock.release() },
+            closeStream = { held.stream.close() },
+            removeOwnership = {
+                check(heldProfileTransactionLocks.remove(transactionId, held)) {
+                    "Held profile transaction lock ownership changed during release"
+                }
             }
-        }
+        )
         return true
+    }
+
+    /**
+     * Runs a synchronous native operation with a duplicate of the exact
+     * caller-held profile lock descriptor. The original FileLock and stream
+     * remain owned by this Activity and stay alive for the entire callback.
+     * The duplicate is closed on every exit path.
+     */
+    @Synchronized
+    private fun <T> withVerifiedHeldProfileTransactionLock(
+        profileId: String,
+        transactionId: String,
+        operation: (java.io.FileDescriptor) -> T
+    ): T {
+        validateProfileTransactionIdentifiers(profileId, transactionId)
+        val held = heldProfileTransactionLocks[transactionId]
+            ?: throw IllegalStateException("Transaction lock is not held by this process")
+        if (held.profileId != profileId || !held.lock.isValid ||
+            !held.stream.channel.isOpen) {
+            throw IllegalStateException("Held profile transaction lock is invalid")
+        }
+
+        val directory = stagingDirectory()
+        val lockFile = safeChild(directory, "profile_" + profileId, ".transaction.lock")
+        val pathStat = Os.lstat(lockFile.path)
+        val originalStat = Os.fstat(held.stream.fd)
+        if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+            (originalStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+            pathStat.st_dev != originalStat.st_dev ||
+            pathStat.st_ino != originalStat.st_ino) {
+            throw IllegalStateException("Held profile transaction lock path changed identity")
+        }
+
+        val duplicate = Os.dup(held.stream.fd)
+        try {
+            val duplicateStat = Os.fstat(duplicate)
+            if ((duplicateStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                duplicateStat.st_dev != originalStat.st_dev ||
+                duplicateStat.st_ino != originalStat.st_ino ||
+                !held.lock.isValid || !held.stream.channel.isOpen) {
+                throw IllegalStateException("Duplicated profile transaction lock descriptor changed identity")
+            }
+            return operation(duplicate)
+        } finally {
+            Os.close(duplicate)
+        }
+    }
+
+    /**
+     * Read-only native verification of the duplicated caller-held lock descriptor.
+     * Result: [status, errno, descriptor device, descriptor inode, path matched].
+     */
+    @Suppress("unused")
+    private fun verifyHeldProfileLockDescriptorReadOnly(
+        profileId: String,
+        transactionId: String
+    ): LongArray = withVerifiedHeldProfileTransactionLock(
+        profileId, transactionId
+    ) { duplicate ->
+        System.loadLibrary("money_manager_restore_fs")
+        ParcelFileDescriptor.dup(duplicate).use { parcelDescriptor ->
+            nativeVerifyHeldProfileLockDescriptor(
+                parcelDescriptor.fd, noBackupFilesDir.canonicalPath, profileId
+            )
+        }
     }
 
     private fun stagingDirectory(): File {
@@ -258,58 +387,85 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    private inner class AndroidJournalWriteOperations(
+        private val fd: java.io.FileDescriptor,
+        private val directory: File
+    ) : DurableJournalWriteOperations {
+        override fun write(bytes: ByteArray, offset: Int, length: Int): Int {
+            return try {
+                Os.write(fd, bytes, offset, length)
+            } catch (error: android.system.ErrnoException) {
+                if (error.errno == OsConstants.EINTR) {
+                    throw JournalWriteInterruptedException(error)
+                }
+                throw error
+            }
+        }
+
+        override fun syncFile() {
+            Os.fsync(fd)
+        }
+
+        override fun syncParentDirectory() {
+            this@MainActivity.syncDirectory(directory)
+        }
+    }
+
+    private inner class AndroidPromotionFileOperations : PromotionFileOperations {
+        override fun inspectRegularFile(path: String): PromotionFileIdentity {
+            val stat = Os.lstat(path)
+            if ((stat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+                throw IllegalArgumentException("Staged entry must be a regular file")
+            }
+            return PromotionFileIdentity(stat.st_dev, stat.st_ino)
+        }
+
+        override fun openAndSyncRegularFile(path: String): PromotionFileIdentity {
+            val fd = Os.open(
+                path,
+                OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW,
+                0
+            )
+            FileInputStream(fd).use { input ->
+                val stat = Os.fstat(input.fd)
+                if ((stat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+                    throw IllegalStateException("Opened staged source is not a regular file")
+                }
+                input.fd.sync()
+                return PromotionFileIdentity(stat.st_dev, stat.st_ino)
+            }
+        }
+
+        override fun createExclusiveLink(sourcePath: String, destinationPath: String) {
+            // link() creates the destination atomically only when it is absent.
+            Os.link(sourcePath, destinationPath)
+        }
+
+        override fun syncDirectory(directoryPath: String) {
+            this@MainActivity.syncDirectory(File(directoryPath))
+        }
+
+        override fun unlinkIfIdentityMatches(
+            path: String,
+            expected: PromotionFileIdentity
+        ) {
+            val current = inspectRegularFile(path)
+            check(current == expected) { "Staged source changed before unlink" }
+            Os.remove(path)
+        }
+    }
+
     private fun promoteStagedFile(sourceName: String, destinationName: String): Boolean {
         val directory = stagingDirectory()
         val source = safeChild(directory, sourceName, ".stage")
         val destination = safeChild(directory, destinationName, ".ready")
-        if (!isRegularFileNoFollow(source)) {
-            throw IllegalArgumentException("Staged source must be a regular file")
-        }
-        if (destination.exists() || runCatching { Os.lstat(destination.path) }.isSuccess) {
-            throw IllegalStateException("Destination already exists")
-        }
-
-        val sourceStat = Os.lstat(source.path)
-        if ((sourceStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
-            throw IllegalArgumentException("Staged source must be a regular file")
-        }
-        val sourceFd = Os.open(
+        StagedPromotionCoordinator(AndroidPromotionFileOperations()).promote(
             source.path,
-            OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW,
-            0
+            destination.path,
+            directory.path
         )
-        FileInputStream(sourceFd).use { input ->
-            val openedStat = Os.fstat(input.fd)
-            if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                openedStat.st_dev != sourceStat.st_dev ||
-                openedStat.st_ino != sourceStat.st_ino) {
-                throw IllegalStateException("Opened staged source changed identity")
-            }
-            input.fd.sync()
-            // link() atomically creates destination only if absent. It is limited
-            // to regular files on the same filesystem and is not advertised as rename.
-            Os.link(source.path, destination.path)
-            val destinationStat = Os.lstat(destination.path)
-            if ((destinationStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                destinationStat.st_dev != openedStat.st_dev ||
-                destinationStat.st_ino != openedStat.st_ino) {
-                throw IllegalStateException("Promoted destination does not match staged source")
-            }
-            syncDirectory(directory)
-            val currentSourceStat = Os.lstat(source.path)
-            if ((currentSourceStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                currentSourceStat.st_dev != openedStat.st_dev ||
-                currentSourceStat.st_ino != openedStat.st_ino) {
-                throw IllegalStateException("Staged source changed before unlink")
-            }
-            if (!source.delete()) {
-                throw IOException("Unable to remove promoted staging source")
-            }
-            syncDirectory(directory)
-        }
         return true
     }
-
 
     private fun syncStagedFile(name: String): Boolean {
         if (!Regex("^[A-Za-z0-9_-]{1,120}\\.stage$").matches(name)) {
@@ -320,8 +476,20 @@ class MainActivity : FlutterActivity() {
         if (!isRegularFileNoFollow(file)) {
             throw IllegalStateException("Staged file is missing or unsafe")
         }
+        val pathStat = Os.lstat(file.path)
+        if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+            throw IllegalStateException("Staged file is missing or unsafe")
+        }
         val fd = Os.open(file.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
-        FileInputStream(fd).use { input -> input.fd.sync() }
+        FileInputStream(fd).use { input ->
+            val openedStat = Os.fstat(input.fd)
+            if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                openedStat.st_dev != pathStat.st_dev ||
+                openedStat.st_ino != pathStat.st_ino) {
+                throw IllegalStateException("Opened staged file changed identity")
+            }
+            input.fd.sync()
+        }
         syncDirectory(directory)
         return true
     }
@@ -343,6 +511,12 @@ class MainActivity : FlutterActivity() {
                 }
                 val fd = Os.open(entry.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
                 try {
+                    val openedStat = Os.fstat(fd)
+                    if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                        openedStat.st_dev != stat.st_dev ||
+                        openedStat.st_ino != stat.st_ino) {
+                        throw IllegalStateException("Receipt file changed identity before sync")
+                    }
                     Os.fsync(fd)
                 } finally {
                     Os.close(fd)
@@ -361,6 +535,12 @@ class MainActivity : FlutterActivity() {
                     0
                 )
                 try {
+                    val openedStat = Os.fstat(fd)
+                    if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFDIR ||
+                        openedStat.st_dev != stat.st_dev ||
+                        openedStat.st_ino != stat.st_ino) {
+                        throw IllegalStateException("Receipt directory changed identity before sync")
+                    }
                     Os.fsync(fd)
                 } finally {
                     Os.close(fd)
@@ -398,25 +578,41 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun withJournalLock(directory: File, name: String, action: (File) -> Any): Any {
-        val lock = safeChild(directory, "restore-journal.lock", ".lock")
-        val lockFacts = entryFacts(lock)
-        if (lockFacts["exists"] == true && lockFacts["regular"] != true) {
-            throw IllegalStateException("Transaction journal lock is not a regular file")
-        }
-        val lockFd = Os.open(
-            lock.path,
-            OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW,
-            0x180
-        )
-        FileOutputStream(lockFd).use { lockStream ->
-            val lockStat = Os.fstat(lockStream.fd)
-            if ((lockStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+        return DurableJournalProcessLock.withLock {
+            val lock = safeChild(directory, "restore-journal.lock", ".lock")
+            val lockFacts = entryFacts(lock)
+            if (lockFacts["exists"] == true && lockFacts["regular"] != true) {
                 throw IllegalStateException("Transaction journal lock is not a regular file")
             }
-            lockStream.channel.lock().use {
-                return action(journalFile(directory, name))
+            val lockFd = Os.open(
+                lock.path,
+                OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW,
+                0x180
+            )
+            FileOutputStream(lockFd).use { lockStream ->
+                val openedStat = Os.fstat(lockStream.fd)
+                if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+                    throw IllegalStateException("Transaction journal lock is not a regular file")
+                }
+                // Bind the descriptor to the current directory entry. This also
+                // handles first creation, where no pre-open inode existed.
+                val currentPathStat = Os.lstat(lock.path)
+                if ((currentPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                    currentPathStat.st_dev != openedStat.st_dev ||
+                    currentPathStat.st_ino != openedStat.st_ino) {
+                    throw IllegalStateException("Transaction journal lock path changed identity")
+                }
+                lockStream.channel.lock().use {
+                    val lockedPathStat = Os.lstat(lock.path)
+                    if ((lockedPathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                        lockedPathStat.st_dev != openedStat.st_dev ||
+                        lockedPathStat.st_ino != openedStat.st_ino) {
+                        throw IllegalStateException("Transaction journal lock path changed while acquiring lock")
+                    }
+                    action(journalFile(directory, name))
+                }
             }
-        }
+            }
     }
 
     private fun createDurableJournal(name: String, contents: String): Boolean {
@@ -429,10 +625,10 @@ class MainActivity : FlutterActivity() {
             val fd = Os.open(journal.path, OsConstants.O_WRONLY or OsConstants.O_CREAT or OsConstants.O_EXCL or OsConstants.O_NOFOLLOW, 0x180)
             try {
                 FileOutputStream(fd).use { output ->
-                    output.write(bytes)
-                    output.fd.sync()
+                    DurableJournalWriteCoordinator(
+                        AndroidJournalWriteOperations(output.fd, directory)
+                    ).append(bytes)
                 }
-                syncDirectory(directory)
             } catch (error: Exception) {
                 // Preserve partial file as evidence. Never unlink or truncate.
                 throw error
@@ -441,7 +637,7 @@ class MainActivity : FlutterActivity() {
         } as Boolean
     }
 
-    private fun readJournalBytesNoFollow(journal: File): ByteArray {
+    private fun readJournalBytesNoFollow(journal: File, expectedIdentity: Pair<Long, Long>? = null): ByteArray {
         val pathStat = Os.lstat(journal.path)
         if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
             throw IllegalStateException("Transaction journal is not a regular file")
@@ -451,7 +647,10 @@ class MainActivity : FlutterActivity() {
             val openedStat = Os.fstat(input.fd)
             if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
                 openedStat.st_dev != pathStat.st_dev ||
-                openedStat.st_ino != pathStat.st_ino) {
+                openedStat.st_ino != pathStat.st_ino ||
+                (expectedIdentity != null &&
+                    (openedStat.st_dev != expectedIdentity.first ||
+                        openedStat.st_ino != expectedIdentity.second))) {
                 throw IllegalStateException("Opened transaction journal changed identity")
             }
             val output = ByteArrayOutputStream()
@@ -471,36 +670,46 @@ class MainActivity : FlutterActivity() {
     private fun appendDurableJournal(name: String, expectedPreviousSnapshot: String, contents: String): Boolean {
         val directory = stagingDirectory()
         return withJournalLock(directory, name) { journal ->
-            val journalStat = try {
-                Os.lstat(journal.path)
-            } catch (error: Exception) {
-                throw IllegalStateException("Transaction journal is missing or unsafe", error)
-            }
-            if ((journalStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
-                throw IllegalStateException("Transaction journal is missing or unsafe")
-            }
-            val existing = readJournalBytesNoFollow(journal)
-            val existingText = String(existing, StandardCharsets.UTF_8)
-            if (!existingText.endsWith("\n") ||
-                existingText.substringBeforeLast("\n").substringAfterLast("\n") != expectedPreviousSnapshot) {
-                throw IllegalStateException("Transaction journal changed before append")
-            }
-            val bytes = contents.toByteArray(StandardCharsets.UTF_8)
-            if (bytes.isEmpty() || bytes.size > 16 * 1024 || !contents.endsWith("\n")) {
-                throw IllegalArgumentException("Invalid journal snapshot")
-            }
-            val fd = Os.open(journal.path, OsConstants.O_WRONLY or OsConstants.O_APPEND or OsConstants.O_NOFOLLOW, 0)
-            FileOutputStream(fd).use { output ->
-                val openedStat = Os.fstat(output.fd)
-                if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
-                    openedStat.st_dev != journalStat.st_dev ||
-                    openedStat.st_ino != journalStat.st_ino) {
-                    throw IllegalStateException("Opened transaction journal changed identity")
+            var expectedDevice: Long? = null
+            var expectedInode: Long? = null
+            DurableJournalAppendCoordinator(object : DurableJournalAppendOperations {
+                override fun readCurrentJournal(): ByteArray {
+                    val stat = try {
+                        Os.lstat(journal.path)
+                    } catch (error: Exception) {
+                        throw IllegalStateException("Transaction journal is missing or unsafe", error)
+                    }
+                    if ((stat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
+                        throw IllegalStateException("Transaction journal is missing or unsafe")
+                    }
+                    expectedDevice = stat.st_dev
+                    expectedInode = stat.st_ino
+                    return readJournalBytesNoFollow(journal, Pair(stat.st_dev, stat.st_ino))
                 }
-                output.write(bytes)
-                output.fd.sync()
-            }
-            syncDirectory(directory)
+
+                override fun appendDurably(bytes: ByteArray) {
+                    val device = expectedDevice
+                        ?: throw IllegalStateException("Journal identity was not captured")
+                    val inode = expectedInode
+                        ?: throw IllegalStateException("Journal identity was not captured")
+                    val fd = Os.open(
+                        journal.path,
+                        OsConstants.O_WRONLY or OsConstants.O_APPEND or OsConstants.O_NOFOLLOW,
+                        0
+                    )
+                    FileOutputStream(fd).use { output ->
+                        val openedStat = Os.fstat(output.fd)
+                        if ((openedStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
+                            openedStat.st_dev != device ||
+                            openedStat.st_ino != inode) {
+                            throw IllegalStateException("Opened transaction journal changed identity")
+                        }
+                        DurableJournalWriteCoordinator(
+                            AndroidJournalWriteOperations(output.fd, directory)
+                        ).append(bytes)
+                    }
+                }
+            }).append(expectedPreviousSnapshot, contents)
             true
         } as Boolean
     }

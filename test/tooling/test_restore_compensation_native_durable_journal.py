@@ -38,39 +38,48 @@ class NativeDurableJournalTests(unittest.TestCase):
 
     def test_ios_journal_lock_validates_open_descriptor_as_regular_file(self):
         source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
-        lock_section = source[source.index("private func withJournalLock"):source.index("private func writeAll")]
+        start = source.index("private func withJournalLock")
+        end = source.index("private func appendDurablyJournalBytes", start)
+        lock_section = source[start:end]
         self.assertIn("O_CREAT | O_RDWR | O_NOFOLLOW", lock_section)
-        self.assertIn("fstat(lockFD, &lockInfo)", lock_section)
-        self.assertIn("(lockInfo.st_mode & S_IFMT) == S_IFREG", lock_section)
+        self.assertIn("fstat(lockFD, &openedLockInfo)", lock_section)
+        self.assertIn("(openedLockInfo.st_mode & S_IFMT) == S_IFREG", lock_section)
         self.assertIn("flock(lockFD, LOCK_EX)", lock_section)
 
     def test_ios_write_all_handles_short_writes_eintr_and_zero_write(self):
         source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
-        start = source.index("private func writeAll")
-        end = source.index("private func syncStagedFile", start)
-        write_section = source[start:end]
-        self.assertIn("while offset < data.count", write_section)
-        self.assertIn("if errno == EINTR { continue }", write_section)
-        self.assertIn("if written == 0 { throw POSIXError(.EIO) }", write_section)
-        self.assertIn("offset += written", write_section)
+        coordinator = source[source.index("struct RestoreDurableJournalWriteCoordinator"):source.index("// END RESTORE JOURNAL WRITE COORDINATOR")]
+        self.assertIn("while offset < data.count", coordinator)
+        self.assertIn("if errno == EINTR { continue }", coordinator)
+        self.assertIn("if written == 0 || written > data.count - offset", coordinator)
+        self.assertIn("offset += written", coordinator)
 
     def test_ios_append_orders_complete_write_file_sync_then_directory_sync(self):
         source = (ROOT / "ios/Runner/AppDelegate.swift").read_text()
-        start = source.index("private func appendDurableJournal")
-        end = source.index("private func readDurableJournal", start)
-        append_section = source[start:end]
-        self.assertLess(append_section.index("try writeAll(data, to: fd)"), append_section.index("fsync(fd)"))
-        self.assertLess(append_section.index("fsync(fd)"), append_section.index("syncDirectory(try restoreStagingDirectory())"))
-        self.assertIn("defer { close(fd) }", append_section)
+        adapter_start = source.index("private func appendDurablyJournalBytes")
+        adapter_end = source.index("private func syncStagedFile", adapter_start)
+        adapter = source[adapter_start:adapter_end]
+        coordinator = source[source.index("struct RestoreDurableJournalWriteCoordinator"):source.index("// END RESTORE JOURNAL WRITE COORDINATOR")]
+        self.assertIn("RestoreDurableJournalWriteCoordinator.append(", adapter)
+        self.assertIn("Darwin.write(fd, pointer, count)", adapter)
+        self.assertIn("fsync(fd)", adapter)
+        self.assertIn("try syncDirectory(directory)", adapter)
+        self.assertLess(coordinator.index("while offset < data.count"), coordinator.index("try syncFile()"))
+        self.assertLess(coordinator.index("try syncFile()"), coordinator.index("try syncParentDirectory()"))
 
     def test_android_append_orders_write_file_sync_then_directory_sync(self):
         source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()
-        start = source.index("private fun appendDurableJournal")
-        end = source.index("private fun readDurableJournal", start)
-        append_section = source[start:end]
-        self.assertLess(append_section.index("output.write(bytes)"), append_section.index("output.fd.sync()"))
-        self.assertLess(append_section.index("output.fd.sync()"), append_section.index("syncDirectory(directory)"))
-        self.assertIn("FileOutputStream(fd).use", append_section)
+        coordinator = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/DurableJournalWriteCoordinator.kt").read_text()
+        adapter_start = source.index("private inner class AndroidJournalWriteOperations")
+        adapter_end = source.index("private inner class AndroidPromotionFileOperations", adapter_start)
+        adapter = source[adapter_start:adapter_end]
+        self.assertIn("DurableJournalWriteCoordinator(", source)
+        self.assertIn("AndroidJournalWriteOperations(output.fd, directory)", source)
+        self.assertIn("Os.write(fd, bytes, offset, length)", adapter)
+        self.assertIn("Os.fsync(fd)", adapter)
+        self.assertIn("syncDirectory(directory)", adapter)
+        self.assertLess(coordinator.index("operations.write("), coordinator.index("operations.syncFile()"))
+        self.assertLess(coordinator.index("operations.syncFile()"), coordinator.index("operations.syncParentDirectory()"))
 
     def test_android_append_validates_opened_descriptor_identity(self):
         source = (ROOT / "android/app/src/main/kotlin/com/hirenmodi1008/mymoneymanager/MainActivity.kt").read_text()

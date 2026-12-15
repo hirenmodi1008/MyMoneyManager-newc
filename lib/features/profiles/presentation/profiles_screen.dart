@@ -17,6 +17,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   bool _working = false;
   String? _error;
   String? _activeProfileId;
+  FinanceProfile? _retryProfile;
 
   @override
   void didChangeDependencies() {
@@ -97,11 +98,14 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
     try {
       final scope = ProfileAccessScope.of(context);
       await scope.passwordRotation.recoverBeforeProfileUnlock();
-      await scope.registry.select(profile.id);
+      // switchProfile verifies the master password before closing the
+      // currently active database. Commit registry selection only after the
+      // target database has opened successfully.
       await scope.databaseSession.switchProfile(
         profileId: ProfileId(profile.id),
         masterPassword: password,
       );
+      await scope.registry.select(profile.id);
       try {
         await scope.notificationRuntime.activateProfile(profile.id);
       } catch (_) {
@@ -111,6 +115,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       if (!mounted) return;
       setState(() {
         _activeProfileId = profile.id;
+        _retryProfile = null;
         _working = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
@@ -161,18 +166,30 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       _working = true;
       _error = null;
     });
+    ProfileAccessScope? creationScope;
+    FinanceProfile? registeredProfile;
     try {
       final scope = ProfileAccessScope.of(context);
+      creationScope = scope;
+      // Reject an incorrect password before recovery work, closing the active
+      // database, or writing a new profile registry entry. The provisioner
+      // verifies again immediately before key creation.
+      if (!await scope.credentials.verify(password)) {
+        throw StateError('Master password is incorrect.');
+      }
       await scope.passwordRotation.recoverBeforeProfileUnlock();
-      // Creating and adopting a profile must not leave the previously active
-      // SQLCipher handle open alongside the new profile.
-      await scope.databaseSession.closeAll();
+      // Provision the new profile while the current profile remains usable.
+      // If creation fails, the user's active database is still open.
       final profile = await scope.registry.create(name: name);
+      registeredProfile = profile;
       final handle = await scope.provisioner.create(
         profileId: ProfileId(profile.id),
         verifiedMasterPassword: password,
       );
-      scope.databaseSession.adoptCreatedHandle(handle);
+      // Register the new handle before closing the previous profile. If
+      // native close fails, the session controller retains ownership of both
+      // handles so a later retry can safely close them.
+      await scope.databaseSession.replaceActiveWithCreatedHandle(handle);
       try {
         await scope.notificationRuntime.activateProfile(profile.id);
       } catch (_) {
@@ -187,14 +204,46 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${profile.name} profile created and opened.')),
       );
+      if (GoRouterState.of(context).uri.queryParameters['firstRun'] == '1') {
+        // The first-run recovery step is deliberately explicit. It restores
+        // only the registry key today; the screen must not imply profile DB
+        // keys are covered by this recovery mechanism.
+        context.go('/security/recovery?firstRun=1');
+      }
     } catch (error) {
+      var recoveryNote = '';
+      FinanceProfile? retryProfile;
+      final profile = registeredProfile;
+      final scope = creationScope;
+      if (profile != null && scope != null) {
+        try {
+          final hasRecoverableKey = await scope.provisioner
+              .hasRecoverableDatabaseKey(ProfileId(profile.id));
+          if (!hasRecoverableKey) {
+            // Provisioner cleanup completed without leaving a wrapped key.
+            // Only now is it safe to remove the just-created registry entry.
+            await scope.registry.removeAfterFailedProvisioning(profile.id);
+            recoveryNote = ' The incomplete profile registration was cleaned up.';
+          } else {
+            retryProfile = profile;
+            recoveryNote =
+                ' Recoverable encrypted profile material was preserved. You can retry opening this profile; do not delete it.';
+          }
+        } catch (cleanupError) {
+          retryProfile = profile;
+          recoveryNote =
+              ' Automatic cleanup could not be confirmed: $cleanupError. The profile entry was preserved for a safe retry.';
+        }
+      }
+      // Reload first. _load clears its previous error on success, so assigning
+      // the creation failure before it would hide the recovery instructions.
+      await _load();
       if (!mounted) return;
       setState(() {
         _working = false;
-        _error =
-            'Profile creation failed: $error. If the profile was registered, it may need retry or cleanup.';
+        _retryProfile = retryProfile;
+        _error = 'Profile creation failed: $error.$recoveryNote';
       });
-      await _load();
     }
   }
 
@@ -220,7 +269,22 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                 color: theme.colorScheme.errorContainer,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
-                  child: Text(_error!),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_error!),
+                      if (_retryProfile != null) ...[
+                        const SizedBox(height: 8),
+                        TextButton.icon(
+                          onPressed: _working
+                              ? null
+                              : () => _select(_retryProfile!),
+                          icon: const Icon(Icons.refresh),
+                          label: Text('Retry opening ${_retryProfile!.name}'),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -296,15 +360,14 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               title: const Text('Master Password & Unlock'),
               subtitle: const Text('Create or verify your master password'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).pushNamed('/security/master'),
+              onTap: () => context.push('/security/master'),
             ),
             ListTile(
               leading: const CircleAvatar(child: Icon(Icons.key_outlined)),
               title: const Text('Offline Recovery Key'),
               subtitle: const Text('Set up or restore registry recovery'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  Navigator.of(context).pushNamed('/security/recovery'),
+              onTap: () => context.push('/security/recovery'),
             ),
             ListTile(
               leading:
@@ -313,8 +376,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               subtitle:
                   const Text('Inspect migration status and retry failures'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  Navigator.of(context).pushNamed('/security/migration'),
+              onTap: () => context.push('/security/migration'),
             ),
           ],
         ),

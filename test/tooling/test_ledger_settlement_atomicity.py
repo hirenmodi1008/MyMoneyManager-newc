@@ -1,4 +1,5 @@
 import pathlib
+import re
 import sqlite3
 import unittest
 
@@ -132,7 +133,9 @@ class LedgerSettlementAtomicityTests(unittest.TestCase):
         self.assertIn("linkedTransaction['account_id'] != row['account_id']", block)
         self.assertIn("linkedTransaction['currency_code'] != currency", block)
         self.assertIn("Linked finance transaction does not match this settlement; edit is blocked.", block)
-        self.assertLess(block.index("throw StateError("), block.index("await txn.update('money_transactions'"))
+        update = re.search(r"await txn\.update\(\s*'money_transactions'", block)
+        self.assertIsNotNone(update)
+        self.assertLess(block.index("throw StateError("), update.start())
 
 
     def test_settlement_create_and_edit_are_wrapped_in_database_transactions(self):

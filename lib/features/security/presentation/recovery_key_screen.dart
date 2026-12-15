@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/security/flutter_secure_registry_key_provider.dart';
 import '../../../core/security/registry_recovery_manager.dart';
@@ -95,8 +96,9 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
       setState(() {
         _acknowledged = true;
         _newRecoveryKey = null;
-        _message = 'Recovery key setup acknowledged.';
+        _message = 'Registry recovery key setup acknowledged.';
       });
+      if (_isFirstRun) context.go('/dashboard');
     } catch (_) {
       if (!mounted) return;
       setState(() => _message =
@@ -126,6 +128,13 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
     }
   }
 
+  bool get _isFirstRun =>
+      GoRouterState.of(context).uri.queryParameters['firstRun'] == '1';
+
+  void _continueFirstRun() {
+    if (_isFirstRun) context.go('/dashboard');
+  }
+
   String _safeMessage(Object error) {
     if (error is StateError) return error.message;
     return 'Could not create a recovery key. Please try again.';
@@ -150,6 +159,17 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
               'Your recovery key can restore the encrypted profile-registry key if secure storage is lost. Keep it offline and private.',
             ),
             const SizedBox(height: 20),
+            Card(
+              color: theme.colorScheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                  'Important: this recovery key protects the encrypted profile registry only. It does not restore the SQLCipher keys or financial databases inside your profiles. Complete profile-data recovery is not yet available, so keep separate verified profile backups. Do not treat this key alone as a full-data recovery plan.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
             if (_checkingAcknowledgement) ...[
               const LinearProgressIndicator(),
             ] else if (_acknowledged) ...[
@@ -158,10 +178,17 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
                   leading: const Icon(Icons.verified_user_outlined),
                   title: const Text('Offline recovery key acknowledged'),
                   subtitle: const Text(
-                    'A recovery key was confirmed as stored offline. Keep your physical copy safe.',
+                    'A recovery key was confirmed as stored offline. Keep your physical copy safe. This covers the registry only, not profile database keys.',
                   ),
                 ),
               ),
+              if (_isFirstRun) ...[
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _continueFirstRun,
+                  child: const Text('Continue to My Money Manager'),
+                ),
+              ],
             ] else if (_newRecoveryKey == null) ...[
               FilledButton.icon(
                 onPressed: _busy ? null : _createKey,
@@ -222,6 +249,13 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
                 ),
               ),
             ],
+            if (_isFirstRun) ...[
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: _busy ? null : _continueFirstRun,
+                child: const Text('Continue without registry recovery'),
+              ),
+            ],
             const SizedBox(height: 28),
             Text('Recover on this device', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
@@ -247,12 +281,15 @@ class _RecoveryKeyScreenState extends State<RecoveryKeyScreen> {
               ),
             ),
             const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _busy || _recoveryController.text.trim().isEmpty
-                  ? null
-                  : _recover,
-              icon: const Icon(Icons.lock_open_outlined),
-              label: const Text('Restore registry key'),
+            AnimatedBuilder(
+              animation: _recoveryController,
+              builder: (context, _) => OutlinedButton.icon(
+                onPressed: _busy || _recoveryController.text.trim().isEmpty
+                    ? null
+                    : _recover,
+                icon: const Icon(Icons.lock_open_outlined),
+                label: const Text('Restore registry key'),
+              ),
             ),
             if (_busy) ...[
               const SizedBox(height: 16),

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/backup/backup_restore_crash_recovery.dart';
+import '../../../core/database/sqlcipher_profile_database_factory.dart';
 import '../../../core/backup/backup_restore_recovery_decision.dart';
 import '../../../core/backup/restore_rollback_crypto_authenticator.dart';
 import '../../../core/backup/restore_compensation_execution_approval.dart';
@@ -42,6 +43,8 @@ class _ProfileRestoreRecoveryScreenState
   String? _error;
   List<_RecoveryReview> _reviews = const [];
   List<RecoveryMarkerItem> _markers = const [];
+  List<RestoreDatabaseFileArtifact> _databaseArtifacts = const [];
+  List<RestoreDatabaseArtifactLayoutSnapshot> _databaseArtifactLayouts = const [];
   final Map<String, RestoreRollbackAuthenticationReport> _preservedReports = {};
   final Map<String, PreservedGenerationAuditIntegrityReport>
       _auditIntegrityReports = {};
@@ -60,6 +63,8 @@ class _ProfileRestoreRecoveryScreenState
       _loading = true;
       _error = null;
       _reviews = const [];
+      _databaseArtifacts = const [];
+      _databaseArtifactLayouts = const [];
       _preservedReports.clear();
       _auditIntegrityReports.clear();
       _rollbackReadinessReports.clear();
@@ -79,6 +84,18 @@ class _ProfileRestoreRecoveryScreenState
         stagingRoot: stagingRoot,
         documentsDirectory: documents,
       );
+      final databaseArtifacts =
+          await scope.databaseFactory.inspectRestoreArtifacts();
+      final databaseRoot = await cipher.getDatabasesPath();
+      final databaseArtifactLayouts = <RestoreDatabaseArtifactLayoutSnapshot>[];
+      for (final artifact in databaseArtifacts) {
+        databaseArtifactLayouts.add(
+          await SqlCipherProfileDatabaseFactory.inspectSqlCipherRestoreLayoutInDirectory(
+            Directory(databaseRoot),
+            artifact.profileId,
+          ),
+        );
+      }
       final markerItems = await RestoreRecoveryMarkerReconciler().inspect(
         stagingRoot: stagingRoot,
         documentsDirectory: documents,
@@ -111,6 +128,8 @@ class _ProfileRestoreRecoveryScreenState
         _loading = false;
         _reviews = reviews;
         _markers = markerItems;
+        _databaseArtifacts = databaseArtifacts;
+        _databaseArtifactLayouts = List.unmodifiable(databaseArtifactLayouts);
         _compensationJournalReviews = compensationJournals;
       });
     } catch (error) {
@@ -705,6 +724,25 @@ class _ProfileRestoreRecoveryScreenState
   Future<void> _recoverPreviousGeneration(_RecoveryReview review) async {
     if (_loading) return;
     final item = review.item;
+    final scope = ProfileAccessScope.of(context);
+    List<RestoreDatabaseFileArtifact> fileArtifacts;
+    try {
+      fileArtifacts = await scope.databaseFactory.inspectRestoreArtifacts();
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error =
+            'Could not verify file-level restore artifacts. Recovery is blocked: $error');
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (fileArtifacts.any((artifact) => artifact.profileId == item.profileId)) {
+      if (mounted) {
+        setState(() => _error =
+            'This profile has file-level restore artifacts. The previous-generation action is blocked until a dedicated file-level recovery procedure is available. Preserve every artifact.');
+      }
+      return;
+    }
     if (!review.restorePrevious.canProceed ||
         item.status != RestoreRecoveryStatus.journalNeedsManualRecovery ||
         item.hadDatabase != true) {
@@ -724,7 +762,6 @@ class _ProfileRestoreRecoveryScreenState
     List<int>? databaseKey;
     List<int>? receiptKey;
     try {
-      final scope = ProfileAccessScope.of(context);
       if (scope.databaseSession.activeProfileId != item.profileId) {
         throw StateError(
           'Select and unlock this profile before recovering its previous generation.',
@@ -838,6 +875,15 @@ class _ProfileRestoreRecoveryScreenState
               item.liveReceiptDirectoryExists) {
         throw StateError(
             'Recovery artifacts changed before execution. No recovery files were moved.');
+      }
+
+      final remainingFileArtifacts =
+          await scope.databaseFactory.inspectRestoreArtifacts();
+      if (remainingFileArtifacts
+          .any((artifact) => artifact.profileId == item.profileId)) {
+        throw StateError(
+          'File-level restore artifacts appeared before rollback execution. No rollback files were moved.',
+        );
       }
 
       final result = await RestoreRollbackExecutor(
@@ -1306,7 +1352,12 @@ class _ProfileRestoreRecoveryScreenState
                 child: Text(_error!),
               ),
             ),
-          if (!_loading && _error == null && _reviews.isEmpty)
+          if (!_loading &&
+              _error == null &&
+              _reviews.isEmpty &&
+              _databaseArtifacts.isEmpty &&
+              _markers.isEmpty &&
+              _compensationJournalReviews.isEmpty)
             const Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
@@ -1314,11 +1365,33 @@ class _ProfileRestoreRecoveryScreenState
                     'No pending restore journals were found. A new backup restore can proceed through its normal verification steps.'),
               ),
             ),
+          if (_databaseArtifacts.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            Text(
+              'Database restore files requiring manual review',
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'These stage/rollback files were found in the SQLCipher database directory. They are not automatically restored or deleted. The affected profiles remain blocked from opening until the files are safely reviewed.',
+            ),
+            for (final artifact in _databaseArtifacts)
+              _DatabaseArtifactLayoutCard(
+                artifact: artifact,
+                layout: _databaseArtifactLayouts.firstWhere(
+                  (snapshot) => snapshot.profileId == artifact.profileId,
+                ),
+              ),
+          ],
           for (final review in _reviews) ...[
             const SizedBox(height: 12),
             _RecoveryItemCard(
               review: review,
               loading: _loading,
+              hasDatabaseArtifacts: _databaseArtifacts.any(
+                (artifact) => artifact.profileId == review.item.profileId,
+              ),
               onRecoverPrevious: () => _recoverPreviousGeneration(review),
             ),
           ],
@@ -1771,11 +1844,13 @@ class _RecoveryItemCard extends StatelessWidget {
   const _RecoveryItemCard({
     required this.review,
     required this.loading,
+    required this.hasDatabaseArtifacts,
     required this.onRecoverPrevious,
   });
 
   final _RecoveryReview review;
   final bool loading;
+  final bool hasDatabaseArtifacts;
   final VoidCallback onRecoverPrevious;
 
   @override
@@ -1824,7 +1899,12 @@ class _RecoveryItemCard extends StatelessWidget {
               decision: review.restorePrevious,
             ),
             const SizedBox(height: 8),
-            if (review.restorePrevious.canProceed)
+            if (hasDatabaseArtifacts)
+              const Text(
+                'Previous-generation restore is disabled because file-level stage/rollback artifacts exist. Preserve them for dedicated recovery review.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            if (review.restorePrevious.canProceed && !hasDatabaseArtifacts)
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
@@ -1896,4 +1976,68 @@ String _elapsedSince(DateTime completedUtc, DateTime nowUtc) {
   final hours = elapsed.inHours.remainder(24);
   final minutes = elapsed.inMinutes.remainder(60);
   return '$days days, $hours hours, $minutes minutes';
+}
+
+
+class _DatabaseArtifactLayoutCard extends StatelessWidget {
+  const _DatabaseArtifactLayoutCard({
+    required this.artifact,
+    required this.layout,
+  });
+
+  final RestoreDatabaseFileArtifact artifact;
+  final RestoreDatabaseArtifactLayoutSnapshot layout;
+
+  @override
+  Widget build(BuildContext context) {
+    String yesNo(bool value) => value ? 'Present' : 'Not found';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Profile: ${artifact.profileId.value}',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 8),
+            Text('Structural layout: ${layout.layout.name}'),
+            Text('Canonical database: ${yesNo(layout.targetPresent)}'),
+            Text('Restore stage: ${yesNo(layout.stagePresent)}'),
+            Text('Restore rollback: ${yesNo(layout.rollbackPresent)}'),
+            if (layout.stageSidecars.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Stage sidecars'),
+              for (final name in layout.stageSidecars) Text(name),
+            ],
+            if (layout.rollbackSidecars.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Rollback sidecars'),
+              for (final name in layout.rollbackSidecars) Text(name),
+            ],
+            if (layout.unrecognizedNames.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Unrecognized restore-shaped entries'),
+              for (final name in layout.unrecognizedNames) Text(name),
+            ],
+            if (layout.nonRegularNames.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              const Text('Non-regular or linked entries'),
+              for (final name in layout.nonRegularNames) Text(name),
+            ],
+            const SizedBox(height: 8),
+            const Text(
+              'This is a file-layout check only. It does not prove that any database is valid or belongs to this profile.',
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'MANUAL REVIEW REQUIRED. Do not delete, rename or replace these files.',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

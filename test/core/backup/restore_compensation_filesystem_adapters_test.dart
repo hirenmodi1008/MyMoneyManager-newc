@@ -685,4 +685,54 @@ void main() {
       isFalse,
     );
   });
+
+  test('file journal creation rejects a non-initial first snapshot', () async {
+    final temp = await Directory.systemTemp.createTemp('mmm-journal-init-');
+    addTearDown(() => temp.delete(recursive: true));
+    final store = FileCompensationTransactionJournalStore(
+      journalDirectory: temp,
+      transactionFileName: 'profile-1.txn.jsonl',
+    );
+    final initial = await initialJournal();
+    final invalid = CompensationTransactionJournal.decode(
+      initial.begin(CompensationTransactionOperation.preserveLiveDatabase).encode(),
+    );
+    await expectLater(store.createExclusive(invalid), throwsStateError);
+    expect(await File(p.join(temp.path, 'profile-1.txn.jsonl')).exists(), isFalse);
+  });
+
+  test('file journal rejects duplicate and skipped durable transitions', () async {
+    final temp = await Directory.systemTemp.createTemp('mmm-journal-order-');
+    addTearDown(() => temp.delete(recursive: true));
+    final store = FileCompensationTransactionJournalStore(
+      journalDirectory: temp,
+      transactionFileName: 'profile-1.txn.jsonl',
+    );
+    final initial = await initialJournal();
+    await store.createExclusive(initial);
+    final intent = initial.begin(CompensationTransactionOperation.preserveLiveDatabase);
+    final completed = intent.completeInFlight();
+    await expectLater(store.saveDurably(completed), throwsStateError);
+    expect(await store.readSnapshots(), hasLength(1));
+    await store.saveDurably(intent);
+    await expectLater(store.saveDurably(intent), throwsStateError);
+    await store.saveDurably(completed);
+    final snapshots = await store.readSnapshots();
+    expect(snapshots, hasLength(3));
+    expect(snapshots[1].isValidSuccessor(snapshots[2]), isTrue);
+  });
+
+  test('file journal reader rejects a truncated initial prefix', () async {
+    final temp = await Directory.systemTemp.createTemp('mmm-journal-prefix-');
+    addTearDown(() => temp.delete(recursive: true));
+    final store = FileCompensationTransactionJournalStore(
+      journalDirectory: temp,
+      transactionFileName: 'profile-1.txn.jsonl',
+    );
+    final initial = await initialJournal();
+    final intent = initial.begin(CompensationTransactionOperation.preserveLiveDatabase);
+    final completed = intent.completeInFlight();
+    await File(p.join(temp.path, 'profile-1.txn.jsonl')).writeAsString(completed.encode() + '\n');
+    await expectLater(store.readSnapshots(), throwsFormatException);
+  });
 }

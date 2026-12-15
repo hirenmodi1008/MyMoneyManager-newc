@@ -19,7 +19,7 @@ class FlutterCiReleaseGateTests(unittest.TestCase):
         self.assertIn("runs-on: macos-latest", self.workflow)
 
     def test_both_jobs_use_pinned_flutter_version(self):
-        self.assertEqual(self.workflow.count("flutter-version-file: .flutter-version"), 2)
+        self.assertEqual(self.workflow.count("flutter-version-file: .flutter-version"), 3)
 
     def test_both_jobs_run_format_analysis_and_flutter_tests(self):
         self.assertEqual(self.workflow.count("./scripts/verify_flutter.sh --android"), 1)

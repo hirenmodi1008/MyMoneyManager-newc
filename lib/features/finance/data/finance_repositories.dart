@@ -609,6 +609,16 @@ final class AccountRepository extends _ProfileRepository {
 
   Future<void> create(AccountRecord account) async {
     ensureOwner();
+    final id = account.id.trim();
+    final name = account.name.trim();
+    if (id.isEmpty) throw ArgumentError('Account ID is required.');
+    if (name.isEmpty) {
+      throw ArgumentError.value(
+          account.name, 'name', 'Account name cannot be empty.');
+    }
+    if (!{'bank', 'cash', 'savings', 'credit', 'other'}.contains(account.type)) {
+      throw ArgumentError.value(account.type, 'type', 'Unsupported account type.');
+    }
     if (!RegExp(r'^[A-Z]{3}$').hasMatch(account.currencyCode)) {
       throw ArgumentError.value(
         account.currencyCode,
@@ -616,16 +626,13 @@ final class AccountRepository extends _ProfileRepository {
         'Currency code must be exactly three uppercase ASCII letters.',
       );
     }
-    if (account.name.trim().isEmpty) {
-      throw ArgumentError.value(
-          account.name, 'name', 'Account name cannot be empty.');
-    }
+    final normalizedLast4 = _normalizeLast4(account.accountLast4);
     final now = DateTime.now().toUtc().toIso8601String();
     await database.insert('accounts', {
-      'id': account.id,
-      'name': account.name,
+      'id': id,
+      'name': name,
       'account_type': account.type,
-      'account_last4': _normalizeLast4(account.accountLast4),
+      'account_last4': normalizedLast4,
       'currency_code': account.currencyCode,
       'opening_balance_minor': account.openingBalanceMinor,
       'created_at': now,
@@ -798,9 +805,14 @@ final class CategoryRepository extends _ProfileRepository {
 
   Future<void> create(CategoryRecord category) async {
     ensureOwner();
+    final id = category.id.trim();
+    final name = category.name.trim();
+    if (id.isEmpty) throw ArgumentError('Category ID is required.');
+    if (name.isEmpty) throw ArgumentError('Category name is required.');
     if (category.kind != 'income' && category.kind != 'expense') {
       throw ArgumentError('Category kind must be income or expense.');
     }
+
     if (category.parentId != null) {
       final parents = await database.query(
         'categories',
@@ -817,10 +829,23 @@ final class CategoryRepository extends _ProfileRepository {
             'Subcategory parent must be an active top-level category of the same type.');
       }
     }
+
+    // Avoid duplicate active names within the same category tree. Compare
+    // case-insensitively and trim input so UI and repository enforce one rule.
+    final sameName = await database.query(
+      'categories',
+      columns: ['id', 'parent_id'],
+      where: 'kind = ? AND is_archived = 0 AND name = ? COLLATE NOCASE',
+      whereArgs: [category.kind, name],
+    );
+    if (sameName.any((row) => row['parent_id'] == category.parentId)) {
+      throw StateError('An active category with this name already exists here.');
+    }
+
     final now = DateTime.now().toUtc().toIso8601String();
     await database.insert('categories', {
-      'id': category.id,
-      'name': category.name,
+      'id': id,
+      'name': name,
       'kind': category.kind,
       'parent_id': category.parentId,
       'icon_code_point': category.iconCodePoint,

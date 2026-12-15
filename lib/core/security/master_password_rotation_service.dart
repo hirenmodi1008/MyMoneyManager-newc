@@ -56,10 +56,12 @@ class MasterPasswordRotationService {
     }
     final newRecord = await _newCredential(newPassword);
     final oldKey = await _wrappingKey(currentPassword, oldRecord);
-    final newKey = await _wrappingKey(newPassword, newRecord);
+    List<int>? newKey;
     final oldValues = <String, String>{};
     final newValues = <String, String>{};
     try {
+      final activeNewKey = await _wrappingKey(newPassword, newRecord);
+      newKey = activeNewKey;
       for (final id in profileIds) {
         final value = await _envelopes.read(id);
         if (value == null)
@@ -67,7 +69,7 @@ class MasterPasswordRotationService {
         oldValues[id.value] = value;
         final clear = await _unwrap(id, value, oldKey);
         try {
-          newValues[id.value] = await _wrap(id, clear, newKey);
+          newValues[id.value] = await _wrap(id, clear, activeNewKey);
         } finally {
           clear.fillRange(0, clear.length, 0);
         }
@@ -108,7 +110,7 @@ class MasterPasswordRotationService {
       }
     } finally {
       oldKey.fillRange(0, oldKey.length, 0);
-      newKey.fillRange(0, newKey.length, 0);
+      newKey?.fillRange(0, newKey.length, 0);
     }
   }
 
@@ -136,23 +138,30 @@ class MasterPasswordRotationService {
   }
 
   Future<bool> _verify(String password, String record) async {
+    List<int>? salt;
+    List<int>? expected;
+    List<int>? actual;
     try {
       final m = _credential(record);
-      final salt = base64Url.decode(m['salt'] as String);
-      final expected = base64Url.decode(m['verifier'] as String);
-      final actual = await _derive(password, salt);
-      final ok = _equal(actual, expected);
-      actual.fillRange(0, actual.length, 0);
-      return salt.length == 32 && expected.length == 32 && ok;
+      salt = base64Url.decode(m['salt'] as String);
+      expected = base64Url.decode(m['verifier'] as String);
+      if (salt.length != 32 || expected.length != 32) return false;
+      actual = await _derive(password, salt);
+      return _equal(actual, expected);
     } catch (_) {
       return false;
+    } finally {
+      if (salt != null) salt.fillRange(0, salt.length, 0);
+      if (expected != null) expected.fillRange(0, expected.length, 0);
+      if (actual != null) actual.fillRange(0, actual.length, 0);
     }
   }
 
   Future<String> _newCredential(String password) async {
     final salt = _bytes(32);
-    final verifier = await _derive(password, salt);
+    List<int>? verifier;
     try {
+      verifier = await _derive(password, salt);
       return base64UrlEncode(utf8.encode(jsonEncode({
         'v': 1,
         'kdf': 'pbkdf2-hmac-sha256',
@@ -162,7 +171,7 @@ class MasterPasswordRotationService {
       })));
     } finally {
       salt.fillRange(0, salt.length, 0);
-      verifier.fillRange(0, verifier.length, 0);
+      verifier?.fillRange(0, verifier.length, 0);
     }
   }
 
@@ -217,53 +226,80 @@ class MasterPasswordRotationService {
   }
 
   Map<String, dynamic> _credential(String record) {
-    final m = jsonDecode(utf8.decode(base64Url.decode(record)));
-    if (m is! Map<String, dynamic> ||
-        m['v'] != 1 ||
-        m['kdf'] != 'pbkdf2-hmac-sha256' ||
-        m['iterations'] != _iterations ||
-        m['salt'] is! String ||
-        m['verifier'] is! String) {
-      throw const FormatException('Invalid master credential record.');
+    final encoded = base64Url.decode(record);
+    try {
+      final m = jsonDecode(utf8.decode(encoded));
+      if (m is! Map<String, dynamic> ||
+          m['v'] != 1 ||
+          m['kdf'] != 'pbkdf2-hmac-sha256' ||
+          m['iterations'] != _iterations ||
+          m['salt'] is! String ||
+          m['verifier'] is! String) {
+        throw const FormatException('Invalid master credential record.');
+      }
+      return m;
+    } finally {
+      encoded.fillRange(0, encoded.length, 0);
     }
-    return m;
   }
 
   Future<List<int>> _unwrap(ProfileId id, String value, List<int> key) async {
-    final m = jsonDecode(utf8.decode(base64Url.decode(value)));
-    if (m is! Map<String, dynamic> ||
-        m['v'] != 1 ||
-        m['nonce'] is! String ||
-        m['ciphertext'] is! String ||
-        m['mac'] is! String) {
-      throw const FormatException('Invalid profile key envelope.');
+    final encoded = base64Url.decode(value);
+    List<int>? nonce;
+    List<int>? cipher;
+    List<int>? mac;
+    List<int>? clear;
+    final wrappingKey = SecretKey(key);
+    try {
+      final m = jsonDecode(utf8.decode(encoded));
+      if (m is! Map<String, dynamic> ||
+          m['v'] != 1 ||
+          m['nonce'] is! String ||
+          m['ciphertext'] is! String ||
+          m['mac'] is! String) {
+        throw const FormatException('Invalid profile key envelope.');
+      }
+      nonce = base64Url.decode(m['nonce'] as String);
+      cipher = base64Url.decode(m['ciphertext'] as String);
+      mac = base64Url.decode(m['mac'] as String);
+      if (nonce.length != 12 || cipher.length != 32 || mac.length != 16) {
+        throw const FormatException('Invalid profile key envelope lengths.');
+      }
+      clear = await _aead.decrypt(
+        SecretBox(cipher, nonce: nonce, mac: Mac(mac)),
+        secretKey: wrappingKey,
+        aad: _aad(id),
+      );
+      if (clear.length != 32) {
+        throw const FormatException('Invalid database key.');
+      }
+      return List<int>.from(clear);
+    } finally {
+      wrappingKey.destroy();
+      encoded.fillRange(0, encoded.length, 0);
+      nonce?.fillRange(0, nonce.length, 0);
+      cipher?.fillRange(0, cipher.length, 0);
+      mac?.fillRange(0, mac.length, 0);
+      clear?.fillRange(0, clear.length, 0);
     }
-    final nonce = base64Url.decode(m['nonce'] as String);
-    final cipher = base64Url.decode(m['ciphertext'] as String);
-    final mac = base64Url.decode(m['mac'] as String);
-    if (nonce.length != 12 || cipher.length != 32 || mac.length != 16) {
-      throw const FormatException('Invalid profile key envelope lengths.');
-    }
-    final clear = await _aead.decrypt(
-      SecretBox(cipher, nonce: nonce, mac: Mac(mac)),
-      secretKey: SecretKey(key),
-      aad: _aad(id),
-    );
-    if (clear.length != 32)
-      throw const FormatException('Invalid database key.');
-    return List<int>.from(clear);
   }
 
   Future<String> _wrap(ProfileId id, List<int> clear, List<int> key) async {
     final nonce = _bytes(12);
-    final box = await _aead.encrypt(clear,
-        secretKey: SecretKey(key), nonce: nonce, aad: _aad(id));
-    return base64UrlEncode(utf8.encode(jsonEncode({
-      'v': 1,
-      'nonce': base64UrlEncode(nonce),
-      'ciphertext': base64UrlEncode(box.cipherText),
-      'mac': base64UrlEncode(box.mac.bytes),
-    })));
+    final wrappingKey = SecretKey(key);
+    try {
+      final box = await _aead.encrypt(clear,
+          secretKey: wrappingKey, nonce: nonce, aad: _aad(id));
+      return base64UrlEncode(utf8.encode(jsonEncode({
+        'v': 1,
+        'nonce': base64UrlEncode(nonce),
+        'ciphertext': base64UrlEncode(box.cipherText),
+        'mac': base64UrlEncode(box.mac.bytes),
+      })));
+    } finally {
+      wrappingKey.destroy();
+      nonce.fillRange(0, nonce.length, 0);
+    }
   }
 
   List<int> _aad(ProfileId id) =>
@@ -279,9 +315,9 @@ class MasterPasswordRotationService {
   }
 
   void _validate(String p) {
-    if (p.trim().isEmpty || p.runes.length < 10) {
+    if (p.trim().isEmpty || p.runes.length < 8) {
       throw ArgumentError(
-          'Master password must contain at least 10 characters.');
+          'Master password must contain at least 8 characters.');
     }
   }
 }

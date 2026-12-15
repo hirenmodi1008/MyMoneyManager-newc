@@ -31,10 +31,14 @@ class FlutterSecureProfileKeyStore implements ProfileKeyStore {
     final random = Random.secure();
     final bytes =
         List<int>.generate(32, (_) => random.nextInt(256), growable: false);
-    await _storage.write(
-      key: _storageKey(profileId),
-      value: base64UrlEncode(bytes),
-    );
+    try {
+      await _storage.write(
+        key: _storageKey(profileId),
+        value: base64UrlEncode(bytes),
+      );
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
+    }
   }
 
   @override
@@ -44,10 +48,14 @@ class FlutterSecureProfileKeyStore implements ProfileKeyStore {
       throw StateError('No database key exists for this profile.');
     }
     final bytes = base64Url.decode(encoded);
-    if (bytes.length != 32) {
-      throw StateError('Stored profile database key has an invalid length.');
+    try {
+      if (bytes.length != 32) {
+        throw StateError('Stored profile database key has an invalid length.');
+      }
+      return List<int>.from(bytes);
+    } finally {
+      bytes.fillRange(0, bytes.length, 0);
     }
-    return List<int>.unmodifiable(bytes);
   }
 
   @override

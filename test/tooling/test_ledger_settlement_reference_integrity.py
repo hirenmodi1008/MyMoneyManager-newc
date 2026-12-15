@@ -1,4 +1,5 @@
 import pathlib
+import re
 import sqlite3
 import unittest
 
@@ -23,10 +24,9 @@ class SettlementReferenceIntegrityTests(unittest.TestCase):
             "Linked finance transaction is referenced by another settlement; edit is blocked.",
             block,
         )
-        self.assertLess(
-            block.index("if (competingLinks.isNotEmpty)"),
-            block.index("await txn.update('money_transactions'"),
-        )
+        update = re.search(r"await txn\.update\(\s*'money_transactions'", block)
+        self.assertIsNotNone(update)
+        self.assertLess(block.index("if (competingLinks.isNotEmpty)"), update.start())
 
     def test_reversal_blocks_transaction_shared_by_another_settlement(self):
         block = method_block(

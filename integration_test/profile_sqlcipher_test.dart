@@ -221,6 +221,21 @@ void main() {
         );
       }
 
+      await CategoryRepository(firstProfile, firstHandle).create(
+        const CategoryRecord(
+          id: 'same-category-id',
+          name: 'Personal groceries',
+          kind: 'expense',
+        ),
+      );
+      await CategoryRepository(secondProfile, secondHandle).create(
+        const CategoryRecord(
+          id: 'same-category-id',
+          name: 'Shop inventory',
+          kind: 'expense',
+        ),
+      );
+
       await TransactionRepository(firstProfile, firstHandle).create(
         const MoneyTransactionRecord(
           id: 'same-transaction-id',
@@ -228,6 +243,7 @@ void main() {
           amountMinor: 111,
           occurredAt: '2026-12-03T12:00:00.000Z',
           accountId: 'shared-account-id',
+          categoryId: 'same-category-id',
           note: 'First profile only',
         ),
       );
@@ -238,9 +254,17 @@ void main() {
           amountMinor: 222,
           occurredAt: '2026-12-03T12:00:00.000Z',
           accountId: 'shared-account-id',
+          categoryId: 'same-category-id',
           note: 'Second profile only',
         ),
       );
+
+      final firstCategories =
+          await CategoryRepository(firstProfile, firstHandle).listAll();
+      final secondCategories =
+          await CategoryRepository(secondProfile, secondHandle).listAll();
+      expect(firstCategories.single['name'], 'Personal groceries');
+      expect(secondCategories.single['name'], 'Shop inventory');
 
       final firstRows = await TransactionRepository(
         firstProfile,
@@ -262,6 +286,31 @@ void main() {
         TransactionRepository(secondProfile, firstHandle).list(limit: 10),
         throwsA(isA<StateError>()),
       );
+      await expectLater(
+        CategoryRepository(secondProfile, firstHandle).listAll(),
+        throwsA(isA<StateError>()),
+      );
+
+      // Verify that both independently encrypted profile files retain their
+      // own category and transaction rows after close and reopen.
+      await firstHandle.close();
+      await secondHandle.close();
+      final reopenedFirst = await provisioner.open(firstProfile);
+      final reopenedSecond = await provisioner.open(secondProfile);
+      final persistedFirstCategories =
+          await CategoryRepository(firstProfile, reopenedFirst).listAll();
+      final persistedSecondCategories =
+          await CategoryRepository(secondProfile, reopenedSecond).listAll();
+      final persistedFirstRows =
+          await TransactionRepository(firstProfile, reopenedFirst).list();
+      final persistedSecondRows =
+          await TransactionRepository(secondProfile, reopenedSecond).list();
+      expect(persistedFirstCategories.single['name'], 'Personal groceries');
+      expect(persistedSecondCategories.single['name'], 'Shop inventory');
+      expect(persistedFirstRows.single['amount_minor'], 111);
+      expect(persistedSecondRows.single['amount_minor'], 222);
+      await reopenedFirst.close();
+      await reopenedSecond.close();
     } finally {
       await databaseFactory.closeAll();
       await provisioner.delete(firstProfile);

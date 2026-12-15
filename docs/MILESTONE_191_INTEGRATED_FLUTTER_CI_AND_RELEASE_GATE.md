@@ -76,3 +76,10 @@ A separate discovery attempt against the top-level `tools` directory exited befo
 collecting tests because the hosted Python environment's spreadsheet runtime
 warmup failed during interpreter startup. It collected zero tests and is not
 counted in the 922 passing `test/tooling` tests.
+
+
+## Hosted CI execution restriction and current state (2026-12-11)
+
+The repository's permanent bug-register instruction prohibits enabling, manually dispatching, re-running or otherwise using GitHub Actions because of the user's payment/billing constraint. The GitHub workflow file is not permission to trigger Actions. Codemagic is the intended hosted verification provider, but no Codemagic connector/action is currently available through the connected tools in this session.
+
+The workflow and its source-contract test now share the repository's `.flutter-version` pin across all three jobs. This is a source correction only. It does not prove that Python tooling, Dart formatting, Flutter analysis/tests, native host tests, Gradle or APK packaging pass. The next release gate is a Codemagic result and complete logs for the exact current M210 HEAD, not a GitHub Actions run.

@@ -85,6 +85,14 @@ class FileCompensationTransactionJournalStore
   @override
   Future<void> createExclusive(CompensationTransactionJournal journal) =>
       _withLock(() async {
+        if (journal.phase != CompensationTransactionPhase.prepared ||
+            journal.completedOperations.isNotEmpty ||
+            journal.inFlightOperation != null ||
+            journal.lastErrorCode != null) {
+          throw StateError(
+            'A file transaction journal must begin with the exact initial prepared snapshot.',
+          );
+        }
         final existingType = await FileSystemEntity.type(
           _journalFile.path,
           followLinks: false,
@@ -122,12 +130,10 @@ class FileCompensationTransactionJournalStore
               'Transaction journal has no valid initial snapshot.');
         }
         final previous = existing.last;
-        if (previous.profileId != journal.profileId ||
-            previous.markerPath != journal.markerPath ||
-            previous.markerDigest != journal.markerDigest ||
-            previous.choice != journal.choice) {
+        if (!previous.isValidSuccessor(journal)) {
           throw StateError(
-              'Transaction journal identity cannot change between snapshots.');
+            'Transaction journal append is not a valid next durable transition.',
+          );
         }
         final handle = await _journalFile.open(mode: FileMode.append);
         try {
@@ -177,17 +183,21 @@ class FileCompensationTransactionJournalStore
         .map(CompensationTransactionJournal.decode)
         .toList(growable: false);
     final first = snapshots.first;
+    if (first.phase != CompensationTransactionPhase.prepared ||
+        first.completedOperations.isNotEmpty ||
+        first.inFlightOperation != null ||
+        first.lastErrorCode != null) {
+      throw const FormatException(
+        'Transaction journal is missing its exact initial prepared snapshot.',
+      );
+    }
     for (var index = 1; index < snapshots.length; index++) {
-      final current = snapshots[index];
       final previous = snapshots[index - 1];
-      if (current.profileId != first.profileId ||
-          current.markerPath != first.markerPath ||
-          current.markerDigest != first.markerDigest ||
-          current.choice != first.choice ||
-          current.completedOperations.length <
-              previous.completedOperations.length) {
+      final current = snapshots[index];
+      if (!previous.isValidSuccessor(current)) {
         throw const FormatException(
-            'Transaction journal snapshots are inconsistent.');
+          'Transaction journal contains a missing, duplicated, reordered, or invalid transition.',
+        );
       }
     }
     return List.unmodifiable(snapshots);

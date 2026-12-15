@@ -42,33 +42,43 @@ class ProfileKeyMigrator {
       throw StateError('No legacy key exists for this profile.');
     }
 
-    final legacyKey = await _legacyKeyStore.unwrapDatabaseKey(profileId);
-    if (legacyKey.length != 32) {
-      throw StateError('Legacy profile database key has an invalid length.');
-    }
+    // Own a mutable buffer because store implementations may return an
+    // unmodifiable view. Only this copy is cleared by the migrator.
+    final legacyKey = List<int>.from(
+      await _legacyKeyStore.unwrapDatabaseKey(profileId),
+    );
+    List<int>? migratedKey;
+    try {
+      if (legacyKey.length != 32) {
+        throw StateError('Legacy profile database key has an invalid length.');
+      }
 
-    if (!hasEnvelope) {
-      await _envelopes.wrapDatabaseKey(
+      if (!hasEnvelope) {
+        await _envelopes.wrapDatabaseKey(
+          profileId: profileId,
+          databaseKey: legacyKey,
+          verifiedMasterPassword: masterPassword,
+        );
+      }
+
+      // Verify both newly-created and previously-created envelopes before
+      // deleting the old key. This also makes retries safe if deletion failed.
+      migratedKey = await _envelopes.unwrapDatabaseKey(
         profileId: profileId,
-        databaseKey: legacyKey,
         verifiedMasterPassword: masterPassword,
       );
-    }
+      if (!_constantTimeEquals(legacyKey, migratedKey)) {
+        throw StateError('Wrapped key does not match the legacy database key.');
+      }
 
-    // Verify both newly-created and previously-created envelopes before
-    // deleting the old key. This also makes retries safe if deletion failed.
-    final migratedKey = await _envelopes.unwrapDatabaseKey(
-      profileId: profileId,
-      verifiedMasterPassword: masterPassword,
-    );
-    if (!_constantTimeEquals(legacyKey, migratedKey)) {
-      throw StateError('Wrapped key does not match the legacy database key.');
+      await _legacyKeyStore.deleteWrappedKey(profileId);
+      return hasEnvelope
+          ? ProfileKeyMigrationResult.alreadyMigrated
+          : ProfileKeyMigrationResult.migrated;
+    } finally {
+      legacyKey.fillRange(0, legacyKey.length, 0);
+      migratedKey?.fillRange(0, migratedKey.length, 0);
     }
-
-    await _legacyKeyStore.deleteWrappedKey(profileId);
-    return hasEnvelope
-        ? ProfileKeyMigrationResult.alreadyMigrated
-        : ProfileKeyMigrationResult.migrated;
   }
 
   bool _constantTimeEquals(List<int> a, List<int> b) {

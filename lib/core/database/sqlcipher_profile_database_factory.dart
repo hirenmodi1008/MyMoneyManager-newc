@@ -10,13 +10,26 @@ import 'profile_database.dart';
 import 'finance_schema.dart';
 import 'profile_database_operation_gate.dart';
 
-/// Validates SQLite's structural and relational integrity diagnostics.
+/// Validates an opaque profile identifier before it is used in a file name.
+/// The allow-list prevents path separators, traversal segments and platform
+/// special characters from escaping the database directory.
+void validateProfileDatabaseId(String profileId) {
+  final match = RegExp(r'^[A-Za-z0-9_-]{1,128}').firstMatch(profileId);
+  if (match == null || match.end != profileId.length) {
+    throw FormatException('Invalid profile database identifier.');
+  }
+}
+
 void validateSqlCipherIntegrityResults({
   required List<Map<String, Object?>> integrityCheckRows,
   required List<Map<String, Object?>> foreignKeyCheckRows,
 }) {
-  if (integrityCheckRows.isEmpty ||
-      integrityCheckRows.first.values.first != 'ok') {
+  // A healthy SQLite integrity_check returns one row containing "ok".
+  // Corruption can produce multiple rows; never accept only the first.
+  final isHealthy = integrityCheckRows.length == 1 &&
+      integrityCheckRows.single.length == 1 &&
+      integrityCheckRows.single['integrity_check'] == 'ok';
+  if (!isHealthy) {
     throw StateError('SQLCipher database integrity check failed.');
   }
   if (foreignKeyCheckRows.isNotEmpty) {
@@ -24,6 +37,66 @@ void validateSqlCipherIntegrityResults({
       'SQLCipher database contains foreign-key integrity violations.',
     );
   }
+}
+
+
+/// Structural state of a canonical SQLCipher database and its restore files.
+/// It is not evidence that any candidate is authentic or usable.
+enum RestoreDatabaseArtifactLayout {
+  clean,
+  targetAndStage,
+  targetAndRollback,
+  targetAndStageAndRollback,
+  targetMissingWithStage,
+  targetMissingWithRollback,
+  targetMissingWithStageAndRollback,
+  sidecarsOnly,
+  ambiguous,
+}
+
+/// Structural snapshot only. It does not authenticate, open, promote, rename,
+/// or delete any candidate database. A non-clean layout always requires
+/// profile-key authentication and integrity verification before any recovery.
+class RestoreDatabaseArtifactLayoutSnapshot {
+  const RestoreDatabaseArtifactLayoutSnapshot({
+    required this.profileId,
+    required this.layout,
+    required this.targetPresent,
+    required this.stagePresent,
+    required this.rollbackPresent,
+    required this.stageSidecars,
+    required this.rollbackSidecars,
+    required this.unrecognizedNames,
+    required this.nonRegularNames,
+  });
+
+  final ProfileId profileId;
+  final RestoreDatabaseArtifactLayout layout;
+  final bool targetPresent;
+  final bool stagePresent;
+  final bool rollbackPresent;
+  final List<String> stageSidecars;
+  final List<String> rollbackSidecars;
+  final List<String> unrecognizedNames;
+  final List<String> nonRegularNames;
+
+  bool get requiresManualReview =>
+      layout != RestoreDatabaseArtifactLayout.clean;
+}
+
+/// Read-only inventory entry for a file-level interrupted SQLCipher restore.
+/// Artifact names are relative labels only; absolute database paths are never
+/// exposed to presentation code.
+class RestoreDatabaseFileArtifact {
+  const RestoreDatabaseFileArtifact({
+    required this.profileId,
+    required this.artifactNames,
+  });
+
+  final ProfileId profileId;
+  final List<String> artifactNames;
+
+  bool get hasArtifacts => artifactNames.isNotEmpty;
 }
 
 /// SQLCipher-backed, one-file-per-profile database factory for Android and iOS.
@@ -43,8 +116,223 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
   Future<void>? _closeAllOperation;
 
   Future<String> _databasePath(ProfileId id) async {
+    validateProfileDatabaseId(id.value);
     final root = await cipher.getDatabasesPath();
     return p.join(root, 'p_${id.value}.db');
+  }
+
+  /// Lists interrupted file-level restore artifacts without following links
+  /// or changing any file. Includes stage/rollback files and their SQLite
+    /// sidecars, even when the entry is a symlink or special filesystem object.
+  /// Kept separate from the plugin path lookup so filesystem behavior can be
+  /// tested with temporary directories.
+  static Future<List<RestoreDatabaseFileArtifact>>
+      inspectSqlCipherRestoreArtifactsInDirectory(Directory root) async {
+  final rootType = await FileSystemEntity.type(
+    root.path,
+    followLinks: false,
+  );
+  if (rootType == FileSystemEntityType.notFound) return const [];
+  if (rootType != FileSystemEntityType.directory) {
+    throw FileSystemException(
+      'Database directory is not a real directory.',
+      root.path,
+    );
+  }
+
+  final artifactsByProfile = <String, Set<String>>{};
+  // Include unknown restore-shaped suffixes so they cannot bypass manual
+  // review or the profile-open safety gate.
+  final pattern = RegExp(
+    r'^p_([A-Za-z0-9_-]{1,128})\.db\.restore-(.+)$',
+  );
+  await for (final entity in root.list(followLinks: false)) {
+    final name = p.basename(entity.path);
+    final match = pattern.firstMatch(name);
+    if (match == null) continue;
+    final profileId = match.group(1)!;
+    artifactsByProfile.putIfAbsent(profileId, () => <String>{}).add(name);
+  }
+
+  final result = artifactsByProfile.entries
+      .map((entry) => RestoreDatabaseFileArtifact(
+            profileId: ProfileId(entry.key),
+            artifactNames: List.unmodifiable(entry.value.toList()..sort()),
+          ))
+      .toList()
+    ..sort((a, b) => a.profileId.value.compareTo(b.profileId.value));
+  return List.unmodifiable(result);
+}
+
+  /// Classifies the canonical database and its known restore artifacts
+  /// without following links or changing filesystem state. This is only a
+  /// structural layout classification: file existence never proves that a
+  /// SQLCipher candidate is complete, authentic, or belongs to [profileId].
+  static Future<RestoreDatabaseArtifactLayoutSnapshot>
+      inspectSqlCipherRestoreLayoutInDirectory(
+    Directory root,
+    ProfileId profileId,
+  ) async {
+    validateProfileDatabaseId(profileId.value);
+    final rootType = await FileSystemEntity.type(
+      root.path,
+      followLinks: false,
+    );
+    if (rootType == FileSystemEntityType.notFound) {
+      return RestoreDatabaseArtifactLayoutSnapshot(
+        profileId: profileId,
+        layout: RestoreDatabaseArtifactLayout.clean,
+        targetPresent: false,
+        stagePresent: false,
+        rollbackPresent: false,
+        stageSidecars: const [],
+        rollbackSidecars: const [],
+        unrecognizedNames: const [],
+        nonRegularNames: const [],
+      );
+    }
+    if (rootType != FileSystemEntityType.directory) {
+      throw FileSystemException(
+        'Database directory is not a real directory.',
+        root.path,
+      );
+    }
+
+    final targetName = 'p_${profileId.value}.db';
+    final stageName = '$targetName.restore-stage';
+    final rollbackName = '$targetName.restore-rollback';
+    final stageSidecarNames = <String>[
+      '$stageName-wal',
+      '$stageName-shm',
+      '$stageName-journal',
+    ];
+    final rollbackSidecarNames = <String>[
+      '$rollbackName-wal',
+      '$rollbackName-shm',
+      '$rollbackName-journal',
+    ];
+    final expectedNames = <String>{
+      targetName,
+      stageName,
+      rollbackName,
+      ...stageSidecarNames,
+      ...rollbackSidecarNames,
+    };
+    final entries = <String, FileSystemEntityType>{};
+    final unrecognized = <String>[];
+    await for (final entity in root.list(followLinks: false)) {
+      final name = p.basename(entity.path);
+      if (name != targetName && !name.startsWith('$targetName.restore-')) {
+        continue;
+      }
+      final type = await FileSystemEntity.type(
+        entity.path,
+        followLinks: false,
+      );
+      entries[name] = type;
+      if (!expectedNames.contains(name)) unrecognized.add(name);
+    }
+
+    final nonRegular = entries.entries
+        .where((entry) => entry.value != FileSystemEntityType.file)
+        .map((entry) => entry.key)
+        .toList()
+      ..sort();
+    final target = entries.containsKey(targetName);
+    final stage = entries.containsKey(stageName);
+    final rollback = entries.containsKey(rollbackName);
+    final stageSidecars = stageSidecarNames
+        .where(entries.containsKey)
+        .toList()
+      ..sort();
+    final rollbackSidecars = rollbackSidecarNames
+        .where(entries.containsKey)
+        .toList()
+      ..sort();
+
+    late final RestoreDatabaseArtifactLayout layout;
+    if (unrecognized.isNotEmpty || nonRegular.isNotEmpty) {
+      layout = RestoreDatabaseArtifactLayout.ambiguous;
+    } else if (!stage && !rollback &&
+        stageSidecars.isEmpty && rollbackSidecars.isEmpty) {
+      layout = RestoreDatabaseArtifactLayout.clean;
+    } else if (!stage && !rollback &&
+        (stageSidecars.isNotEmpty || rollbackSidecars.isNotEmpty)) {
+      layout = RestoreDatabaseArtifactLayout.sidecarsOnly;
+    } else if (target && stage && rollback) {
+      layout = RestoreDatabaseArtifactLayout.targetAndStageAndRollback;
+    } else if (!target && stage && rollback) {
+      layout = RestoreDatabaseArtifactLayout.targetMissingWithStageAndRollback;
+    } else if (target && stage) {
+      layout = RestoreDatabaseArtifactLayout.targetAndStage;
+    } else if (target && rollback) {
+      layout = RestoreDatabaseArtifactLayout.targetAndRollback;
+    } else if (!target && stage) {
+      layout = RestoreDatabaseArtifactLayout.targetMissingWithStage;
+    } else if (!target && rollback) {
+      layout = RestoreDatabaseArtifactLayout.targetMissingWithRollback;
+    } else {
+      // Any remaining known-artifact combination is represented by one of
+      // the explicit target-present or target-missing states above.
+      layout = RestoreDatabaseArtifactLayout.ambiguous;
+    }
+
+    return RestoreDatabaseArtifactLayoutSnapshot(
+      profileId: profileId,
+      layout: layout,
+      targetPresent: target,
+      stagePresent: stage,
+      rollbackPresent: rollback,
+      stageSidecars: List.unmodifiable(stageSidecars),
+      rollbackSidecars: List.unmodifiable(rollbackSidecars),
+      unrecognizedNames: List.unmodifiable(unrecognized..sort()),
+      nonRegularNames: List.unmodifiable(nonRegular),
+    );
+  }
+
+  Future<List<RestoreDatabaseFileArtifact>> inspectRestoreArtifacts() async {
+    final rootPath = await cipher.getDatabasesPath();
+    return SqlCipherProfileDatabaseFactory.inspectSqlCipherRestoreArtifactsInDirectory(
+      Directory(rootPath),
+    );
+  }
+
+  Future<List<String>> _restoreArtifactNamesForProfile(
+    ProfileId profileId,
+  ) async {
+    final targetPath = await _databasePath(profileId);
+    final root = Directory(p.dirname(targetPath));
+    final rootType = await FileSystemEntity.type(
+      root.path,
+      followLinks: false,
+    );
+    if (rootType == FileSystemEntityType.notFound) return const [];
+    if (rootType != FileSystemEntityType.directory) {
+      throw FileSystemException(
+        'Database directory is not a real directory.',
+        root.path,
+      );
+    }
+    final prefix = '${p.basename(targetPath)}.restore-';
+    final names = <String>[];
+    await for (final entity in root.list(followLinks: false)) {
+      final name = p.basename(entity.path);
+      if (name.startsWith(prefix)) names.add(name);
+    }
+    names.sort();
+    return names;
+  }
+
+  Future<void> _ensureNoInterruptedRestoreArtifacts(
+    ProfileId profileId,
+  ) async {
+    final artifacts = await _restoreArtifactNamesForProfile(profileId);
+    if (artifacts.isNotEmpty) {
+      throw StateError(
+        'Profile database has interrupted restore artifacts and is blocked '
+        'until manual recovery review: ${artifacts.join(', ')}',
+      );
+    }
   }
 
   String _password(List<int> key) {
@@ -93,6 +381,7 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
   ) async {
     try {
       final path = await _databasePath(profileId);
+      await _ensureNoInterruptedRestoreArtifacts(profileId);
       if (!await File(path).exists()) {
         throw StateError('No database file exists for this profile.');
       }
@@ -100,6 +389,8 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
         path,
         password: _password(databaseKey),
         version: schemaVersion,
+        onUpgrade: (database, oldVersion, newVersion) =>
+            FinanceSchema.migrate(database, oldVersion, newVersion),
       );
       late final SqlCipherProfileDatabaseHandle handle;
       handle = SqlCipherProfileDatabaseHandle._(profileId, db, () {
@@ -140,9 +431,15 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           await pending;
         } catch (_) {/* A failed open leaves no live handle. */}
       }
-      final existing = _openHandles.remove(id);
-      if (existing != null) await existing.close();
+      final existing = _openHandles[id];
+      if (existing != null) {
+        await existing.close();
+        if (identical(_openHandles[id], existing)) {
+          _openHandles.remove(id);
+        }
+      }
       final path = await _databasePath(profileId);
+      await _ensureNoInterruptedRestoreArtifacts(profileId);
       if (await File(path).exists()) {
         throw StateError('A database file already exists for this profile.');
       }
@@ -185,8 +482,14 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           await pending;
         } catch (_) {/* Continue deleting after failed open. */}
       }
-      final existing = _openHandles.remove(id);
-      if (existing != null) await existing.close();
+      final existing = _openHandles[id];
+      if (existing != null) {
+        await existing.close();
+        if (identical(_openHandles[id], existing)) {
+          _openHandles.remove(id);
+        }
+      }
+      await _ensureNoInterruptedRestoreArtifacts(profileId);
       await cipher.deleteDatabase(await _databasePath(profileId));
     } finally {
       _mutatingProfiles.remove(id);
@@ -266,6 +569,11 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
     }
     final mutationDone = Completer<void>();
     _profileMutations[id] = mutationDone.future;
+    // A failed native close leaves ownership of the staged/replacement file
+    // uncertain. Preserve recovery artifacts rather than unlinking or renaming
+    // a database that may still be held by an open SQLCipher connection.
+    var preserveStageForRecovery = false;
+    var preserveReplacementAndRollback = false;
     try {
       if (databaseKey.length != 32) {
         throw ArgumentError('A 256-bit profile database key is required.');
@@ -278,6 +586,7 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
       final target = File(targetPath);
       final stage = File('$targetPath.restore-stage');
       final rollback = File('$targetPath.restore-rollback');
+      await _ensureNoInterruptedRestoreArtifacts(profileId);
       if (await stage.exists() || await rollback.exists()) {
         throw StateError(
             'A previous interrupted restore needs manual recovery.');
@@ -294,10 +603,11 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
         );
         try {
           final integrity = await probe.rawQuery('PRAGMA integrity_check');
-          if (integrity.isEmpty || integrity.first.values.first != 'ok') {
-            throw StateError(
-                'Restored SQLCipher database failed integrity check.');
-          }
+          final foreignKeys = await probe.rawQuery('PRAGMA foreign_key_check');
+          validateSqlCipherIntegrityResults(
+            integrityCheckRows: integrity,
+            foreignKeyCheckRows: foreignKeys,
+          );
           final metadata = await probe.query(
             _metadataTable,
             columns: ['profile_id'],
@@ -309,7 +619,12 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
                 'Restored database belongs to a different profile.');
           }
         } finally {
-          await probe.close();
+          try {
+            await probe.close();
+          } catch (_) {
+            preserveStageForRecovery = true;
+            rethrow;
+          }
         }
         if (await target.exists()) await target.rename(rollback.path);
         try {
@@ -323,29 +638,48 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           );
           try {
             final integrity = await verified.rawQuery('PRAGMA integrity_check');
+            final foreignKeys =
+                await verified.rawQuery('PRAGMA foreign_key_check');
+            validateSqlCipherIntegrityResults(
+              integrityCheckRows: integrity,
+              foreignKeyCheckRows: foreignKeys,
+            );
             final metadata = await verified.query(
               _metadataTable,
               columns: ['profile_id'],
               limit: 1,
             );
-            if (integrity.isEmpty ||
-                integrity.first.values.first != 'ok' ||
-                metadata.length != 1 ||
+            if (metadata.length != 1 ||
                 metadata.first['profile_id'] != profileId.value) {
               throw StateError('Restored database failed final verification.');
             }
           } finally {
-            await verified.close();
+            try {
+              await verified.close();
+            } catch (_) {
+              preserveReplacementAndRollback = true;
+              rethrow;
+            }
           }
           if (await rollback.exists()) await rollback.delete();
         } catch (_) {
+          if (preserveReplacementAndRollback) {
+            // Do not unlink/rename a replacement while its native connection
+            // may still be open. Keep both target and rollback for recovery.
+            throw StateError(
+              'Restored database verification connection could not be closed. '
+              'The replacement and rollback files were preserved for manual recovery.',
+            );
+          }
           final failed = File(target.path);
           if (await failed.exists()) await failed.delete();
           if (await rollback.exists()) await rollback.rename(target.path);
           rethrow;
         }
       } finally {
-        if (await stage.exists()) await stage.delete();
+        if (!preserveStageForRecovery && await stage.exists()) {
+          await stage.delete();
+        }
       }
     } finally {
       _mutatingProfiles.remove(id);
@@ -392,12 +726,18 @@ class SqlCipherProfileDatabaseFactory implements ProfileDatabaseFactory {
           await future;
         } catch (_) {/* Mutation cleanup runs in finally. */}
       }
-      final handles = _openHandles.values.toList(growable: false);
-      _openHandles.clear();
+      // Keep handles registered until their native close succeeds. Each
+      // handle's onClose callback removes only that exact registered instance;
+      // failed closes therefore remain discoverable for a later closeAll retry.
+      final handles = _openHandles.entries.toList(growable: false);
       Object? firstError;
-      for (final handle in handles) {
+      for (final entry in handles) {
+        final handle = entry.value;
         try {
           await handle.close();
+          if (identical(_openHandles[entry.key], handle)) {
+            _openHandles.remove(entry.key);
+          }
         } catch (error) {
           firstError ??= error;
         }

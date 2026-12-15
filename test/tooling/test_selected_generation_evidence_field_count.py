@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,9 +28,13 @@ class SelectedGenerationEvidenceFieldCountTests(unittest.TestCase):
 
     def test_verifier_emits_field_count_before_field_payloads(self):
         source = (ROOT / "lib/core/backup/restore_compensation_selected_generation_final_integrity_verifier.dart").read_text()
-        count_at = source.index("final fieldCountBytes = utf8.encode(canonicalEvidenceFields.length.toString());")
-        loop_at = source.index("for (final field in canonicalEvidenceFields)", count_at)
-        self.assertLess(count_at, loop_at)
+        count_match = re.search(
+            r"final fieldCountBytes\s*=\s*utf8\.encode\(canonicalEvidenceFields\.length\.toString\(\)\);",
+            source,
+        )
+        self.assertIsNotNone(count_match)
+        loop_at = source.index("for (final field in canonicalEvidenceFields)", count_match.end())
+        self.assertLess(count_match.start(), loop_at)
         self.assertIn("canonicalEvidence.add(fieldCountBytes);", source)
 
     def test_dart_source_contract_covers_field_count_prefix(self):

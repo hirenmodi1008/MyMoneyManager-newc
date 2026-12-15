@@ -21,13 +21,13 @@ void main() {
     final source = File(
       'lib/core/backup/backup_restore_commit_coordinator.dart',
     ).readAsStringSync();
-    final catchIndex = source.indexOf('} catch (_) {');
+    final catchIndex = source.indexOf('} catch (error, stackTrace) {');
     final guard = source.indexOf(
       'if (liveGenerationAuthenticated) rethrow;',
       catchIndex,
     );
     final rollback = source.indexOf(
-      '// Best-effort rollback for failures observed by this process.',
+      '// Compensate each resource independently.',
       guard,
     );
     expect(catchIndex, greaterThanOrEqualTo(0));

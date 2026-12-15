@@ -1,6 +1,8 @@
-## Current milestone: 209 (CI evidence pending)
+> **GitHub Actions policy: permanently disabled for this project. Do not enable, trigger, or use GitHub Actions for builds or tests. Use Codemagic as the only intended cloud build and verification platform.**
 
-The Milestone 209 preflight reviewed the pinned Flutter 3.38.5 GitHub Actions workflow and fixed a stale project-plan guard test so it follows the active rolling five-milestone plan. Bash syntax and workflow YAML checks pass; the full Python tooling suite passes (1,055 tests, zero failures). A real hosted Actions run has **not** been triggered or observed because the archive has no Git remote metadata and no GitHub connection/repository identity is available. The workflow supports manual `workflow_dispatch`; once the project is available in a GitHub repository, its owner can run it from the Actions tab. Flutter/Dart and platform builds remain unverified. See `docs/MILESTONE_209_HOSTED_CI_PREFLIGHT.md`.
+## Current milestone: 210 (Restore Compensation Platform Durability Audit)
+
+M209 is closed according to the active project plan. M210 remains in progress. The current branch is `m210-native-fault-injection-foundation`; PR #1 remains open, draft and unmerged. GitHub Actions are permanently disabled for this project. Codemagic is the only intended hosted verification platform. The latest source changes have not yet been verified by a fresh full pre-build run, Android APK build, iOS Simulator build or device test. Do not treat source commits or historical logs as current build evidence. See `docs/M210_EXECUTION_PLAN.md`, `docs/M210_NATIVE_ADAPTER_FAULT_INJECTION_DESIGN.md` and `docs/BUG_REGISTER.md`.
 
 ## Permanent project control file
 

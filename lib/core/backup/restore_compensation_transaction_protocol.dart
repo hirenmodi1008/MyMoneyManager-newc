@@ -293,6 +293,109 @@ class CompensationTransactionJournal {
     return journal;
   }
 
+  /// Returns whether [next] is one legal durable append after this snapshot.
+  /// Journal readers use this to reject missing, duplicated, or reordered records.
+  bool isValidSuccessor(CompensationTransactionJournal next) {
+    if (profileId != next.profileId ||
+        markerPath != next.markerPath ||
+        markerDigest != next.markerDigest ||
+        choice != next.choice ||
+        terminal) {
+      return false;
+    }
+    final sameCompleted = completedOperations.length ==
+            next.completedOperations.length &&
+        completedOperations.asMap().entries.every(
+          (entry) => next.completedOperations[entry.key] == entry.value,
+        );
+    final appendedCompleted = next.completedOperations.length ==
+            completedOperations.length + 1 &&
+        completedOperations.asMap().entries.every(
+          (entry) => next.completedOperations[entry.key] == entry.value,
+        );
+
+    // Persisting the write-ahead intent.
+    if (inFlightOperation == null &&
+        next.inFlightOperation != null &&
+        sameCompleted &&
+        next.phase == phase &&
+        next.inFlightOperation == _nextOperation(phase) &&
+        next.lastErrorCode == lastErrorCode) {
+      return true;
+    }
+
+    // Persisting completion of the exact previously recorded intent.
+    if (inFlightOperation != null &&
+        next.inFlightOperation == null &&
+        appendedCompleted &&
+        next.completedOperations.last == inFlightOperation &&
+        next.phase == _phaseAfter(inFlightOperation!) &&
+        next.lastErrorCode == lastErrorCode) {
+      return true;
+    }
+
+    // A rollback request is a journal-only transition after both live
+    // resources have been preserved, before any rollback operation begins.
+    if (inFlightOperation == null &&
+        next.inFlightOperation == null &&
+        sameCompleted &&
+        next.phase == CompensationTransactionPhase.rollbackRequired &&
+        {
+          CompensationTransactionPhase.liveReceiptsPreserved,
+          CompensationTransactionPhase.selectedReceiptsInstalled,
+          CompensationTransactionPhase.selectedDatabaseInstalled,
+        }.contains(phase) &&
+        next.lastErrorCode != null) {
+      return true;
+    }
+
+    // Manual review preserves the exact in-flight state and operation history.
+    if (next.phase == CompensationTransactionPhase.manualRecoveryRequired &&
+        next.inFlightOperation == inFlightOperation &&
+        sameCompleted &&
+        next.lastErrorCode != null) {
+      return true;
+    }
+
+    // Completion is a terminal journal record after a verified generation.
+    return inFlightOperation == null &&
+        next.inFlightOperation == null &&
+        sameCompleted &&
+        next.phase == CompensationTransactionPhase.completed &&
+        next.lastErrorCode == lastErrorCode &&
+        (phase == CompensationTransactionPhase.selectedGenerationVerified ||
+            phase == CompensationTransactionPhase.rollbackVerified);
+  }
+
+  static CompensationTransactionPhase _phaseAfterCompleted(
+    List<CompensationTransactionOperation> completed,
+  ) {
+    if (completed.isEmpty) return CompensationTransactionPhase.prepared;
+    return _phaseAfter(completed.last);
+  }
+
+  static CompensationTransactionPhase _phaseAfter(
+    CompensationTransactionOperation operation,
+  ) =>
+      switch (operation) {
+        CompensationTransactionOperation.preserveLiveDatabase =>
+          CompensationTransactionPhase.liveDatabasePreserved,
+        CompensationTransactionOperation.preserveLiveReceipts =>
+          CompensationTransactionPhase.liveReceiptsPreserved,
+        CompensationTransactionOperation.installSelectedReceipts =>
+          CompensationTransactionPhase.selectedReceiptsInstalled,
+        CompensationTransactionOperation.installSelectedDatabase =>
+          CompensationTransactionPhase.selectedDatabaseInstalled,
+        CompensationTransactionOperation.verifySelectedGeneration =>
+          CompensationTransactionPhase.selectedGenerationVerified,
+        CompensationTransactionOperation.restoreLiveReceipts =>
+          CompensationTransactionPhase.rollbackLiveReceiptsRestored,
+        CompensationTransactionOperation.restoreLiveDatabase =>
+          CompensationTransactionPhase.rollbackLiveDatabaseRestored,
+        CompensationTransactionOperation.verifyRestoredLiveGeneration =>
+          CompensationTransactionPhase.rollbackVerified,
+      };
+
   void _validateHistory() {
     const forward = [
       CompensationTransactionOperation.preserveLiveDatabase,
@@ -320,12 +423,28 @@ class CompensationTransactionJournal {
         (rollbackOps.isNotEmpty && forwardCount < 2)) {
       throw const FormatException('Transaction rollback history is invalid.');
     }
-    if (inFlightOperation != null &&
-        (completedOperations.contains(inFlightOperation) ||
-            (phase != CompensationTransactionPhase.manualRecoveryRequired &&
-                _nextOperation(phase) != inFlightOperation))) {
-      throw const FormatException(
-          'In-flight operation does not match journal phase.');
+    if (inFlightOperation != null) {
+      final completedPrefixIsForward = rollbackOps.isEmpty;
+      final expectedManualOperation = rollbackOps.isNotEmpty ||
+              rollback.contains(inFlightOperation)
+          ? (forwardCount >= 2 &&
+                  forwardCount <= 4 &&
+                  rollbackOps.length < rollback.length
+              ? rollback[rollbackOps.length]
+              : null)
+          : (completedPrefixIsForward
+              ? _nextOperation(_phaseAfterCompleted(completedOperations))
+              : null);
+      final expectedOperation =
+          phase == CompensationTransactionPhase.manualRecoveryRequired
+              ? expectedManualOperation
+              : _nextOperation(phase);
+      if (completedOperations.contains(inFlightOperation) ||
+          expectedOperation != inFlightOperation) {
+        throw const FormatException(
+          'In-flight operation does not match the exact next operation in journal history.',
+        );
+      }
     }
     if (lastErrorCode != null &&
         !RegExp(r'^[A-Z0-9_]{1,64}$').hasMatch(lastErrorCode!)) {
@@ -336,6 +455,29 @@ class CompensationTransactionJournal {
         lastErrorCode == null) {
       throw const FormatException(
           'Recovery-required journal has no error code.');
+    }
+    final errorPermittedPhases = {
+      CompensationTransactionPhase.rollbackRequired,
+      CompensationTransactionPhase.rollbackLiveReceiptsRestored,
+      CompensationTransactionPhase.rollbackLiveDatabaseRestored,
+      CompensationTransactionPhase.rollbackVerified,
+      CompensationTransactionPhase.manualRecoveryRequired,
+      CompensationTransactionPhase.completed,
+    };
+    if (lastErrorCode != null && !errorPermittedPhases.contains(phase)) {
+      throw const FormatException(
+        'A non-recovery journal phase cannot carry a recovery error code.',
+      );
+    }
+    if ({
+          CompensationTransactionPhase.rollbackLiveReceiptsRestored,
+          CompensationTransactionPhase.rollbackLiveDatabaseRestored,
+          CompensationTransactionPhase.rollbackVerified,
+        }.contains(phase) &&
+        lastErrorCode == null) {
+      throw const FormatException(
+        'Rollback progress journal has no originating error code.',
+      );
     }
     if (phase != CompensationTransactionPhase.manualRecoveryRequired &&
         phase != CompensationTransactionPhase.rollbackRequired &&
@@ -365,35 +507,75 @@ class CompensationTransactionJournal {
             'Transaction phase does not match completed operation history.');
       }
     }
+    final hasRollbackIntent = inFlightOperation != null &&
+        rollback.contains(inFlightOperation);
+    if (phase == CompensationTransactionPhase.manualRecoveryRequired &&
+        (rollbackOps.isNotEmpty || hasRollbackIntent) &&
+        (forwardCount < 2 ||
+            forwardCount > 4 ||
+            rollbackOps.length > 3)) {
+      throw const FormatException(
+        'Manual-review rollback history has an impossible preservation or rollback prefix.',
+      );
+    }
     if (phase == CompensationTransactionPhase.rollbackRequired &&
         (forwardCount < 2 || forwardCount > 4 || rollbackOps.isNotEmpty)) {
       throw const FormatException(
           'Rollback-required phase lacks preserved live artifacts.');
     }
+    final isRollbackPhase = {
+      CompensationTransactionPhase.rollbackRequired,
+      CompensationTransactionPhase.rollbackLiveReceiptsRestored,
+      CompensationTransactionPhase.rollbackLiveDatabaseRestored,
+      CompensationTransactionPhase.rollbackVerified,
+    }.contains(phase);
+    if (rollbackOps.isNotEmpty && !isRollbackPhase &&
+        phase != CompensationTransactionPhase.manualRecoveryRequired &&
+        phase != CompensationTransactionPhase.completed) {
+      throw const FormatException(
+        'Rollback operations cannot appear in a selected-generation history.',
+      );
+    }
+    if (isRollbackPhase &&
+        (forwardCount < 2 || forwardCount > 4)) {
+      throw const FormatException(
+        'Rollback history must follow preservation and precede selected-generation verification.',
+      );
+    }
     if (phase == CompensationTransactionPhase.rollbackLiveReceiptsRestored &&
-        (forwardCount < 2 || rollbackOps.length != 1)) {
+        rollbackOps.length != 1) {
       throw const FormatException(
           'Rollback receipt phase has invalid operation history.');
     }
     if (phase == CompensationTransactionPhase.rollbackLiveDatabaseRestored &&
-        (forwardCount < 2 || rollbackOps.length != 2)) {
+        rollbackOps.length != 2) {
       throw const FormatException(
           'Rollback database phase has invalid operation history.');
     }
     if (phase == CompensationTransactionPhase.rollbackVerified &&
-        (forwardCount < 2 || rollbackOps.length != 3)) {
+        rollbackOps.length != 3) {
       throw const FormatException(
           'Rollback verification phase has invalid operation history.');
     }
-    if (phase == CompensationTransactionPhase.completed &&
-        (completedOperations.isEmpty ||
-            (completedOperations.last !=
-                    CompensationTransactionOperation.verifySelectedGeneration &&
-                completedOperations.last !=
-                    CompensationTransactionOperation
-                        .verifyRestoredLiveGeneration))) {
-      throw const FormatException(
-          'Completed journal has no successful verification step.');
+    if (phase == CompensationTransactionPhase.completed) {
+      final selectedCompleted = completedOperations.isNotEmpty &&
+          completedOperations.last ==
+              CompensationTransactionOperation.verifySelectedGeneration;
+      final rollbackCompleted = completedOperations.isNotEmpty &&
+          completedOperations.last ==
+              CompensationTransactionOperation.verifyRestoredLiveGeneration;
+      if ((!selectedCompleted && !rollbackCompleted) ||
+          (selectedCompleted &&
+              (rollbackOps.isNotEmpty || lastErrorCode != null)) ||
+          (rollbackCompleted &&
+              (rollbackOps.length != 3 ||
+                  forwardCount < 2 ||
+                  forwardCount > 4 ||
+                  lastErrorCode == null))) {
+        throw const FormatException(
+          'Completed journal has inconsistent verification or rollback history.',
+        );
+      }
     }
   }
 
