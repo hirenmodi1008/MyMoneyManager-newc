@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'restore_compensation_canonical_profile_path_resolver.dart';
+import 'restore_compensation_generation_decision_planner.dart';
 import 'restore_compensation_native_capabilities.dart';
 import 'restore_compensation_preserved_recovery_readiness_reconciler.dart';
 import 'restore_compensation_selected_generation_evidence_binding.dart';
