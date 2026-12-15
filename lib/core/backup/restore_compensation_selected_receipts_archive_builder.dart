@@ -164,8 +164,9 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
       }
 
       await output.flush();
-      await output.close();
+      // Mark before close: a failed/ambiguous close must never be retried.
       outputClosed = true;
+      await output.close();
     } finally {
       if (!outputClosed) {
         await output.close();
