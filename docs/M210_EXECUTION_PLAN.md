@@ -1271,3 +1271,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added four host fault-injection cases for unlock failure retention, close failure/no retry, successful acquisition cleanup, and safe resumption after unlock failure. Registered the exact production helper block in the iOS host test runner.
 - Local Swift compiler harness passed the corresponding lifecycle cases. The full repository iOS host runner, exact newly added test executable, Darwin/iOS Simulator build and device tests have not yet been run. Do not interpret this focused harness as a complete iOS verification.
 - Android acquisition cleanup remains unresolved. BUG-049 remains OPEN / PARTIAL FIX / NOT DEVICE VERIFIED. Do not enable restore mutation or mark M210 complete.
+
+
+## 6E. BUG-049 Android acquisition-failure ownership retention (2026-12-15)
+
+- Added a stateful Android lock lifecycle coordinator and connected it to `MainActivity.acquireProfileTransactionLock()` and `releaseProfileTransactionLock()`.
+- The lifecycle tracks whether the OS lock remains held, whether close has been attempted, and whether descriptor closure is known. Failed unlock retains the lock/stream and ownership map entry; a later release may retry unlock. Failed close retains ownership and is never retried.
+- Post-open acquisition validation, lock acquisition, path identity revalidation and directory sync now share a guarded cleanup path. The original acquisition error is preserved even if cleanup is also ambiguous.
+- Added four Kotlin fault-injection tests against the lifecycle helper.
+- Local standalone Kotlin harness result: four lifecycle behavior cases passed. This is not the repository JUnit suite, Gradle test task, Android APK build or device/cross-process test.
+- Remaining edge: failure while constructing the `FileOutputStream` immediately after `Os.open` is outside the lifecycle guard and needs explicit descriptor ownership treatment before BUG-049 can close.
+- BUG-049 remains OPEN / PARTIAL FIX / NOT DEVICE VERIFIED. No restore mutation or M210 sign-off.
