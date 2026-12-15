@@ -26,6 +26,7 @@ class FakeOperations final : public Operations {
   bool change_parent_after_first_rename=false;
   bool unsafe_final_tree=false;
   int inspection_count=0;
+  int fail_inspection_number=0;
   std::vector<std::string> trace;
   std::vector<JournalPhase> journal;
   std::vector<std::string> journal_previous, journal_next;
@@ -57,6 +58,7 @@ class FakeOperations final : public Operations {
   bool Inspect(const Binding&,Inspection* out,int* e) override {
     if(!Step("inspect",e))return false;
     ++inspection_count;
+    if(fail_inspection_number==inspection_count){*e=EIO;return false;}
     *out=state;
     if(invalid_preflight && state.canonical.kind==EntryKind::kDirectory &&
        state.original.kind==EntryKind::kMissing)out->descriptor_relative_no_follow=false;
@@ -312,6 +314,51 @@ int main() {
     assert(result.status==Status::kRejectedBeforeMutation);
     assert(ops.trace.empty());
     std::puts("PASS: post-intent manual snapshot cannot rewind to the pre-intent head");
+  }
+  {
+    FakeOperations ops;ops.fail_inspection_number=2;
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMayRelease);
+    assert(ValidMissing(ops.state.canonical));
+    assert(ValidDirectory(ops.state.original));
+    assert(ValidDirectory(ops.state.selected));
+    assert(ops.journal.back()==JournalPhase::kManualReview);
+    std::puts("PASS: failed post-preservation inspection stops before selected promotion");
+  }
+  {
+    FakeOperations ops;ops.fail_operation="rename-s-c";
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMayRelease);
+    assert(ValidMissing(ops.state.canonical));
+    assert(ValidDirectory(ops.state.original));
+    assert(ValidDirectory(ops.state.selected));
+    assert(ops.journal.back()==JournalPhase::kManualReview);
+    std::puts("PASS: failed selected promotion retains original and selected directories");
+  }
+  {
+    FakeOperations ops;ops.fail_inspection_number=3;
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMayRelease);
+    assert(ValidDirectory(ops.state.canonical));
+    assert(ValidDirectory(ops.state.original));
+    assert(ValidMissing(ops.state.selected));
+    assert(ops.journal.back()==JournalPhase::kManualReview);
+    std::puts("PASS: failed post-promotion inspection preserves both directory generations");
+  }
+  {
+    FakeOperations ops;ops.fail_operation="journal-1";
+    const Result result=Run(ops,ops.binding);
+    assert(result.status==Status::kStoppedForManualReview);
+    assert(result.mutation_started && result.lock_disposition==LockDisposition::kCallerMustRetain);
+    assert(ValidDirectory(ops.state.canonical));
+    assert(ValidDirectory(ops.state.original));
+    assert(ValidMissing(ops.state.selected));
+    assert(ops.journal.size()==1);
+    assert(ops.trace.back()=="journal-1");
+    std::puts("PASS: failed completion append retains lock and does not append a second record");
   }
   return 0;
 }
