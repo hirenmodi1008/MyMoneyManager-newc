@@ -976,3 +976,14 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Added four fault-injection tests and registered them in tools/ios_journal_host_tests/run_host_tests.sh.
 - Focused local Swift harness passed the lifecycle cases. Full repository host tests, iOS Simulator build and device/cross-process verification are NOT RUN.
 - Android acquisition failure cleanup remains open. BUG-049 remains OPEN and is not a release sign-off.
+
+
+### BUG-049 follow-up: Android acquisition-failure ownership retention (2026-12-15)
+
+- Added `HeldProfileTransactionLockLifecycle` and wired Android acquisition/release paths to explicit lock-held, close-attempted and descriptor-closed state.
+- All post-`FileOutputStream` acquisition checks now run inside one guarded block. On acquisition failure, a failed lock release retains the stream and lock ownership record; a successful unlock proceeds to one close attempt.
+- A failed close retains the ownership record and is never retried. The original acquisition error remains the reported error. Explicit release may resume a failed unlock, but will not retry an ambiguous close.
+- Added four Kotlin fault-injection tests for failed-unlock retention/resumption, failed-close no-retry, successful cleanup and no repeated cleanup.
+- A local standalone Kotlin harness covering the four lifecycle behaviors passed. This was not the repository JUnit/Gradle suite and does not verify Android framework behavior.
+- Android acquisition cleanup is now implemented in source but remains NOT VERIFIED by repository tests, Android build, device or cross-process tests. Constructor failure immediately after `Os.open` and native descriptor behavior still require platform validation.
+- BUG-049 remains OPEN / PARTIAL FIX / NOT DEVICE VERIFIED. Do not enable restore mutation or mark M210 complete.
