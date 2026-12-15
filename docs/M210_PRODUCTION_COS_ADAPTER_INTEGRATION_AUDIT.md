@@ -51,3 +51,33 @@ The portable C/O/S coordinator requires S to be a real selected receipt director
 ## Verification status
 
 This audit is source inspection only. No Dart test, analyzer, Kotlin/JUnit/Gradle test, Android NDK/JNI build, Swift host runner, iOS Simulator build, APK, or device interruption test was executed in this audit. No test or build pass is claimed.
+
+
+## 6. Selected backup receipt-directory handoff: additional source finding (2026-12-15)
+
+The selected-backup path was traced through `BackupRestoreStager.stage` and `profile_backup_restore_screen.dart`:
+
+- The authenticated backup archive is decoded into entries and written beneath the Dart temporary directory as `restore_<profileId>.stage`.
+- Receipt files are materialized under the staged archive's ordinary relative path, expected by the legacy committer as `private_receipts/<profileId>/...`.
+- The native C/O/S coordinator does not accept that temporary path. Its selected entry must be a generated direct child of the native app-private restore staging directory, and the portable core validates generated names.
+- Android and iOS already expose a native `syncExtractedReceiptTree(name)` operation that accepts only a generated `<stem>_receipts_extracted` directory in native staging. It recursively syncs the extracted tree and staging parent, but it is currently only a MethodChannel capability. The Dart selected-backup flow does not call it or create that generated native-staging directory.
+- The live-generation preservation executor's `MMMRCPT1` bundle is a separate preservation artifact. It is not the selected backup's ordinary staged directory and no existing decoder/adapter bridges it into C/O/S selected entry S.
+
+Therefore there are currently two distinct receipt representations and roots:
+1. Selected backup: Dart temporary `restore_<profileId>.stage/private_receipts/<profileId>`.
+2. Preserved live generation: native staging `<transaction>_live_receipts.ready` containing an `MMMRCPT1` bundle.
+
+Neither is yet wired as the selected directory S consumed by the C/O/S production coordinator. Do not point the native transaction at the Dart temporary path, pass the bundle file as a directory, or add an unverified path-based copy fallback.
+
+### Required next integration boundary
+
+Implement one explicit, bounded selected-receipt staging operation that:
+- accepts only the already-authenticated backup stage and matching profile ID;
+- validates the exact `private_receipts/<profileId>` subtree and rejects symlinks/special entries and unsafe relative names;
+- creates a unique generated `<transaction>_receipts_extracted` directory exclusively under the native staging root;
+- copies files without overwriting and verifies count, total bytes and a deterministic manifest digest against the authenticated selected generation;
+- calls the existing native `syncExtractedReceiptTree` and requires a complete result;
+- retains partial output and journal evidence on any ambiguous failure; no cleanup or automatic retry;
+- returns only the generated directory name and verified tree identity to the later native C/O/S request.
+
+This staging boundary is preparatory only. It must not mutate canonical receipt/database paths, unlock a profile, or enable destructive restore. The native C/O/S adapter and same-coordinator fault injection remain separate mandatory work.
