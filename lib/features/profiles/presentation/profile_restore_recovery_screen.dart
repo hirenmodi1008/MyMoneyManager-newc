@@ -15,6 +15,12 @@ import '../../../core/backup/restore_compensation_execution_approval.dart';
 import '../../../core/backup/restore_compensation_rollback_readiness_verifier.dart';
 import '../../../core/backup/restore_compensation_generation_authenticator.dart';
 import '../../../core/backup/restore_compensation_generation_decision_planner.dart';
+import '../../../core/backup/restore_compensation_canonical_profile_path_resolver.dart';
+import '../../../core/backup/restore_compensation_preserved_artifact_authenticator.dart';
+import '../../../core/backup/restore_compensation_preserved_recovery_readiness_reconciler.dart';
+import '../../../core/backup/restore_compensation_selected_generation_installation_gate.dart';
+import '../../../core/backup/restore_compensation_selected_generation_installation_protocol.dart';
+import '../../../core/backup/restore_compensation_selected_generation_staging_orchestrator.dart';
 import '../../../core/backup/restore_compensation_native_journal_preparation.dart';
 import '../../../core/backup/restore_compensation_native_capabilities.dart';
 import '../../../core/backup/restore_compensation_live_generation_preservation_executor.dart';
@@ -56,6 +62,8 @@ class _ProfileRestoreRecoveryScreenState
   final Map<String, RestoreCompensationTransactionPreflightReport>
       _preflightReports = {};
   final Map<String, PreservedLiveGenerationArtifacts> _preservationReports = {};
+  final Map<String, PreservedRecoveryReadinessReport> _preservedReadinessReports = {};
+  final Map<String, SelectedGenerationStagingOrchestrationReport> _selectedStagingReports = {};
   List<_CompensationJournalReview> _compensationJournalReviews = const [];
 
   Future<void> _scan() async {
@@ -72,6 +80,8 @@ class _ProfileRestoreRecoveryScreenState
       _journalPreparationReports.clear();
       _preflightReports.clear();
       _preservationReports.clear();
+      _preservedReadinessReports.clear();
+      _selectedStagingReports.clear();
       _compensationJournalReviews = const [];
     });
     try {
@@ -368,6 +378,8 @@ class _ProfileRestoreRecoveryScreenState
       _journalPreparationReports.remove(marker.markerPath);
       _preflightReports.remove(marker.markerPath);
       _preservationReports.remove(marker.markerPath);
+      _preservedReadinessReports.remove(marker.markerPath);
+      _selectedStagingReports.remove(marker.markerPath);
     });
 
     List<int>? databaseKey;
@@ -701,11 +713,196 @@ class _ProfileRestoreRecoveryScreenState
           'Preservation journal read-back did not reach the exact five-snapshot completion state. Keep all recovery artifacts for manual review.',
         );
       }
+      // Authenticate the newly preserved live-generation copies and reconcile
+      // them against the immutable plan and the complete five-snapshot journal.
+      final preservedAuthentication =
+          await RestoreCompensationPreservedArtifactAuthenticator().authenticate(
+        artifacts: preservedArtifacts,
+        extractionParent: stagingRoot,
+        databaseKey: databaseKey!,
+        receiptKey: receiptKey!,
+      );
+      final readiness =
+          RestoreCompensationPreservedRecoveryReadinessReconciler().reconcile(
+        plan: preservationPlan,
+        preservedArtifacts: preservedArtifacts,
+        authentication: preservedAuthentication,
+        journalSnapshots: journalSnapshots,
+      );
+      if (readiness.status !=
+          PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated) {
+        throw StateError(
+          'Preserved-generation readiness reconciliation failed: ${readiness.reasons.join(' ')}',
+        );
+      }
+
+      // Re-authenticate the exact choice after preservation. The user must
+      // explicitly authorize protocol preparation before selected staging.
+      final postPreservationCandidates = await authenticate();
+      final selectedKind = selected ==
+              CompensationRecoveryGenerationChoice.liveGeneration
+          ? CompensationGenerationKind.liveGeneration
+          : CompensationGenerationKind.preservedCurrentGeneration;
+      final selectedAuthentication = postPreservationCandidates.singleWhere(
+        (candidate) => candidate.kind == selectedKind,
+      );
+      if (!selectedAuthentication.fullyAuthenticated ||
+          selectedAuthentication.databasePath == null ||
+          selectedAuthentication.receiptDirectoryPath == null) {
+        throw StateError(
+          'The explicitly selected generation did not pass fresh authentication after preservation.',
+        );
+      }
+
+      final selectedGate = RestoreCompensationSelectedGenerationInstallationGate();
+      final requiredInstallPhrase =
+          selectedGate.requiredPhrase(marker.profileId);
+      final installConfirmationController = TextEditingController();
+      var acknowledgeInstallRisk = false;
+      final installConfirmation = await showDialog<(String, bool)>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: const Text('Authorize selected-generation staging'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(readiness.reasons.last),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'This authorization only prepares the selected-generation installation protocol and creates verified private staging copies. It does not replace canonical files, append the installation journal, roll back, unlock the profile, or delete artifacts.',
+                  ),
+                  const SizedBox(height: 12),
+                  const Text('Type this exact confirmation phrase:'),
+                  SelectableText(
+                    requiredInstallPhrase,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  TextField(
+                    controller: installConfirmationController,
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Confirmation phrase',
+                    ),
+                  ),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: acknowledgeInstallRisk,
+                    onChanged: (value) => setDialogState(
+                      () => acknowledgeInstallRisk = value ?? false,
+                    ),
+                    title: const Text(
+                      'I understand this is preparation and staging only, not restoration.',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: acknowledgeInstallRisk &&
+                        installConfirmationController.text ==
+                            requiredInstallPhrase
+                    ? () => Navigator.of(dialogContext).pop((
+                          installConfirmationController.text,
+                          acknowledgeInstallRisk,
+                        ))
+                    : null,
+                child: const Text('Authorize staging only'),
+              ),
+            ],
+          ),
+        ),
+      );
+      installConfirmationController.dispose();
+      if (installConfirmation == null || !mounted) {
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
+
+      SelectedGenerationInstallationFreshEvidence? freshEvidence;
+      final selectedAuthorization = await selectedGate.authorize(
+        plan: preservationPlan,
+        readiness: readiness,
+        selectedGeneration: selectedAuthentication,
+        typedConfirmation: installConfirmation.$1,
+        acknowledgeIrreversibleRisk: installConfirmation.$2,
+        isDatabaseSessionClosed: () async =>
+            scope.databaseSession.openProfileIds.isEmpty,
+        revalidateSelectedGeneration: () async {
+          final freshCandidates = await authenticate();
+          final freshSelected = freshCandidates.singleWhere(
+            (candidate) => candidate.kind == selectedKind,
+          );
+          if (!freshSelected.fullyAuthenticated ||
+              freshSelected.databasePath == null ||
+              freshSelected.receiptDirectoryPath == null) {
+            throw StateError('Fresh selected-generation authentication failed.');
+          }
+          final freshFingerprint = await preflightReader.fingerprintGeneration(
+            databasePath: freshSelected.databasePath!,
+            receiptDirectoryPath: freshSelected.receiptDirectoryPath!,
+          );
+          final evidence = SelectedGenerationInstallationFreshEvidence(
+            readiness: readiness,
+            selectedGeneration: freshSelected,
+            selectedFingerprint: freshFingerprint,
+          );
+          freshEvidence = evidence;
+          return evidence;
+        },
+      );
+      if (!selectedAuthorization.canPrepareInstallationProtocol ||
+          freshEvidence == null) {
+        throw StateError(selectedAuthorization.summary);
+      }
+
+      final installationPlan =
+          await RestoreCompensationSelectedGenerationInstallationProtocol()
+              .prepare(
+        preservationPlan: preservationPlan,
+        authorization: selectedAuthorization,
+        freshEvidence: freshEvidence!,
+        journalSnapshots: journalSnapshots,
+      );
+      final selectedDatabase = File(installationPlan.sourceDatabasePath);
+      final selectedReceipts =
+          Directory(installationPlan.sourceReceiptDirectoryPath);
+      final stagingOrchestrator =
+          RestoreCompensationSelectedGenerationStagingOrchestrator(
+        nativeProbe: RestoreCompensationNativeCapabilityProbe(),
+        pathResolver: RestoreCompensationCanonicalProfilePathResolver(
+          databaseFactory: scope.databaseFactory,
+        ),
+      );
+      final stagingReport = await stagingOrchestrator.stageAndBind(
+        plan: installationPlan,
+        readiness: readiness,
+        journalSnapshots: journalSnapshots,
+        selectedDatabase: selectedDatabase,
+        selectedReceiptDirectory: selectedReceipts,
+        stagingToken: 'selected_stage_$fileToken',
+      );
+      if (!stagingReport.verified) {
+        throw StateError(
+          'Selected-generation staging orchestration did not produce verified evidence.',
+        );
+      }
+
       if (!mounted) return;
       setState(() {
         _journalPreparationReports[marker.markerPath] = report;
         _preflightReports[marker.markerPath] = preflight;
         _preservationReports[marker.markerPath] = preservedArtifacts;
+        _preservedReadinessReports[marker.markerPath] = readiness;
+        _selectedStagingReports[marker.markerPath] = stagingReport;
         _loading = false;
       });
     } catch (error) {
@@ -1465,6 +1662,8 @@ class _ProfileRestoreRecoveryScreenState
               journalPreparation: _journalPreparationReports[marker.markerPath],
               preflightReport: _preflightReports[marker.markerPath],
               preservedLiveGeneration: _preservationReports[marker.markerPath],
+              preservedReadiness: _preservedReadinessReports[marker.markerPath],
+              selectedStaging: _selectedStagingReports[marker.markerPath],
             ),
           ],
           const SizedBox(height: 16),
@@ -1525,6 +1724,8 @@ class _RecoveryMarkerCard extends StatelessWidget {
     required this.journalPreparation,
     required this.preflightReport,
     required this.preservedLiveGeneration,
+    required this.preservedReadiness,
+    required this.selectedStaging,
   });
 
   final RecoveryMarkerItem marker;
@@ -1541,6 +1742,8 @@ class _RecoveryMarkerCard extends StatelessWidget {
   final NativeJournalPreparationReport? journalPreparation;
   final RestoreCompensationTransactionPreflightReport? preflightReport;
   final PreservedLiveGenerationArtifacts? preservedLiveGeneration;
+  final PreservedRecoveryReadinessReport? preservedReadiness;
+  final SelectedGenerationStagingOrchestrationReport? selectedStaging;
 
   @override
   Widget build(BuildContext context) {
@@ -1666,6 +1869,32 @@ class _RecoveryMarkerCard extends StatelessWidget {
                       : 'Preflight was read-only. The separately confirmed live-generation copy is shown below; installation, rollback, unlock and cleanup remain disabled.',
                 ),
               ],
+            ],
+            if (preservedReadiness != null) ...[
+              const Divider(height: 24),
+              const Text(
+                'Preserved-generation readiness reconciliation',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text('Status: ${preservedReadiness!.status.name}'),
+              Text('Journal snapshots: ${preservedReadiness!.journalSnapshotCount}'),
+              for (final reason in preservedReadiness!.reasons) Text(reason),
+            ],
+            if (selectedStaging != null) ...[
+              const Divider(height: 24),
+              const Text(
+                'Selected-generation staging evidence',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text('Selected choice: ${selectedStaging!.explicitChoice.name}'),
+              Text('Archive SHA-256: ${selectedStaging!.archiveBuild.archiveSha256}'),
+              Text('Staged database SHA-256: ${selectedStaging!.stagedDatabase.sha256}'),
+              Text('Staged archive SHA-256: ${selectedStaging!.stagedReceiptArchive.sha256}'),
+              Text('Evidence binding SHA-256: ${selectedStaging!.evidenceBinding.bindingDigest}'),
+              const Text(
+                'Staging and evidence binding verified. Archive extraction, installation journal authorization, canonical replacement, rollback, unlock and cleanup remain disabled.',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
             ],
             if (preservedLiveGeneration != null) ...[
               const Divider(height: 24),
