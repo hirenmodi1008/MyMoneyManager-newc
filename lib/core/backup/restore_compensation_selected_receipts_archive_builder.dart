@@ -211,7 +211,7 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
   Future<void> _requireExpectedInventory(
     RestoreReceiptInventory actual,
     CompensationArtifactFingerprint expected,
-  ) {
+  ) async {
     if (actual.fileCount != expected.receiptFileCount ||
         actual.totalBytes != expected.receiptTotalBytes ||
         await _manifestDigest(actual) != expected.receiptManifestSha256) {
