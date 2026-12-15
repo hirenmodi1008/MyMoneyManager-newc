@@ -1280,5 +1280,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Post-open acquisition validation, lock acquisition, path identity revalidation and directory sync now share a guarded cleanup path. The original acquisition error is preserved even if cleanup is also ambiguous.
 - Added four Kotlin fault-injection tests against the lifecycle helper.
 - Local standalone Kotlin harness result: four lifecycle behavior cases passed. This is not the repository JUnit suite, Gradle test task, Android APK build or device/cross-process test.
-- Remaining edge: failure while constructing the `FileOutputStream` immediately after `Os.open` is outside the lifecycle guard and needs explicit descriptor ownership treatment before BUG-049 can close.
+- Follow-up correction: `FileOutputStream(lockFd)` construction is now guarded. If it fails after `Os.open`, the raw descriptor is closed once; a failed close retains a raw-descriptor ownership record with no stream wrapper and cannot enter the native transaction path. The ambiguous close is never retried.
 - BUG-049 remains OPEN / PARTIAL FIX / NOT DEVICE VERIFIED. No restore mutation or M210 sign-off.
+
+
+## 6F. BUG-049 Android raw descriptor construction failure (2026-12-15)
+
+- Guarded the `FileOutputStream(lockFd)` constructor immediately after `Os.open`.
+- On wrapper-construction failure, attempt one raw `Os.close(lockFd)`. If close fails, retain an ownership record in the held-lock map with `stream=null`, `lock=null`, and the lifecycle marked close-attempted. The record blocks transaction-ID reuse and cannot pass the native held-lock verification path.
+- Added a fifth fault-injection test covering failed wrapper construction followed by ambiguous raw descriptor close.
+- Local standalone Kotlin harness result: five lifecycle cases passed. The harness used a minimal JUnit-compatible runner and the lifecycle/test logic; it is not the repository Gradle/JUnit task.
+- Repository Gradle tests, Android compilation, JNI integration, device behavior and cross-process exclusion remain unverified. BUG-049 remains open pending those gates.
