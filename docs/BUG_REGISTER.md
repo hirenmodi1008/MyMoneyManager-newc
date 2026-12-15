@@ -1082,3 +1082,14 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Source commits: `bdedd3385fc3b5ae34d11188519ab1ef60849fe8`, `0de46fc4ada65940a0f88c3dd5284678c966b492`, `a0267a3317d96443f5ea2543a6b79e84fcf4d2f7`.
 - **Verification:** NOT RUN. No Flutter/Dart formatter, analyzer, Flutter tests, Android/iOS builds or device verification are claimed. No end-to-end happy-path/mismatch/fault-injection test for the screen integration has been added or run yet.
 - **Status:** PARTIAL IMPLEMENTATION / NOT TESTED / NOT DEVICE VERIFIED. BUG-050 remains OPEN / P0 / M210 RELEASE BLOCKER. Continue with integrated tests and the six-snapshot extraction/durability authorization chain; do not enable destructive restore.
+
+## BUG-051: Android APK delivery coupled to combined platform build result
+
+- **Priority:** P1 High (blocks the user's ability to obtain an Android APK when the combined Android+iOS workflow fails later in its sequence).
+- **Status:** WORKFLOW MITIGATION IMPLEMENTED; Codemagic execution and APK verification NOT TESTED.
+- **Finding:** The existing `my-money-manager-cloud-build` workflow runs `scripts/verify_flutter.sh --all`, which performs Android and iOS builds in one command. This makes the overall workflow result depend on both platforms even when the immediate deliverable is an Android APK. It also makes the user's APK verification path harder to isolate.
+- **Mitigation implemented:** Added `my-money-manager-android-apk-only` in `codemagic.yaml`. It runs the existing full `--android` verification path, so all configured pre-build checks and Android Gradle unit tests must pass before `flutter build apk --debug` is reached. It retains `android-apk-verification.log` and declares the debug APK artifact.
+- **Safety:** This does not bypass formatting, analysis, Flutter tests, native/tooling checks or Android unit tests. It does not enable GitHub Actions. It does not change restore safety gates or claim application feature completion.
+- **Verification:** YAML structure was parsed locally for the new workflow block. The workflow has not run on Codemagic. No APK or test pass is claimed. The latest Codemagic status record is stale and belongs to an older `main` commit, not this branch.
+- **Closure requirements:** Execute this workflow on the exact active branch HEAD; inspect the full retained log; resolve any first failing check at its source; confirm all pre-build and Android unit tests pass; obtain the APK; verify package identity and install/launch on the target Android device. Keep open until these results are recorded.
+
