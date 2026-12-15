@@ -1054,3 +1054,10 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Archive creation is exclusive and staging-only. Partial output is retained on failure; ambiguous output close is not retried. No canonical mutation capability is exposed.
 - Added functional temp-directory test source for the exact MMMRCPT1 layout, stale source rejection and source/output overlap rejection. Tests are committed but NOT RUN because the Flutter SDK/runtime is not available in this work session.
 - Remaining: wire the builder into the selected-generation recovery flow; bind its report, staged copy, extraction and native durability report to the same explicit selected choice and six-snapshot journal head; then implement Android JNI and iOS Darwin C/O/S adapters and run all M210 gates. BUG-050 remains OPEN / P0 / M210 RELEASE BLOCKER. Destructive restore remains disabled.
+
+
+### BUG-001 follow-up: actual backspace-key regression on existing-install lock (2026-12-15)
+
+- Re-read the active AppLockScreen and existing-install widget coverage. The earlier erase/retype test used `TestTextInput.updateEditingValue`, which verifies controller replacement but does not exercise Flutter's keyboard-event handling for Backspace.
+- Added a separate existing-install AppSessionGate test that configures a master credential, enters the locked existing-profile path, sends `LogicalKeyboardKey.backspace`, checks the exact controller text, replaces it with a new password, and verifies show/hide does not change the value.
+- This is stronger framework-level regression coverage, but it is not a physical Android IME test and does not reproduce the Pixel 6 Pro keyboard/IME implementation. The Flutter test has NOT been run. BUG-001 remains OPEN / FIX IMPLEMENTED / NOT DEVICE VERIFIED.
