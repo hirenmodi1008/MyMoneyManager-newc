@@ -1240,3 +1240,15 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added a binding guard rejecting this rewind-shaped snapshot and a host regression case that requires rejection before lock verification or filesystem I/O.
 - Commits: coordinator `9f4c55a4c14f7f216dd1dfb076691c0573cf0110`; regression test `7ff4a66f9495d486af3edd6ef0c1978f61d5f2f0`.
 - Verification: source and test committed; test NOT EXECUTED. No full native host or platform validation is claimed.
+
+
+## 6BP. BUG-050 production C/O/S lock-bridge integration audit (2026-12-15)
+
+- Audited the current Android MainActivity, iOS AppDelegate, Dart lock wrappers, C++ C/O/S core, Dart capability contract and state-machine specification.
+- Confirmed that Android has MethodChannel acquire/release methods, but its held-lock descriptor verification helper is private, unused and read-only; there is no production C/O/S transaction entry point in MainActivity. The C++ core remains injected-operations orchestration without a production JNI filesystem adapter/invocation.
+- Confirmed that iOS has MethodChannel acquire/release methods but no corresponding held-lock descriptor verification bridge or C/O/S transaction invocation in AppDelegate.
+- The inspected Dart wrappers and relevant adapter/capability/recovery files do not reference either platform lock wrapper. This is a scoped source audit, not an exhaustive repository-wide search claim.
+- The capability contract remains fail-closed: native adapter implemented=false, Android/iOS verified=false, and all mutation capabilities=false. The C/O/S state-machine specification independently records that no production coordinator enforces the full lock-held sequence.
+- Added BUG-050 to docs/BUG_REGISTER.md as a P0 M210 release blocker.
+- Next engineering sequence: (1) define the shared production coordinator boundary; (2) implement Android JNI filesystem operations against the exact already-held Kotlin lock descriptor; (3) implement iOS Darwin operations and descriptor identity verification; (4) connect durable journal binding and caller lock disposition; (5) inject failures through the exact production coordinator on both platforms; (6) execute host/JVM/NDK/Darwin and device gates.
+- Verification: source inspection and documentation update only. No production source changed, no tests/builds executed, and no capability flag was enabled. PR #1 remains OPEN/DRAFT/UNMERGED; GitHub Actions remain unused; M211 must not start.
