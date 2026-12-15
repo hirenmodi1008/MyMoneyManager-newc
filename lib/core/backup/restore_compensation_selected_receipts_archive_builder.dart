@@ -78,8 +78,8 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
   }) async {
     if (!_safeIdentity(profileId) ||
         !_safeIdentity(transactionFileName) ||
-        expectedFingerprint.receiptDirectoryPath !=
-            selectedReceiptDirectory.path ||
+        p.normalize(p.absolute(expectedFingerprint.receiptDirectoryPath)) !=
+            p.normalize(p.absolute(selectedReceiptDirectory.path)) ||
         expectedFingerprint.receiptFileCount < 0 ||
         expectedFingerprint.receiptFileCount > _maximumEntries ||
         expectedFingerprint.receiptTotalBytes < 0 ||
