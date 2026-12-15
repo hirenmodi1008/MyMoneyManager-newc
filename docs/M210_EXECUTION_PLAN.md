@@ -1300,3 +1300,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - The first statement in `BackupRestoreCommitCoordinator.commit` now requires this gate. The old restore path therefore stops before any filesystem or database mutation on Android and iOS.
 - Added `test/core/backup/restore_destructive_execution_gate_test.dart` to assert the gate is disabled and throws. The test has not been executed; no Flutter test/analyzer/build result is claimed.
 - This is containment only. It does not implement or wire Android/iOS C/O/S adapters, does not make restore available, and does not close BUG-050. Keep restore disabled until the exact production coordinator and all cross-platform fault-injection/build/device gates are verified.
+
+
+## 6H. BUG-050 C/O/S core fault-boundary coverage extension (2026-12-15)
+
+- Extended `tools/native_inspector_host_tests/restore_receipts_directory_transaction_core_test.cpp` with a deterministic inspection-call failure seam.
+- Added failure cases for the post-preservation inspection, selected-directory promotion, post-promotion inspection, and completion-journal append.
+- Each case asserts the expected directory layout, manual-review journal behavior, and whether the caller-held profile lock may be released or must remain held.
+- This expands host-test source coverage of the portable C/O/S orchestration core only. It does not test a production filesystem adapter, JNI/MethodChannel wiring, Darwin adapter, or real on-disk fault injection.
+- The host test runner has NOT been run in this environment. No test/build success is claimed. BUG-050 remains OPEN and destructive restore remains disabled.
