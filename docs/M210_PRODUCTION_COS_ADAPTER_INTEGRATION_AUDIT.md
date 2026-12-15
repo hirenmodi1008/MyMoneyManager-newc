@@ -81,3 +81,30 @@ Implement one explicit, bounded selected-receipt staging operation that:
 - returns only the generated directory name and verified tree identity to the later native C/O/S request.
 
 This staging boundary is preparatory only. It must not mutate canonical receipt/database paths, unlock a profile, or enable destructive restore. The native C/O/S adapter and same-coordinator fault injection remain separate mandatory work.
+
+
+## 7. Correction: selected-generation staging components already exist (2026-12-15)
+
+A broader recursive source-tree inspection found that the earlier section 6 and section 6J were incomplete. The repository already contains these preparation/staging components:
+
+- `RestoreCompensationSelectedGenerationStagingAdapter`: copies the selected database and selected MMMRCPT1 receipt archive into generated `.stage` files under native private staging, verifies supplied fingerprints, and requests native staged-file sync.
+- `RestoreCompensationSelectedReceiptsArchiveExtractionStager`: decodes MMMRCPT1 into an exclusive generated `<token>_receipts_extracted` directory under the prepared staging root; rejects unsafe/duplicate paths and symlinks/special entries during its inventory; verifies archive inventory and deterministic receipt manifest; retains partial output on failure.
+- `RestoreCompensationSelectedReceiptsNativeDurabilityVerifier`: rechecks the extracted tree, calls the existing Android/iOS `syncExtractedReceiptTree` bridge, and verifies the manifest again.
+- Additional preparation-only layers exist for final selected-generation integrity, evidence binding, journal append preparation/reconciliation, explicit receipts-step authorization, receipts installation preparation/readiness, executor preflight, and a design-only transaction designer.
+
+### What remains missing
+
+- The current `profile_restore_recovery_screen.dart` does not import or invoke the selected-generation staging adapter, archive extraction stager, native durability verifier, or the subsequent selected-receipts preparation/authorization chain. The code exists as separate components, but the production recovery UI does not orchestrate the chain.
+- The selected-generation staging adapter only copies a caller-supplied receipt archive. It does not itself construct that MMMRCPT1 archive from the selected receipt directory. The producer/selection binding for that archive must be identified and proven.
+- The extraction stager and durability verifier have separate calls. No single production orchestrator currently binds their reports to the six-snapshot journal intent and the selected generation evidence.
+- Existing tests inspected for the extraction stager and selected-generation staging adapter are mainly report/source-contract checks; they do not demonstrate a full selected-source -> staged archive -> extracted directory -> native fsync workflow on real temporary directories. No tests were run during this audit.
+- Even after this Dart chain is wired, Android production JNI C/O/S mutation and the matching iOS Darwin adapter remain absent. The exact production coordinator still does not invoke the portable C/O/S core.
+
+### Corrected implementation order
+
+1. Identify and verify the producer that converts the authenticated selected receipt directory into the exact MMMRCPT1 archive supplied to `RestoreCompensationSelectedGenerationStagingAdapter`. Bind source path, profile, transaction, count, bytes and manifest to the selected generation fingerprint; reject mismatches.
+2. Add one explicit Dart orchestration boundary for the existing staging adapter -> extraction stager -> native durability verifier. Bind all three reports to the same transaction, profile, selected choice, generated names and six-snapshot journal head. Do not add any canonical mutation API to this boundary.
+3. Add functional temp-directory tests for valid extraction, duplicate/traversal paths, truncated archive, pre-existing output directory, source archive mutation and retained partial output. Add MethodChannel tests for Android and iOS sync result validation. Execute these tests when a verified Flutter SDK is available; until then mark them unrun.
+4. Continue the Android JNI and iOS Darwin C/O/S production adapter implementation and exact production-coordinator fault injection. The staging chain alone does not satisfy M210.
+
+The earlier section 6J statement that no decoder/extraction stager exists is superseded by this correction. The accurate status is: **Dart staging components exist, but their complete production orchestration and selected archive producer binding are not verified or wired; native C/O/S mutation adapters remain missing.**
