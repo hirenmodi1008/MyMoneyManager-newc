@@ -835,6 +835,7 @@ class _ProfileRestoreRecoveryScreenState
       }
 
       SelectedGenerationInstallationFreshEvidence? freshEvidence;
+      List<CompensationTransactionJournal>? freshJournalSnapshots;
       final selectedAuthorization = await selectedGate.authorize(
         plan: preservationPlan,
         readiness: readiness,
@@ -844,6 +845,43 @@ class _ProfileRestoreRecoveryScreenState
         isDatabaseSessionClosed: () async =>
             scope.databaseSession.openProfileIds.isEmpty,
         revalidateSelectedGeneration: () async {
+          final latestJournalSnapshots = await journalStore.readSnapshots();
+          final recheckParent = Directory(
+            p.join(stagingRoot.path, 'readiness_recheck_$fileToken'),
+          );
+          if (await FileSystemEntity.type(
+                recheckParent.path,
+                followLinks: false,
+              ) !=
+              FileSystemEntityType.notFound) {
+            throw StateError(
+              'Fresh readiness evidence directory already exists; preserve it for manual review.',
+            );
+          }
+          await recheckParent.create(recursive: false);
+          final latestPreservedAuthentication =
+              await RestoreCompensationPreservedArtifactAuthenticator()
+                  .authenticate(
+            artifacts: preservedArtifacts,
+            extractionParent: recheckParent,
+            databaseKey: databaseKey!,
+            receiptKey: receiptKey!,
+          );
+          final latestReadiness =
+              RestoreCompensationPreservedRecoveryReadinessReconciler()
+                  .reconcile(
+            plan: preservationPlan,
+            preservedArtifacts: preservedArtifacts,
+            authentication: latestPreservedAuthentication,
+            journalSnapshots: latestJournalSnapshots,
+          );
+          if (latestReadiness.status !=
+              PreservedRecoveryReadinessStatus.preservedArtifactsAuthenticated) {
+            throw StateError(
+              'Fresh preserved-generation readiness failed: ${latestReadiness.reasons.join(' ')}',
+            );
+          }
+
           final freshCandidates = await authenticate();
           final freshSelected = freshCandidates.singleWhere(
             (candidate) => candidate.kind == selectedKind,
@@ -858,16 +896,18 @@ class _ProfileRestoreRecoveryScreenState
             receiptDirectoryPath: freshSelected.receiptDirectoryPath!,
           );
           final evidence = SelectedGenerationInstallationFreshEvidence(
-            readiness: readiness,
+            readiness: latestReadiness,
             selectedGeneration: freshSelected,
             selectedFingerprint: freshFingerprint,
           );
+          freshJournalSnapshots = latestJournalSnapshots;
           freshEvidence = evidence;
           return evidence;
         },
       );
       if (!selectedAuthorization.canPrepareInstallationProtocol ||
-          freshEvidence == null) {
+          freshEvidence == null ||
+          freshJournalSnapshots == null) {
         throw StateError(selectedAuthorization.summary);
       }
 
@@ -877,7 +917,7 @@ class _ProfileRestoreRecoveryScreenState
         preservationPlan: preservationPlan,
         authorization: selectedAuthorization,
         freshEvidence: freshEvidence!,
-        journalSnapshots: journalSnapshots,
+        journalSnapshots: freshJournalSnapshots!,
       );
       final selectedDatabase = File(installationPlan.sourceDatabasePath);
       final selectedReceipts =
@@ -891,8 +931,8 @@ class _ProfileRestoreRecoveryScreenState
       );
       final stagingReport = await stagingOrchestrator.stageAndBind(
         plan: installationPlan,
-        readiness: readiness,
-        journalSnapshots: journalSnapshots,
+        readiness: freshEvidence!.readiness,
+        journalSnapshots: freshJournalSnapshots!,
         selectedDatabase: selectedDatabase,
         selectedReceiptDirectory: selectedReceipts,
         stagingToken: 'selected_stage_$fileToken',
@@ -908,7 +948,7 @@ class _ProfileRestoreRecoveryScreenState
         _journalPreparationReports[marker.markerPath] = report;
         _preflightReports[marker.markerPath] = preflight;
         _preservationReports[marker.markerPath] = preservedArtifacts;
-        _preservedReadinessReports[marker.markerPath] = readiness;
+        _preservedReadinessReports[marker.markerPath] = freshEvidence!.readiness;
         _selectedStagingReports[marker.markerPath] = stagingReport;
         _loading = false;
       });
