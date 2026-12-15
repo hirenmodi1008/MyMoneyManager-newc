@@ -83,6 +83,22 @@ struct RestoreStagedPromotionCoordinator {
 }
 // END RESTORE STAGED PROMOTION COORDINATOR
 
+// BEGIN HELD PROFILE TRANSACTION LOCK RELEASE COORDINATOR
+// Preserve the in-process ownership record unless both unlock and close succeed.
+// A failed close is never retried because descriptor state may be ambiguous.
+struct RestoreHeldProfileTransactionLockReleaseCoordinator {
+  static func release(
+    unlock: () throws -> Void,
+    close: () throws -> Void,
+    removeOwnership: () -> Void
+  ) throws {
+    try unlock()
+    try close()
+    removeOwnership()
+  }
+}
+// END HELD PROFILE TRANSACTION LOCK RELEASE COORDINATOR
+
 
 private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOperations {
   func inspectRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
@@ -262,17 +278,23 @@ private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOpe
       ])
     }
 
-    let unlockResult = flock(held.fileDescriptor, LOCK_UN)
-    let unlockError = errno
-    let closeResult = close(held.fileDescriptor)
-    heldProfileReceiptsLocks.removeValue(forKey: transactionId)
-
-    guard unlockResult == 0 else {
-      throw POSIXError(POSIXErrorCode(rawValue: unlockError) ?? .EIO)
-    }
-    guard closeResult == 0 else {
-      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-    }
+    try RestoreHeldProfileTransactionLockReleaseCoordinator.release(
+      unlock: {
+        guard flock(held.fileDescriptor, LOCK_UN) == 0 else {
+          let errorCode = errno
+          throw POSIXError(POSIXErrorCode(rawValue: errorCode) ?? .EIO)
+        }
+      },
+      close: {
+        guard Darwin.close(held.fileDescriptor) == 0 else {
+          let errorCode = errno
+          throw POSIXError(POSIXErrorCode(rawValue: errorCode) ?? .EIO)
+        }
+      },
+      removeOwnership: {
+        heldProfileReceiptsLocks.removeValue(forKey: transactionId)
+      }
+    )
     return true
   }
 
