@@ -23,7 +23,7 @@ import 'restore_generated_name_validator.dart';
 /// integrity verifier and exact five-snapshot preservation journal history.
 /// It does not authorize canonical installation or any journal mutation.
 class SelectedGenerationStagingOrchestrationReport {
-  const SelectedGenerationStagingOrchestrationReport({
+  const SelectedGenerationStagingOrchestrationReport._({
     required this.profileId,
     required this.transactionFileName,
     required this.explicitChoice,
@@ -63,7 +63,7 @@ class SelectedGenerationStagingOrchestrationReport {
 /// Evidence after the extracted receipt tree has been checked and synced by
 /// the platform-native file/directory durability bridge.
 class SelectedGenerationReceiptsDurabilityOrchestrationReport {
-  const SelectedGenerationReceiptsDurabilityOrchestrationReport({
+  const SelectedGenerationReceiptsDurabilityOrchestrationReport._({
     required this.profileId,
     required this.transactionFileName,
     required this.transactionPlanSha256,
@@ -270,7 +270,7 @@ class RestoreCompensationSelectedGenerationStagingOrchestrator {
       stagedReceiptArchive: stagedReceiptArchive,
       nativeStagingDirectoryPath: stagingRoot,
     );
-    final report = SelectedGenerationStagingOrchestrationReport(
+    final report = SelectedGenerationStagingOrchestrationReport._(
       profileId: plan.profileId.value,
       transactionFileName: plan.transactionFileName,
       explicitChoice: plan.choice,
@@ -325,7 +325,7 @@ class RestoreCompensationSelectedGenerationStagingOrchestrator {
       extraction: extraction,
       nativeProbe: _nativeProbe,
     );
-    final report = SelectedGenerationReceiptsDurabilityOrchestrationReport(
+    final report = SelectedGenerationReceiptsDurabilityOrchestrationReport._(
       profileId: staging.profileId,
       transactionFileName: staging.transactionFileName,
       transactionPlanSha256: staging.transactionPlanSha256,
