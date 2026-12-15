@@ -1252,3 +1252,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added BUG-050 to docs/BUG_REGISTER.md as a P0 M210 release blocker.
 - Next engineering sequence: (1) define the shared production coordinator boundary; (2) implement Android JNI filesystem operations against the exact already-held Kotlin lock descriptor; (3) implement iOS Darwin operations and descriptor identity verification; (4) connect durable journal binding and caller lock disposition; (5) inject failures through the exact production coordinator on both platforms; (6) execute host/JVM/NDK/Darwin and device gates.
 - Verification: source inspection and documentation update only. No production source changed, no tests/builds executed, and no capability flag was enabled. PR #1 remains OPEN/DRAFT/UNMERGED; GitHub Actions remain unused; M211 must not start.
+
+
+## 6C. BUG-049 iOS release-path correction (2026-12-15)
+
+- Added a production-shared Swift helper, `RestoreHeldProfileTransactionLockReleaseCoordinator`, in `ios/Runner/AppDelegate.swift`. The production release method now performs unlock -> close -> ownership-map removal in strict order.
+- An unlock failure prevents close and ownership removal. A close failure prevents ownership removal. The close operation is not retried because descriptor state after a failed close can be ambiguous and a retry risks acting on a reused descriptor.
+- Registered three host fault-injection cases against the exact helper block extracted from production source: successful ordering, unlock failure retention, and close failure retention/no retry.
+- Local focused Swift compile/run passed: `3 iOS held-lock release fault-injection tests passed`. This validates the extracted helper logic only. The repository host runner, full iOS host suite, Darwin/iOS Simulator build, iOS device behavior, and acquisition cleanup have not yet been run or verified.
+- BUG-049 remains OPEN / PARTIAL FIX / NOT DEVICE VERIFIED. Android acquisition cleanup and both-platform acquisition lifecycle fault injection remain outstanding.
