@@ -1063,3 +1063,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - This is stronger framework-level regression coverage, but it is not a physical Android IME test and does not reproduce the Pixel 6 Pro keyboard/IME implementation. The Flutter test has NOT been run. BUG-001 remains OPEN / FIX IMPLEMENTED / NOT DEVICE VERIFIED.
 
 - **Regression refinement (2026-12-15):** The new existing-install test now explicitly places the caret at the end before sending the hardware Backspace key, then separately feeds an IME deletion edit through Flutter's test text-input channel. It asserts the exact controller contents after both deletion paths and after replacement/show-hide. This still does not emulate the Pixel's real Android IME implementation; device verification remains required.
+
+### BUG-050 follow-up: selected-generation staging chain lacked one binding boundary (2026-12-15)
+
+- **Priority:** P0 restore safety.
+- **Finding:** The selected receipt archive builder, native staging adapter, final integrity verifier, evidence binder, extraction stager and native durability verifier existed as separate components, but there was no single boundary reconciling their profile, transaction, selected choice, plan digest, archive identity, canonical/staging paths and journal intent.
+- **Fix implemented:** Added a staging orchestrator with two evidence-only phases. Phase A builds MMMRCPT1, stages the selected database/archive, runs final integrity and binds the exact five-snapshot preservation history. Phase B accepts only a preparation matching that binding, extracts the receipt archive and runs native tree durability verification. It has no canonical mutation, journal append, rollback, unlock or cleanup capability. Native sync capability is checked before archive creation.
+- **Regression coverage:** Added a blocked-readiness test asserting rejection before any native method-channel call. Test not run. No Flutter compile, analyzer, formatter, Android/iOS build or device result claimed.
+- **Remaining:** Recovery screen is not wired to this orchestrator; happy-path and mismatch/fault-injection tests are not yet complete; Android JNI C/O/S and iOS Darwin C/O/S production adapters remain missing. BUG-050 remains OPEN and destructive restore remains disabled.
