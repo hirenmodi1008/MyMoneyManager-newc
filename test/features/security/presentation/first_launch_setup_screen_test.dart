@@ -467,6 +467,23 @@ void main() {
       );
       expect(editable.controller.text, 'Old-password-12');
 
+      // Model the soft-keyboard IME delivering a deletion edit, separately
+      // from the hardware Backspace key event above.
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'Old-password-1',
+          selection: TextSelection.collapsed(offset: 14),
+        ),
+      );
+      await tester.pump();
+      editable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(editable.controller.text, 'Old-password-1');
+
       await tester.enterText(passwordField, 'New-password-456');
       await tester.pump();
       editable = tester.widget<EditableText>(
