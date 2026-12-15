@@ -225,7 +225,7 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
     final sink = _sha256.newHashSink();
     for (final record in inventory.records) {
       sink.add(utf8.encode(
-        '${record.relativePath}\\u0000${record.length}\\u0000${record.sha256}\\n',
+        '${record.relativePath}\u0000${record.length}\u0000${record.sha256}\n',
       ));
     }
     sink.close();
