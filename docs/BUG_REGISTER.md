@@ -1035,3 +1035,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - The preserved live receipt file `<transaction>_live_receipts.ready` is an `MMMRCPT1` bundle, not a directory and not the selected C/O/S S entry.
 - Required handoff: bounded profile-bound exclusive extraction into native staging, symlink/special-entry rejection, no-overwrite writes, deterministic manifest verification, native tree sync, and retain-on-failure semantics. This is staging only, not canonical mutation.
 - Production C/O/S remains unimplemented and untested. Gate stays disabled; BUG-050 remains open.
+
+
+### BUG-050 correction: existing selected-generation staging components found (2026-12-15)
+
+- A recursive source-tree review found existing selected-generation staging, MMMRCPT1 extraction, and native durability-verification components, as well as several preparation/authorization/readiness/preflight classes. The previous note suggesting the decoder/extraction component did not exist was incomplete and is superseded.
+- The components are not yet wired into `profile_restore_recovery_screen.dart`; no production orchestration binds their reports to the same profile, transaction, selected choice and journal head.
+- The selected-generation staging adapter receives an MMMRCPT1 archive as an input. The archive producer and its binding to the authenticated selected receipt directory remain unverified.
+- Current tests inspected do not establish a full real-filesystem + native-channel end-to-end staging pass. No tests were run.
+- Status: DART COMPONENTS PRESENT / PRODUCTION ORCHESTRATION NOT WIRED / ARCHIVE PRODUCER BINDING UNVERIFIED / ANDROID JNI + IOS DARWIN C/O/S MUTATION ADAPTERS MISSING. Gate remains disabled; BUG-050 stays open.
