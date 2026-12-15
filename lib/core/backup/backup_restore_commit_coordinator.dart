@@ -7,6 +7,7 @@ import '../database/sqlcipher_profile_database_factory.dart';
 import '../profiles/profile_id.dart';
 import 'backup_restore_integrity_verifier.dart';
 import 'restore_rollback_crypto_authenticator.dart';
+import 'restore_destructive_execution_gate.dart';
 
 /// Coordinates a verified restore across the SQLCipher DB and receipt files.
 ///
@@ -33,6 +34,11 @@ class BackupRestoreCommitCoordinator {
     required List<int> receiptKey,
     required BackupRestoreIntegrityReport verifiedReport,
   }) async {
+    // This is the production destructive-restore boundary. Keep it closed on
+    // both platforms until the M210 native C/O/S transaction is fully wired
+    // and verified; no legacy path-based fallback may bypass that gate.
+    RestoreDestructiveExecutionGate.requireEnabled();
+
     if (verifiedReport.profileId != profileId ||
         databaseKey.length != 32 ||
         receiptKey.length != 32 ||
