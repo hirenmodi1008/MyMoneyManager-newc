@@ -49,6 +49,30 @@ class HeldProfileTransactionLockLifecycleTest {
     }
 
     @Test
+    fun streamWrapperConstructionFailureRetainsRawDescriptorWhenCloseFails() {
+        val lifecycle = HeldProfileTransactionLockLifecycle(false)
+        val events = mutableListOf<String>()
+
+        // Simulates FileOutputStream(FileDescriptor) throwing after Os.open.
+        lifecycle.cleanupFailedAcquisition(
+            releaseLock = {},
+            closeStream = { events += "close-raw-fd"; throw IllegalStateException("close") }
+        )
+
+        assertTrue(lifecycle.closeAttempted)
+        assertFalse(lifecycle.descriptorClosed)
+        try {
+            lifecycle.release(
+                releaseLock = {},
+                closeStream = { events += "retry-close-raw-fd" },
+                removeOwnership = { events += "remove" }
+            )
+        } catch (_: IllegalStateException) { }
+
+        assertEquals(listOf("close-raw-fd"), events)
+    }
+
+    @Test
     fun successfulAcquisitionCleanupUnlocksThenCloses() {
         val lifecycle = HeldProfileTransactionLockLifecycle(true)
         val events = mutableListOf<String>()
