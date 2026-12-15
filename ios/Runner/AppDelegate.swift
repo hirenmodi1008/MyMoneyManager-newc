@@ -99,6 +99,68 @@ struct RestoreHeldProfileTransactionLockReleaseCoordinator {
 }
 // END HELD PROFILE TRANSACTION LOCK RELEASE COORDINATOR
 
+// BEGIN HELD PROFILE TRANSACTION LOCK ACQUISITION LIFECYCLE
+// Tracks uncertain cleanup without retrying a close whose result was ambiguous.
+struct RestoreHeldProfileTransactionLockLifecycle {
+  struct State {
+    var lockHeld: Bool
+    var closeAttempted: Bool
+    var descriptorClosed: Bool
+  }
+
+  static func cleanupFailedAcquisition(
+    lockWasAcquired: Bool,
+    unlock: () throws -> Void,
+    close: () throws -> Void
+  ) -> State {
+    var state = State(
+      lockHeld: lockWasAcquired,
+      closeAttempted: false,
+      descriptorClosed: false
+    )
+    if state.lockHeld {
+      do {
+        try unlock()
+        state.lockHeld = false
+      } catch {
+        return state
+      }
+    }
+    state.closeAttempted = true
+    do {
+      try close()
+      state.descriptorClosed = true
+    } catch {
+      // Keep the descriptor state unknown. Never retry close.
+    }
+    return state
+  }
+
+  static func release(
+    state: inout State,
+    unlock: () throws -> Void,
+    close: () throws -> Void,
+    removeOwnership: () -> Void
+  ) throws {
+    if state.lockHeld {
+      try unlock()
+      state.lockHeld = false
+    }
+    if state.closeAttempted && !state.descriptorClosed {
+      throw NSError(domain: "RestoreFilesystem", code: 62, userInfo: [
+        NSLocalizedDescriptionKey: "Previous descriptor close failed; ownership retained for manual review"
+      ])
+    }
+    if !state.descriptorClosed {
+      state.closeAttempted = true
+      try close()
+      state.descriptorClosed = true
+    }
+    removeOwnership()
+  }
+}
+// END HELD PROFILE TRANSACTION LOCK ACQUISITION LIFECYCLE
+
 
 private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOperations {
   func inspectRegularFile(_ path: String) throws -> RestorePromotionFileIdentity {
@@ -151,9 +213,16 @@ private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOpe
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
-  private struct HeldProfileReceiptsLock {
+  private final class HeldProfileReceiptsLock {
     let profileId: String
     let fileDescriptor: Int32
+    var lifecycle: RestoreHeldProfileTransactionLockLifecycle.State
+
+    init(profileId: String, fileDescriptor: Int32, lifecycle: RestoreHeldProfileTransactionLockLifecycle.State) {
+      self.profileId = profileId
+      self.fileDescriptor = fileDescriptor
+      self.lifecycle = lifecycle
+    }
   }
 
   private var heldProfileReceiptsLocks: [String: HeldProfileReceiptsLock] = [:]
@@ -175,6 +244,38 @@ private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOpe
         NSLocalizedDescriptionKey: "Invalid generated transaction identifier"
       ])
     }
+  }
+
+  private func retainFailedProfileLockCleanup(
+    profileId: String,
+    transactionId: String,
+    fileDescriptor: Int32,
+    lockWasAcquired: Bool,
+    originalError: Error
+  ) throws -> Never {
+    let state = RestoreHeldProfileTransactionLockLifecycle.cleanupFailedAcquisition(
+      lockWasAcquired: lockWasAcquired,
+      unlock: {
+        guard flock(fileDescriptor, LOCK_UN) == 0 else {
+          let code = errno
+          throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
+      },
+      close: {
+        guard Darwin.close(fileDescriptor) == 0 else {
+          let code = errno
+          throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+        }
+      }
+    )
+    if !state.descriptorClosed {
+      heldProfileReceiptsLocks[transactionId] = HeldProfileReceiptsLock(
+        profileId: profileId,
+        fileDescriptor: fileDescriptor,
+        lifecycle: state
+      )
+    }
+    throw originalError
   }
 
   private func acquireProfileReceiptsTransactionLock(
@@ -210,53 +311,66 @@ private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOpe
 
     var openedLockInfo = stat()
     guard fstat(fd, &openedLockInfo) == 0 else {
-      let validationError = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-      close(fd)
-      throw validationError
+      let error = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+      try retainFailedProfileLockCleanup(
+        profileId: profileId, transactionId: transactionId,
+        fileDescriptor: fd, lockWasAcquired: false, originalError: error
+      )
     }
     guard (openedLockInfo.st_mode & S_IFMT) == S_IFREG else {
-      close(fd)
-      throw POSIXError(.EINVAL)
+      try retainFailedProfileLockCleanup(
+        profileId: profileId, transactionId: transactionId,
+        fileDescriptor: fd, lockWasAcquired: false, originalError: POSIXError(.EINVAL)
+      )
     }
     var currentLockPathInfo = stat()
     guard lstat(lockURL.path, &currentLockPathInfo) == 0,
           (currentLockPathInfo.st_mode & S_IFMT) == S_IFREG,
           currentLockPathInfo.st_dev == openedLockInfo.st_dev,
           currentLockPathInfo.st_ino == openedLockInfo.st_ino else {
-      close(fd)
-      throw NSError(domain: "RestoreFilesystem", code: 58, userInfo: [
+      let error = NSError(domain: "RestoreFilesystem", code: 58, userInfo: [
         NSLocalizedDescriptionKey: "Profile transaction lock path changed identity"
       ])
+      try retainFailedProfileLockCleanup(
+        profileId: profileId, transactionId: transactionId,
+        fileDescriptor: fd, lockWasAcquired: false, originalError: error
+      )
     }
 
     guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
-      let lockError = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
-      close(fd)
-      throw lockError
+      let error = POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+      try retainFailedProfileLockCleanup(
+        profileId: profileId, transactionId: transactionId,
+        fileDescriptor: fd, lockWasAcquired: false, originalError: error
+      )
     }
     var lockedPathInfo = stat()
     guard lstat(lockURL.path, &lockedPathInfo) == 0,
           (lockedPathInfo.st_mode & S_IFMT) == S_IFREG,
           lockedPathInfo.st_dev == openedLockInfo.st_dev,
           lockedPathInfo.st_ino == openedLockInfo.st_ino else {
-      _ = flock(fd, LOCK_UN)
-      close(fd)
-      throw NSError(domain: "RestoreFilesystem", code: 59, userInfo: [
+      let error = NSError(domain: "RestoreFilesystem", code: 59, userInfo: [
         NSLocalizedDescriptionKey: "Profile transaction lock path changed while acquiring lock"
       ])
+      try retainFailedProfileLockCleanup(
+        profileId: profileId, transactionId: transactionId,
+        fileDescriptor: fd, lockWasAcquired: true, originalError: error
+      )
     }
 
     do {
       try syncDirectory(directory)
       heldProfileReceiptsLocks[transactionId] = HeldProfileReceiptsLock(
         profileId: profileId,
-        fileDescriptor: fd
+        fileDescriptor: fd,
+        lifecycle: .init(lockHeld: true, closeAttempted: false, descriptorClosed: false)
       )
       return true
     } catch {
-      _ = flock(fd, LOCK_UN)
-      close(fd)
-      throw error
+      try retainFailedProfileLockCleanup(
+        profileId: profileId, transactionId: transactionId,
+        fileDescriptor: fd, lockWasAcquired: true, originalError: error
+      )
     }
   }
 
@@ -278,7 +392,8 @@ private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOpe
       ])
     }
 
-    try RestoreHeldProfileTransactionLockReleaseCoordinator.release(
+    try RestoreHeldProfileTransactionLockLifecycle.release(
+      state: &held.lifecycle,
       unlock: {
         guard flock(held.fileDescriptor, LOCK_UN) == 0 else {
           let errorCode = errno
