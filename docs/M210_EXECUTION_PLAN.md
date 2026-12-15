@@ -1379,3 +1379,14 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Source commits: `bdedd3385fc3b5ae34d11188519ab1ef60849fe8`, `0de46fc4ada65940a0f88c3dd5284678c966b492`, and `a0267a3317d96443f5ea2543a6b79e84fcf4d2f7`.
 - Verification status: NOT RUN. Flutter/Dart SDK is absent in this work environment; no formatter, analyzer, Flutter tests, Android build, iOS build or device test is claimed. The existing orchestrator test only covers blocked readiness and no native call; integrated happy-path, mismatch and fault-injection tests remain required.
 - Next: add focused integration tests around the actual recovery-screen orchestration and both phases of the orchestrator; inspect and correct any formatter/analyzer/test failures on a Flutter-capable Codemagic build; then implement and test Android JNI and iOS Darwin production C/O/S adapters. BUG-050 remains OPEN / P0 / M210 RELEASE BLOCKER. PR #1 remains draft/unmerged. GitHub Actions remain unused.
+
+## 6O. Android APK build isolation and retained pre-build diagnostics (2026-12-15)
+
+- Added a dedicated Codemagic workflow, `my-money-manager-android-apk-only`, to build the Android debug APK without making iOS Simulator success a prerequisite for Android artifact delivery.
+- The workflow invokes the existing `scripts/verify_flutter.sh --android` entry point. That script runs the repository's independent host/tooling checks, resolves Flutter dependencies, runs Dart formatting, full-project analysis and Flutter tests, and only then proceeds to Android Gradle unit tests and APK compilation. Any failed pre-build check blocks the APK stage.
+- The workflow retains the full command output as `android-apk-verification.log` and declares the APK artifact separately. The exit code is written into the retained log.
+- This is a pipeline configuration change only. It has **not** been run on Codemagic. No new Flutter format/analyze/test result, Gradle test result, APK, installation result or device verification is claimed.
+- GitHub Actions remains prohibited for this project and was not triggered.
+- The previous combined Android+iOS workflow remains available; this new workflow is the intended path when the user's immediate goal is to obtain and inspect an Android APK.
+- Next verification gate: run the dedicated workflow once on the exact active branch HEAD, inspect the retained log from the first failing check (if any), fix that root cause, and rerun only after local/available checks confirm the correction. Do not request an APK build while the pre-build gates are red.
+
