@@ -954,3 +954,13 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **Required work:** Implement Android JNI operations using the already-held Kotlin lock descriptor (never acquire a second lock), implement an equivalent iOS Darwin adapter and descriptor-identity verification, and invoke the exact shared transaction orchestration from production after durable journal binding. Ensure the profile lock remains held for the entire C/O/S sequence and obeys the core's caller-may-release/caller-must-retain result.
 - **Required tests:** Inject every filesystem/journal/lock boundary through the exact production coordinator on both platforms; assert C/O/S identities, journal state, ownership map and cross-process exclusion. Run Android JVM/JNI/NDK tests and iOS host/Darwin tests before platform builds and device interruption tests.
 - **Safety:** Keep canonical replacement, rollback, profile unlock and recovery-artifact deletion disabled. Do not mark M210 complete or start M211 until the production path and all gates pass.
+
+
+### BUG-049 follow-up: iOS release ordering corrected (2026-12-15)
+
+- Added production helper `RestoreHeldProfileTransactionLockReleaseCoordinator` to `ios/Runner/AppDelegate.swift` and wired `releaseProfileReceiptsTransactionLock()` through it.
+- Strict sequence: unlock descriptor, close descriptor, then remove the ownership-map entry. If unlock throws, close and map removal do not run. If close throws, map removal does not run. Failed close is not retried due ambiguous descriptor state / possible descriptor reuse.
+- Added three Swift host fault-injection tests against the exact extracted production helper: success order; unlock failure retains ownership and skips close; close failure retains ownership and is attempted once only.
+- Updated `tools/ios_journal_host_tests/run_host_tests.sh` to extract the production helper and execute the new test binary.
+- Local focused Swift compile/run result: `3 iOS held-lock release fault-injection tests passed`. This is a standalone focused run of the same helper/test logic, not the repository's full host runner or an iOS/Darwin device test.
+- Status remains PARTIAL FIX / NOT TESTED END-TO-END. Android and iOS acquisition-failure cleanup, full host runner, platform builds, and cross-process/device checks remain open. BUG-049 remains OPEN.
