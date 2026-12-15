@@ -1014,3 +1014,15 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Assertions cover resulting directory layout, manual-review journal append behavior, and lock retention/release disposition.
 - These are injected-operation tests of the portable coordinator core, not production JNI/Darwin adapter or physical filesystem fault-injection tests.
 - Test source committed; runner not executed. BUG-050 remains OPEN / P0 / M210 release blocker. Destructive restore remains disabled.
+
+
+### BUG-050 follow-up: production C/O/S adapter integration audit (2026-12-15)
+
+- Re-inspected the live Dart compensation protocol, live-generation preservation executor, Android MainActivity/JNI bridge, iOS AppDelegate/Darwin bridge, portable C/O/S core and capability contract.
+- Confirmed the full Dart journal records database preservation, receipt preservation, selected receipts/database installation, verification and rollback. The portable C/O/S coordinator is narrower and handles selected receipt-directory replacement only.
+- The current preservation executor stores the live receipt tree as an MMMRCPT1 staged bundle. That bundle is not the selected extracted directory S required by C/O/S. The extraction code and trusted staging output must be traced and bound before native mutation is invoked.
+- Android's profile-lock descriptor verification helper remains private and unregistered; the only JNI C/O/S entry is read-only inspection. There is no production JNI `Operations` adapter. Android per-file promotion uses hard-link plus unlink, not directory rename.
+- iOS has journal and per-file promotion bridge methods, but no held-lock descriptor verification bridge or C/O/S directory mutation invocation. The existing exclusive rename is for one regular file, not the receipt directory.
+- The journal-specific lock does not substitute for the already-held profile transaction lock. Both platform adapters must operate under the exact caller-held descriptor and retain ownership for the complete transaction.
+- Full source findings and implementation sequence are recorded in `docs/M210_PRODUCTION_COS_ADAPTER_INTEGRATION_AUDIT.md`.
+- Status remains SOURCE AUDIT CONFIRMED / PRODUCTION ADAPTER NOT IMPLEMENTED / NOT TESTED. No test/build pass is claimed. Keep destructive restore disabled and BUG-050 open.
