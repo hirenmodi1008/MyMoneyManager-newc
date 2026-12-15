@@ -1339,3 +1339,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - The selected-generation staging adapter copies a supplied MMMRCPT1 archive; the producer that binds/builds this archive from the authenticated selected receipt directory still needs source proof. The extraction stager and native durability verifier are separate calls, with no production orchestrator binding their reports to one transaction/profile/choice/journal head.
 - Existing focused tests inspected are source/report contract tests, not an end-to-end temporary-directory plus MethodChannel test of the complete staging chain. No tests were run in this audit.
 - Next: prove the archive producer; add a single non-mutating orchestrator over the existing components and bind all evidence; add functional extraction/MethodChannel tests; then implement Android JNI and iOS Darwin C/O/S mutation adapters. Keep destructive restore disabled and M210 open.
+
+
+## 6L. BUG-050 selected MMMRCPT1 archive producer (2026-12-15)
+
+- Added `lib/core/backup/restore_compensation_selected_receipts_archive_builder.dart` to serialize the selected receipt directory in the exact MMMRCPT1 format expected by the existing extraction stager.
+- The builder requires the precomputed selected-generation receipt fingerprint, verifies count/total bytes/manifest before writing, hashes each file while copying, then recomputes the source inventory after writing. It rejects stale source evidence and output paths inside the source tree.
+- Output is exclusive and staging-only. Partial output is retained on failure; an ambiguous output close is not retried. No canonical mutation, journal append, rollback, unlock or cleanup is exposed.
+- Added functional temporary-directory test source for exact archive bytes, mismatched source fingerprint and output-path overlap rejection.
+- This closes the archive serialization component gap only. It is not yet wired into recovery UI/orchestration and does not establish the six-snapshot journal binding, native fsync, extraction, Android JNI or iOS Darwin C/O/S integration.
+- Flutter tests, formatter, analyzer, repository test suite and Android/iOS builds were NOT run. Keep the destructive gate disabled and M210 open. PR #1 remains draft/unmerged; GitHub Actions remain unused.
