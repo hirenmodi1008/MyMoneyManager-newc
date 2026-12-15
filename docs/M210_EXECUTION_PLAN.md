@@ -1321,3 +1321,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - The journal's own process lock is separate from the profile transaction lock. The production C/O/S operation must verify and use the already-held profile lock descriptor continuously, never acquire a second lock.
 - Added `docs/M210_PRODUCTION_COS_ADAPTER_INTEGRATION_AUDIT.md` with the confirmed source facts and exact implementation order. This is a source audit, not implementation or runtime verification.
 - No test/build/device result is claimed. Keep `RestoreDestructiveExecutionGate.enabled = false`, all native capability flags false, and M210 open. PR #1 remains draft/unmerged.
+
+
+## 6J. BUG-050 selected receipt staging handoff trace (2026-12-15)
+
+- Traced the selected-backup path through `BackupRestoreStager.stage`: authenticated archive entries are written under Dart temporary `restore_<profileId>.stage`; the selected receipt subtree is materialized as `private_receipts/<profileId>/...`.
+- This is not the native staging root/name expected by the C/O/S core. The native platform bridges already expose `syncExtractedReceiptTree` for a generated `<stem>_receipts_extracted` direct child in native staging, but the selected backup restore flow does not create or sync such a directory.
+- The preserved-live receipt artifact is a different object: `MMMRCPT1` serialized bundle promoted to `<transaction>_live_receipts.ready`. It is not a directory and cannot be passed as C/O/S selected S.
+- Added the exact handoff gap and bounded staging requirements to `docs/M210_PRODUCTION_COS_ADAPTER_INTEGRATION_AUDIT.md`. Do not pass Dart temp paths or bundle files to C/O/S and do not introduce a path-based fallback.
+- No source implementation or test/build result is claimed in this sub-step. Destructive restore remains gated off.
