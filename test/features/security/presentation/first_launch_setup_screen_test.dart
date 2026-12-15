@@ -447,6 +447,15 @@ void main() {
           find.byKey(const ValueKey('app-lock-master-password'));
       await tester.enterText(passwordField, 'Old-password-123');
       await tester.tap(passwordField);
+      final focusedEditable = tester.widget<EditableText>(
+        find.descendant(
+          of: passwordField,
+          matching: find.byType(EditableText),
+        ),
+      );
+      focusedEditable.controller.selection = TextSelection.collapsed(
+        offset: focusedEditable.controller.text.length,
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
       await tester.pump();
 
