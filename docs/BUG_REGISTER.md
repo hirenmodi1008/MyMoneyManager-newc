@@ -1044,3 +1044,13 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - The selected-generation staging adapter receives an MMMRCPT1 archive as an input. The archive producer and its binding to the authenticated selected receipt directory remain unverified.
 - Current tests inspected do not establish a full real-filesystem + native-channel end-to-end staging pass. No tests were run.
 - Status: DART COMPONENTS PRESENT / PRODUCTION ORCHESTRATION NOT WIRED / ARCHIVE PRODUCER BINDING UNVERIFIED / ANDROID JNI + IOS DARWIN C/O/S MUTATION ADAPTERS MISSING. Gate remains disabled; BUG-050 stays open.
+
+
+### BUG-050 follow-up: selected MMMRCPT1 archive producer added (2026-12-15)
+
+- Added a bounded MMMRCPT1 archive builder for the authenticated selected receipt directory. It emits the same wire format consumed by the existing extraction stager.
+- Binds the archive build report to profile ID, transaction filename, normalized source/archive paths, receipt count, total bytes, source manifest SHA-256, archive length/hash and evidence digest.
+- Checks the source inventory against the selected-generation fingerprint before serialization, re-hashes each file while copying, and recomputes the full inventory afterwards. Rejects mismatches and archive destinations inside the source tree.
+- Archive creation is exclusive and staging-only. Partial output is retained on failure; ambiguous output close is not retried. No canonical mutation capability is exposed.
+- Added functional temp-directory test source for the exact MMMRCPT1 layout, stale source rejection and source/output overlap rejection. Tests are committed but NOT RUN because the Flutter SDK/runtime is not available in this work session.
+- Remaining: wire the builder into the selected-generation recovery flow; bind its report, staged copy, extraction and native durability report to the same explicit selected choice and six-snapshot journal head; then implement Android JNI and iOS Darwin C/O/S adapters and run all M210 gates. BUG-050 remains OPEN / P0 / M210 RELEASE BLOCKER. Destructive restore remains disabled.
