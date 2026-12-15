@@ -265,14 +265,9 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
   }
 
   bool _safeIdentity(String value) =>
-      value.isNotEmpty &&
-      value.length <= 180 &&
+      RegExp(r'^[A-Za-z0-9._-]{1,180}$').hasMatch(value) &&
       value != '.' &&
-      value != '..' &&
-      !value.contains('/') &&
-      !value.contains(r'\\') &&
-      !value.contains(':') &&
-      !value.contains('\u0000');
+      value != '..';
 
   bool _isSha256(String value) => RegExp(r'^[0-9a-f]{64}$').hasMatch(value);
 
