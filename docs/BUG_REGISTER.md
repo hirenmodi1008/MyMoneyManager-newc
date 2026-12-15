@@ -1026,3 +1026,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - The journal-specific lock does not substitute for the already-held profile transaction lock. Both platform adapters must operate under the exact caller-held descriptor and retain ownership for the complete transaction.
 - Full source findings and implementation sequence are recorded in `docs/M210_PRODUCTION_COS_ADAPTER_INTEGRATION_AUDIT.md`.
 - Status remains SOURCE AUDIT CONFIRMED / PRODUCTION ADAPTER NOT IMPLEMENTED / NOT TESTED. No test/build pass is claimed. Keep destructive restore disabled and BUG-050 open.
+
+
+### BUG-050 follow-up: selected receipt staging handoff gap (2026-12-15)
+
+- Source trace confirms the selected backup's receipt tree is staged under Dart temporary `restore_<profileId>.stage/private_receipts/<profileId>`, not under native restore staging.
+- Native Android/iOS `syncExtractedReceiptTree` expects a generated `<stem>_receipts_extracted` directory directly under native staging. The selected restore flow does not currently create or sync it.
+- The preserved live receipt file `<transaction>_live_receipts.ready` is an `MMMRCPT1` bundle, not a directory and not the selected C/O/S S entry.
+- Required handoff: bounded profile-bound exclusive extraction into native staging, symlink/special-entry rejection, no-overwrite writes, deterministic manifest verification, native tree sync, and retain-on-failure semantics. This is staging only, not canonical mutation.
+- Production C/O/S remains unimplemented and untested. Gate stays disabled; BUG-050 remains open.
