@@ -79,10 +79,10 @@ void main() {
       expectedFingerprint: expected,
     );
     final canonicalReceipts = '${temporary.path}/canonical_receipts';
-    const planDigest = 'a' * 64;
-    const authorizationDigest = 'b' * 64;
-    const preflightDigest = 'c' * 64;
-    const journalDigest = 'd' * 64;
+    const planDigest = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const authorizationDigest = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    const preflightDigest = 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc';
+    const journalDigest = 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd';
     final preparationCanonical = [
       'profile_123',
       'profile_123.txn.jsonl',
@@ -199,7 +199,7 @@ Future<CompensationArtifactFingerprint> _fingerprint(
   return CompensationArtifactFingerprint(
     databasePath: '/unused/database.db',
     databaseLength: 1,
-    databaseSha256: 'a' * 64,
+    databaseSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     receiptDirectoryPath: receipts.path,
     receiptFileCount: inventory.fileCount,
     receiptTotalBytes: inventory.totalBytes,
