@@ -1006,3 +1006,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Wired the gate as the first operation in `BackupRestoreCommitCoordinator.commit`, before validation, filesystem reads, journal writes, database backup/restore, receipt renames, rollback or cleanup. This blocks the legacy destructive restore path on both Android and iOS.
 - Added a Flutter test asserting the gate remains disabled and throws. Test source is committed but has NOT been run; no Dart test, analyzer, formatter, APK, iOS Simulator or device result is claimed.
 - This is a safety containment change, not the production C/O/S implementation. Native adapters and exact production coordinator wiring remain missing. BUG-050 remains OPEN / P0 / M210 RELEASE BLOCKER. Do not enable the gate until every M210 acceptance gate passes.
+
+
+### BUG-050 follow-up: portable C/O/S core fault-boundary tests (2026-12-15)
+
+- Extended the native host test source with four additional injected failure cases: inspection after preserving the canonical directory, selected-directory rename, inspection after promotion, and completion journal append.
+- Assertions cover resulting directory layout, manual-review journal append behavior, and lock retention/release disposition.
+- These are injected-operation tests of the portable coordinator core, not production JNI/Darwin adapter or physical filesystem fault-injection tests.
+- Test source committed; runner not executed. BUG-050 remains OPEN / P0 / M210 release blocker. Destructive restore remains disabled.
