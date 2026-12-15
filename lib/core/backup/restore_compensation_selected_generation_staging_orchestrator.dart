@@ -180,6 +180,14 @@ class RestoreCompensationSelectedGenerationStagingOrchestrator {
       );
     }
 
+    final capabilities = await _nativeProbe.inspect();
+    if (!capabilities.nativeBridgeAvailable ||
+        !capabilities.durableFileSync ||
+        !capabilities.durableDirectorySync) {
+      throw StateError(
+        'Native durable private staging is unavailable; no selected archive was created.',
+      );
+    }
     final stagingPath = await _nativeProbe.getStagingDirectoryPath();
     if (stagingPath == null || stagingPath.trim().isEmpty) {
       throw StateError('Native private staging directory is unavailable.');
