@@ -131,7 +131,7 @@ workflows:
           bash ./scripts/verify_flutter.sh --android 2>&1 | tee "$LOG"
           STATUS=${PIPESTATUS[0]}
           set -e
-          printf 'verify_flutter_exit_code=%s\\n' "$STATUS" | tee -a "$LOG"
+          printf 'verify_flutter_exit_code=%s\n' "$STATUS" | tee -a "$LOG"
           exit "$STATUS"
 
     artifacts:
