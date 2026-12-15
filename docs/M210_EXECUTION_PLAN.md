@@ -1357,3 +1357,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added a separate test through `AppSessionGate` with an existing configured credential and existing profile registry. It sends `LogicalKeyboardKey.backspace`, asserts the resulting controller value, replaces the password, and checks show/hide preservation.
 - The production code was not changed in this step because source inspection did not establish a new production defect. This test is not a physical Pixel 6 Pro IME reproduction. Flutter test/analyzer/format and Android/iOS builds remain unrun in this environment.
 - Priority follows the repository's active release rule: repair/reproduce P0/P1 user workflows alongside M210, without starting M211. BUG-001 remains open until real Flutter regression and Pixel 6 Pro device verification pass.
+
+## 6M. Selected-generation archive/staging orchestration boundary (2026-12-15)
+
+- Added `lib/core/backup/restore_compensation_selected_generation_staging_orchestrator.dart`.
+- Phase A connects selected receipt archive build -> native private staging of database and archive -> final integrity verification -> evidence binding to the exact explicit choice and five-snapshot preservation journal.
+- Phase B accepts only a matching prepared receipts envelope, then connects MMMRCPT1 extraction -> native receipt-tree durability verification. It checks the same profile, transaction, plan digest, staged archive identity, canonical receipt path, staging root and next journal-intent digest across the boundary.
+- Native durability capability is checked before creating the archive, so a platform lacking native file/directory sync does not create a new archive first. The existing staging adapter repeats capability checks before copying/syncing stage files.
+- Added a fail-closed test for blocked readiness: no native channel call is allowed. This test is source-added only; no Flutter test/analyzer/formatter or Android/iOS build has run.
+- Not yet integrated into `ProfileRestoreRecoveryScreen`; no canonical mutation, journal append, rollback, unlock or cleanup capability was added. This is an orchestration evidence boundary, not a completed restore path. Continue with integration and fault-injection coverage before considering M210 acceptance.
