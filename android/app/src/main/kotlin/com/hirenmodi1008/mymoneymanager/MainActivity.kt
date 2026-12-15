@@ -161,8 +161,9 @@ class MainActivity : FlutterActivity() {
 
     private data class HeldProfileTransactionLock(
         val profileId: String,
-        val stream: FileOutputStream,
+        val stream: FileOutputStream?,
         val lock: java.nio.channels.FileLock?,
+        val closeDescriptor: () -> Unit,
         val lifecycle: HeldProfileTransactionLockLifecycle
     )
 
@@ -192,9 +193,29 @@ class MainActivity : FlutterActivity() {
             OsConstants.O_CREAT or OsConstants.O_RDWR or OsConstants.O_NOFOLLOW,
             0x180
         )
-        val stream = FileOutputStream(lockFd)
-        var acquiredLock: java.nio.channels.FileLock? = null
         val lifecycle = HeldProfileTransactionLockLifecycle(false)
+        val stream = try {
+            FileOutputStream(lockFd)
+        } catch (error: Exception) {
+            lifecycle.cleanupFailedAcquisition(
+                releaseLock = {},
+                closeStream = { Os.close(lockFd) }
+            )
+            if (!lifecycle.descriptorClosed) {
+                val retained = HeldProfileTransactionLock(
+                    profileId = profileId,
+                    stream = null,
+                    lock = null,
+                    closeDescriptor = { Os.close(lockFd) },
+                    lifecycle = lifecycle
+                )
+                check(heldProfileTransactionLocks.putIfAbsent(transactionId, retained) == null) {
+                    "Unable to retain ownership of an ambiguously open profile lock descriptor"
+                }
+            }
+            throw error
+        }
+        var acquiredLock: java.nio.channels.FileLock? = null
         try {
             val lockStat = Os.fstat(stream.fd)
             if ((lockStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG) {
@@ -217,7 +238,9 @@ class MainActivity : FlutterActivity() {
                 throw IllegalStateException("Profile transaction lock path changed while acquiring lock")
             }
             syncDirectory(directory)
-            val held = HeldProfileTransactionLock(profileId, stream, lock, heldLifecycle)
+            val held = HeldProfileTransactionLock(
+                profileId, stream, lock, { stream.close() }, heldLifecycle
+            )
             if (heldProfileTransactionLocks.putIfAbsent(transactionId, held) != null) {
                 throw IllegalStateException("Transaction identifier is already locked")
             }
@@ -231,7 +254,7 @@ class MainActivity : FlutterActivity() {
             )
             if (!cleanupLifecycle.descriptorClosed) {
                 val retained = HeldProfileTransactionLock(
-                    profileId, stream, acquiredLock, cleanupLifecycle
+                    profileId, stream, acquiredLock, { stream.close() }, cleanupLifecycle
                 )
                 heldProfileTransactionLocks.putIfAbsent(transactionId, retained)
             }
@@ -249,7 +272,7 @@ class MainActivity : FlutterActivity() {
         }
         held.lifecycle.release(
             releaseLock = { held.lock?.release() },
-            closeStream = { held.stream.close() },
+            closeStream = held.closeDescriptor,
             removeOwnership = {
                 check(heldProfileTransactionLocks.remove(transactionId, held)) {
                     "Held profile transaction lock ownership changed during release"
@@ -274,15 +297,17 @@ class MainActivity : FlutterActivity() {
         validateProfileTransactionIdentifiers(profileId, transactionId)
         val held = heldProfileTransactionLocks[transactionId]
             ?: throw IllegalStateException("Transaction lock is not held by this process")
+        val stream = held.stream
+            ?: throw IllegalStateException("Held profile lock descriptor has no FileOutputStream owner")
         if (held.profileId != profileId || held.lifecycle.lockHeld.not() ||
-            held.lock?.isValid != true || !held.stream.channel.isOpen) {
+            held.lock?.isValid != true || !stream.channel.isOpen) {
             throw IllegalStateException("Held profile transaction lock is invalid")
         }
 
         val directory = stagingDirectory()
         val lockFile = safeChild(directory, "profile_" + profileId, ".transaction.lock")
         val pathStat = Os.lstat(lockFile.path)
-        val originalStat = Os.fstat(held.stream.fd)
+        val originalStat = Os.fstat(stream.fd)
         if ((pathStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
             (originalStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
             pathStat.st_dev != originalStat.st_dev ||
@@ -290,13 +315,13 @@ class MainActivity : FlutterActivity() {
             throw IllegalStateException("Held profile transaction lock path changed identity")
         }
 
-        val duplicate = Os.dup(held.stream.fd)
+        val duplicate = Os.dup(stream.fd)
         try {
             val duplicateStat = Os.fstat(duplicate)
             if ((duplicateStat.st_mode and OsConstants.S_IFMT) != OsConstants.S_IFREG ||
                 duplicateStat.st_dev != originalStat.st_dev ||
                 duplicateStat.st_ino != originalStat.st_ino ||
-                held.lock?.isValid != true || !held.stream.channel.isOpen) {
+                held.lock?.isValid != true || !stream.channel.isOpen) {
                 throw IllegalStateException("Duplicated profile transaction lock descriptor changed identity")
             }
             return operation(duplicate)
