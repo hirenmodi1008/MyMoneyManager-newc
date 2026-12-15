@@ -98,7 +98,7 @@ void main() {
       built.receiptTotalBytes.toString(),
       Directory(canonicalReceipts).absolute.path,
       stagingRoot.absolute.path,
-    ].join('\\n');
+    ].join('\n');
     final preparationDigest = _hex(
       (await Sha256().hash(preparationCanonical.codeUnits)).bytes,
     );
@@ -188,7 +188,7 @@ Future<CompensationArtifactFingerprint> _fingerprint(
   final sink = Sha256().newHashSink();
   for (final record in inventory.records) {
     sink.add(utf8.encode(
-      '${record.relativePath}\\u0000${record.length}\\u0000${record.sha256}\\n',
+      '${record.relativePath}\u0000${record.length}\u0000${record.sha256}\n',
     ));
   }
   sink.close();
