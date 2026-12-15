@@ -127,8 +127,18 @@ workflows:
         script: |
           set -euo pipefail
           LOG="$CM_BUILD_DIR/android-apk-verification.log"
+          ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}"
+          if [ ! -d "$ANDROID_SDK_ROOT" ]; then
+            echo "Android SDK directory not found: $ANDROID_SDK_ROOT" >&2
+            exit 20
+          fi
+          export ANDROID_SDK_ROOT
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          mkdir -p android
+          printf 'sdk.dir=%s\n' "$ANDROID_SDK_ROOT" > android/local.properties
+          java -version 2>&1 | tee "$LOG"
           set +e
-          bash ./scripts/verify_flutter.sh --android 2>&1 | tee "$LOG"
+          bash ./scripts/verify_flutter.sh --android 2>&1 | tee -a "$LOG"
           STATUS=${PIPESTATUS[0]}
           set -e
           printf 'verify_flutter_exit_code=%s\n' "$STATUS" | tee -a "$LOG"
