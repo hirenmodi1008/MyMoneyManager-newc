@@ -213,33 +213,22 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
   ) {
     if (actual.fileCount != expected.receiptFileCount ||
         actual.totalBytes != expected.receiptTotalBytes ||
-        !_sameManifest(actual, expected.receiptManifestSha256)) {
+        await _manifestDigest(actual) != expected.receiptManifestSha256) {
       throw StateError(
         'Selected receipt directory does not match the authenticated generation fingerprint.',
       );
     }
   }
 
-  bool _sameManifest(RestoreReceiptInventory inventory, String expected) {
+  Future<String> _manifestDigest(RestoreReceiptInventory inventory) async {
     final sink = _sha256.newHashSink();
     for (final record in inventory.records) {
       sink.add(utf8.encode(
-        '${record.relativePath}\u0000${record.length}\u0000${record.sha256}\n',
+        '${record.relativePath}\\u0000${record.length}\\u0000${record.sha256}\\n',
       ));
     }
     sink.close();
-    // This method is async in cryptography, so callers use the synchronous
-    // record-level comparison below through the precomputed digest helper.
-    return _manifestCanonical(inventory) == expected;
-  }
-
-  String _manifestCanonical(RestoreReceiptInventory inventory) {
-    // This canonical string is not itself the digest. It is retained only as
-    // a deterministic equality input; the async digest is checked separately.
-    return inventory.records
-        .map((record) =>
-            '${record.relativePath}\u0000${record.length}\u0000${record.sha256}\n')
-        .join();
+    return _hex((await sink.hash()).bytes);
   }
 
   bool _sameInventory(RestoreReceiptInventory a, RestoreReceiptInventory b) {
