@@ -1291,3 +1291,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added a fifth fault-injection test covering failed wrapper construction followed by ambiguous raw descriptor close.
 - Local standalone Kotlin harness result: five lifecycle cases passed. The harness used a minimal JUnit-compatible runner and the lifecycle/test logic; it is not the repository Gradle/JUnit task.
 - Repository Gradle tests, Android compilation, JNI integration, device behavior and cross-process exclusion remain unverified. BUG-049 remains open pending those gates.
+
+
+## 6G. BUG-050 legacy restore fail-closed containment (2026-12-15)
+
+- Reconfirmed that the production restore screen still invokes the legacy `BackupRestoreCommitCoordinator`, not the new native C/O/S directory transaction core. The legacy implementation performs path-based receipt-directory operations and compensation, so it must not remain executable while M210 durability is incomplete.
+- Added `lib/core/backup/restore_destructive_execution_gate.dart`. Its compile-time `enabled` constant is false; there is deliberately no runtime, UI or caller override.
+- The first statement in `BackupRestoreCommitCoordinator.commit` now requires this gate. The old restore path therefore stops before any filesystem or database mutation on Android and iOS.
+- Added `test/core/backup/restore_destructive_execution_gate_test.dart` to assert the gate is disabled and throws. The test has not been executed; no Flutter test/analyzer/build result is claimed.
+- This is containment only. It does not implement or wire Android/iOS C/O/S adapters, does not make restore available, and does not close BUG-050. Keep restore disabled until the exact production coordinator and all cross-platform fault-injection/build/device gates are verified.
