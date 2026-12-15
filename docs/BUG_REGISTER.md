@@ -987,3 +987,13 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - A local standalone Kotlin harness covering the four lifecycle behaviors passed. This was not the repository JUnit/Gradle suite and does not verify Android framework behavior.
 - Android acquisition cleanup is now implemented in source but remains NOT VERIFIED by repository tests, Android build, device or cross-process tests. Constructor failure immediately after `Os.open` and native descriptor behavior still require platform validation.
 - BUG-049 remains OPEN / PARTIAL FIX / NOT DEVICE VERIFIED. Do not enable restore mutation or mark M210 complete.
+
+
+### BUG-049 follow-up: Android raw descriptor construction failure (2026-12-15)
+
+- Moved `FileOutputStream(lockFd)` construction into an explicit guarded path immediately after `Os.open`.
+- If stream-wrapper construction fails, the raw descriptor is closed once. If that close fails, a raw-descriptor ownership record (without a stream or lock) is retained in the same ownership map; release refuses to retry the ambiguous close, and native lock use cannot proceed through this record.
+- The ordinary stream-backed acquisition path continues to retain lock/stream ownership on failed unlock or close.
+- Added a fifth lifecycle fault-injection test for raw descriptor close failure after stream-wrapper construction failure.
+- Standalone local Kotlin harness executed five lifecycle test cases successfully. This is not the repository JUnit/Gradle task, Android compilation, JNI test or device test.
+- BUG-049 remains OPEN / PARTIAL FIX / NOT DEVICE VERIFIED. Full repository tests, Android build, and cross-process/device verification remain required.
