@@ -735,6 +735,13 @@ class _ProfileRestoreRecoveryScreenState
           'Preserved-generation readiness reconciliation failed: ${readiness.reasons.join(' ')}',
         );
       }
+      if (!mounted) return;
+      setState(() {
+        _journalPreparationReports[marker.markerPath] = report;
+        _preflightReports[marker.markerPath] = preflight;
+        _preservationReports[marker.markerPath] = preservedArtifacts;
+        _preservedReadinessReports[marker.markerPath] = readiness;
+      });
 
       // Re-authenticate the exact choice after preservation. The user must
       // explicitly authorize protocol preparation before selected staging.
