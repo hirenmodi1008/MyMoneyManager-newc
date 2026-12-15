@@ -124,3 +124,12 @@ Added `RestoreCompensationSelectedReceiptsArchiveBuilder` and a focused function
 **Remaining limitations:** the builder is not yet invoked by `profile_restore_recovery_screen.dart` or a single orchestration boundary. It uses Dart filesystem APIs and does not claim native directory durability; the existing staging adapter must copy and sync the archive, followed by extraction and native tree sync. The exact archive file path must be bound to the same selected choice and six-snapshot journal head by the orchestration layer. Android JNI and iOS Darwin C/O/S mutation adapters remain absent.
 
 **Verification:** source changes and test source committed. Flutter SDK/runtime is not available in this work session; the new Dart tests, formatter, analyzer, repository test suite and platform builds have NOT been run. No test/build pass is claimed. Keep the destructive gate disabled.
+
+
+## 9. Follow-up source review and BUG-001 priority correction (2026-12-15)
+
+- A line-by-line review of the newly added archive builder/test found source-level issues before execution: the asynchronous manifest check needed an async method declaration, Dart string multiplication was invalid in test constants, and the manifest/test canonical separators needed to match the existing NUL/LF fingerprint contract. These were corrected in source. This review is not a substitute for Dart compilation or test execution.
+- Re-read `PROJECT_MASTER_PLAN.md`, the active execution plan and bug register. The project rule explicitly requires P0/P1 core user-workflow defects to remain release gates and says restore-durability work must not displace their reproduction and repair. M210 remains active; M211 must not start.
+- Highest-priority open user issue remains BUG-001 Master Password erase/retype on subsequent app launch. The existing test used direct text-input value replacement rather than a Backspace key event. Added a separate AppSessionGate existing-install regression that sends `LogicalKeyboardKey.backspace`, checks the controller value, replaces the password and verifies show/hide preservation.
+- No Dart/Flutter SDK is installed in this environment (`dart` and `flutter` are not on PATH). The new and existing Flutter tests, formatter, analyzer and Android/iOS builds remain NOT RUN. Physical Pixel 6 Pro keyboard verification remains mandatory.
+- Keep BUG-001 open until Flutter regression and Pixel device verification pass. Keep BUG-050 destructive restore gate disabled. PR #1 remains OPEN/DRAFT/UNMERGED; GitHub Actions remain unused.
