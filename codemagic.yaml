@@ -113,3 +113,27 @@ workflows:
     artifacts:
       - build/app/outputs/flutter-apk/app-debug.apk
       - build/ios/iphonesimulator/Runner.app
+
+  my-money-manager-android-apk-only:
+    name: My Money Manager - Android APK (all pre-build gates first)
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      flutter: 3.38.5
+
+    scripts:
+      - name: Run complete pre-build verification and Android APK build
+        script: |
+          set -euo pipefail
+          LOG="$CM_BUILD_DIR/android-apk-verification.log"
+          set +e
+          bash ./scripts/verify_flutter.sh --android 2>&1 | tee "$LOG"
+          STATUS=${PIPESTATUS[0]}
+          set -e
+          printf 'verify_flutter_exit_code=%s\\n' "$STATUS" | tee -a "$LOG"
+          exit "$STATUS"
+
+    artifacts:
+      - build/app/outputs/flutter-apk/app-debug.apk
+      - android-apk-verification.log
