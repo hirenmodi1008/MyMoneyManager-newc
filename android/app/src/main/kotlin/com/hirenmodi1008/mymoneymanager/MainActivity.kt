@@ -244,15 +244,15 @@ class MainActivity : FlutterActivity() {
         if (held.profileId != profileId) {
             throw IllegalStateException("Profile does not match held transaction lock")
         }
-        try {
-            held.lock.release()
-        } finally {
-            try {
-                held.stream.close()
-            } finally {
-                heldProfileTransactionLocks.remove(transactionId)
+        HeldProfileTransactionLockRelease.release(
+            releaseLock = { held.lock.release() },
+            closeStream = { held.stream.close() },
+            removeOwnership = {
+                check(heldProfileTransactionLocks.remove(transactionId, held)) {
+                    "Held profile transaction lock ownership changed during release"
+                }
             }
-        }
+        )
         return true
     }
 
