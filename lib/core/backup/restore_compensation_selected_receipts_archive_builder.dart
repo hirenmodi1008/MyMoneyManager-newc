@@ -105,7 +105,7 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
     }
 
     final before = await _inventoryBuilder.build(selectedReceiptDirectory);
-    _requireExpectedInventory(before, expectedFingerprint);
+    await _requireExpectedInventory(before, expectedFingerprint);
 
     final output = await openExclusiveFileForWrite(destinationArchive);
     var outputClosed = false;
@@ -174,7 +174,7 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
     }
 
     final after = await _inventoryBuilder.build(selectedReceiptDirectory);
-    _requireExpectedInventory(after, expectedFingerprint);
+    await _requireExpectedInventory(after, expectedFingerprint);
     if (!_sameInventory(before, after)) {
       throw StateError(
         'Selected receipt directory changed during archive serialization.',
@@ -208,7 +208,7 @@ class RestoreCompensationSelectedReceiptsArchiveBuilder {
     );
   }
 
-  void _requireExpectedInventory(
+  Future<void> _requireExpectedInventory(
     RestoreReceiptInventory actual,
     CompensationArtifactFingerprint expected,
   ) {
