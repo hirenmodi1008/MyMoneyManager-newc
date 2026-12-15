@@ -1349,3 +1349,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added functional temporary-directory test source for exact archive bytes, mismatched source fingerprint and output-path overlap rejection.
 - This closes the archive serialization component gap only. It is not yet wired into recovery UI/orchestration and does not establish the six-snapshot journal binding, native fsync, extraction, Android JNI or iOS Darwin C/O/S integration.
 - Flutter tests, formatter, analyzer, repository test suite and Android/iOS builds were NOT run. Keep the destructive gate disabled and M210 open. PR #1 remains draft/unmerged; GitHub Actions remain unused.
+
+
+## 6L. BUG-001 existing-install Backspace regression strengthening (2026-12-15)
+
+- Re-audited the active Master Password lock screen and existing regression test before continuing M210. The prior existing-install erase/retype test injected replacement values through `TestTextInput.updateEditingValue`; it did not send a Backspace keyboard event.
+- Added a separate test through `AppSessionGate` with an existing configured credential and existing profile registry. It sends `LogicalKeyboardKey.backspace`, asserts the resulting controller value, replaces the password, and checks show/hide preservation.
+- The production code was not changed in this step because source inspection did not establish a new production defect. This test is not a physical Pixel 6 Pro IME reproduction. Flutter test/analyzer/format and Android/iOS builds remain unrun in this environment.
+- Priority follows the repository's active release rule: repair/reproduce P0/P1 user workflows alongside M210, without starting M211. BUG-001 remains open until real Flutter regression and Pixel 6 Pro device verification pass.
