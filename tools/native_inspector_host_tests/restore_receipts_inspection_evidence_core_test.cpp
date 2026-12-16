@@ -6,7 +6,7 @@
 
 using namespace money_manager_receipts_transaction;
 
-static int64_t ValidEvidence[kAndroidReceiptsInspectionEvidenceSize] = {
+static long long ValidEvidence[kAndroidReceiptsInspectionEvidenceSize] = {
     0, 0, 10, 101, 10, 202, 1,
     1, 10, 301, 0040755,
     0, -1, -1, 0,
