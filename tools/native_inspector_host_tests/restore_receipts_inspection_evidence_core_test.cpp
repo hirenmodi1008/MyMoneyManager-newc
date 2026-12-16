@@ -26,6 +26,7 @@ int main() {
     assert(SameIdentity(decoded.staging_parent, Identity{10, 202, true}));
     assert(decoded.same_filesystem && decoded.descriptor_relative_no_follow);
     assert(decoded.all_descriptors_revalidated && decoded.all_tree_entries_safe);
+    assert(ValidPreflight(decoded));
     std::puts("PASS: JNI C/O/S evidence decodes into coordinator inspection");
   }
   {
