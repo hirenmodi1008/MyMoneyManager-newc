@@ -318,7 +318,10 @@ struct RestoreReceiptsDirectoryTransactionCoordinator {
     if let value = error as? RestoreReceiptsDirectoryTransactionFailure {
       return value.code
     }
-    return 5 // EIO, including an unknown callback failure.
+    if let value = error as? POSIXError {
+      return Int(value.code.rawValue)
+    }
+    return Int(EIO)
   }
 
   private func validPreflight(_ value: RestoreReceiptsDirectoryInspection) -> Bool {
@@ -478,7 +481,7 @@ struct RestoreReceiptsDirectoryTransactionCoordinator {
       guard validAfterPreserve(
         preserved, old, selected, canonicalParent, stagingParent
       ) else {
-        return stop(operations, binding, 116, .installIntent, true) // ESTALE
+        return stop(operations, binding, Int(ESTALE), .installIntent, true) // ESTALE
       }
 
       do {
@@ -501,7 +504,7 @@ struct RestoreReceiptsDirectoryTransactionCoordinator {
       guard validAfterPromote(
         installed, old, selected, canonicalParent, stagingParent
       ) else {
-        return stop(operations, binding, 116, .installIntent, true)
+        return stop(operations, binding, Int(ESTALE), .installIntent, true)
       }
       do {
         try operations.appendDurableJournal(binding.complete)
