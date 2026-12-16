@@ -62,6 +62,13 @@ class AndroidBuildPreflightTests(unittest.TestCase):
         self.assertLess(preflight, gradle_tests)
         self.assertLess(gradle_tests, apk_build)
 
+    def test_android_wrapper_repair_restores_properties_too(self):
+        verify_script = (Path(__file__).resolve().parents[2] / "scripts/verify_flutter.sh").read_text()
+        wrapper_guard = verify_script[verify_script.index("ensure_android_wrapper()"):verify_script.index("\nbuild_android()")]
+        self.assertIn('local wrapper_properties="$ROOT_DIR/android/gradle/wrapper/gradle-wrapper.properties"', wrapper_guard)
+        self.assertIn('[ -f "$wrapper_properties" ]', wrapper_guard)
+        self.assertIn('cp "$temp_dir/wrapper_project/android/gradle/wrapper/gradle-wrapper.properties" "$wrapper_properties"', wrapper_guard)
+
     def test_json_report_contains_check_counts(self):
         with tempfile.TemporaryDirectory() as temporary:
             with patch.object(MODULE, "command_available", return_value=False):
