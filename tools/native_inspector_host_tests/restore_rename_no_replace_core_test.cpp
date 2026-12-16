@@ -1,6 +1,10 @@
 #include <cassert>
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <initializer_list>
 #include <string>
 
@@ -72,6 +76,45 @@ int main() {
     assert(!RenameDirectoryNoReplace(operation, 10, ".", 20, "canonical").ok);
     assert(operation.calls == 0);
     std::puts("PASS: invalid descriptors and non-leaf names rejected before syscall");
+  }
+
+  {
+    char root[] = "/tmp/mmm-rename-no-replace-XXXXXX";
+    char* path = mkdtemp(root);
+    assert(path != nullptr);
+    const int parent = open(path, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    assert(parent >= 0);
+    assert(mkdirat(parent, "source", 0700) == 0);
+    assert(mkdirat(parent, "destination", 0700) == 0);
+    LinuxRenameAt2 operation;
+    const auto existing = RenameDirectoryNoReplace(
+        operation, parent, "source", parent, "destination");
+    if (existing.ok) {
+      assert(false && "RENAME_NOREPLACE unexpectedly replaced an existing directory");
+    } else {
+      assert(existing.error_number == EEXIST ||
+             existing.error_number == ENOSYS ||
+             existing.error_number == EINVAL ||
+             existing.error_number == EOPNOTSUPP);
+      assert(faccessat(parent, "source", F_OK, 0) == 0);
+      assert(faccessat(parent, "destination", F_OK, 0) == 0);
+    }
+    if (existing.error_number != ENOSYS && existing.error_number != EINVAL &&
+        existing.error_number != EOPNOTSUPP) {
+      assert(unlinkat(parent, "destination", AT_REMOVEDIR) == 0);
+      const auto moved = RenameDirectoryNoReplace(
+          operation, parent, "source", parent, "destination");
+      assert(moved.ok);
+      assert(faccessat(parent, "source", F_OK, 0) != 0 && errno == ENOENT);
+      assert(faccessat(parent, "destination", F_OK, 0) == 0);
+      assert(unlinkat(parent, "destination", AT_REMOVEDIR) == 0);
+    } else {
+      assert(unlinkat(parent, "source", AT_REMOVEDIR) == 0);
+      assert(unlinkat(parent, "destination", AT_REMOVEDIR) == 0);
+    }
+    close(parent);
+    assert(rmdir(path) == 0);
+    std::puts("PASS: live renameat2 adapter never replaces an existing directory");
   }
   return 0;
 }
