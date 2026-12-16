@@ -1390,3 +1390,10 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - The previous combined Android+iOS workflow remains available; this new workflow is the intended path when the user's immediate goal is to obtain and inspect an Android APK.
 - Next verification gate: run the dedicated workflow once on the exact active branch HEAD, inspect the retained log from the first failing check (if any), fix that root cause, and rerun only after local/available checks confirm the correction. Do not request an APK build while the pre-build gates are red.
 
+### 6O follow-up: wire the Android read-only configuration preflight into the actual build path
+
+- Audit found that `tooling/android_build_preflight.py` and its Python tests existed, but `scripts/verify_flutter.sh --android` did **not** execute the preflight. Merely having a preflight test file did not mean Codemagic was checking Android application ID, manifest notification declarations, wrapper files, SDK path, ADB and Java before Gradle.
+- Updated `build_android()` to run the preflight after `ensure_android_wrapper` (so a missing wrapper can be generated from the pinned Flutter SDK template first), and before `:app:testDebugUnitTest` and `flutter build apk --debug`.
+- Added a regression assertion that guards this order: wrapper preparation -> read-only Android preflight -> Gradle unit tests -> APK build.
+- Source changes are committed, but the Python regression test has not been executed in a repository checkout. Codemagic has not been run. No preflight pass, Gradle pass or APK is claimed.
+
