@@ -87,7 +87,8 @@ echo "ALL PRE-BUILD CHECKS PASSED. Platform build may proceed."
 ensure_android_wrapper() {
   local wrapper="$ROOT_DIR/android/gradlew"
   local wrapper_jar="$ROOT_DIR/android/gradle/wrapper/gradle-wrapper.jar"
-  if [ -x "$wrapper" ] && [ -f "$wrapper_jar" ]; then
+  local wrapper_properties="$ROOT_DIR/android/gradle/wrapper/gradle-wrapper.properties"
+  if [ -x "$wrapper" ] && [ -f "$wrapper_jar" ] && [ -f "$wrapper_properties" ]; then
     return
   fi
 
@@ -99,6 +100,7 @@ ensure_android_wrapper() {
   mkdir -p "$ROOT_DIR/android/gradle/wrapper"
   cp "$temp_dir/wrapper_project/android/gradlew" "$wrapper"
   cp "$temp_dir/wrapper_project/android/gradle/wrapper/gradle-wrapper.jar" "$wrapper_jar"
+  cp "$temp_dir/wrapper_project/android/gradle/wrapper/gradle-wrapper.properties" "$wrapper_properties"
   if [ -f "$temp_dir/wrapper_project/android/gradlew.bat" ]; then
     cp "$temp_dir/wrapper_project/android/gradlew.bat" "$ROOT_DIR/android/gradlew.bat"
   fi
