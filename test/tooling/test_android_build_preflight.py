@@ -48,11 +48,23 @@ class AndroidBuildPreflightTests(unittest.TestCase):
             sdk = root / "android-sdk"
             (sdk / "platforms/android-36").mkdir(parents=True)
             (sdk / "cmake/3.22.1").mkdir(parents=True)
-            (sdk / "ndk/27.0.12077973").mkdir(parents=True)
+            (sdk / "ndk/28.2.13676358").mkdir(parents=True)
             with patch.object(MODULE, "command_available", return_value=True):
+                with patch.object(MODULE, "flutter_ndk_version", return_value="28.2.13676358"):
+                    with patch.dict(MODULE.os.environ, {"ANDROID_HOME": str(sdk)}, clear=True):
+                        result = MODULE.inspect(root)
+        self.assertTrue(result["ready_for_android_build"], result)
+
+    def test_rejects_installed_ndk_that_differs_from_flutter_sdk_requirement(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            sdk = root / "android-sdk"
+            (sdk / "ndk/27.0.12077973").mkdir(parents=True)
+            with patch.object(MODULE, "flutter_ndk_version", return_value="28.2.13676358"):
                 with patch.dict(MODULE.os.environ, {"ANDROID_HOME": str(sdk)}, clear=True):
                     result = MODULE.inspect(root)
-        self.assertTrue(result["ready_for_android_build"], result)
+        check = next(x for x in result["checks"] if x["name"] == "Flutter-required Android NDK installed")
+        self.assertFalse(check["passed"])
 
 
     def test_android_build_script_runs_read_only_preflight_before_gradle_tests(self):
