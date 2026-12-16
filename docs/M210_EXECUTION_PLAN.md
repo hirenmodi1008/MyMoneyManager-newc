@@ -1397,3 +1397,10 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added a regression assertion that guards this order: wrapper preparation -> read-only Android preflight -> Gradle unit tests -> APK build.
 - Source changes are committed, but the Python regression test has not been executed in a repository checkout. Codemagic has not been run. No preflight pass, Gradle pass or APK is claimed.
 
+### 6O follow-up: repair false failure in native host-runner regression and aggregate Swift suites
+
+- The native C++ host runner defines seven independent compile/run suites, while its failure-injection regression expected six compile attempts and five executable attempts. That stale count would make the pre-build regression fail despite the runner reaching every suite. Corrected the expected counts to seven compile attempts and six executable attempts (one injected compile failure).
+- The Swift host runner previously used global `set -e` across four independent test executables. A runtime failure in an early executable prevented later Swift suites from running. It now records compile/runtime failures, continues the remaining independent suites and exits nonzero after all attempts.
+- Added `tools/ci_tests/test_swift_host_runner_aggregates_failures.sh`, which injects one Swift compile failure and one runtime failure and checks all four compile attempts and the three executable attempts. The shared pre-build script now runs this regression and includes it in shell syntax validation.
+- These are source-level corrections. Neither regression script nor the full Python/Flutter test suites has been executed in this environment. No green CI or APK is claimed.
+
