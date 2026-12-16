@@ -1125,3 +1125,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **Finding:** A valid SDK root directory alone does not prove that the configured compile SDK 36, CMake 3.22.1 and an NDK package are installed. Gradle could fail after the previous preflight reported ready.
 - **Fix implemented:** Added read-only presence checks for all three SDK components and updated the mock SDK fixture/regression assertions. NDK version matching to Flutter's resolved NDK version remains outside this check.
 - **Status:** FIX IMPLEMENTED; tests and Codemagic verification NOT RUN.
+
+
+### BUG-051 follow-up: exact Flutter-selected NDK required
+
+- **Finding:** The previous preflight accepted any installed NDK directory even though the app Gradle file delegates to `flutter.ndkVersion`.
+- **Fix implemented:** Resolve the expected NDK from the Flutter Gradle extension in the SDK selected on PATH and require an exact installed version; legacy ndk-bundle is accepted only with a matching source.properties revision.
+- **Regression coverage:** Matching NDK 28.2.13676358 accepted in the complete fixture; mismatching NDK 27.0.12077973 rejected.
+- **Status:** FIX IMPLEMENTED; Python tests and Codemagic verification NOT RUN. Keep BUG-051 open.
