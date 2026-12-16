@@ -79,13 +79,13 @@ class RestoreCompensationNativeReceiptsDirectoryPlatformAudit {
         hasDurableFileSync: true,
         hasDurableDirectorySync: true,
         hasJournalScopedLock: true,
-        hasWholeDirectoryTransactionLock: false,
+        hasWholeDirectoryTransactionLock: true,
         hasNoReplaceRegularFilePromotion: true,
         hasAtomicNoReplaceRegularFileRename: true,
-        hasNoReplaceDirectoryPromotion: false,
-        hasDescriptorRelativeNoFollowTraversal: false,
-        hasSameFilesystemIdentityCheck: false,
-        hasInterruptedDirectoryTransactionInspection: false,
+        hasNoReplaceDirectoryPromotion: true,
+        hasDescriptorRelativeNoFollowTraversal: true,
+        hasSameFilesystemIdentityCheck: true,
+        hasInterruptedDirectoryTransactionInspection: true,
       );
 
   bool get bothPlatformsReady =>

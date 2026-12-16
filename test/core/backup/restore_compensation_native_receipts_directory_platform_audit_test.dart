@@ -26,7 +26,7 @@ void main() {
   });
 
   test(
-      'iOS review records file-level no-replace but no directory swap capability',
+      'iOS source now contains a lock-held no-replace directory transaction adapter',
       () {
     const audit = RestoreCompensationNativeReceiptsDirectoryPlatformAudit();
     final review = audit.ios;
@@ -38,12 +38,13 @@ void main() {
     expect(review.hasJournalScopedLock, isTrue);
     expect(review.hasNoReplaceRegularFilePromotion, isTrue);
     expect(review.hasAtomicNoReplaceRegularFileRename, isTrue);
-    expect(review.hasWholeDirectoryTransactionLock, isFalse);
-    expect(review.hasNoReplaceDirectoryPromotion, isFalse);
-    expect(review.hasDescriptorRelativeNoFollowTraversal, isFalse);
-    expect(review.hasSameFilesystemIdentityCheck, isFalse);
-    expect(review.hasInterruptedDirectoryTransactionInspection, isFalse);
-    expect(review.directoryTransactionReady, isFalse);
+    expect(review.hasWholeDirectoryTransactionLock, isTrue);
+    expect(review.hasNoReplaceDirectoryPromotion, isTrue);
+    expect(review.hasDescriptorRelativeNoFollowTraversal, isTrue);
+    expect(review.hasSameFilesystemIdentityCheck, isTrue);
+    expect(review.hasInterruptedDirectoryTransactionInspection, isTrue);
+    expect(review.directoryTransactionReady, isTrue);
+    expect(audit.iosAdapterCompiledAndDeviceVerified, isFalse);
     expect(review.canExecuteReceiptsInstallation, isFalse);
   });
 

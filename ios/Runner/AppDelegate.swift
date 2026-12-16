@@ -577,6 +577,448 @@ private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOpe
   }
 }
 
+private final class DarwinRestoreReceiptsDirectoryOperations: RestoreReceiptsDirectoryTransactionOperations {
+  private struct ParentHandles {
+    let documentsRoot: Int32
+    let applicationSupportRoot: Int32
+    let canonical: Int32
+    let staging: Int32
+    let canonicalIdentity: RestoreReceiptsDirectoryIdentity
+    let stagingIdentity: RestoreReceiptsDirectoryIdentity
+  }
+
+  private struct TreeBudget {
+    var entries = 0
+    var totalBytes: Int64 = 0
+  }
+
+  private let documentsRootPath: String
+  private let applicationSupportRootPath: String
+  private let profileId: String
+  private let heldLockDescriptor: Int32
+  private let journalAppend: (RestoreReceiptsDirectoryJournalTransition) throws -> Void
+  private var expectedCanonicalParent: RestoreReceiptsDirectoryIdentity?
+  private var expectedStagingParent: RestoreReceiptsDirectoryIdentity?
+
+  init(
+    documentsRootPath: String,
+    applicationSupportRootPath: String,
+    profileId: String,
+    heldLockDescriptor: Int32,
+    journalAppend: @escaping (RestoreReceiptsDirectoryJournalTransition) throws -> Void
+  ) {
+    self.documentsRootPath = documentsRootPath
+    self.applicationSupportRootPath = applicationSupportRootPath
+    self.profileId = profileId
+    self.heldLockDescriptor = heldLockDescriptor
+    self.journalAppend = journalAppend
+  }
+
+  private func fail(_ code: Int32) -> POSIXError {
+    POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+  }
+
+  private func identity(_ info: stat) -> RestoreReceiptsDirectoryIdentity {
+    RestoreReceiptsDirectoryIdentity(
+      device: UInt64(info.st_dev),
+      inode: UInt64(info.st_ino)
+    )
+  }
+
+  private func openDirectoryAt(_ parent: Int32, _ name: String) -> Int32 {
+    name.withCString {
+      openat(parent, $0, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW)
+    }
+  }
+
+  private func statAt(_ parent: Int32, _ name: String, _ output: inout stat) -> Int32 {
+    name.withCString {
+      fstatat(parent, $0, &output, AT_SYMLINK_NOFOLLOW)
+    }
+  }
+
+  private func withParents<T>(_ body: (ParentHandles) throws -> T) throws -> T {
+    guard documentsRootPath.hasPrefix("/"),
+          applicationSupportRootPath.hasPrefix("/") else {
+      throw fail(EINVAL)
+    }
+    let documentsFD = open(
+      documentsRootPath,
+      O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
+    )
+    guard documentsFD >= 0 else { throw fail(errno) }
+    defer { Darwin.close(documentsFD) }
+
+    let supportFD = open(
+      applicationSupportRootPath,
+      O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW
+    )
+    guard supportFD >= 0 else { throw fail(errno) }
+    defer { Darwin.close(supportFD) }
+
+    let canonicalFD = openDirectoryAt(documentsFD, "private_receipts")
+    guard canonicalFD >= 0 else { throw fail(errno) }
+    defer { Darwin.close(canonicalFD) }
+
+    let stagingFD = openDirectoryAt(supportFD, "RestoreStaging")
+    guard stagingFD >= 0 else { throw fail(errno) }
+    defer { Darwin.close(stagingFD) }
+
+    var canonicalInfo = stat()
+    var stagingInfo = stat()
+    guard fstat(canonicalFD, &canonicalInfo) == 0 else { throw fail(errno) }
+    guard fstat(stagingFD, &stagingInfo) == 0 else { throw fail(errno) }
+    guard (canonicalInfo.st_mode & S_IFMT) == S_IFDIR,
+          (stagingInfo.st_mode & S_IFMT) == S_IFDIR else {
+      throw fail(ENOTDIR)
+    }
+
+    let handles = ParentHandles(
+      documentsRoot: documentsFD,
+      applicationSupportRoot: supportFD,
+      canonical: canonicalFD,
+      staging: stagingFD,
+      canonicalIdentity: identity(canonicalInfo),
+      stagingIdentity: identity(stagingInfo)
+    )
+    try validateParentEdges(handles)
+    return try body(handles)
+  }
+
+  private func validateParentEdges(_ handles: ParentHandles) throws {
+    var canonicalEdge = stat()
+    var stagingEdge = stat()
+    guard statAt(handles.documentsRoot, "private_receipts", &canonicalEdge) == 0 else {
+      throw fail(errno)
+    }
+    guard statAt(handles.applicationSupportRoot, "RestoreStaging", &stagingEdge) == 0 else {
+      throw fail(errno)
+    }
+    guard (canonicalEdge.st_mode & S_IFMT) == S_IFDIR,
+          (stagingEdge.st_mode & S_IFMT) == S_IFDIR,
+          identity(canonicalEdge) == handles.canonicalIdentity,
+          identity(stagingEdge) == handles.stagingIdentity else {
+      throw fail(ESTALE)
+    }
+  }
+
+  private func verifyHeldLock(_ handles: ParentHandles) throws {
+    var heldInfo = stat()
+    guard fstat(heldLockDescriptor, &heldInfo) == 0 else { throw fail(errno) }
+    guard (heldInfo.st_mode & S_IFMT) == S_IFREG else { throw fail(EINVAL) }
+
+    let lockName = "profile_\(profileId).transaction.lock"
+    var namedInfo = stat()
+    guard statAt(handles.staging, lockName, &namedInfo) == 0 else { throw fail(errno) }
+    guard (namedInfo.st_mode & S_IFMT) == S_IFREG,
+          identity(namedInfo) == identity(heldInfo) else {
+      throw fail(ESTALE)
+    }
+    try validateParentEdges(handles)
+  }
+
+  private func inspectTree(
+    _ directoryFD: Int32,
+    depth: Int,
+    budget: inout TreeBudget
+  ) throws {
+    guard depth <= 32 else { throw fail(ELOOP) }
+    let duplicateFD = dup(directoryFD)
+    guard duplicateFD >= 0 else { throw fail(errno) }
+    guard let stream = fdopendir(duplicateFD) else {
+      let saved = errno
+      Darwin.close(duplicateFD)
+      throw fail(saved)
+    }
+    defer { closedir(stream) }
+
+    while true {
+      errno = 0
+      guard let entry = readdir(stream) else {
+        if errno == 0 { break }
+        throw fail(errno)
+      }
+      let name = withUnsafePointer(to: &entry.pointee.d_name) { pointer in
+        pointer.withMemoryRebound(to: CChar.self, capacity: 256) {
+          String(cString: $0)
+        }
+      }
+      if name == "." || name == ".." { continue }
+      guard !name.isEmpty && !name.contains("/") else { throw fail(EINVAL) }
+
+      var before = stat()
+      guard statAt(directoryFD, name, &before) == 0 else { throw fail(errno) }
+      let kind = before.st_mode & S_IFMT
+      budget.entries += 1
+      guard budget.entries <= 10000 else { throw fail(EFBIG) }
+
+      if kind == S_IFREG {
+        guard before.st_size >= 0 else { throw fail(EINVAL) }
+        budget.totalBytes += Int64(before.st_size)
+        guard budget.totalBytes <= 2 * 1024 * 1024 * 1024 else {
+          throw fail(EFBIG)
+        }
+        let childFD = name.withCString {
+          openat(directoryFD, $0, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
+        }
+        guard childFD >= 0 else { throw fail(errno) }
+        var opened = stat()
+        let statResult = fstat(childFD, &opened)
+        let statError = statResult == 0 ? 0 : errno
+        let closeResult = Darwin.close(childFD)
+        let closeError = closeResult == 0 ? 0 : errno
+        guard statResult == 0 else { throw fail(statError) }
+        guard closeResult == 0 else { throw fail(closeError) }
+        guard (opened.st_mode & S_IFMT) == S_IFREG,
+              identity(opened) == identity(before) else {
+          throw fail(ESTALE)
+        }
+      } else if kind == S_IFDIR {
+        let childFD = openDirectoryAt(directoryFD, name)
+        guard childFD >= 0 else { throw fail(errno) }
+        var opened = stat()
+        guard fstat(childFD, &opened) == 0 else {
+          let saved = errno
+          Darwin.close(childFD)
+          throw fail(saved)
+        }
+        guard (opened.st_mode & S_IFMT) == S_IFDIR,
+              identity(opened) == identity(before) else {
+          Darwin.close(childFD)
+          throw fail(ESTALE)
+        }
+        do {
+          try inspectTree(childFD, depth: depth + 1, budget: &budget)
+        } catch {
+          _ = Darwin.close(childFD)
+          throw error
+        }
+        guard Darwin.close(childFD) == 0 else { throw fail(errno) }
+        var after = stat()
+        guard statAt(directoryFD, name, &after) == 0,
+              identity(after) == identity(opened),
+              (after.st_mode & S_IFMT) == S_IFDIR else {
+          throw fail(ESTALE)
+        }
+      } else {
+        throw fail(EINVAL)
+      }
+    }
+  }
+
+  private func inspectEntry(
+    _ parentFD: Int32,
+    _ name: String
+  ) throws -> RestoreReceiptsDirectoryEntry {
+    var before = stat()
+    if statAt(parentFD, name, &before) != 0 {
+      if errno == ENOENT {
+        return RestoreReceiptsDirectoryEntry(kind: .missing, identity: nil)
+      }
+      throw fail(errno)
+    }
+    guard (before.st_mode & S_IFMT) == S_IFDIR else {
+      return RestoreReceiptsDirectoryEntry(kind: .unsafe, identity: nil)
+    }
+    let directoryFD = openDirectoryAt(parentFD, name)
+    guard directoryFD >= 0 else { throw fail(errno) }
+    defer { Darwin.close(directoryFD) }
+    var opened = stat()
+    guard fstat(directoryFD, &opened) == 0 else { throw fail(errno) }
+    guard (opened.st_mode & S_IFMT) == S_IFDIR,
+          identity(opened) == identity(before) else {
+      throw fail(ESTALE)
+    }
+    var budget = TreeBudget()
+    try inspectTree(directoryFD, depth: 0, budget: &budget)
+    var after = stat()
+    guard statAt(parentFD, name, &after) == 0,
+          (after.st_mode & S_IFMT) == S_IFDIR,
+          identity(after) == identity(opened) else {
+      throw fail(ESTALE)
+    }
+    return RestoreReceiptsDirectoryEntry(kind: .directory, identity: identity(opened))
+  }
+
+  private func sameEntry(
+    _ left: RestoreReceiptsDirectoryEntry,
+    _ right: RestoreReceiptsDirectoryEntry
+  ) -> Bool {
+    left.kind == right.kind && left.identity == right.identity
+  }
+
+  private func inspectEntries(
+    _ handles: ParentHandles,
+    originalName: String,
+    selectedName: String
+  ) throws -> (RestoreReceiptsDirectoryEntry, RestoreReceiptsDirectoryEntry, RestoreReceiptsDirectoryEntry) {
+    let canonical = try inspectEntry(handles.canonical, profileId)
+    let original = try inspectEntry(handles.canonical, originalName)
+    let selected = try inspectEntry(handles.staging, selectedName)
+    return (canonical, original, selected)
+  }
+
+  func verifyCallerHeldProfileLock(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding
+  ) throws {
+    try withParents { handles in
+      try verifyHeldLock(handles)
+    }
+  }
+
+  func inspect(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding
+  ) throws -> RestoreReceiptsDirectoryInspection {
+    return try withParents { handles in
+      try verifyHeldLock(handles)
+      let first = try inspectEntries(
+        handles, originalName: binding.originalName,
+        selectedName: binding.selectedName
+      )
+      let second = try inspectEntries(
+        handles, originalName: binding.originalName,
+        selectedName: binding.selectedName
+      )
+      guard sameEntry(first.0, second.0) &&
+            sameEntry(first.1, second.1) &&
+            sameEntry(first.2, second.2) else {
+        throw fail(ESTALE)
+      }
+      try validateParentEdges(handles)
+      try verifyHeldLock(handles)
+      if expectedCanonicalParent == nil {
+        expectedCanonicalParent = handles.canonicalIdentity
+        expectedStagingParent = handles.stagingIdentity
+      } else if expectedCanonicalParent != handles.canonicalIdentity ||
+                expectedStagingParent != handles.stagingIdentity {
+        throw fail(ESTALE)
+      }
+      return RestoreReceiptsDirectoryInspection(
+        canonical: second.0,
+        original: second.1,
+        selected: second.2,
+        canonicalParent: handles.canonicalIdentity,
+        stagingParent: handles.stagingIdentity,
+        sameFilesystem: handles.canonicalIdentity.device == handles.stagingIdentity.device,
+        descriptorRelativeNoFollow: true,
+        descriptorsRevalidated: true,
+        allTreesSafe: second.0.kind != .unsafe &&
+          second.1.kind != .unsafe && second.2.kind != .unsafe
+      )
+    }
+  }
+
+  func appendDurableJournal(
+    _ transition: RestoreReceiptsDirectoryJournalTransition
+  ) throws {
+    try journalAppend(transition)
+  }
+
+  func renameCanonicalToOriginal(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding,
+    _ inspectedState: RestoreReceiptsDirectoryInspection
+  ) throws {
+    guard let source = inspectedState.canonical.identity else { throw fail(ESTALE) }
+    try rename(
+      binding,
+      sourceParentIsStaging: false,
+      sourceName: binding.profileId,
+      destinationName: binding.originalName,
+      expectedSource: source,
+      expectedState: inspectedState
+    )
+  }
+
+  func renameSelectedToCanonical(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding,
+    _ inspectedState: RestoreReceiptsDirectoryInspection
+  ) throws {
+    guard let source = inspectedState.selected.identity else { throw fail(ESTALE) }
+    try rename(
+      binding,
+      sourceParentIsStaging: true,
+      sourceName: binding.selectedName,
+      destinationName: binding.profileId,
+      expectedSource: source,
+      expectedState: inspectedState
+    )
+  }
+
+  private func rename(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding,
+    sourceParentIsStaging: Bool,
+    sourceName: String,
+    destinationName: String,
+    expectedSource: RestoreReceiptsDirectoryIdentity,
+    expectedState: RestoreReceiptsDirectoryInspection
+  ) throws {
+    try withParents { handles in
+      try verifyHeldLock(handles)
+      guard handles.canonicalIdentity == expectedState.canonicalParent,
+            handles.stagingIdentity == expectedState.stagingParent,
+            handles.canonicalIdentity == expectedCanonicalParent,
+            handles.stagingIdentity == expectedStagingParent,
+            handles.canonicalIdentity.device == handles.stagingIdentity.device else {
+        throw fail(ESTALE)
+      }
+      let sourceParent = sourceParentIsStaging ? handles.staging : handles.canonical
+      let destinationParent = handles.canonical
+      var sourceInfo = stat()
+      guard statAt(sourceParent, sourceName, &sourceInfo) == 0 else { throw fail(errno) }
+      guard (sourceInfo.st_mode & S_IFMT) == S_IFDIR,
+            identity(sourceInfo) == expectedSource else {
+        throw fail(ESTALE)
+      }
+      var destinationInfo = stat()
+      if statAt(destinationParent, destinationName, &destinationInfo) == 0 {
+        throw fail(EEXIST)
+      }
+      guard errno == ENOENT else { throw fail(errno) }
+      try validateParentEdges(handles)
+      try verifyHeldLock(handles)
+
+      let renameResult = sourceName.withCString { sourceCString in
+        destinationName.withCString { destinationCString in
+          renameatx_np(sourceParent, sourceCString, destinationParent,
+                       destinationCString, UInt32(RENAME_EXCL))
+        }
+      }
+      guard renameResult == 0 else { throw fail(errno) }
+      guard fsync(sourceParent) == 0 else { throw fail(errno) }
+      if destinationParent != sourceParent {
+        guard fsync(destinationParent) == 0 else { throw fail(errno) }
+      }
+      var promoted = stat()
+      guard statAt(destinationParent, destinationName, &promoted) == 0,
+            (promoted.st_mode & S_IFMT) == S_IFDIR,
+            identity(promoted) == expectedSource else {
+        throw fail(ESTALE)
+      }
+      var sourceAfter = stat()
+      guard statAt(sourceParent, sourceName, &sourceAfter) != 0 && errno == ENOENT else {
+        throw fail(ESTALE)
+      }
+      try validateParentEdges(handles)
+    }
+  }
+
+  func syncAffectedParents(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding,
+    bothParents: Bool
+  ) throws {
+    try withParents { handles in
+      try verifyHeldLock(handles)
+      guard handles.canonicalIdentity == expectedCanonicalParent,
+            handles.stagingIdentity == expectedStagingParent else {
+        throw fail(ESTALE)
+      }
+      guard fsync(handles.canonical) == 0 else { throw fail(errno) }
+      guard fsync(handles.staging) == 0 else { throw fail(errno) }
+      try validateParentEdges(handles)
+    }
+  }
+}
+
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private final class HeldProfileReceiptsLock {
@@ -777,6 +1219,244 @@ private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOpe
       }
     )
     return true
+  }
+
+  private func validateReceiptsTransactionJournalTransitions(
+    profileId: String,
+    intentPrevious: String,
+    intentNext: String,
+    completeNext: String,
+    manualBeforeNext: String,
+    manualAfterNext: String
+  ) throws {
+    let expectedKeys: Set<String> = [
+      "v", "profile_id", "marker_path", "marker_sha256", "choice",
+      "phase", "completed_operations", "in_flight_operation", "last_error_code"
+    ]
+    func decode(_ snapshot: String) throws -> [String: Any] {
+      guard let data = snapshot.data(using: .utf8),
+            let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+            Set(object.keys) == expectedKeys,
+            object.count == 9,
+            object["v"] as? Int == 1,
+            object["profile_id"] as? String == profileId,
+            let markerPath = object["marker_path"] as? String,
+            markerPath.hasPrefix("/"),
+            let markerDigest = object["marker_sha256"] as? String,
+            markerDigest.range(of: "^[0-9a-f]{64}$", options: .regularExpression) != nil,
+            let choice = object["choice"] as? String, !choice.isEmpty,
+            let phase = object["phase"] as? String, !phase.isEmpty,
+            let completed = object["completed_operations"] as? [String] else {
+        throw NSError(domain: "RestoreFilesystem", code: 64, userInfo: [
+          NSLocalizedDescriptionKey: "Transaction journal snapshot schema is invalid"
+        ])
+      }
+      return object
+    }
+    func isNull(_ value: Any?) -> Bool {
+      value == nil || value is NSNull
+    }
+    func validError(_ value: Any?) -> Bool {
+      guard let string = value as? String else { return false }
+      return string.range(of: "^[A-Z0-9_]{1,64}$", options: .regularExpression) != nil
+    }
+
+    let previous = try decode(intentPrevious)
+    let intent = try decode(intentNext)
+    let complete = try decode(completeNext)
+    let manualBefore = try decode(manualBeforeNext)
+    let manualAfter = try decode(manualAfterNext)
+    let sharedKeys = ["profile_id", "marker_path", "marker_sha256", "choice"]
+    for candidate in [intent, complete, manualBefore, manualAfter] {
+      for key in sharedKeys {
+        guard let left = previous[key] as? String,
+              let right = candidate[key] as? String,
+              left == right else {
+          throw NSError(domain: "RestoreFilesystem", code: 65, userInfo: [
+            NSLocalizedDescriptionKey: "Transaction journal identity changed"
+          ])
+        }
+      }
+    }
+
+    let preserved = ["preserveLiveDatabase", "preserveLiveReceipts"]
+    guard previous["phase"] as? String == "liveReceiptsPreserved",
+          previous["completed_operations"] as? [String] == preserved,
+          isNull(previous["in_flight_operation"]),
+          isNull(previous["last_error_code"]) else {
+      throw NSError(domain: "RestoreFilesystem", code: 66, userInfo: [
+        NSLocalizedDescriptionKey: "Journal is not at the live-preservation boundary"
+      ])
+    }
+    guard intent["phase"] as? String == "liveReceiptsPreserved",
+          intent["completed_operations"] as? [String] == preserved,
+          intent["in_flight_operation"] as? String == "installSelectedReceipts",
+          isNull(intent["last_error_code"]) else {
+      throw NSError(domain: "RestoreFilesystem", code: 67, userInfo: [
+        NSLocalizedDescriptionKey: "Selected-receipts write-ahead intent is invalid"
+      ])
+    }
+    guard complete["phase"] as? String == "selectedReceiptsInstalled",
+          complete["completed_operations"] as? [String] ==
+            preserved + ["installSelectedReceipts"],
+          isNull(complete["in_flight_operation"]),
+          isNull(complete["last_error_code"]) else {
+      throw NSError(domain: "RestoreFilesystem", code: 68, userInfo: [
+        NSLocalizedDescriptionKey: "Selected-receipts completion snapshot is invalid"
+      ])
+    }
+    guard manualBefore["phase"] as? String == "manualRecoveryRequired",
+          manualBefore["completed_operations"] as? [String] == preserved,
+          isNull(manualBefore["in_flight_operation"]),
+          validError(manualBefore["last_error_code"]) else {
+      throw NSError(domain: "RestoreFilesystem", code: 69, userInfo: [
+        NSLocalizedDescriptionKey: "Pre-intent manual-recovery snapshot is invalid"
+      ])
+    }
+    guard manualAfter["phase"] as? String == "manualRecoveryRequired",
+          manualAfter["completed_operations"] as? [String] == preserved,
+          manualAfter["in_flight_operation"] as? String == "installSelectedReceipts",
+          validError(manualAfter["last_error_code"]) else {
+      throw NSError(domain: "RestoreFilesystem", code: 70, userInfo: [
+        NSLocalizedDescriptionKey: "Post-intent manual-recovery snapshot is invalid"
+      ])
+    }
+  }
+
+  /**
+   * Private synchronous C/O/S transaction entry point. It deliberately is
+   * not registered on Flutter MethodChannel. The held profile lock remains
+   * owned by AppDelegate; callers may release it only after inspecting the
+   * returned lockDisposition.
+   */
+  private func runReceiptsDirectoryTransactionWithHeldLock(
+    profileId: String,
+    transactionId: String,
+    journalFileName: String,
+    originalName: String,
+    selectedName: String,
+    intentPrevious: String,
+    intentNext: String,
+    completePrevious: String,
+    completeNext: String,
+    manualBeforePrevious: String,
+    manualBeforeNext: String,
+    manualAfterPrevious: String,
+    manualAfterNext: String
+  ) throws -> [String: Any] {
+    try validateProfileTransactionIdentifiers(
+      profileId: profileId, transactionId: transactionId
+    )
+    try validateReceiptsTransactionJournalTransitions(
+      profileId: profileId,
+      intentPrevious: intentPrevious,
+      intentNext: intentNext,
+      completeNext: completeNext,
+      manualBeforeNext: manualBeforeNext,
+      manualAfterNext: manualAfterNext
+    )
+    let binding = RestoreReceiptsDirectoryTransactionBinding(
+      profileId: profileId,
+      transactionId: transactionId,
+      journalFileName: journalFileName,
+      originalName: originalName,
+      selectedName: selectedName,
+      intent: .init(
+        phase: .installIntent,
+        expectedPreviousSnapshot: intentPrevious,
+        nextSnapshot: intentNext
+      ),
+      complete: .init(
+        phase: .installComplete,
+        expectedPreviousSnapshot: completePrevious,
+        nextSnapshot: completeNext
+      ),
+      manualBeforeIntent: .init(
+        phase: .manualReview,
+        expectedPreviousSnapshot: manualBeforePrevious,
+        nextSnapshot: manualBeforeNext
+      ),
+      manualAfterIntent: .init(
+        phase: .manualReview,
+        expectedPreviousSnapshot: manualAfterPrevious,
+        nextSnapshot: manualAfterNext
+      )
+    )
+    guard binding.isValid else {
+      throw NSError(domain: "RestoreFilesystem", code: 71, userInfo: [
+        NSLocalizedDescriptionKey: "C/O/S transaction binding is invalid"
+      ])
+    }
+
+    heldProfileReceiptsLocksGuard.lock()
+    defer { heldProfileReceiptsLocksGuard.unlock() }
+    guard let held = heldProfileReceiptsLocks[transactionId],
+          held.profileId == profileId,
+          held.lifecycle.lockHeld,
+          !held.lifecycle.closeAttempted,
+          !held.lifecycle.descriptorClosed else {
+      throw NSError(domain: "RestoreFilesystem", code: 72, userInfo: [
+        NSLocalizedDescriptionKey: "Exact caller-held profile lock is unavailable"
+      ])
+    }
+
+    let documents = try FileManager.default.url(
+      for: .documentDirectory,
+      in: .userDomainMask,
+      appropriateFor: nil,
+      create: false
+    )
+    let applicationSupport = try FileManager.default.url(
+      for: .applicationSupportDirectory,
+      in: .userDomainMask,
+      appropriateFor: nil,
+      create: true
+    )
+    _ = try restoreStagingDirectory()
+    let operations = DarwinRestoreReceiptsDirectoryOperations(
+      documentsRootPath: documents.standardizedFileURL.path,
+      applicationSupportRootPath: applicationSupport.standardizedFileURL.path,
+      profileId: profileId,
+      heldLockDescriptor: held.fileDescriptor,
+      journalAppend: { transition in
+        let appended = try self.appendDurableJournal(
+          journalFileName,
+          transition.expectedPreviousSnapshot,
+          transition.nextSnapshot + "\n"
+        )
+        guard appended else {
+          throw RestoreReceiptsDirectoryTransactionFailure(code: 5)
+        }
+      }
+    )
+    let outcome = RestoreReceiptsDirectoryTransactionCoordinator().run(
+      operations, binding
+    )
+    let status: String
+    switch outcome.status {
+    case .installed: status = "installed"
+    case .rejectedBeforeMutation: status = "rejectedBeforeMutation"
+    case .stoppedForManualReview: status = "stoppedForManualReview"
+    case .lockUnavailable: status = "lockUnavailable"
+    }
+    let phase: String
+    switch outcome.lastPhase {
+    case .notStarted: phase = "notStarted"
+    case .installIntent: phase = "installIntent"
+    case .installComplete: phase = "installComplete"
+    }
+    let lockDisposition: String
+    switch outcome.lockDisposition {
+    case .callerMayRelease: lockDisposition = "callerMayRelease"
+    case .callerMustRetain: lockDisposition = "callerMustRetain"
+    }
+    return [
+      "status": status,
+      "errorCode": outcome.errorCode,
+      "lastPhase": phase,
+      "mutationStarted": outcome.mutationStarted,
+      "lockDisposition": lockDisposition
+    ]
   }
 
   private func restoreStagingDirectory() throws -> URL {
