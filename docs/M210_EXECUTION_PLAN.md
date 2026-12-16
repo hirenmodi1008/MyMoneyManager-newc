@@ -1492,3 +1492,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - iOS still has only the profile lock, durable journal and file-level exclusive promotion primitives; it does not yet have a whole-directory C/O/S transaction adapter.
 - Android source integration is not runtime verification. The top-level Kotlin transaction wrapper remains private/unused, and no Flutter MethodChannel exposes destructive execution.
 - Both Android and iOS builds, full host regression, device fault-injection, verified release artifacts and platform parity remain acceptance gates. Restore remains disabled and M211 remains blocked.
+
+### 6AX. iOS C/O/S transaction semantics and fault-injection host coverage (2026-12-16)
+
+- Added a platform-neutral Swift `RestoreReceiptsDirectoryTransactionCoordinator` to `AppDelegate.swift`, matching the shared C++ operation order: verify caller-held lock, inspect C/O/S, append exact install intent, preserve canonical C as O, sync, re-inspect, promote selected S to C, sync, final inspection, and append completion.
+- Added exact identity continuity checks for the two parent directories and old/selected directory generations. The result carries explicit `callerMayRelease` / `callerMustRetain` disposition.
+- Added failure-injection host cases for successful ordering, lock failure, unsafe preflight, ambiguous intent append, rename failure, parent identity substitution, completion append uncertainty, invalid binding and manual-marker failure. The iOS host runner extracts the production coordinator block directly from `AppDelegate.swift`.
+- **Local verification:** compiled a host copy of the Swift transaction coordinator with Swift on Linux and ran seven focused scenarios successfully. This was not the repository's complete iOS host runner and does not compile the Darwin-specific AppDelegate.
+- **Still missing:** the concrete Darwin `openat`/`fstatat`/tree-inspection/`renameatx_np(RENAME_EXCL)` Operations adapter and a private AppDelegate invocation holding the existing profile lock. iOS C/O/S transaction remains unimplemented at the filesystem layer; build and device tests remain outstanding.

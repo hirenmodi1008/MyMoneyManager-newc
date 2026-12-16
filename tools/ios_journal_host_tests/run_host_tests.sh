@@ -11,6 +11,7 @@ JOURNAL_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/RestoreJournalWriteCoordin
 PROMOTION_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/RestoreStagedPromotionCoordinatorTests.swift"
 HELD_RELEASE_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/HeldProfileTransactionLockReleaseCoordinatorTests.swift"
 HELD_ACQUISITION_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/HeldProfileTransactionLockAcquisitionLifecycleTests.swift"
+RECEIPTS_TRANSACTION_TESTS="$ROOT_DIR/tools/ios_journal_host_tests/ReceiptsDirectoryTransactionCoordinatorTests.swift"
 TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TEMP_DIR"' EXIT
 python3 - "$SOURCE" "$TEMP_DIR/Coordinators.swift" <<'PY'
@@ -23,6 +24,7 @@ blocks = [
     ("// BEGIN RESTORE STAGED PROMOTION COORDINATOR", "// END RESTORE STAGED PROMOTION COORDINATOR"),
     ("// BEGIN HELD PROFILE TRANSACTION LOCK RELEASE COORDINATOR", "// END HELD PROFILE TRANSACTION LOCK RELEASE COORDINATOR"),
     ("// BEGIN HELD PROFILE TRANSACTION LOCK ACQUISITION LIFECYCLE", "// END HELD PROFILE TRANSACTION LOCK ACQUISITION LIFECYCLE"),
+    ("// BEGIN RESTORE RECEIPTS DIRECTORY TRANSACTION COORDINATOR", "// END RESTORE RECEIPTS DIRECTORY TRANSACTION COORDINATOR"),
 ]
 extracted = []
 for start_marker, end_marker in blocks:
@@ -71,6 +73,7 @@ compile_and_run "journal write coordinator" "$JOURNAL_TESTS" "$TEMP_DIR/restore-
 compile_and_run "staged promotion coordinator" "$PROMOTION_TESTS" "$TEMP_DIR/restore-promotion-tests"
 compile_and_run "held profile lock release" "$HELD_RELEASE_TESTS" "$TEMP_DIR/held-profile-lock-release-tests"
 compile_and_run "held profile lock acquisition lifecycle" "$HELD_ACQUISITION_TESTS" "$TEMP_DIR/held-profile-lock-acquisition-tests"
+compile_and_run "receipts directory transaction coordinator" "$RECEIPTS_TRANSACTION_TESTS" "$TEMP_DIR/receipts-directory-transaction-tests"
 
 if [ "$FAILURES" -ne 0 ]; then
   echo "SWIFT HOST TESTS FAILED: $FAILURES compile/runtime failure(s)." >&2

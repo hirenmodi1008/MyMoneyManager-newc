@@ -2,6 +2,7 @@ import Flutter
 import UIKit
 import UserNotifications
 import Darwin
+import Foundation
 
 
 // BEGIN RESTORE JOURNAL WRITE COORDINATOR
@@ -160,6 +161,371 @@ struct RestoreHeldProfileTransactionLockLifecycle {
   }
 }
 // END HELD PROFILE TRANSACTION LOCK ACQUISITION LIFECYCLE
+
+
+// BEGIN RESTORE RECEIPTS DIRECTORY TRANSACTION COORDINATOR
+// Platform-neutral transaction semantics. Darwin performs the filesystem work;
+// host tests inject failures without mutating app data.
+struct RestoreReceiptsDirectoryIdentity: Equatable {
+  let device: UInt64
+  let inode: UInt64
+}
+
+enum RestoreReceiptsDirectoryEntryKind: Equatable {
+  case missing
+  case directory
+  case unsafe
+}
+
+struct RestoreReceiptsDirectoryEntry {
+  let kind: RestoreReceiptsDirectoryEntryKind
+  let identity: RestoreReceiptsDirectoryIdentity?
+
+  var isValidDirectory: Bool {
+    kind == .directory && identity != nil
+  }
+
+  var isValidMissing: Bool {
+    kind == .missing && identity == nil
+  }
+}
+
+struct RestoreReceiptsDirectoryInspection {
+  let canonical: RestoreReceiptsDirectoryEntry
+  let original: RestoreReceiptsDirectoryEntry
+  let selected: RestoreReceiptsDirectoryEntry
+  let canonicalParent: RestoreReceiptsDirectoryIdentity
+  let stagingParent: RestoreReceiptsDirectoryIdentity
+  let sameFilesystem: Bool
+  let descriptorRelativeNoFollow: Bool
+  let descriptorsRevalidated: Bool
+  let allTreesSafe: Bool
+}
+
+enum RestoreReceiptsDirectoryJournalPhase: Equatable {
+  case installIntent
+  case installComplete
+  case manualReview
+}
+
+struct RestoreReceiptsDirectoryJournalTransition {
+  let phase: RestoreReceiptsDirectoryJournalPhase
+  let expectedPreviousSnapshot: String
+  let nextSnapshot: String
+}
+
+struct RestoreReceiptsDirectoryTransactionBinding {
+  let profileId: String
+  let transactionId: String
+  let journalFileName: String
+  let originalName: String
+  let selectedName: String
+  let intent: RestoreReceiptsDirectoryJournalTransition
+  let complete: RestoreReceiptsDirectoryJournalTransition
+  let manualBeforeIntent: RestoreReceiptsDirectoryJournalTransition
+  let manualAfterIntent: RestoreReceiptsDirectoryJournalTransition
+
+  var isValid: Bool {
+    let uuidPattern = "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    let namePattern = "^[A-Za-z0-9_-]{1,120}$"
+    let journalPattern = "^[A-Za-z0-9_-]{1,120}\\.txn\\.jsonl$"
+    func matches(_ value: String, _ pattern: String) -> Bool {
+      value.range(of: pattern, options: .regularExpression) != nil
+    }
+    func validTransition(_ value: RestoreReceiptsDirectoryJournalTransition,
+                         _ phase: RestoreReceiptsDirectoryJournalPhase) -> Bool {
+      value.phase == phase &&
+        !value.expectedPreviousSnapshot.isEmpty &&
+        !value.nextSnapshot.isEmpty &&
+        value.expectedPreviousSnapshot.count <= 16 * 1024 &&
+        value.nextSnapshot.count <= 16 * 1024 &&
+        !value.expectedPreviousSnapshot.contains("\n") &&
+        !value.nextSnapshot.contains("\n") &&
+        !value.expectedPreviousSnapshot.contains("\r") &&
+        !value.nextSnapshot.contains("\r") &&
+        value.expectedPreviousSnapshot != value.nextSnapshot
+    }
+    return matches(profileId, uuidPattern) &&
+      matches(transactionId, namePattern) &&
+      matches(journalFileName, journalPattern) &&
+      matches(originalName, namePattern) &&
+      matches(selectedName, namePattern) &&
+      transactionId != profileId &&
+      originalName != profileId && selectedName != profileId &&
+      transactionId != originalName && transactionId != selectedName &&
+      originalName != selectedName &&
+      validTransition(intent, .installIntent) &&
+      validTransition(complete, .installComplete) &&
+      validTransition(manualBeforeIntent, .manualReview) &&
+      validTransition(manualAfterIntent, .manualReview) &&
+      manualBeforeIntent.expectedPreviousSnapshot == intent.expectedPreviousSnapshot &&
+      complete.expectedPreviousSnapshot == intent.nextSnapshot &&
+      manualAfterIntent.expectedPreviousSnapshot == intent.nextSnapshot &&
+      manualBeforeIntent.nextSnapshot != intent.nextSnapshot &&
+      manualAfterIntent.nextSnapshot != complete.nextSnapshot &&
+      manualBeforeIntent.nextSnapshot != complete.nextSnapshot &&
+      manualBeforeIntent.nextSnapshot != manualAfterIntent.nextSnapshot &&
+      manualAfterIntent.nextSnapshot != intent.expectedPreviousSnapshot
+  }
+}
+
+protocol RestoreReceiptsDirectoryTransactionOperations {
+  func verifyCallerHeldProfileLock(_ binding: RestoreReceiptsDirectoryTransactionBinding) throws
+  func inspect(_ binding: RestoreReceiptsDirectoryTransactionBinding) throws -> RestoreReceiptsDirectoryInspection
+  func appendDurableJournal(_ transition: RestoreReceiptsDirectoryJournalTransition) throws
+  func renameCanonicalToOriginal(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding,
+    _ inspectedState: RestoreReceiptsDirectoryInspection
+  ) throws
+  func renameSelectedToCanonical(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding,
+    _ inspectedState: RestoreReceiptsDirectoryInspection
+  ) throws
+  func syncAffectedParents(
+    _ binding: RestoreReceiptsDirectoryTransactionBinding,
+    bothParents: Bool
+  ) throws
+}
+
+enum RestoreReceiptsDirectoryTransactionStatus: Equatable {
+  case installed
+  case rejectedBeforeMutation
+  case stoppedForManualReview
+  case lockUnavailable
+}
+
+enum RestoreReceiptsDirectoryLockDisposition: Equatable {
+  case callerMayRelease
+  case callerMustRetain
+}
+
+enum RestoreReceiptsDirectoryTransactionPhase: Equatable {
+  case notStarted
+  case installIntent
+  case installComplete
+}
+
+struct RestoreReceiptsDirectoryTransactionResult {
+  let status: RestoreReceiptsDirectoryTransactionStatus
+  let errorCode: Int
+  let lastPhase: RestoreReceiptsDirectoryTransactionPhase
+  let mutationStarted: Bool
+  let lockDisposition: RestoreReceiptsDirectoryLockDisposition
+}
+
+struct RestoreReceiptsDirectoryTransactionCoordinator {
+  private func failureCode(_ error: Error) -> Int {
+    if let value = error as? RestoreReceiptsDirectoryTransactionFailure {
+      return value.code
+    }
+    return 5 // EIO, including an unknown callback failure.
+  }
+
+  private func validPreflight(_ value: RestoreReceiptsDirectoryInspection) -> Bool {
+    guard value.canonical.isValidDirectory,
+          value.original.isValidMissing,
+          value.selected.isValidDirectory,
+          let canonical = value.canonical.identity,
+          let selected = value.selected.identity else { return false }
+    return value.sameFilesystem &&
+      value.canonicalParent.device == value.stagingParent.device &&
+      value.descriptorRelativeNoFollow &&
+      value.descriptorsRevalidated &&
+      value.allTreesSafe &&
+      canonical != selected
+  }
+
+  private func validAfterPreserve(
+    _ value: RestoreReceiptsDirectoryInspection,
+    _ old: RestoreReceiptsDirectoryIdentity,
+    _ selected: RestoreReceiptsDirectoryIdentity,
+    _ canonicalParent: RestoreReceiptsDirectoryIdentity,
+    _ stagingParent: RestoreReceiptsDirectoryIdentity
+  ) -> Bool {
+    return value.canonical.isValidMissing &&
+      value.original.isValidDirectory &&
+      value.original.identity == old &&
+      value.selected.isValidDirectory &&
+      value.selected.identity == selected &&
+      value.canonicalParent == canonicalParent &&
+      value.stagingParent == stagingParent &&
+      value.sameFilesystem &&
+      value.canonicalParent.device == value.stagingParent.device &&
+      value.descriptorRelativeNoFollow &&
+      value.descriptorsRevalidated &&
+      value.allTreesSafe
+  }
+
+  private func validAfterPromote(
+    _ value: RestoreReceiptsDirectoryInspection,
+    _ old: RestoreReceiptsDirectoryIdentity,
+    _ selected: RestoreReceiptsDirectoryIdentity,
+    _ canonicalParent: RestoreReceiptsDirectoryIdentity,
+    _ stagingParent: RestoreReceiptsDirectoryIdentity
+  ) -> Bool {
+    return value.canonical.isValidDirectory &&
+      value.canonical.identity == selected &&
+      value.original.isValidDirectory &&
+      value.original.identity == old &&
+      value.selected.isValidMissing &&
+      value.canonicalParent == canonicalParent &&
+      value.stagingParent == stagingParent &&
+      value.sameFilesystem &&
+      value.canonicalParent.device == value.stagingParent.device &&
+      value.descriptorRelativeNoFollow &&
+      value.descriptorsRevalidated &&
+      value.allTreesSafe
+  }
+
+  private func stop(
+    _ operations: RestoreReceiptsDirectoryTransactionOperations,
+    _ binding: RestoreReceiptsDirectoryTransactionBinding,
+    _ errorCode: Int,
+    _ phase: RestoreReceiptsDirectoryTransactionPhase,
+    _ mutationStarted: Bool,
+    _ manualAppendIsSafe: Bool = true
+  ) -> RestoreReceiptsDirectoryTransactionResult {
+    guard manualAppendIsSafe else {
+      return RestoreReceiptsDirectoryTransactionResult(
+        status: .stoppedForManualReview,
+        errorCode: errorCode,
+        lastPhase: phase,
+        mutationStarted: mutationStarted,
+        lockDisposition: .callerMustRetain
+      )
+    }
+    let transition = phase == .notStarted
+      ? binding.manualBeforeIntent
+      : binding.manualAfterIntent
+    do {
+      try operations.appendDurableJournal(transition)
+      return RestoreReceiptsDirectoryTransactionResult(
+        status: .stoppedForManualReview,
+        errorCode: errorCode,
+        lastPhase: phase,
+        mutationStarted: mutationStarted,
+        lockDisposition: .callerMayRelease
+      )
+    } catch {
+      return RestoreReceiptsDirectoryTransactionResult(
+        status: .stoppedForManualReview,
+        errorCode: failureCode(error),
+        lastPhase: phase,
+        mutationStarted: mutationStarted,
+        lockDisposition: .callerMustRetain
+      )
+    }
+  }
+
+  func run(
+    _ operations: RestoreReceiptsDirectoryTransactionOperations,
+    _ binding: RestoreReceiptsDirectoryTransactionBinding
+  ) -> RestoreReceiptsDirectoryTransactionResult {
+    guard binding.isValid else {
+      return RestoreReceiptsDirectoryTransactionResult(
+        status: .rejectedBeforeMutation,
+        errorCode: 22, // EINVAL
+        lastPhase: .notStarted,
+        mutationStarted: false,
+        lockDisposition: .callerMustRetain
+      )
+    }
+    do {
+      try operations.verifyCallerHeldProfileLock(binding)
+    } catch {
+      return RestoreReceiptsDirectoryTransactionResult(
+        status: .lockUnavailable,
+        errorCode: failureCode(error),
+        lastPhase: .notStarted,
+        mutationStarted: false,
+        lockDisposition: .callerMustRetain
+      )
+    }
+
+    let before: RestoreReceiptsDirectoryInspection
+    do {
+      before = try operations.inspect(binding)
+      guard validPreflight(before),
+            let old = before.canonical.identity,
+            let selected = before.selected.identity else {
+        return stop(operations, binding, 22, .notStarted, false)
+      }
+      let canonicalParent = before.canonicalParent
+      let stagingParent = before.stagingParent
+      do {
+        try operations.appendDurableJournal(binding.intent)
+      } catch {
+        return stop(operations, binding, failureCode(error), .installIntent, false, false)
+      }
+
+      do {
+        try operations.renameCanonicalToOriginal(binding, before)
+      } catch {
+        return stop(operations, binding, failureCode(error), .installIntent, true)
+      }
+      do {
+        try operations.syncAffectedParents(binding, bothParents: false)
+      } catch {
+        return stop(operations, binding, failureCode(error), .installIntent, true)
+      }
+
+      let preserved: RestoreReceiptsDirectoryInspection
+      do {
+        preserved = try operations.inspect(binding)
+      } catch {
+        return stop(operations, binding, failureCode(error), .installIntent, true)
+      }
+      guard validAfterPreserve(
+        preserved, old, selected, canonicalParent, stagingParent
+      ) else {
+        return stop(operations, binding, 116, .installIntent, true) // ESTALE
+      }
+
+      do {
+        try operations.renameSelectedToCanonical(binding, preserved)
+      } catch {
+        return stop(operations, binding, failureCode(error), .installIntent, true)
+      }
+      do {
+        try operations.syncAffectedParents(binding, bothParents: true)
+      } catch {
+        return stop(operations, binding, failureCode(error), .installIntent, true)
+      }
+
+      let installed: RestoreReceiptsDirectoryInspection
+      do {
+        installed = try operations.inspect(binding)
+      } catch {
+        return stop(operations, binding, failureCode(error), .installIntent, true)
+      }
+      guard validAfterPromote(
+        installed, old, selected, canonicalParent, stagingParent
+      ) else {
+        return stop(operations, binding, 116, .installIntent, true)
+      }
+      do {
+        try operations.appendDurableJournal(binding.complete)
+      } catch {
+        return stop(operations, binding, failureCode(error), .installIntent, true, false)
+      }
+
+      return RestoreReceiptsDirectoryTransactionResult(
+        status: .installed,
+        errorCode: 0,
+        lastPhase: .installComplete,
+        mutationStarted: true,
+        lockDisposition: .callerMayRelease
+      )
+    } catch {
+      return stop(operations, binding, failureCode(error), .notStarted, false)
+    }
+  }
+}
+
+struct RestoreReceiptsDirectoryTransactionFailure: Error {
+  let code: Int
+}
+// END RESTORE RECEIPTS DIRECTORY TRANSACTION COORDINATOR
 
 
 private struct DarwinRestoreStagedPromotionOperations: RestoreStagedPromotionOperations {

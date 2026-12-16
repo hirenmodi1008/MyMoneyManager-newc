@@ -1160,3 +1160,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **iOS remains incomplete:** current `AppDelegate.swift` still has profile lock and durable journal methods plus file-level `renamex_np(RENAME_EXCL)`, but no whole-directory C/O/S inspection and transaction coordinator invocation.
 - **Verification remains outstanding:** no Android NDK build, Kotlin compile, full native host suite, iOS build, or on-device interruption/fault-injection run has been completed for the adapter. GitHub check-runs for the latest source commit returned zero runs.
 - **Release rule:** keep `atomicNoReplaceRename` false, keep `RestoreDestructiveExecutionGate.enabled` false, keep PR #1 draft/unmerged, and keep M211 blocked until Android and iOS parity, regression tests, release builds and device tests pass.
+
+### BUG-050 follow-up: iOS transaction state machine added, Darwin filesystem adapter still missing (2026-12-16)
+
+- Added the platform-neutral Swift C/O/S transaction coordinator to `ios/Runner/AppDelegate.swift` and registered a new Swift host test source in `tools/ios_journal_host_tests/run_host_tests.sh`.
+- The coordinator now represents the same ordered journal/rename/sync/re-inspect/manual-review/lock-disposition rules as Android's shared C++ core. This is not yet a concrete iOS filesystem adapter.
+- **Remaining iOS blocker:** no production Darwin `Operations` implementation yet binds Documents/private_receipts and Application Support/RestoreStaging through descriptor-relative no-follow inspection, recursive tree validation, same-filesystem identity checks, and `renameatx_np(RENAME_EXCL)` directory moves. The AppDelegate does not yet invoke this coordinator while retaining its held profile lock.
+- **Verification:** the coordinator was compiled as a host Swift copy and seven focused scenarios passed. The full checked-in iOS host runner, iOS SDK build, Darwin filesystem adapter and device fault-injection were not run.
+- **Status:** BUG-050 remains P0/OPEN; no iOS capability flags or restore gates are enabled.
