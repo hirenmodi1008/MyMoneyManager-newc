@@ -58,12 +58,22 @@ class MainActivity : FlutterActivity() {
     ): LongArray
 
     private external fun nativeRenameReceiptsDirectoryNoReplace(
+        heldLockFd: Int,
         trustedFilesRootPath: String,
         trustedNoBackupRootPath: String,
+        profileId: String,
+        originalName: String,
+        selectedName: String,
         sourceParentKind: Int,
         sourceName: String,
         destinationParentKind: Int,
-        destinationName: String
+        destinationName: String,
+        expectedCanonicalDevice: Long,
+        expectedCanonicalInode: Long,
+        expectedStagingDevice: Long,
+        expectedStagingInode: Long,
+        expectedSourceDevice: Long,
+        expectedSourceInode: Long
     ): LongArray
 
     /**
@@ -368,40 +378,59 @@ class MainActivity : FlutterActivity() {
     private fun renameReceiptsDirectoryNoReplaceWithHeldLock(
         profileId: String,
         transactionId: String,
-        sourceParentKind: Int,
-        sourceName: String,
-        destinationParentKind: Int,
-        destinationName: String
+        originalName: String,
+        selectedName: String,
+        sourceParentKind: Int
     ): LongArray = withVerifiedHeldProfileTransactionLock(
         profileId, transactionId
     ) { duplicate ->
-        require(sourceParentKind in 0..1 && destinationParentKind in 0..1) {
-            "Invalid receipts parent selector"
+        require(sourceParentKind in 0..1) { "Invalid receipts source parent selector" }
+        require(Regex("^[A-Za-z0-9_-]{1,120}$").matches(originalName) &&
+            Regex("^[A-Za-z0-9_-]{1,120}$").matches(selectedName) &&
+            originalName != profileId && selectedName != profileId &&
+            originalName != selectedName) {
+            "Invalid generated receipts directory names"
         }
-        require(Regex("^[A-Za-z0-9_-]{1,120}$").matches(sourceName) &&
-            Regex("^[A-Za-z0-9_-]{1,120}$").matches(destinationName)) {
-            "Invalid generated receipts directory name"
-        }
+        val sourceName = if (sourceParentKind == 0) profileId else selectedName
+        val destinationName = if (sourceParentKind == 0) originalName else profileId
         System.loadLibrary("money_manager_restore_fs")
-        ParcelFileDescriptor.dup(duplicate).use { parcelDescriptor ->
-            val lockEvidence = nativeVerifyHeldProfileLockDescriptor(
-                parcelDescriptor.fd, noBackupFilesDir.canonicalPath, profileId
-            )
-            check(lockEvidence.size == 5 && lockEvidence[0] == 0L &&
-                lockEvidence[4] == 1L) {
-                "Native verification of caller-held profile lock failed"
-            }
-        }
-        val result = nativeRenameReceiptsDirectoryNoReplace(
-            filesDir.canonicalPath,
-            noBackupFilesDir.canonicalPath,
-            sourceParentKind,
-            sourceName,
-            destinationParentKind,
-            destinationName
+        val inspection = inspectReceiptsDirectoryEntriesDescriptorRelative(
+            profileId, originalName, selectedName
         )
-        check(result.size == 6) { "Invalid native directory rename result" }
-        result
+        check(inspection.size == 22 && inspection[0] == 0L &&
+            inspection[1] == 0L && inspection[6] == 1L &&
+            inspection[19] == 1L && inspection[20] == 1L &&
+            inspection[21] == 1L) {
+            "Receipts directory preflight inspection failed"
+        }
+        val sourceSlot = if (sourceParentKind == 0) 7 else 15
+        val sourceDeviceSlot = sourceSlot + 1
+        val sourceInodeSlot = sourceSlot + 2
+        check(inspection[sourceSlot] == 1L &&
+            inspection[sourceDeviceSlot] >= 0L &&
+            inspection[sourceInodeSlot] > 0L) {
+            "Expected source receipts directory is missing or unsafe"
+        }
+        ParcelFileDescriptor.dup(duplicate).use { parcelDescriptor ->
+            nativeRenameReceiptsDirectoryNoReplace(
+                parcelDescriptor.fd,
+                filesDir.canonicalPath,
+                noBackupFilesDir.canonicalPath,
+                profileId,
+                originalName,
+                selectedName,
+                sourceParentKind,
+                sourceName,
+                0,
+                destinationName,
+                inspection[2],
+                inspection[3],
+                inspection[4],
+                inspection[5],
+                inspection[sourceDeviceSlot],
+                inspection[sourceInodeSlot]
+            )
+        }
     }
 
     private fun stagingDirectory(): File {

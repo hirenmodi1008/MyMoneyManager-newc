@@ -9,163 +9,193 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
-namespace {
+#include "restore_lock_identity_core.h"
 
+namespace {
 constexpr jint kCanonicalParent = 0;
 constexpr jint kStagingParent = 1;
 constexpr unsigned int kRenameNoReplace = 1U;
 
-jlongArray MakeRenameResult(JNIEnv* env, jlong status, int error_number,
-                            const struct stat* source_parent,
-                            const struct stat* destination_parent) {
+jlongArray Result(JNIEnv* env, jlong status, int error_number,
+                  const struct stat* canonical_parent,
+                  const struct stat* staging_parent) {
   const jlong values[6] = {
-      status,
-      static_cast<jlong>(error_number),
-      source_parent == nullptr ? -1 : static_cast<jlong>(source_parent->st_dev),
-      source_parent == nullptr ? -1 : static_cast<jlong>(source_parent->st_ino),
-      destination_parent == nullptr ? -1 : static_cast<jlong>(destination_parent->st_dev),
-      destination_parent == nullptr ? -1 : static_cast<jlong>(destination_parent->st_ino),
-  };
-  jlongArray result = env->NewLongArray(6);
-  if (result != nullptr) env->SetLongArrayRegion(result, 0, 6, values);
-  return result;
+      status, static_cast<jlong>(error_number),
+      canonical_parent ? static_cast<jlong>(canonical_parent->st_dev) : -1,
+      canonical_parent ? static_cast<jlong>(canonical_parent->st_ino) : -1,
+      staging_parent ? static_cast<jlong>(staging_parent->st_dev) : -1,
+      staging_parent ? static_cast<jlong>(staging_parent->st_ino) : -1};
+  jlongArray out = env->NewLongArray(6);
+  if (out) env->SetLongArrayRegion(out, 0, 6, values);
+  return out;
+}
+
+bool ReadString(JNIEnv* env, jstring input, std::string* output) {
+  if (!input || !output) return false;
+  const char* chars = env->GetStringUTFChars(input, nullptr);
+  if (!chars) return false;
+  output->assign(chars);
+  env->ReleaseStringUTFChars(input, chars);
+  return true;
 }
 
 bool SafeLeaf(const std::string& value) {
   if (value.empty() || value.size() > 120 || value == "." || value == "..") return false;
-  for (unsigned char ch : value) {
-    if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
-          (ch >= '0' && ch <= '9') || ch == '_' || ch == '-')) return false;
+  for (unsigned char c : value) {
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+          (c >= '0' && c <= '9') || c == '_' || c == '-')) return false;
   }
   return true;
 }
 
-bool ReadJavaString(JNIEnv* env, jstring input, std::string* output) {
-  if (input == nullptr || output == nullptr) return false;
-  const char* chars = env->GetStringUTFChars(input, nullptr);
-  if (chars == nullptr) return false;
-  output->assign(chars);
-  env->ReleaseStringUTFChars(input, chars);
-  return !output->empty() && output->front() == '/';
+bool SafeUuid(const std::string& value) {
+  if (value.size() != 36 || value[8] != '-' || value[13] != '-' ||
+      value[18] != '-' || value[23] != '-' || value[14] != '4' ||
+      (value[19] != '8' && value[19] != '9' &&
+       value[19] != 'a' && value[19] != 'b')) return false;
+  for (size_t i = 0; i < value.size(); ++i) {
+    if (i == 8 || i == 13 || i == 18 || i == 23) continue;
+    const char c = value[i];
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+  }
+  return true;
 }
 
-int OpenParent(int root_fd, jint parent_kind) {
-  const char* name = parent_kind == kCanonicalParent
-      ? "private_receipts" : "restore_staging";
-  if (parent_kind != kCanonicalParent && parent_kind != kStagingParent) {
-    errno = EINVAL;
-    return -1;
-  }
+int OpenDirAt(int root_fd, const char* name) {
   return openat(root_fd, name, O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
 }
-
 }  // namespace
 
 extern "C" JNIEXPORT jlongArray JNICALL
 Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeRenameReceiptsDirectoryNoReplace(
-    JNIEnv* env, jobject /* thiz */, jstring files_root_path,
-    jstring no_backup_root_path, jint source_parent_kind,
-    jstring source_name, jint destination_parent_kind,
-    jstring destination_name) {
-  std::string files_root, no_backup_root, source, destination;
-  if (!ReadJavaString(env, files_root_path, &files_root) ||
-      !ReadJavaString(env, no_backup_root_path, &no_backup_root) ||
-      !ReadJavaString(env, source_name, &source) ||
-      !ReadJavaString(env, destination_name, &destination) ||
+    JNIEnv* env, jobject, jint held_lock_fd,
+    jstring files_root_path, jstring no_backup_root_path, jstring profile_id,
+    jstring original_name, jstring selected_name,
+    jint source_parent_kind, jstring source_name,
+    jint destination_parent_kind, jstring destination_name,
+    jlong expected_canonical_device, jlong expected_canonical_inode,
+    jlong expected_staging_device, jlong expected_staging_inode,
+    jlong expected_source_device, jlong expected_source_inode) {
+  std::string files_root, backup_root, profile, original, selected, source, destination;
+  if (held_lock_fd < 0 ||
+      !ReadString(env, files_root_path, &files_root) ||
+      !ReadString(env, no_backup_root_path, &backup_root) ||
+      !ReadString(env, profile_id, &profile) ||
+      !ReadString(env, original_name, &original) ||
+      !ReadString(env, selected_name, &selected) ||
+      !ReadString(env, source_name, &source) ||
+      !ReadString(env, destination_name, &destination) ||
+      files_root.empty() || files_root.front() != '/' ||
+      backup_root.empty() || backup_root.front() != '/' ||
+      !SafeUuid(profile) || !SafeLeaf(original) || !SafeLeaf(selected) ||
       !SafeLeaf(source) || !SafeLeaf(destination) ||
+      original == profile || selected == profile || original == selected ||
       source_parent_kind < kCanonicalParent || source_parent_kind > kStagingParent ||
-      destination_parent_kind < kCanonicalParent ||
-      destination_parent_kind > kStagingParent ||
-      (source_parent_kind == destination_parent_kind && source == destination)) {
-    return MakeRenameResult(env, 1, EINVAL, nullptr, nullptr);
+      destination_parent_kind != kCanonicalParent ||
+      expected_canonical_device < 0 || expected_canonical_inode <= 0 ||
+      expected_staging_device < 0 || expected_staging_inode <= 0 ||
+      expected_source_device < 0 || expected_source_inode <= 0) {
+    return Result(env, 1, EINVAL, nullptr, nullptr);
+  }
+
+  // Only the two intended C/O/S edges are legal. No arbitrary leaf rename.
+  const bool preserve_old =
+      source_parent_kind == kCanonicalParent && source == profile &&
+      destination == original;
+  const bool promote_selected =
+      source_parent_kind == kStagingParent && source == selected &&
+      destination == profile;
+  if ((!preserve_old && !promote_selected) ||
+      (preserve_old && destination_parent_kind != kCanonicalParent)) {
+    return Result(env, 1, EINVAL, nullptr, nullptr);
   }
 
   const int files_fd = open(files_root.c_str(),
       O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
-  if (files_fd < 0) return MakeRenameResult(env, 2, errno, nullptr, nullptr);
-  const int backup_fd = open(no_backup_root.c_str(),
+  if (files_fd < 0) return Result(env, 2, errno, nullptr, nullptr);
+  const int backup_fd = open(backup_root.c_str(),
       O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW);
   if (backup_fd < 0) {
+    const int saved = errno; close(files_fd);
+    return Result(env, 2, saved, nullptr, nullptr);
+  }
+  const int canonical_fd = OpenDirAt(files_fd, "private_receipts");
+  const int staging_fd = OpenDirAt(backup_fd, "restore_staging");
+  if (canonical_fd < 0 || staging_fd < 0) {
     const int saved = errno;
-    close(files_fd);
-    return MakeRenameResult(env, 2, saved, nullptr, nullptr);
+    if (canonical_fd >= 0) close(canonical_fd);
+    if (staging_fd >= 0) close(staging_fd);
+    close(backup_fd); close(files_fd);
+    return Result(env, 2, saved, nullptr, nullptr);
   }
 
-  const int source_parent_fd = OpenParent(
-      source_parent_kind == kCanonicalParent ? files_fd : backup_fd,
-      source_parent_kind);
-  const int destination_parent_fd = OpenParent(
-      destination_parent_kind == kCanonicalParent ? files_fd : backup_fd,
-      destination_parent_kind);
-  if (source_parent_fd < 0 || destination_parent_fd < 0) {
-    const int saved = errno;
-    if (source_parent_fd >= 0) close(source_parent_fd);
-    if (destination_parent_fd >= 0) close(destination_parent_fd);
-    close(backup_fd);
-    close(files_fd);
-    return MakeRenameResult(env, 2, saved, nullptr, nullptr);
-  }
-
-  struct stat source_parent_stat {}, destination_parent_stat {};
-  struct stat source_stat {}, destination_stat {};
+  struct stat canonical_stat{}, staging_stat{}, held_stat{}, lock_stat{}, lock_edge{};
   int failure = 0;
-  if (fstat(source_parent_fd, &source_parent_stat) != 0 ||
-      fstat(destination_parent_fd, &destination_parent_stat) != 0) {
-    failure = errno;
-  } else if (!S_ISDIR(source_parent_stat.st_mode) ||
-             !S_ISDIR(destination_parent_stat.st_mode)) {
-    failure = ENOTDIR;
-  } else if (source_parent_stat.st_dev != destination_parent_stat.st_dev) {
-    failure = EXDEV;
-  }
-
+  if (fstat(canonical_fd, &canonical_stat) != 0 ||
+      fstat(staging_fd, &staging_stat) != 0) failure = errno;
   if (failure == 0 &&
-      fstatat(source_parent_fd, source.c_str(), &source_stat,
-              AT_SYMLINK_NOFOLLOW) != 0) failure = errno;
-  if (failure == 0 && !S_ISDIR(source_stat.st_mode)) failure = ENOTDIR;
+      (canonical_stat.st_dev != expected_canonical_device ||
+       canonical_stat.st_ino != expected_canonical_inode ||
+       staging_stat.st_dev != expected_staging_device ||
+       staging_stat.st_ino != expected_staging_inode)) failure = ESTALE;
+
+  // Verify the exact descriptor passed by the lock-owning Kotlin scope, and
+  // verify its named namespace edge again inside this JNI operation.
+  const std::string lock_name = "profile_" + profile + ".transaction.lock";
+  int lock_fd = -1;
+  if (failure == 0 && fstat(held_lock_fd, &held_stat) != 0) failure = errno;
+  if (failure == 0 && !money_manager_restore_lock_identity::IsRegularFile(held_stat))
+    failure = EINVAL;
+  if (failure == 0) {
+    lock_fd = openat(staging_fd, lock_name.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (lock_fd < 0) failure = errno;
+  }
+  if (failure == 0 && fstat(lock_fd, &lock_stat) != 0) failure = errno;
+  if (failure == 0 &&
+      !money_manager_restore_lock_identity::SameRegularFileIdentity(held_stat, lock_stat))
+    failure = ESTALE;
+  if (failure == 0 &&
+      (fstatat(staging_fd, lock_name.c_str(), &lock_edge, AT_SYMLINK_NOFOLLOW) != 0 ||
+       !S_ISREG(lock_edge.st_mode) || lock_edge.st_dev != lock_stat.st_dev ||
+       lock_edge.st_ino != lock_stat.st_ino)) failure = ESTALE;
+
+  const int source_parent_fd = source_parent_kind == kCanonicalParent
+      ? canonical_fd : staging_fd;
+  const int destination_parent_fd = canonical_fd;
+  struct stat source_stat{}, destination_stat{};
+  if (failure == 0 &&
+      fstatat(source_parent_fd, source.c_str(), &source_stat, AT_SYMLINK_NOFOLLOW) != 0)
+    failure = errno;
+  if (failure == 0 &&
+      (!S_ISDIR(source_stat.st_mode) ||
+       source_stat.st_dev != expected_source_device ||
+       source_stat.st_ino != expected_source_inode)) failure = ESTALE;
   if (failure == 0 &&
       fstatat(destination_parent_fd, destination.c_str(), &destination_stat,
               AT_SYMLINK_NOFOLLOW) == 0) failure = EEXIST;
   else if (failure == 0 && errno != ENOENT) failure = errno;
 
-  if (failure != 0) {
-    close(destination_parent_fd);
-    close(source_parent_fd);
-    close(backup_fd);
-    close(files_fd);
-    return MakeRenameResult(env, 3, failure, &source_parent_stat,
-                            &destination_parent_stat);
-  }
-
-  int rename_error = 0;
+  if (failure == 0) {
 #if defined(__NR_renameat2)
-  if (syscall(__NR_renameat2, source_parent_fd, source.c_str(),
-              destination_parent_fd, destination.c_str(),
-              kRenameNoReplace) != 0) rename_error = errno;
+    if (syscall(__NR_renameat2, source_parent_fd, source.c_str(),
+                destination_parent_fd, destination.c_str(),
+                kRenameNoReplace) != 0) failure = errno;
 #else
-  rename_error = ENOSYS;
+    failure = ENOSYS;
 #endif
-  if (rename_error != 0) {
-    close(destination_parent_fd);
-    close(source_parent_fd);
-    close(backup_fd);
-    close(files_fd);
-    return MakeRenameResult(env, 4, rename_error, &source_parent_stat,
-                            &destination_parent_stat);
   }
 
-  // A successful namespace mutation is not reported as durable until both
-  // affected parent directories have been synced. If either sync fails, the
-  // caller must treat the transaction as requiring manual recovery.
+  // On a successful rename, sync both namespace parents before reporting
+  // durable success. A sync failure is reported as post-mutation uncertainty.
+  bool renamed = failure == 0;
   int sync_error = 0;
-  if (fsync(source_parent_fd) != 0) sync_error = errno;
-  if (destination_parent_fd != source_parent_fd &&
-      fsync(destination_parent_fd) != 0 && sync_error == 0) sync_error = errno;
+  if (renamed && fsync(source_parent_fd) != 0) sync_error = errno;
+  if (renamed && fsync(destination_parent_fd) != 0 && sync_error == 0)
+    sync_error = errno;
 
-  close(destination_parent_fd);
-  close(source_parent_fd);
-  close(backup_fd);
-  close(files_fd);
-  return MakeRenameResult(env, sync_error == 0 ? 0 : 5, sync_error,
-                          &source_parent_stat, &destination_parent_stat);
+  if (lock_fd >= 0) close(lock_fd);
+  close(staging_fd); close(canonical_fd); close(backup_fd); close(files_fd);
+  if (sync_error != 0) failure = sync_error;
+  return Result(env, failure == 0 ? 0 : (renamed ? 5 : 3), failure,
+                &canonical_stat, &staging_stat);
 }
