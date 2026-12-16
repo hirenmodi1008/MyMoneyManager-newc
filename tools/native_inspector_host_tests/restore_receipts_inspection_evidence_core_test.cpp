@@ -1,6 +1,7 @@
 #include <cassert>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 
 #include "../../android/app/src/main/cpp/restore_receipts_inspection_evidence_core.h"
 
@@ -79,5 +80,24 @@ int main() {
     bad = ValidEvidence; bad[6] = 0;
     assert(!DecodeSuccessfulInspectionEvidence(bad, 22, &decoded));
     std::puts("PASS: failed JNI status and cross-filesystem evidence are rejected");
+  }
+  {
+    // A 64-bit JNI slot must not be accepted merely because its low mode_t
+    // bits happen to describe a directory after a narrowing cast.
+    if (static_cast<unsigned long long>(
+            std::numeric_limits<mode_t>::max()) <
+        static_cast<unsigned long long>(
+            std::numeric_limits<long long>::max())) {
+      auto bad = ValidEvidence;
+      bad[10] = static_cast<long long>(
+                    std::numeric_limits<mode_t>::max()) + 1LL;
+      Inspection decoded{};
+      assert(!DecodeSuccessfulInspectionEvidence(bad, 22, &decoded));
+      bad = ValidEvidence;
+      bad[18] = static_cast<long long>(
+                    std::numeric_limits<mode_t>::max()) + 1LL;
+      assert(!DecodeSuccessfulInspectionEvidence(bad, 22, &decoded));
+      std::puts("PASS: out-of-range mode_t evidence is rejected before narrowing");
+    }
   }
 }

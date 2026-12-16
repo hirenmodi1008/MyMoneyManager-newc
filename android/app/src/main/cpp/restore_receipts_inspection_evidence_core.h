@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <sys/stat.h>
 
 #include "restore_receipts_directory_transaction_core.h"
@@ -31,8 +32,16 @@ inline bool DecodeSuccessfulInspectionEvidence(
       return device == -1 && inode == -1 && mode == 0;
     }
     if (kind == 1) {
+      // JNI transports mode_t through signed 64-bit slots. Reject values that
+      // cannot be represented by mode_t before casting, rather than allowing
+      // high bits to truncate into a valid directory mode.
       if (device < 0 || inode <= 0 || mode < 0 ||
-          !S_ISDIR(static_cast<mode_t>(mode))) return false;
+          static_cast<unsigned long long>(mode) >
+              static_cast<unsigned long long>(
+                  std::numeric_limits<mode_t>::max()) ||
+          !S_ISDIR(static_cast<mode_t>(mode))) {
+        return false;
+      }
       *output = Entry{EntryKind::kDirectory,
                       Identity{static_cast<uint64_t>(device),
                                static_cast<uint64_t>(inode), true}};
