@@ -1100,3 +1100,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **Regression guard:** Added an ordering assertion to `test/tooling/test_android_build_preflight.py`. It verifies wrapper preparation -> preflight -> Gradle tests -> APK build.
 - **Status:** FIX IMPLEMENTED; regression test NOT RUN; Codemagic/device verification NOT DONE. Do not mark tested or closed.
 
+## BUG-052: Native host runner failure-injection regression expected the wrong suite counts
+
+- **Priority:** P1 High (the regression check itself would fail the shared pre-build gate even when the native runner correctly attempted all suites).
+- **Status:** FIX IMPLEMENTED; regression test NOT RUN.
+- **Finding:** `tools/native_inspector_host_tests/run_host_tests.sh` contains seven independent native suites. Its failure-injection test expected six compile attempts and five executable attempts. With one injected compile failure, six binaries should still be compiled/executed; the previous expected counts did not match the runner's actual seven-suite inventory.
+- **Fix implemented:** Updated `tools/ci_tests/test_native_host_runner_aggregates_failures.sh` to expect seven compile attempts and six executable attempts. The injected compiler failure and injected runtime failure remain independently asserted.
+- **Verification:** Source counts were reconciled against the seven explicit `compile_and_run` invocations. The shell regression test has not been executed. Do not mark TESTED or CLOSED until it runs in the pinned CI environment.
+
