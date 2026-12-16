@@ -1472,3 +1472,23 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - The source directory must match the exact inspected device/inode identity. Destination remains no-replace.
 - Extracted parent-pair, namespace-edge and source-identity predicates into JNI-independent restore_receipts_rename_preflight_core.h; added a focused host test covering identity substitution, cross-device parents, non-directory source and symlink namespace edges. Registered the test in the native host runner.
 - **Verification:** Source changes and host test registration only. The focused test and complete runner have NOT RUN. Android NDK/Kotlin compilation and device fault-injection tests have NOT RUN. This is still an isolated rename primitive, not the integrated C/O/S transaction. Restore remains disabled.
+
+### 6AU. Android C/O/S JNI coordinator source integration (2026-12-16)
+
+- Added the CMake-built JNI adapter that instantiates the shared C++ transaction coordinator and binds it to the current Android Activity's private lock, inspection, durable journal and directory rename helpers.
+- Added a private Kotlin wrapper and journal transition schema validation. No Flutter MethodChannel entry point has been exposed; the helper is not yet reachable from application UI/Dart.
+- Added ProGuard keep rules for JNI-resolved private callbacks.
+- **Verification:** source integration confirmed on branch; Android NDK/Kotlin compilation and device tests not run. No APK is claimed.
+
+### 6AV. Android coordinator-to-rename identity handoff correction (2026-12-16)
+
+- A source audit found the coordinator's previous inspection identities were not passed into the Kotlin rename callback. The Kotlin helper performed its own fresh inspection and could otherwise act on a different parent generation.
+- Fixed the bridge to pass the exact canonical-parent, staging-parent and source directory device/inode identities from the last coordinator inspection. Kotlin requires its fresh inspection to match all six values; native rename checks those exact identities again; the JNI adapter checks returned parent identities.
+- **Verification:** source-level argument-flow review and a focused equivalent C++ predicate test compiled and passed locally. The full committed host runner, Android NDK/Kotlin compile and device fault-injection have not run.
+
+### 6AW. Corrected M210 platform source audit and remaining release gates (2026-12-16)
+
+- The source audit now records Android's lock-held, descriptor-relative, same-filesystem, no-replace directory transaction adapter as present in the checked-in source.
+- iOS still has only the profile lock, durable journal and file-level exclusive promotion primitives; it does not yet have a whole-directory C/O/S transaction adapter.
+- Android source integration is not runtime verification. The top-level Kotlin transaction wrapper remains private/unused, and no Flutter MethodChannel exposes destructive execution.
+- Both Android and iOS builds, full host regression, device fault-injection, verified release artifacts and platform parity remain acceptance gates. Restore remains disabled and M211 remains blocked.

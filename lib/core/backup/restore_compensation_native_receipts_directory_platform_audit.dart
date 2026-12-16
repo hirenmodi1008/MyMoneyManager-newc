@@ -43,10 +43,17 @@ class ReceiptsDirectoryPlatformReview {
       hasSameFilesystemIdentityCheck &&
       hasInterruptedDirectoryTransactionInspection;
 
+  // Source integration is not a substitute for an Android/iOS build and
+  // device-level fault-injection verification.
   bool get canExecuteReceiptsInstallation => false;
 }
 
 class RestoreCompensationNativeReceiptsDirectoryPlatformAudit {
+  bool get androidAdapterCompiledAndDeviceVerified => false;
+  bool get iosAdapterCompiledAndDeviceVerified => false;
+  bool get bothPlatformsRuntimeVerified =>
+      androidAdapterCompiledAndDeviceVerified &&
+      iosAdapterCompiledAndDeviceVerified;
   const RestoreCompensationNativeReceiptsDirectoryPlatformAudit();
 
   ReceiptsDirectoryPlatformReview get android =>
@@ -56,13 +63,13 @@ class RestoreCompensationNativeReceiptsDirectoryPlatformAudit {
         hasDurableFileSync: true,
         hasDurableDirectorySync: true,
         hasJournalScopedLock: true,
-        hasWholeDirectoryTransactionLock: false,
+        hasWholeDirectoryTransactionLock: true,
         hasNoReplaceRegularFilePromotion: true,
         hasAtomicNoReplaceRegularFileRename: false,
-        hasNoReplaceDirectoryPromotion: false,
-        hasDescriptorRelativeNoFollowTraversal: false,
-        hasSameFilesystemIdentityCheck: false,
-        hasInterruptedDirectoryTransactionInspection: false,
+        hasNoReplaceDirectoryPromotion: true,
+        hasDescriptorRelativeNoFollowTraversal: true,
+        hasSameFilesystemIdentityCheck: true,
+        hasInterruptedDirectoryTransactionInspection: true,
       );
 
   ReceiptsDirectoryPlatformReview get ios =>

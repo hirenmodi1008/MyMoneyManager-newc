@@ -3,7 +3,7 @@ import 'package:my_money_manager/core/backup/restore_compensation_native_receipt
 
 void main() {
   test(
-      'Android review records existing bridge but no directory swap capability',
+      'Android source now contains a lock-held no-replace directory transaction adapter',
       () {
     const audit = RestoreCompensationNativeReceiptsDirectoryPlatformAudit();
     final review = audit.android;
@@ -15,12 +15,13 @@ void main() {
     expect(review.hasJournalScopedLock, isTrue);
     expect(review.hasNoReplaceRegularFilePromotion, isTrue);
     expect(review.hasAtomicNoReplaceRegularFileRename, isFalse);
-    expect(review.hasWholeDirectoryTransactionLock, isFalse);
-    expect(review.hasNoReplaceDirectoryPromotion, isFalse);
-    expect(review.hasDescriptorRelativeNoFollowTraversal, isFalse);
-    expect(review.hasSameFilesystemIdentityCheck, isFalse);
-    expect(review.hasInterruptedDirectoryTransactionInspection, isFalse);
-    expect(review.directoryTransactionReady, isFalse);
+    expect(review.hasWholeDirectoryTransactionLock, isTrue);
+    expect(review.hasNoReplaceDirectoryPromotion, isTrue);
+    expect(review.hasDescriptorRelativeNoFollowTraversal, isTrue);
+    expect(review.hasSameFilesystemIdentityCheck, isTrue);
+    expect(review.hasInterruptedDirectoryTransactionInspection, isTrue);
+    expect(review.directoryTransactionReady, isTrue);
+    expect(audit.androidAdapterCompiledAndDeviceVerified, isFalse);
     expect(review.canExecuteReceiptsInstallation, isFalse);
   });
 
@@ -50,6 +51,9 @@ void main() {
     const audit = RestoreCompensationNativeReceiptsDirectoryPlatformAudit();
 
     expect(audit.bothPlatformsReady, isFalse);
+    expect(audit.androidAdapterCompiledAndDeviceVerified, isFalse);
+    expect(audit.iosAdapterCompiledAndDeviceVerified, isFalse);
+    expect(audit.bothPlatformsRuntimeVerified, isFalse);
     expect(audit.canExecuteReceiptsInstallation, isFalse);
   });
 }
