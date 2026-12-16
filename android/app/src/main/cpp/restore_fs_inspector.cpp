@@ -13,6 +13,7 @@
 #include "restore_receipts_entry_inspection_core.h"
 #include "restore_receipts_tree_inspection_core.h"
 #include "restore_lock_identity_core.h"
+#include "restore_receipts_inspection_evidence_core.h"
 
 namespace {
 
@@ -421,6 +422,16 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeInspectReceiptsDirector
   if (failure != 0) values[21] = 0;
   values[0] = failure == 0 ? 0 : 4;
   values[1] = failure;
+  if (failure == 0) {
+    money_manager_receipts_transaction::Inspection decoded{};
+    if (!money_manager_receipts_transaction::DecodeSuccessfulInspectionEvidence(
+            values, 22, &decoded)) {
+      failure = EINVAL;
+      values[0] = 4;
+      values[1] = failure;
+      values[21] = 0;
+    }
+  }
   close(staging_parent_fd); close(canonical_parent_fd);
   close(backup_fd); close(files_fd);
   return MakeReceiptsEntriesResult(env, values);
