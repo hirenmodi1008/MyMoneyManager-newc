@@ -41,7 +41,17 @@ def inspect(root: Path) -> dict:
     if not sdk_path:
         match = re.search(r"(?m)^sdk\.dir=(.+)$", local_properties)
         sdk_path = match.group(1).strip() if match else None
-    sdk_exists = bool(sdk_path and Path(sdk_path).expanduser().is_dir())
+    sdk_root = Path(sdk_path).expanduser() if sdk_path else None
+    sdk_exists = bool(sdk_root and sdk_root.is_dir())
+    compile_platform_exists = bool(sdk_root and (sdk_root / "platforms/android-36").is_dir())
+    cmake_exists = bool(sdk_root and (sdk_root / "cmake/3.22.1").is_dir())
+    ndk_root = sdk_root / "ndk" if sdk_root else None
+    ndk_exists = bool(
+        ndk_root and ndk_root.is_dir()
+        and any(version.is_dir() for version in ndk_root.iterdir())
+    )
+    if not ndk_exists and sdk_root:
+        ndk_exists = (sdk_root / "ndk-bundle").is_dir()
 
     checks = []
 
@@ -73,6 +83,9 @@ def inspect(root: Path) -> dict:
         and "desugar_jdk_libs" in gradle_app, "notification plugin Java API compatibility")
     add("Android SDK path available", sdk_exists,
         str(sdk_path) if sdk_path else "ANDROID_HOME/ANDROID_SDK_ROOT/local.properties sdk.dir not configured")
+    add("Android compile SDK 36 installed", compile_platform_exists, "platforms/android-36")
+    add("Android CMake 3.22.1 installed", cmake_exists, "cmake/3.22.1")
+    add("Android NDK package available", ndk_exists, "ndk/<version> or ndk-bundle")
     add("Flutter CLI available", command_available("flutter"), "flutter on PATH")
     add("Java CLI available", command_available("java"), "java on PATH")
     add("ADB available", command_available("adb"), "adb on PATH")
