@@ -1093,3 +1093,10 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **Verification:** YAML structure was parsed locally for the new workflow block. The workflow has not run on Codemagic. No APK or test pass is claimed. The latest Codemagic status record is stale and belongs to an older `main` commit, not this branch.
 - **Closure requirements:** Execute this workflow on the exact active branch HEAD; inspect the full retained log; resolve any first failing check at its source; confirm all pre-build and Android unit tests pass; obtain the APK; verify package identity and install/launch on the target Android device. Keep open until these results are recorded.
 
+## BUG-051 follow-up: Android configuration preflight was not wired into the build command
+
+- **Finding:** `tooling/android_build_preflight.py` and its unit tests existed, but `scripts/verify_flutter.sh --android` never invoked it. The presence of a standalone test suite therefore did not protect the actual Codemagic Android build path.
+- **Fix implemented:** `build_android()` now invokes the read-only preflight after wrapper preparation and before Android Gradle unit tests and APK compilation. This checks the configured application namespace/ID, wrapper distribution and files, MainActivity package, notification manifest declarations, desugaring, Android SDK path, Flutter, Java and ADB.
+- **Regression guard:** Added an ordering assertion to `test/tooling/test_android_build_preflight.py`. It verifies wrapper preparation -> preflight -> Gradle tests -> APK build.
+- **Status:** FIX IMPLEMENTED; regression test NOT RUN; Codemagic/device verification NOT DONE. Do not mark tested or closed.
+
