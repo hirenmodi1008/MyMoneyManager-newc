@@ -400,7 +400,13 @@ class MainActivity : FlutterActivity() {
         transactionId: String,
         originalName: String,
         selectedName: String,
-        sourceParentKind: Int
+        sourceParentKind: Int,
+        expectedCanonicalDevice: Long,
+        expectedCanonicalInode: Long,
+        expectedStagingDevice: Long,
+        expectedStagingInode: Long,
+        expectedSourceDevice: Long,
+        expectedSourceInode: Long
     ): LongArray = withVerifiedHeldProfileTransactionLock(
         profileId, transactionId
     ) { duplicate ->
@@ -423,12 +429,18 @@ class MainActivity : FlutterActivity() {
             inspection[21] == 1L) {
             "Receipts directory preflight inspection failed"
         }
+        check(inspection[2] == expectedCanonicalDevice &&
+            inspection[3] == expectedCanonicalInode &&
+            inspection[4] == expectedStagingDevice &&
+            inspection[5] == expectedStagingInode) {
+            "Receipts parent identity differs from coordinator preflight"
+        }
         val sourceSlot = if (sourceParentKind == 0) 7 else 15
         val sourceDeviceSlot = sourceSlot + 1
         val sourceInodeSlot = sourceSlot + 2
         check(inspection[sourceSlot] == 1L &&
-            inspection[sourceDeviceSlot] >= 0L &&
-            inspection[sourceInodeSlot] > 0L) {
+            inspection[sourceDeviceSlot] == expectedSourceDevice &&
+            inspection[sourceInodeSlot] == expectedSourceInode) {
             "Expected source receipts directory is missing or unsafe"
         }
         ParcelFileDescriptor.dup(duplicate).use { parcelDescriptor ->
@@ -443,12 +455,12 @@ class MainActivity : FlutterActivity() {
                 sourceName,
                 0,
                 destinationName,
-                inspection[2],
-                inspection[3],
-                inspection[4],
-                inspection[5],
-                inspection[sourceDeviceSlot],
-                inspection[sourceInodeSlot]
+                expectedCanonicalDevice,
+                expectedCanonicalInode,
+                expectedStagingDevice,
+                expectedStagingInode,
+                expectedSourceDevice,
+                expectedSourceInode
             )
         }
     }

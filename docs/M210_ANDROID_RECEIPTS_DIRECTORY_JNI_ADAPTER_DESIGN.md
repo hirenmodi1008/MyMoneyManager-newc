@@ -198,3 +198,10 @@ An earlier paragraph in this document incorrectly stated that slot 21 `fullTreeS
 - The C++ adapter still performs byte-exact previous-snapshot checks through the existing Kotlin durable append coordinator for each append. It adds a single newline to the next encoded JSON record because the Dart store's line format requires newline-delimited snapshots.
 - Added release-shrinker keep rules for the private Kotlin callbacks resolved by JNI method names. This avoids depending on debug-only member names.
 - These are source-level integration safeguards only. No Kotlin/NDK compile or release-shrinker run has verified the JVM signatures or keep rules yet.
+
+### 10B. Coordinator-to-rename inspection identity binding correction
+
+- A source audit found that the JNI coordinator's last accepted `Inspection` was not explicitly passed into the Kotlin rename helper. The helper performed a second fresh inspection and used those newly observed identities. That left a namespace substitution window between the coordinator's check and the helper's own check.
+- Corrected the bridge so each coordinator rename call passes its exact canonical-parent, staging-parent and source-directory device/inode identities into Kotlin. Kotlin's fresh read-only inspection must match all six values before calling the native rename primitive. The native primitive independently reopens and checks those same expected identities, and the JNI adapter now checks the returned parent identities against the coordinator's expectations.
+- The C++ adapter tracks the most recent shared-coordinator inspection. The preserve step binds the canonical source identity; the promote step binds the selected source identity from the post-preserve inspection.
+- **Verification:** Source-level signature and argument-flow review only. Android NDK build, Kotlin compile, full native host runner, and device fault-injection remain unexecuted. This is a correction to the integration boundary, not proof of production readiness.

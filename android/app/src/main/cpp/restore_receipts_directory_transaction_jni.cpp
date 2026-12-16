@@ -110,7 +110,7 @@ class AndroidOperations final : public Operations {
         "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z");
     rename_ = env_->GetMethodID(cls,
         "renameReceiptsDirectoryNoReplaceWithHeldLock",
-        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)[J");
+        "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IJJJJJJ)[J");
     env_->DeleteLocalRef(cls);
   }
 
@@ -152,9 +152,13 @@ class AndroidOperations final : public Operations {
     if (env_->ExceptionCheck()) { env_->ExceptionClear(); if (error) *error = EIO; return false; }
     const bool ok = ReadEvidence(env_, array, output, error);
     if (array) env_->DeleteLocalRef(array);
-    if (ok && !expected_canonical_.valid) {
-      expected_canonical_ = output->canonical_parent;
-      expected_staging_ = output->staging_parent;
+    if (ok) {
+      if (!expected_canonical_.valid) {
+        expected_canonical_ = output->canonical_parent;
+        expected_staging_ = output->staging_parent;
+      }
+      last_inspection_ = *output;
+      has_last_inspection_ = true;
     }
     return ok;
   }
@@ -176,11 +180,11 @@ class AndroidOperations final : public Operations {
   }
 
   bool RenameCanonicalToOriginal(const Binding&, int* error) override {
-    return Rename(0, error);
+    return Rename(0, last_inspection_.canonical.identity, error);
   }
 
   bool RenameSelectedToCanonical(const Binding&, int* error) override {
-    return Rename(1, error);
+    return Rename(1, last_inspection_.selected.identity, error);
   }
 
   bool SyncAffectedParents(const Binding&, bool, int* error) override {
@@ -217,13 +221,25 @@ class AndroidOperations final : public Operations {
   }
 
  private:
-  bool Rename(jint parent_kind, int* error) {
+  bool Rename(jint parent_kind, const Identity& expected_source, int* error) {
+    if (!has_last_inspection_ || !expected_source.valid ||
+        !expected_canonical_.valid || !expected_staging_.valid) {
+      if (error) *error = ESTALE;
+      last_rename_durable_ = false;
+      return false;
+    }
     jstring profile = JavaString(env_, binding_.profile_id);
     jstring transaction = JavaString(env_, binding_.transaction_id);
     jstring original = JavaString(env_, binding_.original_name);
     jstring selected = JavaString(env_, binding_.selected_name);
     auto array = static_cast<jlongArray>(env_->CallObjectMethod(
-        activity_, rename_, profile, transaction, original, selected, parent_kind));
+        activity_, rename_, profile, transaction, original, selected, parent_kind,
+        static_cast<jlong>(expected_canonical_.device),
+        static_cast<jlong>(expected_canonical_.inode),
+        static_cast<jlong>(expected_staging_.device),
+        static_cast<jlong>(expected_staging_.inode),
+        static_cast<jlong>(expected_source.device),
+        static_cast<jlong>(expected_source.inode)));
     env_->DeleteLocalRef(profile); env_->DeleteLocalRef(transaction);
     env_->DeleteLocalRef(original); env_->DeleteLocalRef(selected);
     if (env_->ExceptionCheck()) { env_->ExceptionClear(); if (error) *error = EIO; last_rename_durable_ = false; return false; }
@@ -237,9 +253,15 @@ class AndroidOperations final : public Operations {
     env_->GetLongArrayRegion(array, 0, 6, values);
     env_->DeleteLocalRef(array);
     if (env_->ExceptionCheck()) { env_->ExceptionClear(); if (error) *error = EIO; last_rename_durable_ = false; return false; }
-    last_rename_durable_ = values[0] == 0;
+    const bool parents_match =
+        values[2] >= 0 && values[3] > 0 && values[4] >= 0 && values[5] > 0 &&
+        static_cast<uint64_t>(values[2]) == expected_canonical_.device &&
+        static_cast<uint64_t>(values[3]) == expected_canonical_.inode &&
+        static_cast<uint64_t>(values[4]) == expected_staging_.device &&
+        static_cast<uint64_t>(values[5]) == expected_staging_.inode;
+    last_rename_durable_ = values[0] == 0 && parents_match;
     if (error) *error = last_rename_durable_ ? 0 :
-        (values[1] > 0 ? static_cast<int>(values[1]) : EIO);
+        (values[1] > 0 ? static_cast<int>(values[1]) : ESTALE);
     return last_rename_durable_;
   }
 
@@ -250,6 +272,8 @@ class AndroidOperations final : public Operations {
   Binding binding_;
   jmethodID verify_ = nullptr, inspect_ = nullptr, append_ = nullptr, rename_ = nullptr;
   Identity expected_canonical_{}, expected_staging_{};
+  Inspection last_inspection_{};
+  bool has_last_inspection_ = false;
   bool last_rename_durable_ = false;
 };
 
