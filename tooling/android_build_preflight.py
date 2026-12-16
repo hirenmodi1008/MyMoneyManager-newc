@@ -25,6 +25,21 @@ def command_available(name: str) -> bool:
     return shutil.which(name) is not None
 
 
+def flutter_ndk_version() -> str | None:
+    """Read the NDK version from the Flutter SDK actually selected on PATH."""
+    executable = shutil.which("flutter")
+    if not executable:
+        return None
+    sdk_root = Path(executable).resolve().parent.parent
+    extension = sdk_root / "packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt"
+    try:
+        source = extension.read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+    match = re.search(r'val\\s+ndkVersion\\s*:\\s*String\\s*=\\s*"([0-9.]+)"', source)
+    return match.group(1) if match else None
+
+
 def inspect(root: Path) -> dict:
     root = root.resolve()
     gradle_app = read(root, "android/app/build.gradle.kts")
@@ -45,13 +60,19 @@ def inspect(root: Path) -> dict:
     sdk_exists = bool(sdk_root and sdk_root.is_dir())
     compile_platform_exists = bool(sdk_root and (sdk_root / "platforms/android-36").is_dir())
     cmake_exists = bool(sdk_root and (sdk_root / "cmake/3.22.1").is_dir())
+    expected_ndk = flutter_ndk_version()
     ndk_root = sdk_root / "ndk" if sdk_root else None
-    ndk_exists = bool(
-        ndk_root and ndk_root.is_dir()
-        and any(version.is_dir() for version in ndk_root.iterdir())
+    exact_ndk_exists = bool(
+        expected_ndk and ndk_root and (ndk_root / expected_ndk).is_dir()
     )
-    if not ndk_exists and sdk_root:
-        ndk_exists = (sdk_root / "ndk-bundle").is_dir()
+    if not exact_ndk_exists and expected_ndk and sdk_root:
+        legacy_ndk = sdk_root / "ndk-bundle" / "source.properties"
+        try:
+            legacy_metadata = legacy_ndk.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            legacy_metadata = ""
+        revision = re.search(r"(?m)^Pkg.Revision\\s*=\\s*(.+)$", legacy_metadata)
+        exact_ndk_exists = bool(revision and revision.group(1).strip() == expected_ndk)
 
     checks = []
 
@@ -85,7 +106,10 @@ def inspect(root: Path) -> dict:
         str(sdk_path) if sdk_path else "ANDROID_HOME/ANDROID_SDK_ROOT/local.properties sdk.dir not configured")
     add("Android compile SDK 36 installed", compile_platform_exists, "platforms/android-36")
     add("Android CMake 3.22.1 installed", cmake_exists, "cmake/3.22.1")
-    add("Android NDK package available", ndk_exists, "ndk/<version> or ndk-bundle")
+    add("Flutter NDK version resolved", expected_ndk is not None,
+        expected_ndk or "could not read ndkVersion from selected Flutter SDK")
+    add("Flutter-required Android NDK installed", exact_ndk_exists,
+        f"ndk/{expected_ndk}" if expected_ndk else "expected version unavailable")
     add("Flutter CLI available", command_available("flutter"), "flutter on PATH")
     add("Java CLI available", command_available("java"), "java on PATH")
     add("ADB available", command_available("adb"), "adb on PATH")
