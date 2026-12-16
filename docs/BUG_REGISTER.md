@@ -1117,3 +1117,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **Fix implemented:** Require wrapper script, JAR and properties file for the fast path; copy all three from the pinned Flutter SDK template when repair is needed.
 - **Regression guard:** Added a source-contract test for the properties-file guard and copy operation.
 - **Status:** FIX IMPLEMENTED; test and Codemagic verification NOT RUN. This is not a verified Android build.
+
+
+### BUG-051 follow-up: incomplete Android SDK component preflight
+
+- **Priority:** P1 High.
+- **Finding:** A valid SDK root directory alone does not prove that the configured compile SDK 36, CMake 3.22.1 and an NDK package are installed. Gradle could fail after the previous preflight reported ready.
+- **Fix implemented:** Added read-only presence checks for all three SDK components and updated the mock SDK fixture/regression assertions. NDK version matching to Flutter's resolved NDK version remains outside this check.
+- **Status:** FIX IMPLEMENTED; tests and Codemagic verification NOT RUN.
