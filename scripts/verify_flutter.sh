@@ -153,8 +153,9 @@ build_ios() {
     if [ -d "$ROOT_DIR/ios/Runner" ]; then
       cp -R "$ROOT_DIR/ios/Runner" "$scaffold_backup/Runner"
     fi
-    if [ -d "$ROOT_DIR/ios/Flutter" ]; then
-      cp -R "$ROOT_DIR/ios/Flutter" "$scaffold_backup/Flutter"
+    if [ -f "$ROOT_DIR/ios/Flutter/AppFrameworkInfo.plist" ]; then
+      mkdir -p "$scaffold_backup/Flutter"
+      cp "$ROOT_DIR/ios/Flutter/AppFrameworkInfo.plist" "$scaffold_backup/Flutter/AppFrameworkInfo.plist"
     fi
 
     restore_ios_scaffold_inputs() {
@@ -163,9 +164,9 @@ build_ios() {
         mkdir -p "$ROOT_DIR/ios/Runner"
         cp -R "$scaffold_backup/Runner/." "$ROOT_DIR/ios/Runner/"
       fi
-      if [ -d "$scaffold_backup/Flutter" ]; then
+      if [ -f "$scaffold_backup/Flutter/AppFrameworkInfo.plist" ]; then
         mkdir -p "$ROOT_DIR/ios/Flutter"
-        cp -R "$scaffold_backup/Flutter/." "$ROOT_DIR/ios/Flutter/"
+        cp "$scaffold_backup/Flutter/AppFrameworkInfo.plist" "$ROOT_DIR/ios/Flutter/AppFrameworkInfo.plist"
       fi
     }
 
