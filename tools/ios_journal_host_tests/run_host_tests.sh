@@ -40,13 +40,41 @@ pathlib.Path(sys.argv[2]).write_text(
     encoding="utf-8",
 )
 PY
-swiftc "$TEMP_DIR/Coordinators.swift" "$JOURNAL_TESTS" -o "$TEMP_DIR/restore-journal-tests"
-"$TEMP_DIR/restore-journal-tests"
-swiftc "$TEMP_DIR/Coordinators.swift" "$PROMOTION_TESTS" -o "$TEMP_DIR/restore-promotion-tests"
-"$TEMP_DIR/restore-promotion-tests"
+FAILURES=0
 
-swiftc "$TEMP_DIR/Coordinators.swift" "$HELD_RELEASE_TESTS" -o "$TEMP_DIR/held-profile-lock-release-tests"
-"$TEMP_DIR/held-profile-lock-release-tests"
+compile_and_run() {
+  local label="$1"
+  local test_source="$2"
+  local output="$3"
 
-swiftc "$TEMP_DIR/Coordinators.swift" "$HELD_ACQUISITION_TESTS" -o "$TEMP_DIR/held-profile-lock-acquisition-tests"
-"$TEMP_DIR/held-profile-lock-acquisition-tests"
+  echo
+  echo "========== SWIFT HOST TEST: $label =========="
+  if swiftc "$TEMP_DIR/Coordinators.swift" "$test_source" -o "$output"; then
+    echo "COMPILE PASS: $label"
+  else
+    local status=$?
+    echo "COMPILE FAIL: $label (exit $status)" >&2
+    FAILURES=$((FAILURES + 1))
+    return 0
+  fi
+
+  if "$output"; then
+    echo "TEST PASS: $label"
+  else
+    local status=$?
+    echo "TEST FAIL: $label (exit $status)" >&2
+    FAILURES=$((FAILURES + 1))
+  fi
+}
+
+compile_and_run "journal write coordinator" "$JOURNAL_TESTS" "$TEMP_DIR/restore-journal-tests"
+compile_and_run "staged promotion coordinator" "$PROMOTION_TESTS" "$TEMP_DIR/restore-promotion-tests"
+compile_and_run "held profile lock release" "$HELD_RELEASE_TESTS" "$TEMP_DIR/held-profile-lock-release-tests"
+compile_and_run "held profile lock acquisition lifecycle" "$HELD_ACQUISITION_TESTS" "$TEMP_DIR/held-profile-lock-acquisition-tests"
+
+if [ "$FAILURES" -ne 0 ]; then
+  echo "SWIFT HOST TESTS FAILED: $FAILURES compile/runtime failure(s)." >&2
+  exit 1
+fi
+
+echo "ALL SWIFT HOST TESTS PASSED."
