@@ -1427,3 +1427,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **Fix implemented:** Preflight now reads the `ndkVersion` constant from the Flutter Gradle extension belonging to the Flutter executable selected on PATH, then requires that exact version under `ANDROID_HOME/ndk`. Legacy `ndk-bundle` is accepted only when its `source.properties` revision exactly matches.
 - **Regression coverage added:** Complete mock SDK uses NDK 28.2.13676358; a mismatch fixture with NDK 27.0.12077973 must fail.
 - **Verification:** Source edits only. Python tests, Flutter source-tag comparison, Codemagic SDK inventory and builds have NOT RUN. The preflight intentionally reads the selected SDK's own version rather than hardcoding a version inferred from Flutter master.
+
+
+### BUG-051 follow-up: protect existing iOS native files during scaffold generation (2026-12-16)
+
+- **Finding:** The iOS build path generates `Runner.xcodeproj` when absent. The recovery journal and Darwin filesystem adapters are implemented in the existing `ios/Runner/AppDelegate.swift`; a scaffold operation must not be allowed to replace tracked Runner source or app resources with template files.
+- **Fix implemented:** Before `flutter create`, preserve the existing `ios/Runner` tree, the iOS 15 Podfile, and tracked `ios/Flutter/AppFrameworkInfo.plist`. Restore these files over the generated scaffold after success, and also restore them if scaffold generation fails. Generated project files remain available.
+- **Regression guard added:** Source-contract test checks preservation and restoration paths. A second test checks exact NDK extraction from the Flutter SDK's Gradle extension.
+- **Verification:** Source-only. Python tests, shell syntax, Flutter scaffold generation and iOS Simulator build have NOT RUN. BUG-051 remains open pending execution on the pinned Codemagic environment.
