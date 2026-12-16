@@ -15,10 +15,12 @@ TREE_OUT="$OUT_DIR/mmm_restore_receipts_tree_inspection_core_test"
 CONCURRENCY_OUT="$OUT_DIR/mmm_restore_journal_concurrency_test"
 LOCK_IDENTITY_OUT="$OUT_DIR/mmm_restore_lock_identity_core_test"
 EVIDENCE_OUT="$OUT_DIR/mmm_restore_receipts_inspection_evidence_core_test"
+RENAME_OUT="$OUT_DIR/mmm_restore_rename_no_replace_core_test"
 
 cleanup() {
   rm -f "$INSPECTOR_OUT" "$FAULT_OUT" "$RECEIPTS_OUT" \
-    "$ENTRY_OUT" "$TREE_OUT" "$CONCURRENCY_OUT" "$LOCK_IDENTITY_OUT" "$EVIDENCE_OUT"
+    "$ENTRY_OUT" "$TREE_OUT" "$CONCURRENCY_OUT" "$LOCK_IDENTITY_OUT" \
+    "$EVIDENCE_OUT" "$RENAME_OUT"
 }
 trap cleanup EXIT
 
@@ -49,8 +51,6 @@ compile_and_run() {
   fi
 }
 
-# Each native suite is independent. A compile or runtime failure in one
-# binary must not prevent the remaining suites from reporting their results.
 compile_and_run "filesystem inspector" \
   "restore_fs_inspector_core_test.cpp" "$INSPECTOR_OUT"
 compile_and_run "fault injection core" \
@@ -67,6 +67,8 @@ compile_and_run "held lock identity" \
   "restore_lock_identity_core_test.cpp" "$LOCK_IDENTITY_OUT"
 compile_and_run "C/O/S JNI inspection evidence decoder" \
   "restore_receipts_inspection_evidence_core_test.cpp" "$EVIDENCE_OUT"
+compile_and_run "atomic no-replace rename contract" \
+  "restore_rename_no_replace_core_test.cpp" "$RENAME_OUT"
 
 echo
 if [ "$FAILURES" -ne 0 ]; then
