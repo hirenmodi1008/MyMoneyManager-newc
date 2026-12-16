@@ -19,6 +19,7 @@ class AndroidBuildPreflightTests(unittest.TestCase):
                     result = MODULE.inspect(root)
         self.assertFalse(result["ready_for_android_build"])
         self.assertFalse(next(x for x in result["checks"] if x["name"] == "Flutter CLI available")["passed"])
+        self.assertFalse(next(x for x in result["checks"] if x["name"] == "Android compile SDK 36 installed")["passed"])
 
     def test_accepts_complete_android_configuration_and_mock_toolchain(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -45,7 +46,9 @@ class AndroidBuildPreflightTests(unittest.TestCase):
                 'ScheduledNotificationReceiver ScheduledNotificationBootReceiver'
             )
             sdk = root / "android-sdk"
-            sdk.mkdir()
+            (sdk / "platforms/android-36").mkdir(parents=True)
+            (sdk / "cmake/3.22.1").mkdir(parents=True)
+            (sdk / "ndk/27.0.12077973").mkdir(parents=True)
             with patch.object(MODULE, "command_available", return_value=True):
                 with patch.dict(MODULE.os.environ, {"ANDROID_HOME": str(sdk)}, clear=True):
                     result = MODULE.inspect(root)
