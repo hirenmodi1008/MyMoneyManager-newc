@@ -1108,3 +1108,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **Fix implemented:** Updated `tools/ci_tests/test_native_host_runner_aggregates_failures.sh` to expect seven compile attempts and six executable attempts. The injected compiler failure and injected runtime failure remain independently asserted.
 - **Verification:** Source counts were reconciled against the seven explicit `compile_and_run` invocations. The shell regression test has not been executed. Do not mark TESTED or CLOSED until it runs in the pinned CI environment.
 
+
+
+### BUG-051 follow-up: incomplete Gradle wrapper repair
+
+- **Priority:** P1 High.
+- **Finding:** The wrapper repair helper did not check or restore `gradle-wrapper.properties`, although the Android preflight requires it. A partially missing wrapper could remain unrepaired and block the build.
+- **Fix implemented:** Require wrapper script, JAR and properties file for the fast path; copy all three from the pinned Flutter SDK template when repair is needed.
+- **Regression guard:** Added a source-contract test for the properties-file guard and copy operation.
+- **Status:** FIX IMPLEMENTED; test and Codemagic verification NOT RUN. This is not a verified Android build.
