@@ -147,7 +147,7 @@ This is a narrow identity probe only. It does not verify a transaction journal b
 - Android JNI currently exposes only read-only path inspection and documents-directory identity comparison.
 - Kotlin profile lock and durable journal append infrastructure already exist, but are not yet connected to the directory coordinator.
 - No `renameat2(RENAME_NOREPLACE)` adapter exists in the project.
-- No native receipt-tree enumeration implementation exists for the full C/O/S transaction.
+- The read-only JNI inspector already recursively enumerates each present C/O/S tree using `InspectTreeAt` and sets slot 21 (`fullTreeSafe`) only when all three inspections pass. This is evidence collection only; it is not wired into the C++ coordinator's production `Operations::Inspect` implementation.
 - No Android build, host test, or device test has been executed for this new coordinator.
 
 ## 8. Next implementation slice
@@ -174,6 +174,11 @@ The probe derives only fixed roots from `filesDir` and `noBackupFilesDir`, then 
 
 It validates the profile UUIDv4 and generated leaf names, inspects C/O/S with `fstatat(AT_SYMLINK_NOFOLLOW)`, opens directory entries with `openat(O_NOFOLLOW)`, compares opened and named device/inode identity, records missing/directory/other/symlink/unknown kinds, compares the two parent `st_dev` values, and revalidates parent namespace edges and C/O/S entries across repeated observations.
 
-The returned 22-slot evidence layout is documented beside the Kotlin declaration. Crucially, slot 21 `fullTreeSafe` is always false because recursive receipt-tree inspection is not implemented in this slice. This probe therefore cannot satisfy the C++ coordinator's `all_tree_entries_safe` gate and cannot authorize installation. It is only a read-only directory-entry and parent-identity observation.
+The returned 22-slot evidence layout is documented beside the Kotlin declaration. Slot 21 (`fullTreeSafe`) is set to true only after `InspectTreeAt` recursively validates the canonical, original, and selected trees, rejecting symlinks, special entries, unsafe identities, namespace changes, and inspection errors. The probe can therefore produce recursive tree-safety evidence, but it remains read-only and is not yet decoded into the C++ coordinator's `Inspection` object or invoked through a production transaction adapter. It cannot authorize installation on its own.
 
 No MethodChannel method, rename, journal append, cleanup, rollback, or profile unlock was added. JNI/Kotlin compilation and Android device execution have not been performed.
+
+
+## 9A. Source-audit correction (2026-12-16)
+
+An earlier paragraph in this document incorrectly stated that slot 21 `fullTreeSafe` is always false and that native receipt-tree enumeration does not exist. Re-inspection of the full current `restore_fs_inspector.cpp` shows that it already calls `InspectTreeAt` for C, O and S, and sets slot 21 to true only when all three recursive inspections succeed. The correction is limited to documenting existing read-only behavior. The remaining integration gap is decoding the 22-slot result into the coordinator's `Inspection` and invoking it from the lock-held production adapter; no directory mutation is implemented by this probe.
