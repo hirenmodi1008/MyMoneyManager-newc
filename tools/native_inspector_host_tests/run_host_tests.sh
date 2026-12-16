@@ -33,6 +33,7 @@ compile_and_run() {
   echo
   echo "========== NATIVE TEST: $label =========="
   if "$CXX_BIN" -std=c++17 -Wall -Wextra -Werror -O2 \
+      -I "$ROOT/android/app/src/main/cpp" \
       "$TEST_DIR/$source" -o "$output"; then
     echo "COMPILE PASS: $label"
   else
