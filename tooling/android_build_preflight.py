@@ -36,7 +36,7 @@ def flutter_ndk_version() -> str | None:
         source = extension.read_text(encoding="utf-8")
     except (OSError, UnicodeError):
         return None
-    match = re.search(r'val\\s+ndkVersion\\s*:\\s*String\\s*=\\s*"([0-9.]+)"', source)
+    match = re.search(r'val\s+ndkVersion\s*:\s*String\s*=\s*"([0-9.]+)"', source)
     return match.group(1) if match else None
 
 
@@ -71,7 +71,7 @@ def inspect(root: Path) -> dict:
             legacy_metadata = legacy_ndk.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
             legacy_metadata = ""
-        revision = re.search(r"(?m)^Pkg.Revision\\s*=\\s*(.+)$", legacy_metadata)
+        revision = re.search(r"(?m)^Pkg.Revision\s*=\s*(.+)$", legacy_metadata)
         exact_ndk_exists = bool(revision and revision.group(1).strip() == expected_ndk)
 
     checks = []
