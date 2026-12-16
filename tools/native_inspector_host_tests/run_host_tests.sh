@@ -14,10 +14,11 @@ ENTRY_OUT="$OUT_DIR/mmm_restore_receipts_entry_inspection_core_test"
 TREE_OUT="$OUT_DIR/mmm_restore_receipts_tree_inspection_core_test"
 CONCURRENCY_OUT="$OUT_DIR/mmm_restore_journal_concurrency_test"
 LOCK_IDENTITY_OUT="$OUT_DIR/mmm_restore_lock_identity_core_test"
+EVIDENCE_OUT="$OUT_DIR/mmm_restore_receipts_inspection_evidence_core_test"
 
 cleanup() {
   rm -f "$INSPECTOR_OUT" "$FAULT_OUT" "$RECEIPTS_OUT" \
-    "$ENTRY_OUT" "$TREE_OUT" "$CONCURRENCY_OUT" "$LOCK_IDENTITY_OUT"
+    "$ENTRY_OUT" "$TREE_OUT" "$CONCURRENCY_OUT" "$LOCK_IDENTITY_OUT" "$EVIDENCE_OUT"
 }
 trap cleanup EXIT
 
@@ -64,6 +65,8 @@ compile_and_run "journal concurrency" \
   "restore_journal_concurrency_test.cpp" "$CONCURRENCY_OUT"
 compile_and_run "held lock identity" \
   "restore_lock_identity_core_test.cpp" "$LOCK_IDENTITY_OUT"
+compile_and_run "C/O/S JNI inspection evidence decoder" \
+  "restore_receipts_inspection_evidence_core_test.cpp" "$EVIDENCE_OUT"
 
 echo
 if [ "$FAILURES" -ne 0 ]; then
