@@ -1419,3 +1419,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **Finding:** The Android preflight only checked that the SDK root directory existed. The app Gradle configuration explicitly requires compile SDK 36 and CMake 3.22.1, and its Android plugin configuration requires an NDK package. An incomplete SDK root could therefore pass preflight and fail later during Gradle configuration/build.
 - **Fix implemented:** Added read-only checks for `platforms/android-36`, `cmake/3.22.1`, and at least one installed `ndk/<version>` package (or legacy `ndk-bundle`). Updated the complete mock-SDK fixture and missing-SDK assertions.
 - **Verification:** Source changes only. Python tests and real Codemagic SDK inventory have NOT RUN. The NDK version is not asserted against Flutter's resolved `flutter.ndkVersion`; this check confirms package presence only.
+
+
+### BUG-051 follow-up: exact Flutter-selected Android NDK preflight (2026-12-16)
+
+- **Finding:** The prior SDK check accepted any NDK folder, while `android/app/build.gradle.kts` explicitly sets `ndkVersion = flutter.ndkVersion`. A machine with only an older NDK could incorrectly pass preflight.
+- **Fix implemented:** Preflight now reads the `ndkVersion` constant from the Flutter Gradle extension belonging to the Flutter executable selected on PATH, then requires that exact version under `ANDROID_HOME/ndk`. Legacy `ndk-bundle` is accepted only when its `source.properties` revision exactly matches.
+- **Regression coverage added:** Complete mock SDK uses NDK 28.2.13676358; a mismatch fixture with NDK 27.0.12077973 must fail.
+- **Verification:** Source edits only. Python tests, Flutter source-tag comparison, Codemagic SDK inventory and builds have NOT RUN. The preflight intentionally reads the selected SDK's own version rather than hardcoding a version inferred from Flutter master.
