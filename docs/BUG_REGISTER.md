@@ -1133,3 +1133,11 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **Fix implemented:** Resolve the expected NDK from the Flutter Gradle extension in the SDK selected on PATH and require an exact installed version; legacy ndk-bundle is accepted only with a matching source.properties revision.
 - **Regression coverage:** Matching NDK 28.2.13676358 accepted in the complete fixture; mismatching NDK 27.0.12077973 rejected.
 - **Status:** FIX IMPLEMENTED; Python tests and Codemagic verification NOT RUN. Keep BUG-051 open.
+
+
+### BUG-051 follow-up: protect iOS native source during scaffold generation
+
+- **Finding:** The iOS build script generates a missing Xcode project using `flutter create`, while the existing Runner directory contains custom `AppDelegate.swift` native restore implementation and app resources. These must survive scaffold generation.
+- **Fix implemented:** Back up and restore the complete existing `ios/Runner` tree, iOS 15 Podfile, and tracked AppFrameworkInfo.plist after scaffold generation, including the failure path. Do not restore generated transient Flutter configuration.
+- **Regression guard:** Added source-contract test for preservation/restoration and Flutter NDK source parsing.
+- **Status:** FIX IMPLEMENTED; tests, shell syntax, scaffold generation and iOS build NOT RUN. Keep open.
