@@ -1412,3 +1412,10 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **Fix implemented:** Wrapper readiness now requires all three files. The repair path copies the pinned Flutter template's `gradle-wrapper.properties` alongside the wrapper script and JAR.
 - **Regression guard:** Added a source-contract test asserting the three-file readiness condition and properties-file copy.
 - **Verification:** Source edits only. The Python test, shell syntax checks, Gradle wrapper execution and Codemagic build have NOT RUN. No build success is claimed.
+
+
+### BUG-051 follow-up: Android SDK component readiness checks (2026-12-16)
+
+- **Finding:** The Android preflight only checked that the SDK root directory existed. The app Gradle configuration explicitly requires compile SDK 36 and CMake 3.22.1, and its Android plugin configuration requires an NDK package. An incomplete SDK root could therefore pass preflight and fail later during Gradle configuration/build.
+- **Fix implemented:** Added read-only checks for `platforms/android-36`, `cmake/3.22.1`, and at least one installed `ndk/<version>` package (or legacy `ndk-bundle`). Updated the complete mock-SDK fixture and missing-SDK assertions.
+- **Verification:** Source changes only. Python tests and real Codemagic SDK inventory have NOT RUN. The NDK version is not asserted against Flutter's resolved `flutter.ndkVersion`; this check confirms package presence only.
