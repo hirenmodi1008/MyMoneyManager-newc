@@ -1507,3 +1507,9 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Both directory moves use Darwin `renameatx_np(RENAME_EXCL)` and compare expected source plus parent identities. Source and destination parent directories are fsynced after each move, with final identity reinspection performed by the shared Swift state machine.
 - Added a private, non-MethodChannel AppDelegate wrapper. It holds the in-process lock ownership guard during the synchronous transaction, validates the exact five journal states, uses the existing durable journal append method, and returns lock disposition without releasing the profile lock.
 - **Verification:** source-level integration only. Darwin/iOS compilation, checked-in Swift host runner, iOS Simulator/device testing, and full Android/iOS parity tests are not yet executed. The adapter is not runtime-verified; do not enable restore.
+
+### 6AZ. iOS pre-rename tree reinspection hardening (2026-12-16)
+
+- A final source audit found that the Darwin adapter rechecked the source directory's top-level device/inode immediately before `renameatx_np`, but did not repeat the recursive no-follow tree inspection after the coordinator's earlier phase inspection.
+- Added a fresh full `inspectEntry` pass immediately before each directory rename and require its identity to match the coordinator-provided source identity. The top-level `fstatat` identity check is then repeated immediately before the atomic no-replace rename.
+- **Verification:** source diff reviewed only. Darwin compilation and filesystem fault-injection remain pending; this hardening does not change runtime capability flags or restore safety gates.

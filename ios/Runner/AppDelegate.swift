@@ -966,6 +966,16 @@ private final class DarwinRestoreReceiptsDirectoryOperations: RestoreReceiptsDir
       }
       let sourceParent = sourceParentIsStaging ? handles.staging : handles.canonical
       let destinationParent = handles.canonical
+
+      // Re-run the complete no-follow tree inspection immediately before
+      // rename, not just a top-level inode check. The coordinator's earlier
+      // inspection remains the identity authority; this closes the gap where
+      // entries inside the same directory inode could change between phases.
+      let freshSource = try inspectEntry(sourceParent, sourceName)
+      guard freshSource.isValidDirectory,
+            freshSource.identity == expectedSource else {
+        throw fail(ESTALE)
+      }
       var sourceInfo = stat()
       guard statAt(sourceParent, sourceName, &sourceInfo) == 0 else { throw fail(errno) }
       guard (sourceInfo.st_mode & S_IFMT) == S_IFDIR,

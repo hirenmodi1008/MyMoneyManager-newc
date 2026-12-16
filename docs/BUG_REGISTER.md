@@ -1175,3 +1175,9 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - Added a private AppDelegate transaction wrapper that verifies the exact held profile-lock dictionary entry, holds the in-process ownership guard across the synchronous operation, validates the five journal states, and calls the existing durable journal appender with exact previous-snapshot values. It returns lock disposition and does not release the lock. No MethodChannel route exposes the operation.
 - **Verification pending:** Darwin-specific AppDelegate/adapter has not been compiled with an iOS SDK, the checked-in full Swift host runner has not run, and no iOS device/simulator fault-injection has been performed. The prior seven-case Linux Swift host check covered only the platform-neutral coordinator, not this Darwin adapter.
 - **Status:** BUG-050 remains P0/OPEN until iOS build/device tests and Android/iOS parity pass. Keep restore capability and destructive execution disabled.
+
+### BUG-050 follow-up: repeat full iOS tree inspection immediately before rename (2026-12-16)
+
+- Added a second recursive no-follow inspection of the exact source directory immediately before each `renameatx_np(RENAME_EXCL)` call. It must match the device/inode identity supplied by the shared coordinator; a final top-level identity check follows before rename.
+- This protects against a directory's contents changing while retaining the same top-level inode between the coordinator's phase inspection and the rename boundary.
+- **Verification:** source review only; iOS SDK build and filesystem fault-injection remain outstanding. BUG-050 remains P0/OPEN.
