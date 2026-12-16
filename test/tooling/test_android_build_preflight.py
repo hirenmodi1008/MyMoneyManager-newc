@@ -51,6 +51,17 @@ class AndroidBuildPreflightTests(unittest.TestCase):
                     result = MODULE.inspect(root)
         self.assertTrue(result["ready_for_android_build"], result)
 
+
+    def test_android_build_script_runs_read_only_preflight_before_gradle_tests(self):
+        verify_script = (Path(__file__).resolve().parents[2] / "scripts/verify_flutter.sh").read_text()
+        wrapper = verify_script.index("ensure_android_wrapper")
+        preflight = verify_script.index('python3 "$ROOT_DIR/tooling/android_build_preflight.py" --root "$ROOT_DIR"')
+        gradle_tests = verify_script.index("./gradlew :app:testDebugUnitTest --no-daemon")
+        apk_build = verify_script.index("flutter build apk --debug")
+        self.assertLess(wrapper, preflight)
+        self.assertLess(preflight, gradle_tests)
+        self.assertLess(gradle_tests, apk_build)
+
     def test_json_report_contains_check_counts(self):
         with tempfile.TemporaryDirectory() as temporary:
             with patch.object(MODULE, "command_available", return_value=False):
