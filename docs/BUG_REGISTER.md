@@ -1141,3 +1141,12 @@ Status: FIX IMPLEMENTED / TEST FIXTURE CORRECTED, NOT TESTED. No reduction in th
 - **Fix implemented:** Back up and restore the complete existing `ios/Runner` tree, iOS 15 Podfile, and tracked AppFrameworkInfo.plist after scaffold generation, including the failure path. Do not restore generated transient Flutter configuration.
 - **Regression guard:** Added source-contract test for preservation/restoration and Flutter NDK source parsing.
 - **Status:** FIX IMPLEMENTED; tests, shell syntax, scaffold generation and iOS build NOT RUN. Keep open.
+
+
+### BUG-050 follow-up: production native transaction is absent from both platform build graphs (2026-12-16)
+
+- **Priority:** P0 M210 release blocker.
+- **Finding:** The Android CMake shared library currently compiles only `restore_fs_inspector.cpp`. The C/O/S coordinator header `restore_receipts_directory_transaction_core.h` is not compiled into the production library and has no JNI entry point. The Kotlin held-lock descriptor helper and C/O/S read-only inspection helper are private, unused seams, not a transaction adapter. iOS registers separate lock/journal/file-promotion methods but no C/O/S directory transaction; its `renamex_np(RENAME_EXCL)` implementation is file-level promotion, not the required whole-directory replacement.
+- **Impact:** Existing C++ host tests and source declarations do not establish that either production platform can execute the C/O/S transaction. No claim of Android or iOS adapter implementation is valid yet.
+- **Next required source work:** (1) add an Android JNI adapter translation unit and include it in CMake; (2) bind it to the exact caller-held Kotlin lock descriptor; (3) reuse the existing Kotlin durable journal append coordinator with the exact expected-previous-snapshot checks; (4) return and enforce the C++ lock disposition; (5) implement the equivalent iOS Darwin adapter and lock-held invocation; (6) run production-shared failure-injection tests on both platforms.
+- **Status:** AUDIT FINDING CONFIRMED FROM BRANCH SOURCE; NO PRODUCTION FIX YET. No tests/builds/device checks were run during this audit. Keep destructive restore disabled.
