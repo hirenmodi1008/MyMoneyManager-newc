@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <sys/stat.h>
 
 #include "restore_receipts_directory_transaction_core.h"
 
@@ -30,7 +31,8 @@ inline bool DecodeSuccessfulInspectionEvidence(
       return device == -1 && inode == -1 && mode == 0;
     }
     if (kind == 1) {
-      if (device < 0 || inode <= 0) return false;
+      if (device < 0 || inode <= 0 || mode < 0 ||
+          !S_ISDIR(static_cast<mode_t>(mode))) return false;
       *output = Entry{EntryKind::kDirectory,
                       Identity{static_cast<uint64_t>(device),
                                static_cast<uint64_t>(inode), true}};
