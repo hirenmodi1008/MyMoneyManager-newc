@@ -1404,3 +1404,11 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added `tools/ci_tests/test_swift_host_runner_aggregates_failures.sh`, which injects one Swift compile failure and one runtime failure and checks all four compile attempts and the three executable attempts. The shared pre-build script now runs this regression and includes it in shell syntax validation.
 - These are source-level corrections. Neither regression script nor the full Python/Flutter test suites has been executed in this environment. No green CI or APK is claimed.
 
+
+
+### BUG-051 follow-up: incomplete Gradle wrapper repair (2026-12-16)
+
+- **Finding:** The Android wrapper repair path checked for the wrapper script and JAR, but not `gradle-wrapper.properties`. When either checked file was missing, it regenerated the script and JAR but did not restore the properties file. The subsequent preflight would then fail even though wrapper repair had been attempted.
+- **Fix implemented:** Wrapper readiness now requires all three files. The repair path copies the pinned Flutter template's `gradle-wrapper.properties` alongside the wrapper script and JAR.
+- **Regression guard:** Added a source-contract test asserting the three-file readiness condition and properties-file copy.
+- **Verification:** Source edits only. The Python test, shell syntax checks, Gradle wrapper execution and Codemagic build have NOT RUN. No build success is claimed.
