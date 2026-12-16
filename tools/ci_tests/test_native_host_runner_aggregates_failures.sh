@@ -56,7 +56,7 @@ if [ "$runner_status" -eq 0 ]; then
   exit 1
 fi
 
-expected_compiles=6
+expected_compiles=7
 actual_compiles="$(wc -l < "$NATIVE_COMPILE_LOG" | tr -d ' ')"
 if [ "$actual_compiles" -ne "$expected_compiles" ]; then
   echo "FAIL: expected $expected_compiles compile attempts, saw $actual_compiles." >&2
@@ -64,7 +64,7 @@ if [ "$actual_compiles" -ne "$expected_compiles" ]; then
   exit 1
 fi
 
-expected_executions=5
+expected_executions=6
 actual_executions="$(wc -l < "$NATIVE_EXECUTION_LOG" | tr -d ' ')"
 if [ "$actual_executions" -ne "$expected_executions" ]; then
   echo "FAIL: expected $expected_executions executable test attempts, saw $actual_executions." >&2
