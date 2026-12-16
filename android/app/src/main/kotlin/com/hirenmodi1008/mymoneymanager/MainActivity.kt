@@ -57,6 +57,15 @@ class MainActivity : FlutterActivity() {
         profileId: String
     ): LongArray
 
+    private external fun nativeRenameReceiptsDirectoryNoReplace(
+        trustedFilesRootPath: String,
+        trustedNoBackupRootPath: String,
+        sourceParentKind: Int,
+        sourceName: String,
+        destinationParentKind: Int,
+        destinationName: String
+    ): LongArray
+
     /**
      * Private read-only C/O/S entry probe. It is intentionally not exposed
      * through Flutter MethodChannel. The native side derives only fixed
@@ -347,6 +356,52 @@ class MainActivity : FlutterActivity() {
                 parcelDescriptor.fd, noBackupFilesDir.canonicalPath, profileId
             )
         }
+    }
+
+    /**
+     * Executes one descriptor-relative directory rename only while this
+     * Activity owns the exact profile transaction lock. Parent kinds:
+     * 0 = filesDir/private_receipts, 1 = noBackupFilesDir/restore_staging.
+     * This primitive is not a complete restore transaction or journal step.
+     */
+    @Suppress("unused")
+    private fun renameReceiptsDirectoryNoReplaceWithHeldLock(
+        profileId: String,
+        transactionId: String,
+        sourceParentKind: Int,
+        sourceName: String,
+        destinationParentKind: Int,
+        destinationName: String
+    ): LongArray = withVerifiedHeldProfileTransactionLock(
+        profileId, transactionId
+    ) { duplicate ->
+        require(sourceParentKind in 0..1 && destinationParentKind in 0..1) {
+            "Invalid receipts parent selector"
+        }
+        require(Regex("^[A-Za-z0-9_-]{1,120}$").matches(sourceName) &&
+            Regex("^[A-Za-z0-9_-]{1,120}$").matches(destinationName)) {
+            "Invalid generated receipts directory name"
+        }
+        System.loadLibrary("money_manager_restore_fs")
+        ParcelFileDescriptor.dup(duplicate).use { parcelDescriptor ->
+            val lockEvidence = nativeVerifyHeldProfileLockDescriptor(
+                parcelDescriptor.fd, noBackupFilesDir.canonicalPath, profileId
+            )
+            check(lockEvidence.size == 5 && lockEvidence[0] == 0L &&
+                lockEvidence[4] == 1L) {
+                "Native verification of caller-held profile lock failed"
+            }
+        }
+        val result = nativeRenameReceiptsDirectoryNoReplace(
+            filesDir.canonicalPath,
+            noBackupFilesDir.canonicalPath,
+            sourceParentKind,
+            sourceName,
+            destinationParentKind,
+            destinationName
+        )
+        check(result.size == 6) { "Invalid native directory rename result" }
+        result
     }
 
     private fun stagingDirectory(): File {
