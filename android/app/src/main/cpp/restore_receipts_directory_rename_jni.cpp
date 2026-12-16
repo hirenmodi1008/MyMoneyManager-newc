@@ -10,6 +10,7 @@
 #include <unistd.h>
 
 #include "restore_lock_identity_core.h"
+#include "restore_receipts_rename_preflight_core.h"
 
 namespace {
 constexpr jint kCanonicalParent = 0;
@@ -134,10 +135,23 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeRenameReceiptsDirectory
   if (fstat(canonical_fd, &canonical_stat) != 0 ||
       fstat(staging_fd, &staging_stat) != 0) failure = errno;
   if (failure == 0 &&
-      (canonical_stat.st_dev != expected_canonical_device ||
-       canonical_stat.st_ino != expected_canonical_inode ||
-       staging_stat.st_dev != expected_staging_device ||
-       staging_stat.st_ino != expected_staging_inode)) failure = ESTALE;
+      !money_manager_receipts_rename_preflight::ParentPairMatches(
+          canonical_stat, staging_stat,
+          static_cast<uint64_t>(expected_canonical_device),
+          static_cast<uint64_t>(expected_canonical_inode),
+          static_cast<uint64_t>(expected_staging_device),
+          static_cast<uint64_t>(expected_staging_inode))) failure = ESTALE;
+  struct stat canonical_edge{}, staging_edge{};
+  if (failure == 0 &&
+      (fstatat(files_fd, "private_receipts", &canonical_edge,
+               AT_SYMLINK_NOFOLLOW) != 0 ||
+       fstatat(backup_fd, "restore_staging", &staging_edge,
+               AT_SYMLINK_NOFOLLOW) != 0)) failure = errno;
+  if (failure == 0 &&
+      (!money_manager_receipts_rename_preflight::NamespaceEdgeMatches(
+           canonical_stat, canonical_edge) ||
+       !money_manager_receipts_rename_preflight::NamespaceEdgeMatches(
+           staging_stat, staging_edge))) failure = ESTALE;
 
   // Verify the exact descriptor passed by the lock-owning Kotlin scope, and
   // verify its named namespace edge again inside this JNI operation.
@@ -167,13 +181,31 @@ Java_com_hirenmodi1008_mymoneymanager_MainActivity_nativeRenameReceiptsDirectory
       fstatat(source_parent_fd, source.c_str(), &source_stat, AT_SYMLINK_NOFOLLOW) != 0)
     failure = errno;
   if (failure == 0 &&
-      (!S_ISDIR(source_stat.st_mode) ||
-       source_stat.st_dev != expected_source_device ||
-       source_stat.st_ino != expected_source_inode)) failure = ESTALE;
+      !money_manager_receipts_rename_preflight::SourceMatches(
+          source_stat, static_cast<uint64_t>(expected_source_device),
+          static_cast<uint64_t>(expected_source_inode))) failure = ESTALE;
   if (failure == 0 &&
       fstatat(destination_parent_fd, destination.c_str(), &destination_stat,
               AT_SYMLINK_NOFOLLOW) == 0) failure = EEXIST;
   else if (failure == 0 && errno != ENOENT) failure = errno;
+
+  // Revalidate both fixed parent namespace edges and the lock path directly
+  // before mutation, after the source and destination observations.
+  if (failure == 0 &&
+      (fstatat(files_fd, "private_receipts", &canonical_edge,
+               AT_SYMLINK_NOFOLLOW) != 0 ||
+       fstatat(backup_fd, "restore_staging", &staging_edge,
+               AT_SYMLINK_NOFOLLOW) != 0)) failure = errno;
+  if (failure == 0 &&
+      (!money_manager_receipts_rename_preflight::NamespaceEdgeMatches(
+           canonical_stat, canonical_edge) ||
+       !money_manager_receipts_rename_preflight::NamespaceEdgeMatches(
+           staging_stat, staging_edge))) failure = ESTALE;
+  if (failure == 0 &&
+      (fstatat(staging_fd, lock_name.c_str(), &lock_edge,
+               AT_SYMLINK_NOFOLLOW) != 0 ||
+       !S_ISREG(lock_edge.st_mode) || lock_edge.st_dev != held_stat.st_dev ||
+       lock_edge.st_ino != held_stat.st_ino)) failure = ESTALE;
 
   if (failure == 0) {
 #if defined(__NR_renameat2)

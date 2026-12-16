@@ -1463,3 +1463,12 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - Added six focused host test groups and registered the test in `tools/native_inspector_host_tests/run_host_tests.sh`.
 - **Not verified:** no C++ compiler or Android NDK build was run in this environment; the host suite has not been executed. GitHub combined status returned no status entries for this commit. Kotlin/NDK compilation, Bionic compatibility and device tests remain outstanding.
 - **Boundary:** this is evidence decoding and fail-closed validation only. It does not invoke `Run(Operations&, Binding)`, implement rename operations, append the restore journal, expose a MethodChannel method, or authorize destructive restore. Restore remains disabled.
+
+### 6AT. Android rename preflight identity hardening (2026-12-16)
+
+- The lock-held JNI rename primitive now requires canonical and staging parents to match the exact device/inode identities returned by the preceding read-only inspection, and requires both parents to remain on the same filesystem.
+- It verifies that each opened parent descriptor is still reachable through its fixed Context-root namespace edge. Those edges are rechecked immediately before the atomic rename.
+- The held lock descriptor is compared with the generated lock-file entry and the named lock edge is rechecked immediately before mutation.
+- The source directory must match the exact inspected device/inode identity. Destination remains no-replace.
+- Extracted parent-pair, namespace-edge and source-identity predicates into JNI-independent restore_receipts_rename_preflight_core.h; added a focused host test covering identity substitution, cross-device parents, non-directory source and symlink namespace edges. Registered the test in the native host runner.
+- **Verification:** Source changes and host test registration only. The focused test and complete runner have NOT RUN. Android NDK/Kotlin compilation and device fault-injection tests have NOT RUN. This is still an isolated rename primitive, not the integrated C/O/S transaction. Restore remains disabled.
