@@ -6,6 +6,7 @@ add_library(
     SHARED
     restore_fs_inspector.cpp
     restore_receipts_directory_rename_jni.cpp
+    restore_receipts_directory_transaction_jni.cpp
 )
 
 target_compile_features(money_manager_restore_fs PRIVATE cxx_std_17)

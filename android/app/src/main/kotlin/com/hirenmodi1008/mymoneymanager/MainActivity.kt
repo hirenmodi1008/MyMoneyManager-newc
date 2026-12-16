@@ -57,6 +57,25 @@ class MainActivity : FlutterActivity() {
         profileId: String
     ): LongArray
 
+    private external fun nativeRunReceiptsDirectoryTransaction(
+        heldLockFd: Int,
+        trustedFilesRootPath: String,
+        trustedNoBackupRootPath: String,
+        profileId: String,
+        transactionId: String,
+        journalFileName: String,
+        originalName: String,
+        selectedName: String,
+        intentPrevious: String,
+        intentNext: String,
+        completePrevious: String,
+        completeNext: String,
+        manualBeforePrevious: String,
+        manualBeforeNext: String,
+        manualAfterPrevious: String,
+        manualAfterNext: String
+    ): LongArray
+
     private external fun nativeRenameReceiptsDirectoryNoReplace(
         heldLockFd: Int,
         trustedFilesRootPath: String,
@@ -429,6 +448,71 @@ class MainActivity : FlutterActivity() {
                 inspection[5],
                 inspection[sourceDeviceSlot],
                 inspection[sourceInodeSlot]
+            )
+        }
+    }
+
+    /**
+     * Private synchronous bridge into the shared C/O/S transaction coordinator.
+     * The caller must supply the four exact Dart journal transitions; this
+     * method does not expose the operation through Flutter MethodChannel.
+     * Result: [status, errno, lastPhase, mutationStarted, lockDisposition].
+     */
+    @Suppress("unused")
+    private fun runReceiptsDirectoryTransactionWithHeldLock(
+        profileId: String,
+        transactionId: String,
+        journalFileName: String,
+        originalName: String,
+        selectedName: String,
+        intentPrevious: String,
+        intentNext: String,
+        completePrevious: String,
+        completeNext: String,
+        manualBeforePrevious: String,
+        manualBeforeNext: String,
+        manualAfterPrevious: String,
+        manualAfterNext: String
+    ): LongArray = withVerifiedHeldProfileTransactionLock(
+        profileId, transactionId
+    ) { duplicate ->
+        require(Regex("^[A-Za-z0-9_-]{1,120}\\.txn\\.jsonl$").matches(journalFileName)) {
+            "Invalid generated transaction journal filename"
+        }
+        require(Regex("^[A-Za-z0-9_-]{1,120}$").matches(originalName) &&
+            Regex("^[A-Za-z0-9_-]{1,120}$").matches(selectedName) &&
+            originalName != profileId && selectedName != profileId &&
+            originalName != selectedName) {
+            "Invalid generated receipts directory names"
+        }
+        val snapshots = listOf(
+            intentPrevious, intentNext, completePrevious, completeNext,
+            manualBeforePrevious, manualBeforeNext, manualAfterPrevious, manualAfterNext
+        )
+        require(snapshots.all {
+            it.isNotEmpty() && it.length <= 16 * 1024 &&
+                !it.contains('\n') && !it.contains('\r')
+        }) { "Invalid encoded transaction journal transition" }
+
+        System.loadLibrary("money_manager_restore_fs")
+        ParcelFileDescriptor.dup(duplicate).use { parcelDescriptor ->
+            nativeRunReceiptsDirectoryTransaction(
+                parcelDescriptor.fd,
+                filesDir.canonicalPath,
+                noBackupFilesDir.canonicalPath,
+                profileId,
+                transactionId,
+                journalFileName,
+                originalName,
+                selectedName,
+                intentPrevious,
+                intentNext,
+                completePrevious,
+                completeNext,
+                manualBeforePrevious,
+                manualBeforeNext,
+                manualAfterPrevious,
+                manualAfterNext
             )
         }
     }
