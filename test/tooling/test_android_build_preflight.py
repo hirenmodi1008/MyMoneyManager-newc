@@ -11,6 +11,27 @@ SPEC.loader.exec_module(MODULE)
 
 
 class AndroidBuildPreflightTests(unittest.TestCase):
+    def test_reads_ndk_version_from_selected_flutter_sdk_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sdk = Path(temporary) / "flutter-sdk"
+            executable = sdk / "bin/flutter"
+            executable.parent.mkdir(parents=True)
+            executable.write_text("#!/bin/sh")
+            extension = sdk / "packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt"
+            extension.parent.mkdir(parents=True)
+            extension.write_text('open class FlutterExtension { val ndkVersion: String = "28.2.13676358" }')
+            with patch.object(MODULE.shutil, "which", return_value=str(executable)):
+                self.assertEqual(MODULE.flutter_ndk_version(), "28.2.13676358")
+
+    def test_ios_scaffold_preserves_existing_native_runner_sources(self):
+        verify_script = (Path(__file__).resolve().parents[2] / "scripts/verify_flutter.sh").read_text()
+        ios_builder = verify_script[verify_script.index("build_ios()"):]
+        self.assertIn('cp -R "$ROOT_DIR/ios/Runner" "$scaffold_backup/Runner"', ios_builder)
+        self.assertIn('cp -R "$scaffold_backup/Runner/." "$ROOT_DIR/ios/Runner/"', ios_builder)
+        self.assertIn('cp "$ROOT_DIR/ios/Podfile" "$scaffold_backup/Podfile"', ios_builder)
+        self.assertIn('restore_ios_scaffold_inputs', ios_builder)
+        self.assertIn('Flutter iOS scaffold generation failed; tracked iOS files were restored.', ios_builder)
+
     def test_detects_missing_android_toolchain(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
