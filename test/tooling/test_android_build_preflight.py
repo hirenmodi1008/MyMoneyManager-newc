@@ -54,7 +54,7 @@ class AndroidBuildPreflightTests(unittest.TestCase):
 
     def test_android_build_script_runs_read_only_preflight_before_gradle_tests(self):
         verify_script = (Path(__file__).resolve().parents[2] / "scripts/verify_flutter.sh").read_text()
-        wrapper = verify_script.index("ensure_android_wrapper")
+        wrapper = verify_script.index("  ensure_android_wrapper\\n", verify_script.index("build_android()"))
         preflight = verify_script.index('python3 "$ROOT_DIR/tooling/android_build_preflight.py" --root "$ROOT_DIR"')
         gradle_tests = verify_script.index("./gradlew :app:testDebugUnitTest --no-daemon")
         apk_build = verify_script.index("flutter build apk --debug")
