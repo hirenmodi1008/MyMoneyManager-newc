@@ -1453,3 +1453,13 @@ The permanent queue remains in `docs/BUG_REGISTER.md`: BUG-001 through BUG-018 p
 - **What remains missing:** The 22-slot result is not decoded into the shared C++ coordinator's `Inspection` by a production `Operations::Inspect` adapter; the read-only JNI wrapper is unused; there is still no production lock-held C/O/S transaction entry point, no no-replace directory rename adapter, and no integrated journal callback.
 - **Action:** Corrected `docs/M210_ANDROID_RECEIPTS_DIRECTORY_JNI_ADAPTER_DESIGN.md` to distinguish existing recursive read-only evidence from missing transaction integration.
 - **Verification:** Read-only source inspection and documentation correction. No code or tests were executed. This correction does not change BUG-050's P0 status or enable any destructive restore path.
+
+
+### 6AS. Android C/O/S JNI evidence decoder slice (2026-12-16)
+
+- Added `restore_receipts_inspection_evidence_core.h`, a JNI-independent decoder for the existing 22-slot read-only C/O/S inspection result. It maps only validated directory/missing entries and pinned parent identities into the coordinator's `Inspection` structure.
+- Decoder rejects null/truncated arrays, unsuccessful JNI status, inconsistent parent filesystem identities, invalid device/inode values, non-directory mode for directory entries, symlink/special/unknown entries, and missing recursive-tree/revalidation flags.
+- Wired the decoder into the existing JNI read-only probe as an internal evidence-layout consistency check. A malformed or inconsistent successful result is downgraded to an error and clears `fullTreeSafe`.
+- Added six focused host test groups and registered the test in `tools/native_inspector_host_tests/run_host_tests.sh`.
+- **Not verified:** no C++ compiler or Android NDK build was run in this environment; the host suite has not been executed. GitHub combined status returned no status entries for this commit. Kotlin/NDK compilation, Bionic compatibility and device tests remain outstanding.
+- **Boundary:** this is evidence decoding and fail-closed validation only. It does not invoke `Run(Operations&, Binding)`, implement rename operations, append the restore journal, expose a MethodChannel method, or authorize destructive restore. Restore remains disabled.
