@@ -14,7 +14,7 @@ namespace money_manager_receipts_transaction {
 constexpr size_t kAndroidReceiptsInspectionEvidenceSize = 22;
 
 inline bool DecodeSuccessfulInspectionEvidence(
-    const int64_t* values, size_t count, Inspection* inspection) {
+    const long long* values, size_t count, Inspection* inspection) {
   if (values == nullptr || inspection == nullptr ||
       count != kAndroidReceiptsInspectionEvidenceSize ||
       values[0] != 0 || values[1] != 0 ||
@@ -23,8 +23,8 @@ inline bool DecodeSuccessfulInspectionEvidence(
     return false;
   }
 
-  const auto decode_entry = [](int64_t kind, int64_t device, int64_t inode,
-                               int64_t mode, Entry* output) -> bool {
+  const auto decode_entry = [](long long kind, long long device, long long inode,
+                               long long mode, Entry* output) -> bool {
     if (output == nullptr || kind < 0 || kind > 4) return false;
     if (kind == 0) {
       *output = Entry{EntryKind::kMissing, Identity{}};
