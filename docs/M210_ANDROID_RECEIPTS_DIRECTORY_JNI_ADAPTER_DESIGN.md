@@ -191,3 +191,10 @@ An earlier paragraph in this document incorrectly stated that slot 21 `fullTreeS
 - The adapter keeps the profile-lock transaction ID separate from the generated `.txn.jsonl` journal filename. It invokes the existing private Kotlin rename helper for each of the two no-replace directory moves, then reopens and identity-checks both fixed parent directories and fsyncs them before the shared coordinator advances.
 - The Kotlin entry helper is private and marked unused; no Flutter MethodChannel installation method was registered. The helper returns the shared coordinator's status, errno, last phase, mutation flag and lock disposition. It does not release the original held lock itself.
 - **Important limitation:** this is source integration only. The JNI adapter has not been compiled against Android NDK/Bionic, Kotlin has not been compiled, callbacks have not been exercised on-device, and no journal/rename fault-injection run has occurred. Do not advertise the Android C/O/S transaction as production-ready or change capability flags. iOS still lacks its matching coordinator adapter. Restore remains disabled.
+
+### 10A. Journal successor validation and JNI callback name retention
+
+- Before entering native code, the private Kotlin bridge parses all five proposed receipt-installation snapshots and checks the exact nine-key journal schema, profile/marker/choice continuity, the five-record preservation boundary, the `installSelectedReceipts` in-flight intent, its completion state, and both pre-/post-intent manual-recovery states.
+- The C++ adapter still performs byte-exact previous-snapshot checks through the existing Kotlin durable append coordinator for each append. It adds a single newline to the next encoded JSON record because the Dart store's line format requires newline-delimited snapshots.
+- Added release-shrinker keep rules for the private Kotlin callbacks resolved by JNI method names. This avoids depending on debug-only member names.
+- These are source-level integration safeguards only. No Kotlin/NDK compile or release-shrinker run has verified the JVM signatures or keep rules yet.

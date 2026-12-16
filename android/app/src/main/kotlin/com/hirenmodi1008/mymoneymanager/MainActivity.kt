@@ -15,6 +15,7 @@ import java.io.IOException
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.ConcurrentHashMap
+import org.json.JSONObject
 
 private const val O_DIRECTORY_FLAG = 0x10000
 
@@ -453,6 +454,86 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
+     * Mirrors the exact successor rules for the receipts-installation journal
+     * boundary. Native append verifies the byte-exact previous line; this
+     * validates the proposed JSON state transition before native code can append.
+     */
+    private fun validateReceiptsTransactionJournalTransitions(
+        profileId: String,
+        intentPrevious: String,
+        intentNext: String,
+        completeNext: String,
+        manualBeforeNext: String,
+        manualAfterNext: String
+    ) {
+        fun decode(snapshot: String): JSONObject {
+            val value = JSONObject(snapshot)
+            val expectedKeys = setOf(
+                "v", "profile_id", "marker_path", "marker_sha256", "choice",
+                "phase", "completed_operations", "in_flight_operation", "last_error_code"
+            )
+            check(value.keys().asSequence().toSet() == expectedKeys &&
+                value.length() == 9 && value.getInt("v") == 1)
+            check(value.optString("profile_id") == profileId)
+            check(value.optString("marker_path").startsWith("/"))
+            check(Regex("^[0-9a-f]{64}$").matches(value.optString("marker_sha256")))
+            check(value.optString("choice").isNotEmpty())
+            return value
+        }
+        fun operations(value: JSONObject): List<String> {
+            val array = value.getJSONArray("completed_operations")
+            return List(array.length()) { index -> array.getString(index) }
+        }
+        fun noError(value: JSONObject) = value.isNull("last_error_code")
+        fun validError(value: JSONObject): Boolean {
+            val error = value.optString("last_error_code")
+            return Regex("^[A-Z0-9_]{1,64}$").matches(error)
+        }
+
+        val previous = decode(intentPrevious)
+        val intent = decode(intentNext)
+        val complete = decode(completeNext)
+        val manualBefore = decode(manualBeforeNext)
+        val manualAfter = decode(manualAfterNext)
+        val commonKeys = listOf("profile_id", "marker_path", "marker_sha256", "choice")
+        for (candidate in listOf(intent, complete, manualBefore, manualAfter)) {
+            commonKeys.forEach { key ->
+                check(candidate.getString(key) == previous.getString(key)) {
+                    "Journal transition identity changed: $key"
+                }
+            }
+        }
+        val preserved = listOf("preserveLiveDatabase", "preserveLiveReceipts")
+        check(previous.optString("phase") == "liveReceiptsPreserved" &&
+            operations(previous) == preserved &&
+            previous.isNull("in_flight_operation") && noError(previous)) {
+            "Journal is not at the verified live-preservation boundary"
+        }
+        check(intent.optString("phase") == "liveReceiptsPreserved" &&
+            operations(intent) == preserved &&
+            intent.optString("in_flight_operation") == "installSelectedReceipts" &&
+            noError(intent)) {
+            "Invalid selected-receipts write-ahead intent"
+        }
+        check(complete.optString("phase") == "selectedReceiptsInstalled" &&
+            operations(complete) == preserved + "installSelectedReceipts" &&
+            complete.isNull("in_flight_operation") && noError(complete)) {
+            "Invalid selected-receipts completion snapshot"
+        }
+        check(manualBefore.optString("phase") == "manualRecoveryRequired" &&
+            operations(manualBefore) == preserved &&
+            manualBefore.isNull("in_flight_operation") && validError(manualBefore)) {
+            "Invalid pre-intent manual-recovery snapshot"
+        }
+        check(manualAfter.optString("phase") == "manualRecoveryRequired" &&
+            operations(manualAfter) == preserved &&
+            manualAfter.optString("in_flight_operation") == "installSelectedReceipts" &&
+            validError(manualAfter)) {
+            "Invalid post-intent manual-recovery snapshot"
+        }
+    }
+
+    /**
      * Private synchronous bridge into the shared C/O/S transaction coordinator.
      * The caller must supply the four exact Dart journal transitions; this
      * method does not expose the operation through Flutter MethodChannel.
@@ -494,6 +575,10 @@ class MainActivity : FlutterActivity() {
                 !it.contains('\n') && !it.contains('\r')
         }) { "Invalid encoded transaction journal transition" }
 
+        validateReceiptsTransactionJournalTransitions(
+            profileId, intentPrevious, intentNext, completeNext,
+            manualBeforeNext, manualAfterNext
+        )
         System.loadLibrary("money_manager_restore_fs")
         ParcelFileDescriptor.dup(duplicate).use { parcelDescriptor ->
             nativeRunReceiptsDirectoryTransaction(
