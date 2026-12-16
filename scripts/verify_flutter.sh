@@ -116,6 +116,10 @@ build_android() {
     exit 21
   fi
   ensure_android_wrapper
+
+  echo "Running read-only Android SDK, application identity, manifest and wrapper preflight."
+  python3 "$ROOT_DIR/tooling/android_build_preflight.py" --root "$ROOT_DIR"
+
   echo "Running Android production-coordinator JVM fault-injection unit tests."
   (cd "$ROOT_DIR/android" && ./gradlew :app:testDebugUnitTest --no-daemon)
   flutter build apk --debug
